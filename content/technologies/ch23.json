@@ -1,0 +1,47 @@
+[
+ {
+  "name": "Pandas",
+  "desc": "Python library for structured data manipulation and analysis.",
+  "cat": "Python library"
+ },
+ {
+  "name": "NumPy",
+  "desc": "Python library for N-dimensional arrays and numerical computing.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Polars",
+  "desc": "Columnar DataFrame library written in Rust.",
+  "cat": "Python library"
+ },
+ {
+  "name": "DuckDB",
+  "desc": "Embedded analytical SQL database that can query Parquet and DataFrames.",
+  "cat": "Database"
+ },
+ {
+  "name": "Apache Spark",
+  "desc": "Distributed data-processing engine.",
+  "cat": "Data engine"
+ },
+ {
+  "name": "Apache Parquet",
+  "desc": "Columnar file format for analytical datasets.",
+  "cat": "File format"
+ },
+ {
+  "name": "openpyxl",
+  "desc": "Python library for reading and writing Excel files.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Plotly",
+  "desc": "Interactive charting library.",
+  "cat": "Visualization"
+ },
+ {
+  "name": "SQLAlchemy",
+  "desc": "Python SQL toolkit and ORM.",
+  "cat": "Python library"
+ }
+]

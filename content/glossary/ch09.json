@@ -1,0 +1,197 @@
+[
+ {
+  "term": "Agent memory",
+  "aliases": [],
+  "def": "A mechanism that lets an AI application retain, retrieve and reuse information from earlier interactions, sessions and tasks without changing model weights.",
+  "ref": "s9-1",
+  "cs": false
+ },
+ {
+  "term": "Short-term memory",
+  "aliases": [],
+  "def": "Information needed for the current conversation or execution; typically session-scoped and held in RAM, Redis or a database.",
+  "ref": "s9-4",
+  "cs": false
+ },
+ {
+  "term": "Long-term memory",
+  "aliases": [],
+  "def": "Facts, preferences and experiences retained across sessions, usually in PostgreSQL, a vector database or a graph database.",
+  "ref": "s9-5",
+  "cs": false
+ },
+ {
+  "term": "Episodic memory",
+  "aliases": [],
+  "def": "Memory of previous events, completed tasks and their outcomes.",
+  "ref": "s9-6",
+  "cs": false
+ },
+ {
+  "term": "Semantic memory",
+  "aliases": [],
+  "def": "Memory of facts, definitions and relationships, independent of when they were learned.",
+  "ref": "s9-7",
+  "cs": false
+ },
+ {
+  "term": "Procedural memory",
+  "aliases": [],
+  "def": "Stored instructions describing how to perform a task, such as SOPs, skills and workflow definitions.",
+  "ref": "s9-8",
+  "cs": false
+ },
+ {
+  "term": "Working memory",
+  "aliases": [],
+  "def": "Intermediate information an agent needs while solving a problem, such as retrieved metrics and next actions.",
+  "ref": "s9-9",
+  "cs": false
+ },
+ {
+  "term": "Conversation buffer memory",
+  "aliases": [],
+  "def": "Stores the complete conversation history and sends all of it with each request.",
+  "ref": "s9-10",
+  "cs": false
+ },
+ {
+  "term": "Sliding-window memory",
+  "aliases": [
+   "window memory"
+  ],
+  "def": "Keeps only the most recent messages or turns; tool-call and tool-result groups must stay intact.",
+  "ref": "s9-11",
+  "cs": false
+ },
+ {
+  "term": "Token-buffer memory",
+  "aliases": [],
+  "def": "Limits retained history by total tokens rather than message count.",
+  "ref": "s9-12",
+  "cs": false
+ },
+ {
+  "term": "Summary memory",
+  "aliases": [],
+  "def": "Compresses older conversation into a concise summary while recent messages stay verbatim.",
+  "ref": "s9-13",
+  "cs": false
+ },
+ {
+  "term": "Vector memory",
+  "aliases": [],
+  "def": "Memory stored as embeddings and retrieved by semantic relevance to the current request.",
+  "ref": "s9-15",
+  "cs": false
+ },
+ {
+  "term": "Memory consolidation",
+  "aliases": [],
+  "def": "Merging redundant or related memories into one compact representation while preserving provenance.",
+  "ref": "s9-23",
+  "cs": false
+ },
+ {
+  "term": "Memory extraction",
+  "aliases": [],
+  "def": "Deciding which information in an interaction is worth retaining and whether it is persistent or temporary.",
+  "ref": "s9-21",
+  "cs": false
+ },
+ {
+  "term": "Time decay",
+  "aliases": [],
+  "def": "Reducing a memory's recency score as it ages, for example with exponential decay.",
+  "ref": "s9-19",
+  "cs": false
+ },
+ {
+  "term": "Temporal knowledge graph",
+  "aliases": [],
+  "def": "A graph whose facts carry validity periods so current and historical relationships can be distinguished.",
+  "ref": "s9-30",
+  "cs": false
+ },
+ {
+  "term": "Knowledge graph memory",
+  "aliases": [],
+  "def": "Stores entities, attributes and relationships rather than independent text passages.",
+  "ref": "s9-29",
+  "cs": false
+ },
+ {
+  "term": "Context budget",
+  "aliases": [
+   "context budgeting"
+  ],
+  "def": "The allocation of a model's context window across system prompt, tools, memory, documents, question, output and safety buffer.",
+  "ref": "s9-32",
+  "cs": false
+ },
+ {
+  "term": "Context compression",
+  "aliases": [],
+  "def": "Reducing context tokens while preserving essential information, through extraction, summarization, deduplication or pruning.",
+  "ref": "s9-34",
+  "cs": false
+ },
+ {
+  "term": "Context rot",
+  "aliases": [],
+  "def": "Degraded model effectiveness when context is very long, noisy, repetitive or contradictory.",
+  "ref": "s9-35",
+  "cs": false
+ },
+ {
+  "term": "Context compaction",
+  "aliases": [],
+  "def": "Reducing a long-running execution history to a compact structured state of findings, remaining tasks and source IDs.",
+  "ref": "s9-36",
+  "cs": false
+ },
+ {
+  "term": "Context engineering",
+  "aliases": [],
+  "def": "Selecting, organizing, retrieving and managing all information supplied to an LLM during inference.",
+  "ref": "s9-31",
+  "cs": false
+ },
+ {
+  "term": "Memory poisoning",
+  "aliases": [],
+  "def": "Storing incorrect, malicious or unauthorized information in persistent memory so it influences future behavior.",
+  "ref": "s9-51",
+  "cs": false
+ },
+ {
+  "term": "pgvector",
+  "aliases": [],
+  "def": "PostgreSQL extension for vector storage and similarity search.",
+  "ref": "s9-28",
+  "cs": false
+ },
+ {
+  "term": "Mem0",
+  "aliases": [],
+  "def": "Memory layer that extracts, stores, updates and retrieves relevant information from interactions.",
+  "ref": "s9-39",
+  "cs": false
+ },
+ {
+  "term": "Zep",
+  "aliases": [],
+  "def": "Context and memory technology for agents, including temporal knowledge graphs.",
+  "ref": "s9-40",
+  "cs": false
+ },
+ {
+  "term": "Letta",
+  "aliases": [
+   "MemGPT"
+  ],
+  "def": "Stateful-agent framework building on MemGPT's layered memory idea.",
+  "ref": "s9-41",
+  "cs": false
+ }
+]

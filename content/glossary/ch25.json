@@ -1,0 +1,345 @@
+[
+ {
+  "term": "ETL",
+  "aliases": [],
+  "def": "Extract, Transform and Load: transform data before loading it into the target system.",
+  "ref": "s25-4",
+  "cs": true
+ },
+ {
+  "term": "ELT",
+  "aliases": [],
+  "def": "Extract, Load and Transform: load raw data first and transform it within the target analytical environment.",
+  "ref": "s25-8",
+  "cs": true
+ },
+ {
+  "term": "data pipeline",
+  "aliases": [],
+  "def": "A sequence of operations that moves and processes information between systems.",
+  "ref": "s25-3",
+  "cs": false
+ },
+ {
+  "term": "batch processing",
+  "aliases": [],
+  "def": "Processing grouped records as a workload.",
+  "ref": "s25-11",
+  "cs": false
+ },
+ {
+  "term": "stream processing",
+  "aliases": [],
+  "def": "Processing continuously arriving events.",
+  "ref": "s25-12",
+  "cs": false
+ },
+ {
+  "term": "micro-batch processing",
+  "aliases": [],
+  "def": "Processing small batches at frequent intervals.",
+  "ref": "s25-89",
+  "cs": false
+ },
+ {
+  "term": "full loading",
+  "aliases": [],
+  "def": "Loading the complete dataset during execution.",
+  "ref": "s25-14",
+  "cs": false
+ },
+ {
+  "term": "incremental loading",
+  "aliases": [],
+  "def": "Loading only new or modified records.",
+  "ref": "s25-15",
+  "cs": false
+ },
+ {
+  "term": "watermark",
+  "aliases": [],
+  "def": "A value tracking processing progress or, in stream processing, event-time progress.",
+  "ref": "s25-17",
+  "cs": false
+ },
+ {
+  "term": "CDC",
+  "aliases": [],
+  "def": "Change Data Capture, a mechanism for identifying and delivering source data changes.",
+  "ref": "s25-20",
+  "cs": true
+ },
+ {
+  "term": "WAL",
+  "aliases": [],
+  "def": "PostgreSQL's Write-Ahead Log used for recording database changes and supporting recovery and replication.",
+  "ref": "s25-22",
+  "cs": true
+ },
+ {
+  "term": "LSN",
+  "aliases": [],
+  "def": "A Log Sequence Number representing a position in WAL.",
+  "ref": "s25-17",
+  "cs": true
+ },
+ {
+  "term": "upsert",
+  "aliases": [],
+  "def": "Insert a new record or update an existing matching record.",
+  "ref": "s25-24",
+  "cs": false
+ },
+ {
+  "term": "OLTP",
+  "aliases": [],
+  "def": "Systems optimized for operational transactions.",
+  "ref": "s25-27",
+  "cs": true
+ },
+ {
+  "term": "OLAP",
+  "aliases": [],
+  "def": "Systems optimized for analytical workloads.",
+  "ref": "s25-27",
+  "cs": true
+ },
+ {
+  "term": "data warehouse",
+  "aliases": [],
+  "def": "A centralized analytical data store for reporting and historical analysis.",
+  "ref": "s25-28",
+  "cs": false
+ },
+ {
+  "term": "data lake",
+  "aliases": [],
+  "def": "Flexible storage for large volumes of raw and processed information.",
+  "ref": "s25-29",
+  "cs": false
+ },
+ {
+  "term": "lakehouse",
+  "aliases": [],
+  "def": "An architecture combining lake storage with warehouse-like management and analytics.",
+  "ref": "s25-30",
+  "cs": false
+ },
+ {
+  "term": "data mart",
+  "aliases": [],
+  "def": "A focused analytical dataset for a specific business area.",
+  "ref": "s25-31",
+  "cs": false
+ },
+ {
+  "term": "medallion architecture",
+  "aliases": [],
+  "def": "Organizing data into Bronze, Silver and Gold quality layers.",
+  "ref": "s25-32",
+  "cs": false
+ },
+ {
+  "term": "fact table",
+  "aliases": [],
+  "def": "A table storing business events or measurements at a defined grain.",
+  "ref": "s25-36",
+  "cs": false
+ },
+ {
+  "term": "dimension table",
+  "aliases": [],
+  "def": "A table storing descriptive attributes used in analysis.",
+  "ref": "s25-37",
+  "cs": false
+ },
+ {
+  "term": "star schema",
+  "aliases": [],
+  "def": "A central fact table connected to descriptive dimension tables.",
+  "ref": "s25-38",
+  "cs": false
+ },
+ {
+  "term": "snowflake schema",
+  "aliases": [],
+  "def": "A dimensional model with more normalized dimension relationships.",
+  "ref": "s25-39",
+  "cs": false
+ },
+ {
+  "term": "data grain",
+  "aliases": [],
+  "def": "The definition of what one dataset row represents.",
+  "ref": "s25-40",
+  "cs": false
+ },
+ {
+  "term": "SCD Type 1",
+  "aliases": [],
+  "def": "Overwrite an existing dimension value.",
+  "ref": "s25-43",
+  "cs": false
+ },
+ {
+  "term": "SCD Type 2",
+  "aliases": [],
+  "def": "Maintain historical dimension versions using additional rows.",
+  "ref": "s25-44",
+  "cs": false
+ },
+ {
+  "term": "partitioning",
+  "aliases": [],
+  "def": "Dividing datasets into smaller logical or physical sections.",
+  "ref": "s25-46",
+  "cs": false
+ },
+ {
+  "term": "partition pruning",
+  "aliases": [],
+  "def": "Avoiding partitions irrelevant to a query.",
+  "ref": "s25-47",
+  "cs": false
+ },
+ {
+  "term": "compaction",
+  "aliases": [],
+  "def": "Consolidating small files or storage fragments into more efficient representations.",
+  "ref": "s25-51",
+  "cs": false
+ },
+ {
+  "term": "Airflow",
+  "aliases": [],
+  "def": "A platform for defining, scheduling and monitoring workflows.",
+  "ref": "s25-54",
+  "cs": false
+ },
+ {
+  "term": "DAG",
+  "aliases": [],
+  "def": "A Directed Acyclic Graph representing task dependencies.",
+  "ref": "s25-55",
+  "cs": true
+ },
+ {
+  "term": "backfilling",
+  "aliases": [],
+  "def": "Processing historical data intervals.",
+  "ref": "s25-58",
+  "cs": false
+ },
+ {
+  "term": "checkpointing",
+  "aliases": [],
+  "def": "Persisting processing progress for recovery.",
+  "ref": "s25-62",
+  "cs": false
+ },
+ {
+  "term": "idempotency",
+  "aliases": [],
+  "def": "Repeating logical operations without unintended duplicate effects.",
+  "ref": "s25-63",
+  "cs": false
+ },
+ {
+  "term": "DLQ",
+  "aliases": [],
+  "def": "A queue containing messages that could not be successfully processed under the configured policy.",
+  "ref": "s25-65",
+  "cs": true
+ },
+ {
+  "term": "poison message",
+  "aliases": [],
+  "def": "A message that repeatedly fails because of a persistent problem.",
+  "ref": "s25-66",
+  "cs": false
+ },
+ {
+  "term": "visibility timeout",
+  "aliases": [],
+  "def": "The period during which a received queue message is temporarily hidden from competing consumers.",
+  "ref": "s25-67",
+  "cs": false
+ },
+ {
+  "term": "ECS",
+  "aliases": [],
+  "def": "AWS container orchestration infrastructure.",
+  "ref": "s25-69",
+  "cs": true
+ },
+ {
+  "term": "SQS",
+  "aliases": [],
+  "def": "AWS-managed message queuing service.",
+  "ref": "s25-67",
+  "cs": true
+ },
+ {
+  "term": "data lineage",
+  "aliases": [],
+  "def": "Tracking where data originates and how it changes.",
+  "ref": "s25-89",
+  "cs": false
+ },
+ {
+  "term": "data contract",
+  "aliases": [],
+  "def": "An agreed specification governing data exchanged between systems.",
+  "ref": "s25-82",
+  "cs": false
+ },
+ {
+  "term": "schema evolution",
+  "aliases": [],
+  "def": "Managing changes to dataset structures over time.",
+  "ref": "s25-83",
+  "cs": false
+ },
+ {
+  "term": "transactional outbox",
+  "aliases": [],
+  "def": "Persisting business changes and outgoing events atomically for reliable event publication.",
+  "ref": "s25-81",
+  "cs": false
+ },
+ {
+  "term": "data freshness",
+  "aliases": [],
+  "def": "How recently the available data reflects its source.",
+  "ref": "s25-85",
+  "cs": false
+ },
+ {
+  "term": "data reconciliation",
+  "aliases": [],
+  "def": "Comparing source and destination information to identify inconsistencies.",
+  "ref": "s25-89",
+  "cs": false
+ },
+ {
+  "term": "event time",
+  "aliases": [],
+  "def": "The time at which the represented event occurred.",
+  "ref": "s25-84",
+  "cs": false
+ },
+ {
+  "term": "processing time",
+  "aliases": [],
+  "def": "The time at which a pipeline processes an event or record.",
+  "ref": "s25-84",
+  "cs": false
+ },
+ {
+  "term": "pipeline observability",
+  "aliases": [],
+  "def": "Understanding pipeline behavior through logs, metrics, traces and execution state.",
+  "ref": "s25-89",
+  "cs": false
+ }
+]

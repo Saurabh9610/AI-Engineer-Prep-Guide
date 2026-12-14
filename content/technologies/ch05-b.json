@@ -1,0 +1,14 @@
+[
+  {"name": "Anthropic Python SDK", "desc": "Official Python client for Claude (Anthropic, AsyncAnthropic); messages.create with tools, tool_use and tool_result blocks.", "cat": "LLM provider SDK"},
+  {"name": "asyncio", "desc": "Python's standard library for asynchronous I/O: gather, Semaphore, wait_for and sleep for concurrent tool execution.", "cat": "Python"},
+  {"name": "Pydantic", "desc": "Data validation with Python type hints; validates tool arguments and generates JSON Schema for tool definitions.", "cat": "Python"},
+  {"name": "FastAPI", "desc": "Python web framework used as the backend of the business analytics assistant.", "cat": "Backend"},
+  {"name": "Streamlit", "desc": "Python framework for data dashboards; a front-end option for the analytics assistant.", "cat": "Dashboards"},
+  {"name": "React", "desc": "JavaScript UI library; an alternative dashboard front end.", "cat": "Frontend"},
+  {"name": "PostgreSQL", "desc": "Relational database that serves as a verified business data source for tools.", "cat": "Database"},
+  {"name": "Docker Compose", "desc": "Tool for defining and running multi-container applications (docker-compose.yml in the project structure).", "cat": "Deployment"},
+  {"name": "MCP", "desc": "Model Context Protocol: a standard for connecting AI applications to external tools and resources.", "cat": "Agent tooling"},
+  {"name": "LangChain", "desc": "LLM application framework; useful but not required for building agents.", "cat": "Agent frameworks"},
+  {"name": "LangGraph", "desc": "Graph-based agent orchestration framework built on LangChain; optional for tool loops.", "cat": "Agent frameworks"},
+  {"name": "OpenAI API", "desc": "OpenAI's model API; supports function calling with streamed tool-call events.", "cat": "LLM provider"}
+]

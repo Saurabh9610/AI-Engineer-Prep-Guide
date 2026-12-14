@@ -1,0 +1,167 @@
+[
+ {
+  "name": "Celery",
+  "desc": "Distributed task queue for Python used to run background and scheduled jobs.",
+  "cat": "Task queue"
+ },
+ {
+  "name": "Celery Beat",
+  "desc": "Celery scheduler that dispatches periodic tasks.",
+  "cat": "Task queue"
+ },
+ {
+  "name": "Redis",
+  "desc": "In-memory data store used as a cache, message broker and stream store.",
+  "cat": "Data store"
+ },
+ {
+  "name": "Redis Streams",
+  "desc": "Append-only log data structure in Redis for event processing.",
+  "cat": "Message broker"
+ },
+ {
+  "name": "LangGraph",
+  "desc": "Framework for building stateful, graph-based LLM agent workflows.",
+  "cat": "Agent framework"
+ },
+ {
+  "name": "Playwright",
+  "desc": "Browser automation and testing framework.",
+  "cat": "Automation"
+ },
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework for building APIs.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Django",
+  "desc": "Python web framework.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Pydantic",
+  "desc": "Python data validation library based on type hints.",
+  "cat": "Python library"
+ },
+ {
+  "name": "PostgreSQL",
+  "desc": "Open-source relational database.",
+  "cat": "Database"
+ },
+ {
+  "name": "Pandas",
+  "desc": "Python library for tabular data manipulation and analysis.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Matplotlib",
+  "desc": "Python plotting library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Plotly",
+  "desc": "Interactive charting library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Streamlit",
+  "desc": "Python framework for data apps.",
+  "cat": "Python library"
+ },
+ {
+  "name": "DuckDB",
+  "desc": "Embedded analytical SQL database.",
+  "cat": "Database"
+ },
+ {
+  "name": "openpyxl",
+  "desc": "Python library for reading and writing Excel .xlsx files.",
+  "cat": "Python library"
+ },
+ {
+  "name": "XlsxWriter",
+  "desc": "Python library for writing Excel .xlsx files.",
+  "cat": "Python library"
+ },
+ {
+  "name": "xlwings",
+  "desc": "Python library for automating an installed Excel application.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Jinja2",
+  "desc": "Python templating engine.",
+  "cat": "Python library"
+ },
+ {
+  "name": "WeasyPrint",
+  "desc": "Library that renders HTML and CSS to PDF.",
+  "cat": "Python library"
+ },
+ {
+  "name": "ReportLab",
+  "desc": "Python library for generating PDF documents.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Docker",
+  "desc": "Container platform for packaging and running applications.",
+  "cat": "Infrastructure"
+ },
+ {
+  "name": "GitHub Copilot",
+  "desc": "AI coding assistant from GitHub.",
+  "cat": "AI coding tool"
+ },
+ {
+  "name": "Cursor",
+  "desc": "AI-first code editor.",
+  "cat": "AI coding tool"
+ },
+ {
+  "name": "Claude Code",
+  "desc": "Anthropic agentic coding tool.",
+  "cat": "AI coding tool"
+ },
+ {
+  "name": "Codex",
+  "desc": "OpenAI coding agent.",
+  "cat": "AI coding tool"
+ },
+ {
+  "name": "Anthropic Claude",
+  "desc": "Family of large language models from Anthropic.",
+  "cat": "LLM"
+ },
+ {
+  "name": "Anthropic API",
+  "desc": "Anthropic API and Python SDK for Claude models.",
+  "cat": "LLM API"
+ },
+ {
+  "name": "PyMuPDF",
+  "desc": "Python library for reading PDF documents.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Server-Sent Events",
+  "desc": "HTTP mechanism for streaming server-to-client events.",
+  "cat": "Protocol"
+ },
+ {
+  "name": "WebSocket",
+  "desc": "Full-duplex communication protocol over a single TCP connection.",
+  "cat": "Protocol"
+ },
+ {
+  "name": "Model Context Protocol",
+  "desc": "Open protocol for connecting AI applications to tools, resources and prompts.",
+  "cat": "Protocol"
+ },
+ {
+  "name": "Microsoft Excel",
+  "desc": "Spreadsheet application widely used for business reporting.",
+  "cat": "Business tool"
+ }
+]

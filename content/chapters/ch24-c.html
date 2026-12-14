@@ -1,0 +1,933 @@
+<h2 id="s24-77"><span class="sec-num">24.77</span> Step 1: Create master data</h2>
+<pre class="code" data-lang="python"><code>COURT_MASTER = {
+
+    "COURT001": {
+        "name": "Supreme Court of India",
+        "aliases": [
+            "Supreme Court",
+            "Supreme Court of India",
+            "SC"
+        ]
+    },
+
+    "COURT002": {
+        "name": "Bombay High Court",
+        "aliases": [
+            "Bombay High Court",
+            "Bombay HC",
+            "High Court of Bombay"
+        ]
+    }
+}</code></pre>
+<h2 id="s24-78"><span class="sec-num">24.78</span> Step 2: Build an alias lookup</h2>
+<pre class="code" data-lang="python"><code>def normalize_name(value):
+
+    if not isinstance(value, str):
+        raise ValueError("Invalid entity name")
+
+    value = unicodedata.normalize(
+        "NFC",
+        value
+    )
+
+    return " ".join(
+        value.casefold().split()
+    )
+
+
+alias_lookup = {}
+
+for court_id, details in COURT_MASTER.items():
+
+    for alias in details["aliases"]:
+
+        key = normalize_name(alias)
+
+        existing = alias_lookup.get(key)
+
+        if existing and existing != court_id:
+
+            raise ValueError(
+                "Conflicting court aliases"
+            )
+
+        alias_lookup[key] = court_id</code></pre>
+<p>Resolve known aliases:</p>
+<pre class="code" data-lang="python"><code>def resolve_court(value):
+
+    key = normalize_name(value)
+
+    court_id = alias_lookup.get(key)
+
+    if court_id is None:
+
+        raise ValueError(
+            "Unresolved court"
+        )
+
+    return court_id</code></pre>
+<p>Unknown court names are not arbitrarily assigned to existing master records.</p>
+<p>They can be processed through a separate candidate matching and review workflow.</p>
+<h2 id="s24-79"><span class="sec-num">24.79</span> Step 3: Normalize case numbers</h2>
+<p>For this example, assume the sources use a known pattern containing a case type, registration number and year.</p>
+<pre class="code" data-lang="python"><code>import re
+
+
+def normalize_case_number(value):
+
+    match = re.fullmatch(
+
+        r"([A-Z]+)[/\s-]*(\d+)[/\s-]+(\d{4})",
+
+        value.strip().upper()
+    )
+
+    if not match:
+        raise ValueError(
+            "Unsupported case number format"
+        )
+
+    case_type, number, year = match.groups()
+
+    return {
+        "case_type": case_type,
+        "case_number": str(int(number)),
+        "case_year": int(year)
+    }</code></pre>
+<pre class="code" data-lang="python"><code>print(
+    normalize_case_number(
+        "CA/123/2020"
+    )
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="json"><code>{
+  "case_type": "CA",
+  "case_number": "123",
+  "case_year": 2020
+}</code></pre>
+<p>Real judicial case-number formats vary significantly. Production parsing should use source-specific rules and preserve the original identifier, including meaningful leading zeros.</p>
+<h2 id="s24-80"><span class="sec-num">24.80</span> Step 4: Create a normalized schema</h2>
+<pre class="code" data-lang="python"><code>from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class NormalizedJudgment(BaseModel):
+
+    source_id: str = Field(min_length=1)
+
+    court_id: str
+
+    court_name: str
+
+    case_type: str
+
+    case_number: str
+
+    case_year: int = Field(
+        ge=1800,
+        le=2100
+    )
+
+    judgment_date: date
+
+    document_format: Literal[
+        "PDF",
+        "HTML"
+    ]</code></pre>
+<p>The permitted year range is an illustrative application rule, not a universal judicial data restriction.</p>
+<h2 id="s24-81"><span class="sec-num">24.81</span> Step 5: Normalize and validate every record</h2>
+<pre class="code" data-lang="python"><code>def normalize_record(record):
+
+    court_id = resolve_court(
+        record["court"]
+    )
+
+    case_details = normalize_case_number(
+        record["case_number"]
+    )
+
+    judgment_date = normalize_date(
+        record["date"]
+    )
+
+    normalized = {
+
+        "source_id": record["source_id"],
+
+        "court_id": court_id,
+
+        "court_name": (
+            COURT_MASTER[court_id]["name"]
+        ),
+
+        **case_details,
+
+        "judgment_date": judgment_date,
+
+        "document_format": (
+            record["format"].upper()
+        )
+    }
+
+    return NormalizedJudgment.model_validate(
+        normalized
+    )</code></pre>
+<h2 id="s24-82"><span class="sec-num">24.82</span> Step 6: Separate valid and rejected records</h2>
+<pre class="code" data-lang="python"><code>valid_records = []
+
+rejected_records = []
+
+for record in records:
+
+    try:
+
+        normalized = normalize_record(
+            record
+        )
+
+        valid_records.append(
+            normalized.model_dump(
+                mode="json"
+            )
+        )
+
+    except (ValueError, TypeError, KeyError) as exc:
+
+        rejected_records.append({
+
+            "source_id": record.get("source_id"),
+
+            "reason": str(exc),
+
+            "original_record": record
+        })</code></pre>
+<p>Convert valid records into a DataFrame:</p>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame(valid_records)</code></pre>
+<p>Expected results:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Count</th></tr></thead><tbody>
+<tr><td>Input records</td><td class="num">4</td></tr>
+<tr><td>Successfully normalized</td><td class="num">3</td></tr>
+<tr><td>Rejected</td><td class="num">1</td></tr>
+<tr><td>Validation success rate</td><td class="num">75%</td></tr>
+</tbody></table></div>
+<p>The rejected record remains available for investigation rather than being silently discarded.</p>
+<h2 id="s24-83"><span class="sec-num">24.83</span> Step 7: Identify duplicate candidates</h2>
+<pre class="code" data-lang="python"><code>candidate_keys = [
+
+    "court_id",
+
+    "case_type",
+
+    "case_number",
+
+    "case_year",
+
+    "judgment_date"
+]
+
+candidates = df[
+
+    df.duplicated(
+
+        subset=candidate_keys,
+
+        keep=False
+    )
+]</code></pre>
+<p>Expected candidate records:</p>
+<div class="tbl"><table><thead><tr><th>Source ID</th><th>Court</th><th>Case number</th><th>Format</th></tr></thead><tbody>
+<tr><td>SRC101</td><td>Supreme Court of India</td><td>CA 123/2020</td><td>PDF</td></tr>
+<tr><td>SRC102</td><td>Supreme Court of India</td><td>CA 123/2020</td><td>HTML</td></tr>
+</tbody></table></div>
+<p>These records share the same normalized metadata.</p>
+<p>They should now undergo appropriate document identity verification before canonical consolidation.</p>
+<h2 id="s24-84"><span class="sec-num">24.84</span> Step 8: Select canonical documents</h2>
+<p>For demonstration, assume that independent verification has confirmed that SRC101 and SRC102 contain the same judgment.</p>
+<pre class="code" data-lang="python"><code>df["format_priority"] = (
+
+    df["document_format"].map({
+
+        "PDF": 2,
+
+        "HTML": 1
+    })
+)
+
+canonical = (
+
+    df.sort_values(
+
+        ["format_priority", "source_id"],
+
+        ascending=[False, True]
+    )
+
+    .drop_duplicates(
+
+        subset=candidate_keys,
+
+        keep="first"
+    )
+
+    .copy()
+)</code></pre>
+<p>Expected canonical records:</p>
+<div class="tbl"><table><thead><tr><th>Source ID</th><th>Court</th><th>Case number</th><th>Format</th></tr></thead><tbody>
+<tr><td>SRC101</td><td>Supreme Court of India</td><td>CA 123/2020</td><td>PDF</td></tr>
+<tr><td>SRC103</td><td>Bombay High Court</td><td>WP 456/2022</td><td>PDF</td></tr>
+</tbody></table></div>
+<p>This grouping-based implementation is only appropriate for the toy dataset under the stated duplicate-confirmation assumption.</p>
+<p>In production, use a verified duplicate-cluster identifier rather than grouping every record solely by these metadata fields.</p>
+<h2 id="s24-85"><span class="sec-num">24.85</span> Step 9: Preserve source-to-canonical mapping</h2>
+<pre class="code" data-lang="python"><code>from uuid import uuid4
+
+canonical["canonical_id"] = [
+
+    str(uuid4())
+
+    for _ in range(len(canonical))
+]
+
+mapping = df.merge(
+
+    canonical[
+        candidate_keys + ["canonical_id"]
+    ],
+
+    on=candidate_keys,
+
+    how="left",
+
+    validate="many_to_one"
+)</code></pre>
+<p>Illustrative mapping:</p>
+<div class="tbl"><table><thead><tr><th>Source ID</th><th>Canonical ID</th></tr></thead><tbody>
+<tr><td>SRC101</td><td>UUID-A</td></tr>
+<tr><td>SRC102</td><td>UUID-A</td></tr>
+<tr><td>SRC103</td><td>UUID-B</td></tr>
+</tbody></table></div>
+<p>In a production system, canonical UUIDs should be persisted and reused on subsequent pipeline executions instead of being regenerated every time.</p>
+<h2 id="s24-86"><span class="sec-num">24.86</span> Step 10: Generate a data quality report</h2>
+<pre class="code" data-lang="python"><code>quality_report = {
+
+    "total_input_records": len(records),
+
+    "valid_records": len(valid_records),
+
+    "rejected_records": len(rejected_records),
+
+    "canonical_records": len(canonical),
+
+    "redundant_records": (
+        len(valid_records) - len(canonical)
+    ),
+
+    "validation_success_rate": round(
+
+        len(valid_records)
+        / len(records)
+        * 100,
+
+        2
+    )
+}</code></pre>
+<p>Expected output:</p>
+<pre class="code" data-lang="json"><code>{
+  "total_input_records": 4,
+  "valid_records": 3,
+  "rejected_records": 1,
+  "canonical_records": 2,
+  "redundant_records": 1,
+  "validation_success_rate": 75.0
+}</code></pre>
+<p>This report can be used as the basis for a data ingestion monitoring dashboard.</p>
+<div class="ch-part" id="c24-pp"><span class="ch-part-label">Part P</span> Production-Ready Data Quality Architecture</div>
+<h2 id="s24-87"><span class="sec-num">24.87</span> Proposed judicial preprocessing architecture</h2>
+<p>For a judicial ingestion pipeline, consider:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>PUBLIC DATA SOURCES
+ HTML + JSON / PDF + JSON
+             │
+             ▼
+         RAW S3 BUCKET
+             │
+             ▼
+ Assign Source UUID + Preserve Source URL
+             │
+             ▼
+      Source-Specific Adapters
+             │
+             ▼
+       Metadata Normalization
+             │
+             ├── Court Master
+             ├── Judge Master
+             ├── Party Master
+             └── Case Type Master
+             │
+             ▼
+       Entity Resolution
+             │
+             ▼
+       Metadata Validation
+             │
+       ┌─────┴─────┐
+       ▼           ▼
+     Valid       Invalid
+       │           │
+       │      Quarantine / Review
+       ▼
+ Preprocessing Duplicate Detection
+       │
+       ▼
+   Verify Duplicate Candidates
+       │
+       ▼
+    Canonical Selection
+       │
+       ├── Source-to-Canonical Mapping
+       │
+       ▼
+       CLEAN S3
+ Unique Canonical Documents + Metadata
+       │
+       ▼
+ Text Extraction / OCR Where Required
+       │
+       ▼
+    Nemotron Analysis
+       │
+       ▼
+     JSON Parsing
+       │
+       ├── Failure → Repair / Re-extraction
+       │                    │
+       │◄───────────────────┘
+       ▼
+    Schema Validation
+       │
+       ▼
+ Evidence and Business Rule Validation
+       │
+       ▼
+ PostgreSQL / OpenSearch
+       │
+       ▼
+ Data Quality Monitoring</code></pre>
+</figure>
+<aside class="callout tip" data-title="Connect to your experience"><p>This proposed architecture follows your preference for canonical deduplication before Nemotron processing rather than introducing a separate post-Nemotron deduplication stage.</p></aside>
+<h2 id="s24-88"><span class="sec-num">24.88</span> What is a quarantine dataset?</h2>
+<p>A quarantine dataset stores records that cannot safely proceed through the normal processing pipeline.</p>
+<p>Example:</p>
+<pre class="code" data-lang="json"><code>{
+  "document_id": "DOC101",
+  "source": "source_a",
+  "processing_stage": "metadata_validation",
+  "error_type": "INVALID_JUDGMENT_DATE",
+  "raw_value": "32/15/2025",
+  "retryable": false,
+  "status": "requires_review"
+}</code></pre>
+<h3>Quarantine vs Dead Letter Queue</h3>
+<div class="tbl"><table><thead><tr><th>Quarantine</th><th>Dead Letter Queue</th></tr></thead><tbody>
+<tr><td>Stores questionable or invalid data</td><td>Stores messages that failed processing</td></tr>
+<tr><td>Usually related to data quality</td><td>Usually related to job execution</td></tr>
+<tr><td>May require manual correction</td><td>May require replay or infrastructure recovery</td></tr>
+<tr><td>Example: Invalid case metadata</td><td>Example: Repeated LLM API timeout</td></tr>
+</tbody></table></div>
+<p>An invalid case number and an unavailable LLM provider are different problems and should have different recovery policies.</p>
+<h2 id="s24-89"><span class="sec-num">24.89</span> What is data lineage?</h2>
+<p>Data lineage describes where information originated and how it was transformed throughout a system.</p>
+<figure class="fig">
+<ol class="flow"><li>Source Website</li><li>Raw Document</li><li>Source UUID</li><li>Normalized Metadata</li><li>Canonical Judgment</li><li>OCR Text</li><li>LLM Extraction</li><li>Database Record</li><li>Search Result / Dashboard</li></ol>
+</figure>
+<p>A reliable lineage record might contain:</p>
+<pre class="code" data-lang="json"><code>{
+  "source_uuid": "SRC101",
+  "canonical_uuid": "DOC501",
+  "source_url": "&lt;original-source-url&gt;",
+  "normalization_version": "v1",
+  "schema_version": "v2",
+  "extraction_model": "configured-model",
+  "processing_status": "completed"
+}</code></pre>
+<p>Lineage is particularly important in legal technology because a user may need to verify the original authority supporting an extracted claim.</p>
+<h2 id="s24-90"><span class="sec-num">24.90</span> Data cleaning pipeline versioning</h2>
+<p>Suppose you improve your court normalization rules.</p>
+<p>Previously:</p>
+<pre class="code" data-lang="text"><code>Bombay HC → Bombay High Court</code></pre>
+<p>Later, you introduce separate authority identifiers for specific benches and jurisdictions.</p>
+<p>Without versioning, it becomes difficult to determine which transformation rules were applied to older records.</p>
+<p>Maintain versions for:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Example</th></tr></thead><tbody>
+<tr><td>Source adapter</td><td><code>source_adapter_v2</code></td></tr>
+<tr><td>Metadata schema</td><td><code>judgment_schema_v3</code></td></tr>
+<tr><td>Normalization rules</td><td><code>normalization_v4</code></td></tr>
+<tr><td>Master data</td><td><code>court_master_v2</code></td></tr>
+<tr><td>Duplicate policy</td><td><code>deduplication_v1</code></td></tr>
+<tr><td>Extraction prompt</td><td><code>judgment_extraction_v5</code></td></tr>
+<tr><td>AI model configuration</td><td><code>model_config_v2</code></td></tr>
+</tbody></table></div>
+<p>Versioning improves reproducibility, auditing and selective reprocessing.</p>
+<h2 id="s24-91"><span class="sec-num">24.91</span> Automated data quality monitoring</h2>
+<p>A suitable dashboard could display the following metrics.</p>
+<div class="tbl"><table><thead><tr><th>KPI</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Total source records</td><td>Number of discovered records</td></tr>
+<tr><td>Valid records</td><td>Records passing validation</td></tr>
+<tr><td>Rejected records</td><td>Records requiring investigation</td></tr>
+<tr><td>Duplicate candidates</td><td>Potential duplicate records</td></tr>
+<tr><td>Confirmed duplicates</td><td>Verified redundant records</td></tr>
+<tr><td>Canonical documents</td><td>Unique retained documents</td></tr>
+<tr><td>Unresolved entities</td><td>Records requiring master-data resolution</td></tr>
+<tr><td>OCR failure rate</td><td>Failed OCR operations</td></tr>
+<tr><td>JSON parsing failure rate</td><td>Invalid extraction outputs</td></tr>
+<tr><td>Schema validation failure rate</td><td>Outputs violating the schema</td></tr>
+<tr><td>AI extraction success rate</td><td>Successfully extracted records</td></tr>
+<tr><td>Data freshness</td><td>Time since the latest source update</td></tr>
+<tr><td>Processing throughput</td><td>Documents processed per hour</td></tr>
+<tr><td>Average cost per document</td><td>Processing expenditure per record</td></tr>
+</tbody></table></div>
+<aside class="callout tip" data-title="Connect to your experience"><p>This is also an excellent example of how your legal data pipeline connects to the dashboard and MIS responsibilities of the target role.</p></aside>
+<div class="ch-part" id="c24-pq"><span class="ch-part-label">Part Q</span> Data Drift and Quality Monitoring</div>
+<h2 id="s24-92"><span class="sec-num">24.92</span> What is data drift?</h2>
+<p>Data drift occurs when the statistical characteristics of incoming data change over time.</p>
+<h3>Example</h3>
+<p>Previously, a judicial pipeline received:</p>
+<div class="tbl"><table><thead><tr><th>Format</th><th class="num">Proportion</th></tr></thead><tbody>
+<tr><td>Text PDF</td><td class="num">80%</td></tr>
+<tr><td>Scanned PDF</td><td class="num">15%</td></tr>
+<tr><td>HTML</td><td class="num">5%</td></tr>
+</tbody></table></div>
+<p>Later, the proportions change:</p>
+<div class="tbl"><table><thead><tr><th>Format</th><th class="num">Proportion</th></tr></thead><tbody>
+<tr><td>Text PDF</td><td class="num">30%</td></tr>
+<tr><td>Scanned PDF</td><td class="num">65%</td></tr>
+<tr><td>HTML</td><td class="num">5%</td></tr>
+</tbody></table></div>
+<p>The OCR workload may increase dramatically even if the total document count remains unchanged.</p>
+<p>This change in the incoming data distribution is data drift.</p>
+<h2 id="s24-93"><span class="sec-num">24.93</span> Data drift vs concept drift vs schema drift</h2>
+<div class="tbl"><table><thead><tr><th>Drift type</th><th>Meaning</th><th>Example</th></tr></thead><tbody>
+<tr><td>Data drift</td><td>Distribution of input features changes</td><td>More scanned documents arrive</td></tr>
+<tr><td>Concept drift</td><td>Relationship between inputs and expected outcomes changes</td><td>Customer behavior changes after a market shift</td></tr>
+<tr><td>Schema drift</td><td>Structure or data types change</td><td>Website changes <code>case_no</code> to <code>case_number</code></td></tr>
+<tr><td>Data quality degradation</td><td>Validity or completeness deteriorates</td><td>Missing judge names increase</td></tr>
+</tbody></table></div>
+<p>Concept drift is primarily relevant to predictive models. Schema drift and data quality degradation are particularly important for scraping and ingestion pipelines.</p>
+<h2 id="s24-94"><span class="sec-num">24.94</span> Detecting schema drift</h2>
+<pre class="code" data-lang="python"><code>EXPECTED_COLUMNS = {
+
+    "case_number",
+
+    "court",
+
+    "judgment_date",
+
+    "document_url"
+}
+
+actual_columns = set(df.columns)
+
+missing_columns = (
+    EXPECTED_COLUMNS - actual_columns
+)
+
+unexpected_columns = (
+    actual_columns - EXPECTED_COLUMNS
+)
+
+if missing_columns:
+
+    print(
+        "Missing columns:",
+        missing_columns
+    )
+
+if unexpected_columns:
+
+    print(
+        "Unexpected columns:",
+        unexpected_columns
+    )</code></pre>
+<p>In a scraping application, this can help detect when a source website has changed its response structure.</p>
+<p>You should also monitor null percentages, record counts, value distributions and extraction errors because a parser can become incorrect without changing its output column names.</p>
+<div class="ch-part" id="c24-pr"><span class="ch-part-label">Part R</span> Practical Coding Interview Questions</div>
+<h2 id="s24-95"><span class="sec-num">24.95</span> Practical coding interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q24-c1" data-level="Coding"><summary><span class="q-num">Q1</span><span class="q-text">Calculate missing-value percentages</span></summary><div class="ans"><pre class="code" data-lang="python"><code>missing_percentage = (
+
+    df.isna()
+
+    .mean()
+
+    .mul(100)
+
+    .sort_values(ascending=False)
+)</code></pre>
+<p>This helps identify which columns have the largest completeness problems.</p></div></details>
+<details class="qa" id="q24-c2" data-level="Coding"><summary><span class="q-num">Q2</span><span class="q-text">Replace empty strings with missing values</span></summary><div class="ans"><pre class="code" data-lang="python"><code>df = df.replace(
+
+    r"^\s*$",
+
+    pd.NA,
+
+    regex=True
+)</code></pre>
+<p>This converts empty or whitespace-only strings into missing values.</p></div></details>
+<details class="qa" id="q24-c3" data-level="Coding"><summary><span class="q-num">Q3</span><span class="q-text">Normalize column names</span></summary><div class="ans"><pre class="code" data-lang="python"><code>df.columns = (
+
+    df.columns
+
+    .str.strip()
+
+    .str.lower()
+
+    .str.replace(r"\s+", "_", regex=True)
+)</code></pre>
+<p>Example:</p>
+<pre class="code" data-lang="text"><code>" Employee Name " → employee_name
+
+"Joining Date" → joining_date</code></pre>
+<p>After normalization, check whether different original names have accidentally become identical.</p></div></details>
+<details class="qa" id="q24-c4" data-level="Coding"><summary><span class="q-num">Q4</span><span class="q-text">Identify invalid numerical values</span></summary><div class="ans"><pre class="code" data-lang="python"><code>raw = df["salary"]
+
+converted = pd.to_numeric(
+    raw,
+    errors="coerce"
+)
+
+invalid = df[
+    raw.notna()
+    &amp; converted.isna()
+]</code></pre>
+<p>This distinguishes invalid numerical representations from values that were already missing.</p></div></details>
+<details class="qa" id="q24-c5" data-level="Coding"><summary><span class="q-num">Q5</span><span class="q-text">Find duplicate records using multiple columns</span></summary><div class="ans"><pre class="code" data-lang="python"><code>duplicates = df[
+
+    df.duplicated(
+
+        subset=[
+
+            "court_id",
+
+            "case_number",
+
+            "judgment_date"
+        ],
+
+        keep=False
+    )
+]</code></pre>
+<p>The selected fields define duplicate candidates. Confirm that the combination actually identifies the intended entity before removing records.</p></div></details>
+<details class="qa" id="q24-c6" data-level="Coding"><summary><span class="q-num">Q6</span><span class="q-text">Retain the most recently updated record</span></summary><div class="ans"><pre class="code" data-lang="python"><code>latest = (
+
+    df.sort_values(
+
+        ["updated_at", "record_id"],
+
+        ascending=[False, True]
+    )
+
+    .drop_duplicates(
+
+        subset=["case_id"],
+
+        keep="first"
+    )
+)</code></pre>
+<p>The secondary sorting key makes tie-breaking deterministic.</p>
+<p>This is appropriate when maintaining the latest state of a case, but not when historical case updates must also be retained.</p></div></details>
+<details class="qa" id="q24-c7" data-level="Coding"><summary><span class="q-num">Q7</span><span class="q-text">Normalize categorical values using a dictionary</span></summary><div class="ans"><pre class="code" data-lang="python"><code>mapping = {
+
+    "it": "Information Technology",
+
+    "information technology":
+        "Information Technology",
+
+    "hr": "Human Resources",
+
+    "human resources":
+        "Human Resources"
+}
+
+normalized = (
+
+    df["department"]
+
+    .str.strip()
+
+    .str.casefold()
+)
+
+df["department_normalized"] = (
+    normalized.map(mapping)
+)</code></pre>
+<p>Unknown categories become missing values in the mapped column and can be reviewed separately.</p></div></details>
+<details class="qa" id="q24-c8" data-level="Coding"><summary><span class="q-num">Q8</span><span class="q-text">Detect referential integrity violations</span></summary><div class="ans"><p>Suppose transaction records reference customer IDs that should exist in a customer master table.</p>
+<pre class="code" data-lang="python"><code>invalid_transactions = transactions[
+
+    transactions["customer_id"].isna()
+
+    | ~transactions["customer_id"].isin(
+
+        customers["customer_id"]
+    )
+]</code></pre>
+<p>This identifies records with missing or unknown customer references.</p>
+<p>The same technique can be applied to court IDs, judge IDs and case-type master IDs.</p></div></details>
+<details class="qa" id="q24-c9" data-level="Coding"><summary><span class="q-num">Q9</span><span class="q-text">Clip extreme numerical values</span></summary><div class="ans"><pre class="code" data-lang="python"><code>lower = df["amount"].quantile(0.01)
+
+upper = df["amount"].quantile(0.99)
+
+df["amount_clipped"] = (
+
+    df["amount"].clip(
+
+        lower=lower,
+
+        upper=upper
+    )
+)</code></pre>
+<p>This is a form of winsorization.</p>
+<p>It may be useful for selected predictive model features, but you should not replace actual financial transaction amounts with clipped values in accounting reports.</p></div></details>
+<details class="qa" id="q24-c10" data-level="Coding"><summary><span class="q-num">Q10</span><span class="q-text">Build a basic data quality summary</span></summary><div class="ans"><pre class="code" data-lang="python"><code>def profile_dataframe(df):
+
+    return pd.DataFrame({
+
+        "dtype": df.dtypes.astype(str),
+
+        "missing_count": df.isna().sum(),
+
+        "missing_pct": (
+            df.isna().mean() * 100
+        ),
+
+        "unique_count": df.nunique()
+    })</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>quality_summary = profile_dataframe(df)
+
+print(quality_summary)</code></pre>
+<p>This can serve as the foundation of an automated data profiling utility.</p></div></details>
+<div class="ch-part" id="c24-ps"><span class="ch-part-label">Part S</span> Important Interview Questions and Answers</div>
+<h2 id="s24-96"><span class="sec-num">24.96</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q24-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is data preprocessing?</span></summary><div class="ans"><p>Preparing raw data into a consistent and usable representation for analysis or model execution.</p></div></details>
+<details class="qa" id="q24-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is data cleaning?</span></summary><div class="ans"><p>Identifying and resolving incomplete, inconsistent, invalid or duplicate information.</p></div></details>
+<details class="qa" id="q24-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is data profiling?</span></summary><div class="ans"><p>Examining the structure, distributions and quality characteristics of a dataset.</p></div></details>
+<details class="qa" id="q24-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What are the main data quality dimensions?</span></summary><div class="ans"><p>Accuracy, completeness, consistency, validity, uniqueness and timeliness.</p></div></details>
+<details class="qa" id="q24-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is MCAR?</span></summary><div class="ans"><p>Missing Completely At Random: missingness is unrelated to observed or unobserved data.</p></div></details>
+<details class="qa" id="q24-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is MAR?</span></summary><div class="ans"><p>Missing At Random: missingness can depend on observed information.</p></div></details>
+<details class="qa" id="q24-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is MNAR?</span></summary><div class="ans"><p>Missing Not At Random: missingness depends on missing or other unobserved information.</p></div></details>
+<details class="qa" id="q24-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is imputation?</span></summary><div class="ans"><p>Estimating or replacing missing values using an explicitly defined method.</p></div></details>
+<details class="qa" id="q24-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">When should median imputation be used?</span></summary><div class="ans"><p>When numerical observations contain extreme values or suitable skewed distributions.</p></div></details>
+<details class="qa" id="q24-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is KNN imputation?</span></summary><div class="ans"><p>Estimating missing numerical values using similar observations.</p></div></details>
+<details class="qa" id="q24-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is interpolation?</span></summary><div class="ans"><p>Estimating missing values between known observations.</p></div></details>
+<details class="qa" id="q24-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is data deduplication?</span></summary><div class="ans"><p>Identifying and resolving records representing redundant logical information.</p></div></details>
+<details class="qa" id="q24-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is exact matching?</span></summary><div class="ans"><p>Matching records according to identical specified values.</p></div></details>
+<details class="qa" id="q24-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is fuzzy matching?</span></summary><div class="ans"><p>Identifying probable matches despite differences in representation.</p></div></details>
+<details class="qa" id="q24-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is Levenshtein distance?</span></summary><div class="ans"><p>Minimum number of insertions, deletions and substitutions required to transform one string into another.</p></div></details>
+<details class="qa" id="q24-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is Jaro-Winkler similarity?</span></summary><div class="ans"><p>A string similarity measure that incorporates character matching, ordering and common prefixes.</p></div></details>
+<details class="qa" id="q24-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is Soundex?</span></summary><div class="ans"><p>A phonetic encoding algorithm used to generate pronunciation-based matching candidates.</p></div></details>
+<details class="qa" id="q24-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is Jaccard similarity?</span></summary><div class="ans"><p>Intersection size divided by union size for two sets.</p></div></details>
+<details class="qa" id="q24-19" data-level="Intermediate"><summary><span class="q-num">Q19</span><span class="q-text">What is entity resolution?</span></summary><div class="ans"><p>Determining whether different records refer to the same real-world entity.</p></div></details>
+<details class="qa" id="q24-20" data-level="Intermediate"><summary><span class="q-num">Q20</span><span class="q-text">What is master data management?</span></summary><div class="ans"><p>Maintaining authoritative representations of important business entities.</p></div></details>
+<details class="qa" id="q24-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">What is blocking?</span></summary><div class="ans"><p>Restricting comparisons to plausible candidate groups to reduce matching complexity.</p></div></details>
+<details class="qa" id="q24-22" data-level="Intermediate"><summary><span class="q-num">Q22</span><span class="q-text">What is an outlier?</span></summary><div class="ans"><p>An observation substantially different from other observations.</p></div></details>
+<details class="qa" id="q24-23" data-level="Intermediate"><summary><span class="q-num">Q23</span><span class="q-text">What is a Z-score?</span></summary><div class="ans"><p>The number of standard deviations a value lies from the mean.</p></div></details>
+<details class="qa" id="q24-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">What is IQR?</span></summary><div class="ans"><p>The difference between the 75th and 25th percentiles.</p></div></details>
+<details class="qa" id="q24-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">What is Isolation Forest?</span></summary><div class="ans"><p>An anomaly-detection algorithm based on how easily observations can be isolated by randomized trees.</p></div></details>
+<details class="qa" id="q24-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">Should outliers always be removed?</span></summary><div class="ans"><p>No. Outliers may represent legitimate unusual events.</p></div></details>
+<details class="qa" id="q24-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">What is one-hot encoding?</span></summary><div class="ans"><p>Representing categorical values using separate indicator features.</p></div></details>
+<details class="qa" id="q24-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">What is ordinal encoding?</span></summary><div class="ans"><p>Mapping categories to numerical representations, especially when a meaningful order exists.</p></div></details>
+<details class="qa" id="q24-29" data-level="Intermediate"><summary><span class="q-num">Q29</span><span class="q-text">What is target encoding?</span></summary><div class="ans"><p>Representing categorical values using estimated target statistics.</p></div></details>
+<details class="qa" id="q24-30" data-level="Intermediate"><summary><span class="q-num">Q30</span><span class="q-text">What is high cardinality?</span></summary><div class="ans"><p>A feature containing many distinct values.</p></div></details>
+<details class="qa" id="q24-31" data-level="Intermediate"><summary><span class="q-num">Q31</span><span class="q-text">What is feature scaling?</span></summary><div class="ans"><p>Transforming numerical features to suitable comparable scales.</p></div></details>
+<details class="qa" id="q24-32" data-level="Intermediate"><summary><span class="q-num">Q32</span><span class="q-text">What is standardization?</span></summary><div class="ans"><p>Centering values using the mean and scaling using standard deviation.</p></div></details>
+<details class="qa" id="q24-33" data-level="Intermediate"><summary><span class="q-num">Q33</span><span class="q-text">What is min-max normalization?</span></summary><div class="ans"><p>Rescaling values according to their minimum and maximum.</p></div></details>
+<details class="qa" id="q24-34" data-level="Intermediate"><summary><span class="q-num">Q34</span><span class="q-text">What is RobustScaler?</span></summary><div class="ans"><p>A scaler using the median and quantile range.</p></div></details>
+<details class="qa" id="q24-35" data-level="Intermediate"><summary><span class="q-num">Q35</span><span class="q-text">Do decision trees require scaling?</span></summary><div class="ans"><p>Generally no, because their splits rely on feature thresholds.</p></div></details>
+<details class="qa" id="q24-36" data-level="Intermediate"><summary><span class="q-num">Q36</span><span class="q-text">What is feature engineering?</span></summary><div class="ans"><p>Creating useful input features from existing information.</p></div></details>
+<details class="qa" id="q24-37" data-level="Intermediate"><summary><span class="q-num">Q37</span><span class="q-text">What is stemming?</span></summary><div class="ans"><p>Heuristically reducing words to approximate roots.</p></div></details>
+<details class="qa" id="q24-38" data-level="Intermediate"><summary><span class="q-num">Q38</span><span class="q-text">What is lemmatization?</span></summary><div class="ans"><p>Converting words into appropriate dictionary forms.</p></div></details>
+<details class="qa" id="q24-39" data-level="Advanced"><summary><span class="q-num">Q39</span><span class="q-text">What is Unicode normalization?</span></summary><div class="ans"><p>Converting selected equivalent Unicode representations into consistent forms.</p></div></details>
+<details class="qa" id="q24-40" data-level="Advanced"><summary><span class="q-num">Q40</span><span class="q-text">What is Pydantic?</span></summary><div class="ans"><p>A Python library for structured object validation and serialization.</p></div></details>
+<details class="qa" id="q24-41" data-level="Advanced"><summary><span class="q-num">Q41</span><span class="q-text">What is Pandera?</span></summary><div class="ans"><p>A library for validating tabular data structures.</p></div></details>
+<details class="qa" id="q24-42" data-level="Advanced"><summary><span class="q-num">Q42</span><span class="q-text">What is data leakage?</span></summary><div class="ans"><p>Using information that would not legitimately be available during prediction.</p></div></details>
+<details class="qa" id="q24-43" data-level="Advanced"><summary><span class="q-num">Q43</span><span class="q-text">Why split data before preprocessing?</span></summary><div class="ans"><p>To prevent test information from influencing learned preprocessing parameters.</p></div></details>
+<details class="qa" id="q24-44" data-level="Advanced"><summary><span class="q-num">Q44</span><span class="q-text">What is a Scikit-learn Pipeline?</span></summary><div class="ans"><p>A sequence of preprocessing and estimation steps managed as one workflow.</p></div></details>
+<details class="qa" id="q24-45" data-level="Advanced"><summary><span class="q-num">Q45</span><span class="q-text">What is ColumnTransformer?</span></summary><div class="ans"><p>A mechanism for applying different transformations to different feature subsets.</p></div></details>
+<details class="qa" id="q24-46" data-level="Advanced"><summary><span class="q-num">Q46</span><span class="q-text">What is data lineage?</span></summary><div class="ans"><p>Tracking data origins, transformations and downstream usage.</p></div></details>
+<details class="qa" id="q24-47" data-level="Advanced"><summary><span class="q-num">Q47</span><span class="q-text">What is schema drift?</span></summary><div class="ans"><p>Changes in the expected structure or types of incoming data.</p></div></details>
+<details class="qa" id="q24-48" data-level="Advanced"><summary><span class="q-num">Q48</span><span class="q-text">What is data drift?</span></summary><div class="ans"><p>Changes in input data distributions over time.</p></div></details>
+<details class="qa" id="q24-49" data-level="Advanced"><summary><span class="q-num">Q49</span><span class="q-text">What is a quarantine dataset?</span></summary><div class="ans"><p>Storage for records that cannot safely proceed through normal processing.</p></div></details>
+<details class="qa" id="q24-50" data-level="Advanced"><summary><span class="q-num">Q50</span><span class="q-text">How can AI help with data cleaning?</span></summary><div class="ans"><p>By assisting ambiguous schema mapping, entity resolution, extraction, classification and data quality interpretation.</p></div></details>
+<div class="ch-part" id="c24-pt"><span class="ch-part-label">Part T</span> Scenario-Based Interview Questions</div>
+<h2 id="s24-97"><span class="sec-num">24.97</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q24-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">You have five million documents from multiple sources. How would you identify duplicates?</span></summary><div class="ans"><p><strong>Suggested answer:</strong></p>
+<p>I would first identify exact binary duplicates using cryptographic file hashes.</p>
+<p>I would then normalize the source metadata into a common schema, including court identifiers, case numbers, dates and document types.</p>
+<p>For near-duplicate detection, I would generate candidate records using blocking techniques rather than performing exhaustive pairwise comparisons.</p>
+<p>Candidate matches would be verified using additional metadata and document similarity before canonical consolidation.</p>
+<p>Finally, I would retain the preferred canonical document and maintain source-to-canonical mappings for traceability.</p></div></details>
+<details class="qa" id="q24-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">How would you normalize court and judge names?</span></summary><div class="ans"><p>I would create authoritative master datasets with stable identifiers and maintain alias mappings for known variations.</p>
+<p>I would first apply deterministic text normalization and exact alias matching.</p>
+<p>For unresolved records, I would use phonetic and fuzzy matching algorithms such as Soundex, Levenshtein and Jaro-Winkler to generate candidates.</p>
+<p>I would validate candidates using contextual information such as court, jurisdiction and authoritative identifiers, while routing uncertain matches for review.</p></div></details>
+<details class="qa" id="q24-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Your LLM produces malformed JSON for 5% of documents</span></summary><div class="ans"><p>I would separate syntactic parsing failures from schema and factual validation failures.</p>
+<p>For recoverable formatting errors, I would apply safe deterministic repair. For more complex failures, I would use constrained AI repair or re-extraction from the original document.</p>
+<p>Every repaired result would pass schema and business validation again.</p>
+<p>I would also analyze whether specific document types, input sizes or prompts contribute disproportionately to the failure rate.</p></div></details>
+<details class="qa" id="q24-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Your manager provides a dataset with 30% missing revenue</span></summary><div class="ans"><p>I would determine whether the missing values represent unsubmitted reports, technical failures or another business condition.</p>
+<p>I would attempt recovery from authoritative source systems before considering any estimation.</p>
+<p>For official MIS reporting, I would normally preserve unrecoverable revenue as unavailable and communicate the reporting coverage.</p>
+<p>I would not automatically replace unknown revenue with zero or an average.</p></div></details>
+<details class="qa" id="q24-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Your model has 99% test accuracy but performs poorly in production</span></summary><div class="ans"><p>I would investigate data leakage, duplicate records across datasets, temporal splitting errors and preprocessing leakage.</p>
+<p>I would also compare production and training data distributions to identify drift.</p>
+<p>For document-based models, I would ensure that different versions of the same document do not appear across training and evaluation datasets.</p>
+<p>I would use more realistic validation splits and evaluate the complete preprocessing and prediction pipeline.</p></div></details>
+<details class="qa" id="q24-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">A court website changes its HTML structure</span></summary><div class="ans"><p>I would implement schema and extraction-quality checks to detect structural changes.</p>
+<p>Unexpected records would be quarantined instead of being silently inserted into the clean dataset.</p>
+<p>I would update and version the relevant source adapter, test it against representative pages and selectively reprocess affected records.</p>
+<p>This prevents a scraper change from contaminating the entire data warehouse.</p></div></details>
+<details class="qa" id="q24-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">Would you use an LLM for every data cleaning operation?</span></summary><div class="ans"><p>No.</p>
+<p>For well-defined transformations such as date parsing, duplicate hashing, type conversion and numerical validation, deterministic code is generally faster, cheaper and more reliable.</p>
+<p>I would use LLMs selectively for operations requiring semantic understanding, such as ambiguous column mapping, document classification or context-aware extraction.</p>
+<p>AI-generated transformations would still be validated against explicit rules and source evidence.</p></div></details>
+<details class="qa" id="q24-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">How would you process a 100 GB dataset with limited RAM?</span></summary><div class="ans"><p>I would use incremental reading, column pruning, partitioned processing and bounded memory usage.</p>
+<p>For exact duplicates, I would consider hash-based partitioning or database uniqueness constraints.</p>
+<p>For fuzzy matching, I would use blocking and candidate-generation techniques to avoid exhaustive comparisons.</p>
+<p>I would use suitable storage and analytical engines such as Parquet, DuckDB or Polars depending on the workload.</p></div></details>
+<details class="qa" id="q24-s9" data-level="Scenario-based"><summary><span class="q-num">S9</span><span class="q-text">How would you prevent incorrect automatic merging of judges?</span></summary><div class="ans"><p>I would not rely exclusively on name similarity.</p>
+<p>I would combine normalized names, phonetic keys, authoritative identifiers, court information and other reliable contextual metadata.</p>
+<p>The matching system would use calibrated thresholds and a review workflow for ambiguous records.</p>
+<p>I would prioritize precision for automatic merging because incorrectly combining two individuals can create substantial downstream data integrity problems.</p></div></details>
+<div class="ch-part" id="c24-pu"><span class="ch-part-label">Part U</span> Connecting this chapter to real projects</div>
+<h2 id="s24-98"><span class="sec-num">24.98</span> Connecting this chapter to real projects</h2>
+<aside class="callout tip" data-title="Connect to your experience">
+<p>Your judicial data ingestion project provides relevant examples for a substantial portion of this chapter.</p>
+<div class="tbl"><table><thead><tr><th>Your project</th><th>Applicable concept</th></tr></thead><tbody>
+<tr><td>Supreme Court and High Court datasets</td><td>Large-scale data profiling</td></tr>
+<tr><td>Multiple judicial data sources</td><td>Schema normalization</td></tr>
+<tr><td>HTML and PDF judgments</td><td>Cross-format duplicate detection</td></tr>
+<tr><td>Court master creation</td><td>Master data management</td></tr>
+<tr><td>Judge name normalization</td><td>Entity resolution</td></tr>
+<tr><td>Soundex matching</td><td>Phonetic candidate generation</td></tr>
+<tr><td>String matching</td><td>Fuzzy matching</td></tr>
+<tr><td>Canonical document selection</td><td>Deduplication</td></tr>
+<tr><td>Source URL preservation</td><td>Data provenance</td></tr>
+<tr><td>Source-to-canonical mapping</td><td>Data lineage</td></tr>
+<tr><td>Scanned judgment processing</td><td>OCR preprocessing</td></tr>
+<tr><td>Nemotron extraction</td><td>AI-assisted structured transformation</td></tr>
+<tr><td>JSON repair workflow</td><td>Structured output recovery</td></tr>
+<tr><td>PostgreSQL</td><td>Referential integrity and constraints</td></tr>
+<tr><td>Clean S3 storage</td><td>Validated canonical dataset</td></tr>
+<tr><td>OpenSearch indexing</td><td>Downstream data consumption</td></tr>
+<tr><td>Case tracking scrapers</td><td>Schema drift detection</td></tr>
+<tr><td>Administrative dashboard</td><td>Data quality monitoring</td></tr>
+</tbody></table></div>
+<h3>Interview-ready explanation</h3>
+<blockquote class="sample"><p>In my current role, I have worked on AI-powered legal technology applications and large-scale judicial data ingestion requirements involving structured, semi-structured and unstructured information.</p><p>My approach to data preprocessing involves normalizing metadata from different sources into a common schema, resolving entities through master data and matching techniques, identifying duplicate documents and maintaining source-to-canonical mappings.</p><p>For unstructured judicial documents, the processing architecture includes text extraction or OCR followed by LLM-based structured metadata extraction. The extracted results require JSON parsing, schema validation and business-rule verification.</p><p>I understand the importance of preserving original source information, avoiding incorrect entity merges, maintaining data lineage and monitoring data quality throughout the pipeline.</p><p>I prefer deterministic preprocessing wherever exact rules are available and use AI selectively for tasks requiring semantic understanding.</p></blockquote>
+<p>Keep the distinction between features you have implemented and components that are still part of your proposed pipeline when discussing your experience.</p>
+</aside>
+<div class="ch-part" id="c24-prev"><span class="ch-part-label">Review</span> Revision and priorities</div>
+<h2 id="s24-99"><span class="sec-num">24.99</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Concept</th><th>Remember it as</th></tr></thead><tbody>
+<tr><td>Data profiling</td><td>Understand the dataset before transforming it</td></tr>
+<tr><td>Data cleaning</td><td>Resolve data quality problems</td></tr>
+<tr><td>Preprocessing</td><td>Prepare data for downstream usage</td></tr>
+<tr><td>MCAR</td><td>Missingness unrelated to data</td></tr>
+<tr><td>MAR</td><td>Missingness explained by observed data</td></tr>
+<tr><td>MNAR</td><td>Missingness depends on unobserved data</td></tr>
+<tr><td>Imputation</td><td>Estimate missing values</td></tr>
+<tr><td>Interpolation</td><td>Estimate between known values</td></tr>
+<tr><td>Exact matching</td><td>Identical specified values</td></tr>
+<tr><td>Fuzzy matching</td><td>Similar but nonidentical values</td></tr>
+<tr><td>Levenshtein</td><td>Character edit distance</td></tr>
+<tr><td>Jaro-Winkler</td><td>Name-oriented string similarity</td></tr>
+<tr><td>Soundex</td><td>Phonetic encoding</td></tr>
+<tr><td>Jaccard</td><td>Set intersection divided by union</td></tr>
+<tr><td>Blocking</td><td>Reduce candidate comparisons</td></tr>
+<tr><td>Entity resolution</td><td>Determine real-world identity</td></tr>
+<tr><td>MDM</td><td>Authoritative master records</td></tr>
+<tr><td>Canonical document</td><td>Selected representative document</td></tr>
+<tr><td>SHA-256</td><td>Cryptographic content fingerprint</td></tr>
+<tr><td>Z-score</td><td>Distance from mean in standard deviations</td></tr>
+<tr><td>IQR</td><td>Q3 minus Q1</td></tr>
+<tr><td>MAD</td><td>Median absolute deviation</td></tr>
+<tr><td>Isolation Forest</td><td>Randomized isolation-based anomaly detection</td></tr>
+<tr><td>One-hot encoding</td><td>Separate indicator columns</td></tr>
+<tr><td>Ordinal encoding</td><td>Numerically represented categories</td></tr>
+<tr><td>Target encoding</td><td>Target-statistic-based features</td></tr>
+<tr><td>StandardScaler</td><td>Mean and standard deviation</td></tr>
+<tr><td>MinMaxScaler</td><td>Minimum and maximum</td></tr>
+<tr><td>RobustScaler</td><td>Median and quantile range</td></tr>
+<tr><td>Feature engineering</td><td>Create useful derived variables</td></tr>
+<tr><td>Pydantic</td><td>Individual record validation</td></tr>
+<tr><td>Pandera</td><td>Tabular data validation</td></tr>
+<tr><td>Data leakage</td><td>Unavailable information influencing models</td></tr>
+<tr><td>Data lineage</td><td>Trace data transformations and origins</td></tr>
+<tr><td>Schema drift</td><td>Changes in data structure</td></tr>
+<tr><td>Data drift</td><td>Changes in input distribution</td></tr>
+<tr><td>Quarantine</td><td>Isolate problematic records</td></tr>
+</tbody></table></div>
+<h2 id="s24-100"><span class="sec-num">24.100</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead><tbody>
+<tr><td>Data cleaning fundamentals</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Missing-value handling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Duplicate detection</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Data normalization</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Data quality dimensions</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Exact vs fuzzy matching</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Entity resolution</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Master data management</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Levenshtein distance</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Soundex</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Schema validation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Pydantic</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>AI-assisted data cleaning</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Data leakage</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Automated preprocessing pipelines</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Feature scaling</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Categorical encoding</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Outlier detection</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Isolation Forest</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Scikit-learn Pipeline</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>ColumnTransformer</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Data lineage</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Schema drift</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Pandera</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>KNN imputation</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>MinHash and SimHash</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Target encoding</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>Advanced imputation methods</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<p>The code examples are educational and have not been independently executed here. Matching thresholds, canonical selection policies, schema restrictions and data quality rules are illustrative and require validation against actual source data.</p>
+<h2 id="s24-101"><span class="sec-num">24.101</span> The most important takeaway</h2>
+<p>A reliable AI application should follow this principle:</p>
+<pre class="code" data-lang="text"><code>DETERMINISTIC CODE
+    → Perform exact transformations
+
+FUZZY MATCHING
+    → Identify probable equivalent records
+
+MACHINE LEARNING
+    → Detect patterns and anomalies
+
+LLM
+    → Interpret ambiguous or unstructured information
+
+VALIDATION
+    → Verify outputs against schemas and evidence
+
+HUMAN REVIEW
+    → Resolve consequential uncertain decisions
+
+DATA LINEAGE
+    → Preserve traceability throughout the process</code></pre>
+<p><strong>A strong AI Engineer should know how to improve data quality before AI processing, validate information after AI processing and prevent incorrect data from reaching production systems.</strong></p>

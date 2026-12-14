@@ -1,0 +1,341 @@
+<h2 id="s43-27"><span class="sec-num">43.27</span> Dashboard API response design</h2>
+<pre class="code" data-lang="json"><code>{
+  "reporting_period": {
+    "start": "2026-11-01",
+    "end_exclusive": "2026-12-01",
+    "timezone": "Asia/Kolkata"
+  },
+  "data_version": "snapshot-20261201-001",
+  "data_as_of": "2026-12-01T08:00:00+05:30",
+  "currency": "INR",
+  "kpis": {
+    "revenue": 3500000,
+    "expenses": 3100000,
+    "profit": 400000,
+    "profit_margin_pct": 11.4286,
+    "revenue_growth_pct": -30
+  },
+  "comparisons": {
+    "previous_revenue": 5000000,
+    "previous_profit": 2000000
+  },
+  "warnings": []
+}</code></pre>
+<p>Including reporting context and freshness metadata makes the dashboard more transparent.</p>
+<h2 id="s43-28"><span class="sec-num">43.28</span> Implement a FastAPI dashboard endpoint</h2>
+<pre class="code" data-lang="python"><code>from datetime import date
+from fastapi import FastAPI, Query, HTTPException
+from pydantic import BaseModel
+from decimal import Decimal
+app = FastAPI()
+class DashboardResponse(BaseModel):
+    revenue: Decimal
+    expenses: Decimal
+    profit: Decimal
+    profit_margin_pct: Decimal | None@app.get(
+    "/dashboard/overview",
+    response_model=DashboardResponse)
+async def dashboard_overview(
+    start_date: date,
+    end_date: date,
+    region: str | None = Query(default=None)):
+    if start_date &gt;= end_date:
+        r
+a
+i
+s
+e HTTPException(
+            status_code=400,
+            detail="Invalid reporting period"</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>The <code>analytics_repository</code> represents a database access service that must be implemented separately. A production endpoint must also enforce authentication, tenant isolation and allowed filter values.</p>
+<h2 id="s43-29"><span class="sec-num">43.29</span> Pagination</h2>
+<p>Never return millions of individual records through a drill-through endpoint.</p>
+<p>Example:</p>
+<pre class="code" data-lang="text"><code>GET /dashboard/records?limit=50&amp;cursor=...</code></pre>
+<p>Response:</p>
+<pre class="code" data-lang="json"><code>{
+  "records": [
+    {
+      "request_id": "REQ101",
+      "module": "Interact",
+      "total_tokens": 25000
+    }
+  ],
+  "next_cursor": "opaque-cursor-value",
+  "has_more": true
+}</code></pre>
+<p>Cursor-based pagination is generally preferable for large, frequently updated datasets. It requires stable ordering, appropriate indexes and validated cursors.</p>
+<div class="ch-part" id="c43-ph"><span class="ch-part-label">Part H</span> Database Design and Aggregation</div>
+<h2 id="s43-30"><span class="sec-num">43.30</span> Raw records vs analytical summaries</h2>
+<p>Suppose your AI application generates 100,000 LLM requests every day.</p>
+<div class="tbl"><table><thead><tr><th>Duration</th><th>Approximate records</th></tr></thead><tbody><tr><td>One day</td><td>100,000</td></tr><tr><td>One month of 30 days</td><td>3 million</td></tr><tr><td>One year of 365 days</td><td>36.5 million</td></tr></tbody></table></div>
+<p>Querying all request records whenever management opens a dashboard can become inefficient.</p>
+<p>Instead, maintain analytical summaries at appropriate reporting granularities.</p>
+<p><strong>Request-level fact table</strong></p>
+<p>One row per provider request</p>
+<p>Hourly summaries</p>
+<p>Daily summaries</p>
+<p>Monthly summaries</p>
+<p>Yearly summaries</p>
+<p>Dashboard API and KPI engine</p>
+<p>Raw records remain available for detailed investigation and reconciliation.</p>
+<h2 id="s43-31"><span class="sec-num">43.31</span> Proposed usage fact table</h2>
+<pre class="code" data-lang="sql"><code>CREATE TABLE llm_usage (
+    request_id UUID PRIMARY KEY,
+    session_id UUID,
+    organization_id UUID NOT NULL,
+    module TEXT NOT NULL,
+    model TEXT NOT NULL,
+    input_tokens BIGINT NOT NULL,
+    output_tokens BIGINT NOT NULL,
+    cost_usd NUMERIC(18, 8),
+    latency_ms INTEGER,
+    status TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL
+);</code></pre>
+<p>Useful indexes could include:</p>
+<pre class="code" data-lang="sql"><code>CREATE INDEX idx_usage_org_date
+ON llm_usage (
+    organization_id,
+    created_at
+);
+
+CREATE INDEX idx_usage_org_module_date
+ON llm_usage (
+    organization_id,
+    module,
+    created_at
+);</code></pre>
+<p>Index selection should be guided by actual query patterns and execution plans rather than creating an index for every possible filter.</p>
+<h2 id="s43-32"><span class="sec-num">43.32</span> Dynamic time granularity</h2>
+<p>Suppose users can choose hourly, daily, monthly or yearly analytics.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    DATE_TRUNC(
+        'day',
+        created_at AT TIME ZONE 'Asia/Kolkata'
+    ) AS period,
+
+    COUNT(*) AS total_requests,
+
+    SUM(input_tokens) AS input_tokens,
+
+    SUM(output_tokens) AS output_tokens,
+
+    SUM(cost_usd) AS total_cost,
+
+    AVG(latency_ms) AS average_latency
+
+FROM llm_usage
+
+WHERE organization_id = :organization_id
+
+  AND created_at &gt;= :start_utc
+
+  AND created_at &lt; :end_utc
+
+GROUP BY 1
+
+ORDER BY 1;</code></pre>
+<p>In the application, validate the requested granularity against an approved set.</p>
+<pre class="code" data-lang="text"><code>ALLOWED_GRANULARITIES = {    "hour",    "day",    "month",    "year"}</code></pre>
+<p>Convert business-local reporting boundaries to UTC before querying timestamp ranges.</p>
+<h2 id="s43-33"><span class="sec-num">43.33</span> Materialized views</h2>
+<p>A materialized view stores the result of an analytical query for subsequent retrieval.</p>
+<pre class="code" data-lang="sql"><code>CREATE MATERIALIZED VIEW daily_llm_usage AS
+
+SELECT
+    organization_id,
+    module,
+    model,
+
+    DATE_TRUNC(
+        'day',
+        created_at AT TIME ZONE 'Asia/Kolkata'
+    ) AS usage_day,
+
+    COUNT(*) AS request_count,
+
+    SUM(input_tokens) AS input_tokens,
+
+    SUM(output_tokens) AS output_tokens,
+
+    SUM(cost_usd) AS total_cost,
+
+    SUM(latency_ms) AS total_latency,
+
+    COUNT(latency_ms) AS latency_count
+
+FROM llm_usage
+
+GROUP BY 1, 2, 3, 4;</code></pre>
+<p>The dashboard can now query the summarized result rather than repeatedly aggregating the full fact table. PostgreSQL materialized views store query results and support subsequent refresh operations. </p>
+<p>Refresh the result:</p>
+<pre class="code" data-lang="text"><code>REFRESH MATERIALIZED VIEW daily_llm_usage;</code></pre>
+<p>To permit concurrent reads during refresh, create a qualifying unique index:</p>
+<pre class="code" data-lang="sql"><code>CREATE UNIQUE INDEX idx_daily_usage_unique
+
+ON daily_llm_usage (
+    organization_id,
+    module,
+    model,
+    usage_day
+);</code></pre>
+<pre class="code" data-lang="text"><code>REFRESH MATERIALIZED VIEW CONCURRENTLY
+daily_llm_usage;</code></pre>
+<p>PostgreSQL's concurrent refresh requires an appropriate unique index and a populated materialized view. </p>
+<p>Concurrent refresh is not the same as incremental refresh. For high-volume workloads, incrementally maintained summary tables may be more efficient.</p>
+<h2 id="s43-34"><span class="sec-num">43.34</span> Why store sums and counts instead of averages?</h2>
+<p>Suppose two daily summaries contain:</p>
+<div class="tbl"><table><thead><tr><th>Day</th><th class="num">Requests with latency</th><th>Average latency</th></tr></thead><tbody><tr><td>Monday</td><td class="num">100</td><td>2 seconds</td></tr><tr><td>Tuesday</td><td class="num">900</td><td>6 seconds</td></tr></tbody></table></div>
+<p>Incorrect combined average:</p>
+<tex-block>(2+6)/2=4s</tex-block>
+<p>Correct average:</p>
+<tex-block>\frac{100\times2+900\times6}{1000}=5.6s</tex-block>
+<p>Store the total latency and count of measured observations. Calculate the average at the requested reporting granularity.</p>
+<h2 id="s43-35"><span class="sec-num">43.35</span> Which metrics can be preaggregated?</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Aggregation strategy</th></tr></thead><tbody><tr><td>Total revenue</td><td>Sum</td></tr><tr><td>Total tokens</td><td>Sum</td></tr><tr><td>Request count</td><td>Sum</td></tr><tr><td>Average latency</td><td>Sum of latency / Count</td></tr><tr><td>Success rate</td><td>Total successes / Eligible jobs</td></tr><tr><td>Profit margin</td><td>Total profit / Total revenue</td></tr><tr><td>Maximum latency</td><td>Maximum of group maxima</td></tr><tr><td>Unique users</td><td>Exact distinct count or suitable approximate sketch</td></tr><tr><td>P95 latency</td><td>Raw observations or mergeable distribution summaries</td></tr></tbody></table></div>
+<p>Distinct counts and percentiles cannot generally be calculated by simply adding or averaging previously computed group results.</p>
+<div class="ch-part" id="c43-pi"><span class="ch-part-label">Part I</span> Dashboard Caching</div>
+<h2 id="s43-36"><span class="sec-num">43.36</span> Why cache dashboard results?</h2>
+<p>Suppose 100 managers open the same dashboard and every request executes six expensive SQL queries.</p>
+<p>Without caching, the database may receive 600 queries.</p>
+<p>If all requests have an identical authorized analytical context, reusable cached results can substantially reduce the workload.</p>
+<h2 id="s43-37"><span class="sec-num">43.37</span> Different caching layers</h2>
+<div class="tbl"><table><thead><tr><th>Cache layer</th><th>Example</th></tr></thead><tbody><tr><td>Browser cache</td><td>Static assets</td></tr><tr><td>Frontend query cache</td><td>TanStack Query</td></tr><tr><td>API response cache</td><td>Redis</td></tr><tr><td>Application cache</td><td>Process-local reusable results</td></tr><tr><td>Database cache</td><td>PostgreSQL shared buffers</td></tr><tr><td>Analytical materialization</td><td>Summary tables</td></tr><tr><td>LLM prompt cache</td><td>Reusable prompt prefixes</td></tr><tr><td>AI insight cache</td><td>Summary for an unchanged analytical snapshot</td></tr></tbody></table></div>
+<p>These layers address different performance problems.</p>
+<h2 id="s43-38"><span class="sec-num">43.38</span> Cache-aside pattern</h2>
+<p>Dashboard API request</p>
+<p>Check Redis cache</p>
+<p>Cache hit</p>
+<p>Return cached result</p>
+<p>Cache miss</p>
+<p>Query PostgreSQL</p>
+<p>Store in Redis</p>
+<p>Return result</p>
+<h2 id="s43-39"><span class="sec-num">43.39</span> Design a proper cache key</h2>
+<p>Incorrect:</p>
+<pre class="code" data-lang="text"><code>cache_key = "dashboard:overview"</code></pre>
+<p>Every organization and reporting period could receive the same cached result.</p>
+<p>Better:</p>
+<pre class="code" data-lang="python"><code>import hashlib
+import json
+def dashboard_cache_key(
+    organization_id,
+    permission_fingerprint,
+    filters,
+    data_version):
+    payload = {
+        "organization_id": organization_id,
+        "permissions": permission_fingerprint,
+        "filters": filters,
+        "data_version": data_version,
+        "metric_version": "v1"
+    }
+    serialized = json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":")
+    )
+    digest = hashlib.sha256(
+        serialized.encode()
+    ).hexdigest()
+    return f"dashboard:overview:{digest}"</code></pre>
+<p>Normalize filter values before hashing. Equivalent filter combinations should produce equivalent cache identities.</p>
+<p>Most importantly, perform authorization before accessing the cache.</p>
+<h2 id="s43-40"><span class="sec-num">43.40</span> Redis cache implementation</h2>
+<pre class="code" data-lang="python"><code>import json
+from redis.asyncio import Redis
+redis = Redis.from_url(
+    "redis://localhost:6379",
+    decode_responses=True)
+async def get_cached_dashboard(
+    cache_key,
+    query_function):
+    cached = await redis.get(cache_key)
+    if cached is not None:
+        return json.loads(cached)
+    result = await query_function()
+    await redis.set(
+        cache_key,
+        json.dumps(result),
+        ex=60
+    )
+    return result</code></pre>
+<p>This example assumes the query result is JSON-serializable. Financial Decimal values and timestamps require an appropriate serialization policy.</p>
+<h2 id="s43-41"><span class="sec-num">43.41</span> Cache invalidation strategies</h2>
+<div class="tbl"><table><thead><tr><th>Strategy</th><th>Example</th></tr></thead><tbody><tr><td>TTL expiration</td><td>Refresh cached usage every 60 seconds</td></tr><tr><td>Event-driven invalidation</td><td>New transaction invalidates affected metrics</td></tr><tr><td>Versioned keys</td><td>New analytical snapshot creates a new cache identity</td></tr><tr><td>Manual invalidation</td><td>Admin refreshes an analytical report</td></tr><tr><td>Stale-while-revalidate</td><td>Serve acceptable stale data while refreshing</td></tr></tbody></table></div>
+<p>Different dashboards have different freshness requirements.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Illustrative freshness requirement</th></tr></thead><tbody><tr><td>Live processing status</td><td>5 seconds</td></tr><tr><td>LLM usage</td><td>1 minute</td></tr><tr><td>Daily financial summary</td><td>15 minutes</td></tr><tr><td>Historical monthly report</td><td>Several hours</td></tr><tr><td>Published accounting statement</td><td>Version-controlled snapshot</td></tr></tbody></table></div>
+<h2 id="s43-42"><span class="sec-num">43.42</span> Cache stampede</h2>
+<p>A cache stampede occurs when many requests simultaneously discover that a popular cache entry has expired and all execute the same expensive operation.</p>
+<p>Solutions include single-flight request coalescing, distributed locking with bounded leases, randomized TTLs, stale-while-revalidate and proactive refresh of popular summaries.</p>
+<h2 id="s43-43"><span class="sec-num">43.43</span> Interactive cache performance calculator</h2>
+<h3>Dashboard caching simulator</h3>
+<p>Simplified estimate assuming one database query per cache miss. Excludes application overhead, concurrency, refreshes and cache-check cost on misses.</p>
+<div class="ch-part" id="c43-pj"><span class="ch-part-label">Part J</span> Real-Time Dashboard Updates</div>
+<h2 id="s43-44"><span class="sec-num">43.44</span> Polling vs SSE vs WebSockets</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Polling</th><th>SSE</th><th>WebSocket</th></tr></thead><tbody><tr><td>Communication</td><td>Repeated HTTP requests</td><td>Server → Client</td><td>Bidirectional</td></tr><tr><td>Persistent connection</td><td>Not required</td><td>Yes</td><td>Yes</td></tr><tr><td>Complexity</td><td>Low</td><td>Moderate</td><td>Moderate to high</td></tr><tr><td>Best suited for</td><td>Periodic refresh</td><td>Status and streamed events</td><td>Interactive live communication</td></tr><tr><td>Example</td><td>Refresh KPIs every minute</td><td>Batch processing updates</td><td>Collaborative contract editing</td></tr></tbody></table></div>
+<p>SSE uses an HTTP event stream and provides server-to-client communication. </p>
+<h2 id="s43-45"><span class="sec-num">43.45</span> Polling implementation</h2>
+<pre class="code" data-lang="python"><code>useEffect(() =&gt; {
+  const interval = setInterval(() =&gt; {
+    refreshDashboard();
+  }, 30_000);
+
+  return () =&gt; clearInterval(interval);
+}, []);</code></pre>
+<p>This is a simplified example. Production polling should prevent overlapping requests, account for tab visibility, cancel obsolete requests and apply appropriate retry behaviour.</p>
+<h2 id="s43-46"><span class="sec-num">43.46</span> SSE dashboard architecture</h2>
+<p>Your existing Redis Streams and SSE experience is directly applicable here.</p>
+<p>For reliable publication between PostgreSQL and Redis, consider a transactional outbox.</p>
+<h2 id="s43-47"><span class="sec-num">43.47</span> SSE event structure</h2>
+<pre class="code" data-lang="text"><code>id: 1764594000000-0
+event: processing_updated
+data: {"completed":8501,"failed":300,"pending":1199}</code></pre>
+<p>Important fields:</p>
+<div class="tbl"><table><thead><tr><th>Field</th><th>Purpose</th></tr></thead><tbody><tr><td><code>id</code></td><td>Event identity</td></tr><tr><td><code>event</code></td><td>Event category</td></tr><tr><td><code>data</code></td><td>Event payload</td></tr><tr><td><code>retry</code></td><td>Suggested reconnection delay</td></tr></tbody></table></div>
+<p>SSE messages use the <code>text/event-stream</code> media type. Event IDs can help support reconnection and replay when the backend implements the corresponding event history. </p>
+<h2 id="s43-48"><span class="sec-num">43.48</span> Consume SSE events in Next.js</h2>
+<pre class="code" data-lang="python"><code>useEffect(() =&gt; {
+  const source = new EventSource(
+    "/api/dashboard/events"
+  );
+
+  source.addEventListener(
+    "processing_updated",
+    event =&gt; {
+      const data = JSON.parse(event.data);
+
+      setProcessingStatus(data);
+    }
+  );
+
+  source.onerror = () =&gt; {
+    console.error("Dashboard stream interrupted");
+  };
+
+  return () =&gt; source.close();
+}, []);</code></pre>
+<p>This example assumes an authenticated same-origin endpoint, typically using secure session cookies.</p>
+<p>Native <code>EventSource</code> does not provide arbitrary request-header configuration. If your architecture requires bearer-token headers, a fetch-based streaming implementation may be more appropriate.</p>
+<h2 id="s43-49"><span class="sec-num">43.49</span> Snapshot vs delta updates</h2>
+<div class="tbl"><table><thead><tr><th>Snapshot</th><th>Delta</th></tr></thead><tbody><tr><td>Complete current status</td><td>Only the change</td></tr><tr><td><code>completed: 8501</code></td><td><code>completed_increment: 1</code></td></tr><tr><td>Larger payload</td><td>Smaller payload</td></tr><tr><td>Easier reconciliation</td><td>Requires deduplication and ordering</td></tr></tbody></table></div>
+<p>For important KPI counters, absolute snapshots are often easier to recover after duplicated or missed events.</p>
+<p>A reliable live dashboard generally performs an initial API snapshot, subscribes to subsequent updates, handles reconnects and periodically reconciles with authoritative state.</p>
+<h2 id="s43-50"><span class="sec-num">43.50</span> Polling scalability calculation</h2>
+<p>Suppose 5,000 users refresh a dashboard every five seconds.</p>
+<tex-block>Requests/sec=\frac{5000}{5}=1000</tex-block>
+<p>That produces approximately 1,000 requests per second before considering multiple component endpoints.</p>
+<p>If the dashboard refreshes every 60 seconds:</p>
+<tex-block>Requests/sec=\frac{5000}{60}\approx83.33</tex-block>
+<p>Changing the refresh interval substantially affects infrastructure load.</p>
+<p>SSE may reduce repeated request overhead, but it introduces persistent connections and event-distribution infrastructure that must also be sized appropriately.</p>
+<div class="ch-part" id="c43-pk"><span class="ch-part-label">Part K</span> Multi-Tenancy, RBAC and Dashboard Security</div>
+<h2 id="s43-51"><span class="sec-num">43.51</span> What is a multi-tenant dashboard?</h2>
+<p>A multi-tenant dashboard serves multiple organizations using a common application while keeping their information isolated.</p>
+<p>Both organizations may use the same dashboard code, but the data returned must be scoped to each organization's permissions.</p>
+<h2 id="s43-52"><span class="sec-num">43.52</span> RBAC — Role-Based Access Control</h2>
+<div class="tbl"><table><thead><tr><th>Role</th><th>Dashboard permissions</th></tr></thead><tbody><tr><td>Super admin</td><td>Authorized platform-wide analytics</td></tr><tr><td>Organization owner</td><td>Organization-wide analytics</td></tr><tr><td>Team admin</td><td>Authorized team analytics</td></tr><tr><td>Finance manager</td><td>Financial and billing information</td></tr><tr><td>Employee</td><td>Personal or assigned information</td></tr><tr><td>Auditor</td><td>Approved read-only records</td></tr></tbody></table></div>
+<p>This is particularly important for your organization, team and sub-team permission architecture.</p>
+

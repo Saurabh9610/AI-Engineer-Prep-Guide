@@ -1,0 +1,269 @@
+[
+ {
+  "term": "Workflow Automation",
+  "aliases": [],
+  "def": "Workflow automation is the process of using software to automatically execute a series of tasks that would otherwise require manual human effort.",
+  "ref": "s11-1",
+  "cs": false
+ },
+ {
+  "term": "AI Automation",
+  "aliases": [],
+  "def": "AI Automation: Combine traditional automation with AI.",
+  "ref": "s11-3",
+  "cs": false
+ },
+ {
+  "term": "Business Process Automation",
+  "aliases": [
+   "BPA"
+  ],
+  "def": "Business Process Automation involves automating repetitive or structured business operations across an organization.",
+  "ref": "s11-4",
+  "cs": false
+ },
+ {
+  "term": "Robotic Process Automation",
+  "aliases": [
+   "RPA"
+  ],
+  "def": "RPA stands for Robotic Process Automation.",
+  "ref": "s11-5",
+  "cs": false
+ },
+ {
+  "term": "Intelligent Process Automation",
+  "aliases": [
+   "IPA"
+  ],
+  "def": "Intelligent Process Automation combines traditional automation, AI, machine learning, OCR and related technologies.",
+  "ref": "s11-7",
+  "cs": false
+ },
+ {
+  "term": "Trigger",
+  "aliases": [],
+  "def": "Trigger: Event that starts a workflow.",
+  "ref": "s11-9",
+  "cs": false
+ },
+ {
+  "term": "Scheduler",
+  "aliases": [],
+  "def": "A scheduler triggers tasks at specified times or intervals.",
+  "ref": "s11-11",
+  "cs": false
+ },
+ {
+  "term": "Cron",
+  "aliases": [],
+  "def": "Cron is a scheduling mechanism commonly used on Linux systems.",
+  "ref": "s11-12",
+  "cs": false
+ },
+ {
+  "term": "APScheduler",
+  "aliases": [],
+  "def": "APScheduler is a Python scheduling library.",
+  "ref": "s11-13",
+  "cs": false
+ },
+ {
+  "term": "Celery",
+  "aliases": [],
+  "def": "Celery is a distributed task processing system commonly used with Python applications.",
+  "ref": "s11-15",
+  "cs": false
+ },
+ {
+  "term": "Celery Beat",
+  "aliases": [],
+  "def": "Celery Beat schedules recurring Celery tasks.",
+  "ref": "s11-17",
+  "cs": false
+ },
+ {
+  "term": "Message Broker",
+  "aliases": [],
+  "def": "Message Broker: Transfers task messages.",
+  "ref": "s11-64",
+  "cs": false
+ },
+ {
+  "term": "Queue",
+  "aliases": [],
+  "def": "Queue: Stores pending work.",
+  "ref": "s11-14",
+  "cs": false
+ },
+ {
+  "term": "Worker",
+  "aliases": [],
+  "def": "Worker: Executes tasks.",
+  "ref": "s11-14",
+  "cs": false
+ },
+ {
+  "term": "Webhook",
+  "aliases": [],
+  "def": "A webhook is an HTTP-based mechanism through which one application notifies another application when an event occurs.",
+  "ref": "s11-20",
+  "cs": false
+ },
+ {
+  "term": "Polling",
+  "aliases": [],
+  "def": "Polling: Repeatedly checking for updates.",
+  "ref": "s11-64",
+  "cs": false
+ },
+ {
+  "term": "Extract, Transform, Load",
+  "aliases": [
+   "ETL"
+  ],
+  "def": "ETL stands for Extract, Transform and Load.",
+  "ref": "s11-22",
+  "cs": false
+ },
+ {
+  "term": "Extract, Load, Transform",
+  "aliases": [
+   "ELT"
+  ],
+  "def": "Extract, Load, Transform, commonly abbreviated ELT.",
+  "ref": "s11-23",
+  "cs": false
+ },
+ {
+  "term": "Change Data Capture",
+  "aliases": [
+   "CDC"
+  ],
+  "def": "Change Data Capture identifies changes occurring in a database and transfers those changes to downstream systems.",
+  "ref": "s11-25",
+  "cs": false
+ },
+ {
+  "term": "Incremental Load",
+  "aliases": [],
+  "def": "Incremental Load: Process new or changed data.",
+  "ref": "s11-24",
+  "cs": false
+ },
+ {
+  "term": "Orchestration",
+  "aliases": [],
+  "def": "Workflow orchestration coordinates multiple tasks, dependencies, schedules, execution states and failure-handling mechanisms.",
+  "ref": "s11-29",
+  "cs": false
+ },
+ {
+  "term": "Directed Acyclic Graph",
+  "aliases": [
+   "DAG"
+  ],
+  "def": "Directed Acyclic Graph, commonly abbreviated DAG.",
+  "ref": "s11-64",
+  "cs": false
+ },
+ {
+  "term": "State Machine",
+  "aliases": [],
+  "def": "A state machine represents a process using predefined states and permitted transitions.",
+  "ref": "s11-31",
+  "cs": false
+ },
+ {
+  "term": "Exponential Backoff",
+  "aliases": [],
+  "def": "Exponential Backoff: Increasing retry delays.",
+  "ref": "s11-33",
+  "cs": false
+ },
+ {
+  "term": "Dead Letter Queue",
+  "aliases": [
+   "DLQ"
+  ],
+  "def": "A Dead Letter Queue stores messages that cannot be processed successfully after the permitted retry attempts.",
+  "ref": "s11-34",
+  "cs": false
+ },
+ {
+  "term": "Idempotency",
+  "aliases": [],
+  "def": "Idempotency ensures that repeated execution of the same logical operation does not produce additional unintended effects.",
+  "ref": "s11-35",
+  "cs": false
+ },
+ {
+  "term": "Checkpointing",
+  "aliases": [],
+  "def": "Checkpointing stores the current progress of a long-running operation.",
+  "ref": "s11-37",
+  "cs": false
+ },
+ {
+  "term": "Transactional Outbox",
+  "aliases": [],
+  "def": "A transactional outbox addresses the problem of updating a database and publishing an event reliably.",
+  "ref": "s11-38",
+  "cs": false
+ },
+ {
+  "term": "Backpressure",
+  "aliases": [],
+  "def": "Backpressure is a mechanism that prevents incoming work from overwhelming downstream processing capacity.",
+  "ref": "s11-39",
+  "cs": false
+ },
+ {
+  "term": "n8n",
+  "aliases": [],
+  "def": "n8n is a workflow automation platform that enables developers to connect applications, databases, APIs and AI models using configurable workflow nodes.",
+  "ref": "s11-26",
+  "cs": false
+ },
+ {
+  "term": "Power Automate",
+  "aliases": [],
+  "def": "Power Automate is Microsoft's workflow automation platform for connecting business applications and automating cloud and desktop processes.",
+  "ref": "s11-28",
+  "cs": false
+ },
+ {
+  "term": "Service Level Agreement",
+  "aliases": [
+   "SLA"
+  ],
+  "def": "Service Level Agreement, commonly abbreviated SLA.",
+  "ref": "s11-60",
+  "cs": false
+ },
+ {
+  "term": "Return on Investment",
+  "aliases": [
+   "ROI"
+  ],
+  "def": "ROI stands for Return on Investment.",
+  "ref": "s11-59",
+  "cs": false
+ },
+ {
+  "term": "Straight-through processing",
+  "aliases": [
+   "STP"
+  ],
+  "def": "Straight-through processing, commonly abbreviated STP.",
+  "ref": "s11-64",
+  "cs": false
+ },
+ {
+  "term": "Three-way Matching",
+  "aliases": [],
+  "def": "Three-way matching is a procurement and accounts-payable validation process.",
+  "ref": "s11-42",
+  "cs": false
+ }
+]

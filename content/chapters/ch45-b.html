@@ -1,0 +1,463 @@
+<h2 id="s45-37"><span class="sec-num">45.37</span> What is join fanout?</h2>
+<p>Join fanout occurs when joining tables increases the number of rows and causes measures to be counted multiple times.</p>
+<p>Suppose your orders table contains:</p>
+<div class="tbl"><table><thead><tr><th>Order ID</th><th class="num">Order total</th></tr></thead><tbody><tr><td>ORD101</td><td class="num">₹1,000</td></tr><tr><td>ORD102</td><td class="num">₹2,000</td></tr></tbody></table></div>
+<p>Total revenue: ₹3,000.</p>
+<p>But each order contains multiple items.</p>
+<div class="tbl"><table><thead><tr><th>Order ID</th><th>Item</th></tr></thead><tbody><tr><td>ORD101</td><td>Item A</td></tr><tr><td>ORD101</td><td>Item B</td></tr><tr><td>ORD102</td><td>Item C</td></tr><tr><td>ORD102</td><td>Item D</td></tr><tr><td>ORD102</td><td>Item E</td></tr></tbody></table></div>
+<p>After joining:</p>
+<div class="tbl"><table><thead><tr><th>Order ID</th><th class="num">Order total</th><th>Item</th></tr></thead><tbody><tr><td>ORD101</td><td class="num">₹1,000</td><td>A</td></tr><tr><td>ORD101</td><td class="num">₹1,000</td><td>B</td></tr><tr><td>ORD102</td><td class="num">₹2,000</td><td>C</td></tr><tr><td>ORD102</td><td class="num">₹2,000</td><td>D</td></tr><tr><td>ORD102</td><td class="num">₹2,000</td><td>E</td></tr></tbody></table></div>
+<p>The following SQL is incorrect:</p>
+<pre class="code" data-lang="sql"><code>SELECT SUM(o.order_total)
+
+FROM orders o
+
+JOIN order_items oi
+    ON o.order_id = oi.order_id;</code></pre>
+<p>It returns ₹8,000 instead of ₹3,000.</p>
+<p>Actual revenue</p>
+<p><strong>₹3,000</strong></p>
+<p>Incorrect joined revenue</p>
+<p><strong>₹8,000</strong></p>
+<h2 id="s45-38"><span class="sec-num">45.38</span> How to prevent join fanout</h2>
+<p>Depending on the business question, use the original fact table, aggregate child records before joining, calculate at the correct grain or use an <code>EXISTS</code> condition.</p>
+<p>Example:</p>
+<pre class="code" data-lang="sql"><code>SELECT SUM(o.order_total)
+
+FROM orders o
+
+WHERE EXISTS (
+
+    SELECT 1
+
+    FROM order_items oi
+
+    WHERE oi.order_id = o.order_id
+);</code></pre>
+<p>This includes orders containing items without multiplying the order totals.</p>
+<p>Using <code>SUM(DISTINCT order_total)</code> is not a general solution because two different orders can legitimately have the same value.</p>
+<h2 id="s45-39"><span class="sec-num">45.39</span> What is data grain?</h2>
+<p>Data grain describes what one row represents.</p>
+<div class="tbl"><table><thead><tr><th>Table</th><th>Grain</th></tr></thead><tbody><tr><td>Orders</td><td>One row per order</td></tr><tr><td>Order items</td><td>One row per order item</td></tr><tr><td>LLM usage</td><td>One row per provider request</td></tr><tr><td>Interact sessions</td><td>One row per user interaction session</td></tr><tr><td>Documents</td><td>One row per canonical document</td></tr><tr><td>Daily usage</td><td>One row per defined daily grouping</td></tr></tbody></table></div>
+<p>For your Interact architecture, one user session can generate multiple provider requests.</p>
+<p>Therefore, counting rows in an LLM usage table does not necessarily measure the number of user sessions.</p>
+<p>This distinction should be recorded in the semantic layer and schema descriptions.</p>
+<div class="ch-part" id="c45-pi"><span class="ch-part-label">Part I</span> SQL Parsing and Abstract Syntax Trees</div>
+<h2 id="s45-40"><span class="sec-num">45.40</span> What is an SQL parser?</h2>
+<p>An SQL parser analyzes a query and transforms it into a structured representation.</p>
+<p>For example:</p>
+<pre class="code" data-lang="sql"><code>SELECT region, SUM(revenue)
+FROM sales
+WHERE month = '2026-11'
+GROUP BY region;</code></pre>
+<p>A parser can identify the selected columns, table references, conditions, functions and grouping operations.</p>
+<h2 id="s45-41"><span class="sec-num">45.41</span> What is an AST?</h2>
+<p>AST stands for <strong>Abstract Syntax Tree</strong>.</p>
+<p>It represents the logical structure of source code or a query.</p>
+<p>Simplified conceptual SQL syntax tree.</p>
+<p>Unlike string matching, AST inspection allows you to examine the structure of the SQL.</p>
+<h2 id="s45-42"><span class="sec-num">45.42</span> What is SQLGlot?</h2>
+<p>SQLGlot is a Python library providing SQL parsing, expression trees, query transformation, formatting and translation between database dialects. </p>
+<p>sqlglot.com</p>
+<p>Install:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install sqlglot</code></pre>
+<p>Parse a query:</p>
+<pre class="code" data-lang="python"><code>import sqlglot
+tree = sqlglot.parse_one(
+    """    SELECT region, SUM(revenue)    FROM sales    GROUP BY region    """,
+    read="postgres")
+print(tree)</code></pre>
+<h2 id="s45-43"><span class="sec-num">45.43</span> Extract tables and columns</h2>
+<pre class="code" data-lang="python"><code>from sqlglot import exp
+tables = [
+    table.name
+    for table in tree.find_all(exp.Table)]
+columns = [
+    column.name
+    for column in tree.find_all(exp.Column)]
+print(tables)
+print(columns)</code></pre>
+<p>Expected simplified output:</p>
+<pre class="code" data-lang="text"><code>Tables: ['sales']
+Columns: ['region', 'revenue', 'region']</code></pre>
+<p>For complex queries, proper scope resolution is required to distinguish physical tables from CTEs, aliases and derived tables.</p>
+<h2 id="s45-44"><span class="sec-num">45.44</span> SQL transpilation</h2>
+<p>Transpilation converts SQL from one dialect into another.</p>
+<pre class="code" data-lang="python"><code>result = sqlglot.transpile(
+    "SELECT TOP 10 * FROM sales",
+    read="tsql",
+    write="postgres")
+print(result)</code></pre>
+<p>Expected equivalent:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM sales
+LIMIT 10;</code></pre>
+<p>Dialect conversion is useful, but generated queries still require validation against the destination database's actual capabilities and semantics.</p>
+<div class="ch-part" id="c45-pj"><span class="ch-part-label">Part J</span> Text-to-SQL Security</div>
+<p>This is one of the most important parts of the entire topic.</p>
+<h2 id="s45-45"><span class="sec-num">45.45</span> Why is unrestricted Text-to-SQL dangerous?</h2>
+<p>An LLM can produce SQL that is syntactically valid but unauthorized, destructive, computationally expensive or semantically incorrect.</p>
+<p>An enterprise application should never give the LLM unrestricted database privileges.</p>
+<p>Potential risks include:</p>
+<div class="tbl"><table><thead><tr><th>Risk</th><th>Impact</th></tr></thead><tbody><tr><td>Data modification</td><td>Accidental changes to business records</td></tr><tr><td>Unauthorized table access</td><td>Exposure of sensitive information</td></tr><tr><td>Cross-tenant queries</td><td>Organization-level data leakage</td></tr><tr><td>Expensive joins</td><td>Database resource exhaustion</td></tr><tr><td>Unrestricted result sets</td><td>Excessive information exposure</td></tr><tr><td>Prompt injection</td><td>Manipulation of analytical behaviour</td></tr><tr><td>Sensitive database functions</td><td>Unintended operations</td></tr><tr><td>Incorrect business logic</td><td>Misleading management decisions</td></tr></tbody></table></div>
+<h2 id="s45-46"><span class="sec-num">45.46</span> Why checking <code>startswith("SELECT")</code> is insufficient</h2>
+<p>A naive validator might look like this:</p>
+<pre class="code" data-lang="python"><code>def validate_sql(sql):
+    return sql.strip().upper().startswith(
+        "SELECT"
+    )</code></pre>
+<p>This is insufficient because valid SQL can contain nested queries, multiple statements, function calls, complex CTEs and operations with database-specific behaviour.</p>
+<p>Checking the first keyword does not establish that the entire statement is authorized or resource-safe.</p>
+<h2 id="s45-47"><span class="sec-num">45.47</span> Defense-in-depth architecture</h2>
+<figure class="fig"><ol class="flow"><li><strong>Layer 1 — Approved analytical intent</strong><br>Only supported metrics and analytical questions</li><li><strong>Layer 2 — Structured LLM output</strong><br>Validate requested operation and arguments</li><li><strong>Layer 3 — SQL AST validation</strong><br>Inspect statements, relations, functions and complexity</li><li><strong>Layer 4 — Authorization</strong><br>Enforce organization, user and column permissions</li><li><strong>Layer 5 — Database privileges</strong><br>Restricted non-owner analytical database role</li><li><strong>Layer 6 — Execution limits</strong><br>Read-only transaction, timeout and output limits</li><li><strong>Layer 7 — Result validation</strong><br>Check correctness and permitted output</li><li><strong>Layer 8 — Monitoring and audit</strong><br>Record query identities, decisions and failures</li></ol></figure>
+<p>No individual layer should be treated as sufficient.</p>
+<h2 id="s45-48"><span class="sec-num">45.48</span> Illustrative SQL AST validator</h2>
+<p>The following validator demonstrates a deliberately narrow query policy for a single approved analytical table.</p>
+<p>It is a teaching example, not a production SQL sandbox.</p>
+<pre class="code" data-lang="python"><code>import sqlglot
+from sqlglot import exp
+class SQLValidationError(Exception):
+    pass
+def inspect_generated_sql(sql):
+    if len(sql) &gt; 10000:
+        raise SQLValidationError(
+            "SQL exceeds allowed length"
+        )
+    statements = sqlglot.parse(
+        sql,
+        read="postgres"
+    )
+    if len(statements) != 1:
+        raise SQLValidationError(
+            "Only one statement is allowed"
+        )
+    tree = statements[0]
+    if not isinstance(tree, exp.Select):
+        raise SQLValidationError(
+            "Only supported SELECT queries are allowed"
+        )
+    if tree.find(exp.Subquery):
+        raise SQLValidationError(
+            "Subqueries are not supported"
+        )</code></pre>
+<p>A production validator would additionally need strict expression and function allowlists, identifier and scope resolution, column authorization, locking and output restrictions, dialect-specific testing and database-enforced privileges.</p>
+<p><strong>Do not connect this illustrative validator directly to a production database as the only security mechanism.</strong></p>
+<p>A safer starting point for most business applications is the structured metric compiler covered later in this lesson.</p>
+<h2 id="s45-49"><span class="sec-num">45.49</span> Allowlisting vs denylisting</h2>
+<div class="tbl"><table><thead><tr><th>Allowlisting</th><th>Denylisting</th></tr></thead><tbody><tr><td>Explicitly defines permitted operations</td><td>Blocks known prohibited operations</td></tr><tr><td>Rejects unsupported operations by default</td><td>May permit unexpected operations</td></tr><tr><td>Easier to reason about narrow query languages</td><td>Difficult to enumerate every unsafe operation</td></tr><tr><td>Preferred for constrained analytics</td><td>Useful as an additional control</td></tr></tbody></table></div>
+<p>For example, allow only approved analytical functions such as <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code> and <code>MAX</code>, with validated arguments and relations.</p>
+<p>Even approved functions must be interpreted within the context of the actual database and user privileges.</p>
+<div class="ch-part" id="c45-pk"><span class="ch-part-label">Part K</span> Database-Level Security</div>
+<h2 id="s45-50"><span class="sec-num">45.50</span> Create a restricted database role</h2>
+<p>A Text-to-SQL application should use separate database credentials from the main application's administrative connection.</p>
+<p>Illustrative PostgreSQL configuration:</p>
+<pre class="code" data-lang="sql"><code>CREATE ROLE ai_analytics
+LOGIN
+NOSUPERUSER
+NOCREATEDB
+NOCREATEROLE
+NOBYPASSRLS;</code></pre>
+<p>Grant access only to the required analytical schema and relations.</p>
+<pre class="code" data-lang="text"><code>GRANT USAGE ON SCHEMA analytics
+TO ai_analytics;
+
+GRANT SELECT ON analytics.sales
+TO ai_analytics;</code></pre>
+<p>Configure authentication separately through secure credential management.</p>
+<p>Audit inherited privileges, publicly granted permissions, available functions and schema creation privileges before relying on this role.</p>
+<h2 id="s45-51"><span class="sec-num">45.51</span> Read-only transactions</h2>
+<pre class="code" data-lang="sql"><code>BEGIN TRANSACTION READ ONLY;
+
+SELECT SUM(revenue)
+FROM analytics.sales;
+
+COMMIT;</code></pre>
+<p>PostgreSQL supports transaction-level read-only access modes that prohibit many data-modifying operations. </p>
+<p>Read-only transactions are an additional safeguard. They do not replace least-privilege database roles or query authorization.</p>
+<h2 id="s45-52"><span class="sec-num">45.52</span> Statement timeout</h2>
+<p>Suppose an AI-generated query scans billions of records and runs indefinitely.</p>
+<p>Set an execution limit:</p>
+<pre class="code" data-lang="text"><code>SET LOCAL statement_timeout = '5s';</code></pre>
+<p>You can also configure lock timeouts:</p>
+<pre class="code" data-lang="text"><code>SET LOCAL lock_timeout = '1s';</code></pre>
+<p>PostgreSQL provides statement and lock timeout controls as part of client connection configuration. </p>
+<p>A timeout helps protect availability but does not guarantee that a query consumes only a small amount of memory or computational resources.</p>
+<h2 id="s45-53"><span class="sec-num">45.53</span> Row-Level Security</h2>
+<p>For your multi-tenant legal technology platform, this concept is essential.</p>
+<p>Suppose one database contains information from several organizations.</p>
+<div class="tbl"><table><thead><tr><th>Organization</th><th class="num">Revenue</th></tr></thead><tbody><tr><td>ORG-A</td><td class="num">₹35L</td></tr><tr><td>ORG-B</td><td class="num">₹85L</td></tr><tr><td>ORG-C</td><td class="num">₹45L</td></tr></tbody></table></div>
+<p>A user from ORG-A should not be able to retrieve ORG-B's records.</p>
+<p>PostgreSQL RLS can enforce row-access restrictions using database policies. Table owners and certain privileged roles can bypass these policies, so role configuration matters. </p>
+<p>A secure implementation should establish tenant identity through trusted authentication context and prevent model-generated queries from modifying that context.</p>
+<p>Prefer a narrow trusted query interface rather than giving an LLM direct access to tenant-session configuration functions.</p>
+<h2 id="s45-54"><span class="sec-num">45.54</span> Column-level access control</h2>
+<p>Some fields may be inappropriate for analytical AI access.</p>
+<div class="tbl"><table><thead><tr><th>Column</th><th>Analyst access</th></tr></thead><tbody><tr><td><code>organization_id</code></td><td>Scoped access</td></tr><tr><td><code>module</code></td><td>Allowed</td></tr><tr><td><code>total_tokens</code></td><td>Allowed</td></tr><tr><td><code>latency_ms</code></td><td>Allowed</td></tr><tr><td><code>cost_usd</code></td><td>Role-dependent</td></tr><tr><td><code>user_email</code></td><td>Restricted</td></tr><tr><td><code>document_content</code></td><td>Restricted</td></tr><tr><td><code>api_key</code></td><td>Never exposed</td></tr><tr><td><code>password_hash</code></td><td>Never exposed</td></tr></tbody></table></div>
+<p>You can expose carefully designed analytical views containing only the necessary fields.</p>
+<p>Such views must preserve the intended row-level authorization behaviour.</p>
+<h2 id="s45-55"><span class="sec-num">45.55</span> Read replica vs primary database</h2>
+<div class="tbl"><table><thead><tr><th>Primary database</th><th>Analytical replica</th></tr></thead><tbody><tr><td>Handles operational transactions</td><td>Handles analytical reads</td></tr><tr><td>Critical application workload</td><td>Isolates many reporting workloads</td></tr><tr><td>Usually freshest state</td><td>May have replication delay</td></tr><tr><td>More risk from expensive analytics</td><td>Reduced direct primary workload</td></tr></tbody></table></div>
+<p>A read replica can help isolate expensive AI-generated analytical requests from core application transactions.</p>
+<p>It still requires authorization, query controls and monitoring.</p>
+<div class="ch-part" id="c45-pl"><span class="ch-part-label">Part L</span> SQL Injection vs Prompt Injection</div>
+<h2 id="s45-56"><span class="sec-num">45.56</span> What is SQL injection?</h2>
+<p>SQL injection occurs when untrusted input is incorrectly incorporated into SQL instructions.</p>
+<p>Unsafe code:</p>
+<pre class="code" data-lang="python"><code>sql = (
+    "SELECT * FROM sales "
+    f"WHERE region = '{region}'")</code></pre>
+<p>The application mixes an untrusted value directly into SQL syntax.</p>
+<p>A better approach uses parameter binding:</p>
+<pre class="code" data-lang="python"><code>from sqlalchemy import text
+query = text("""    SELECT *    FROM analytics.sales    WHERE region = :region""")
+result = connection.execute(
+    query,
+    {"region": region})</code></pre>
+<p>Parameterized queries separate SQL instructions from data values.</p>
+<h2 id="s45-57"><span class="sec-num">45.57</span> What is prompt injection in Text-to-SQL?</h2>
+<p>Prompt injection occurs when untrusted instructions attempt to manipulate the LLM's behaviour.</p>
+<p>For example, a user or a database text field might contain instructions asking the AI to disregard its analytical restrictions and access unrelated sensitive information.</p>
+<p>The model must treat database contents, schema comments and uploaded files as data rather than trusted instructions.</p>
+<h2 id="s45-58"><span class="sec-num">45.58</span> SQL injection vs prompt injection</h2>
+<div class="tbl"><table><thead><tr><th>SQL injection</th><th>Prompt injection</th></tr></thead><tbody><tr><td>Targets SQL execution</td><td>Targets LLM behaviour</td></tr><tr><td>Manipulates query syntax</td><td>Manipulates model instructions</td></tr><tr><td>Mitigated through parameterization and query controls</td><td>Mitigated through tool restrictions and independent authorization</td></tr><tr><td>Exists without an LLM</td><td>Specifically relevant to AI applications</td></tr></tbody></table></div>
+<p>A Text-to-SQL system must defend against both.</p>
+<p>Parameter binding alone does not make arbitrary LLM-generated SQL safe, because the model may generate an unauthorized query structure.</p>
+<div class="ch-part" id="c45-pm"><span class="ch-part-label">Part M</span> Structured Metric Compiler</div>
+<h2 id="s45-59"><span class="sec-num">45.59</span> A safer alternative to direct SQL generation</h2>
+<p>Instead of giving the LLM permission to generate arbitrary SQL, ask it to generate a structured analytical request.</p>
+<p>For example:</p>
+<pre class="code" data-lang="json"><code>{
+  "metric": "profit",
+  "group_by": "region",
+  "month": "2026-11",
+  "sort": "desc",
+  "limit": 10
+}</code></pre>
+<p>Your Python application converts this request into approved SQL.</p>
+<div class="compare"><div class="card bad"><h4>Direct SQL generation</h4><p>LLM controls query structure.</p><ol class="flow"><li>User question</li><li>LLM-generated SQL</li><li>Complex validation</li></ol></div><div class="card good"><h4>Structured compiler</h4><p>Application controls query structure.</p><ol class="flow"><li>User question</li><li>Validated metric request</li><li>Trusted SQL compiler</li></ol></div></div>
+<p>The structured approach offers less flexibility but is easier to secure, test and govern.</p>
+<h2 id="s45-60"><span class="sec-num">45.60</span> Define an analytical request schema</h2>
+<pre class="code" data-lang="python"><code>from typing import Literal
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field)
+class AnalyticsRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid"
+    )
+    metric: Literal[
+        "revenue",
+        "expenses",
+        "profit",
+        "profit_margin",
+        "target_achievement"
+    ]
+    group_by: Literal[
+        "region",
+        "month",
+        "none"
+    ] = "none"
+    month: str = Field(
+        pattern=r"^\d{4}-(0[1-9]|1[0-2])$"
+    )
+    s
+o
+r
+t: L
+i
+t
+e
+r
+a
+l[
+        "asc",
+        "desc"</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>This prevents unsupported metrics, dimensions and sort options from reaching the compiler.</p>
+<h2 id="s45-61"><span class="sec-num">45.61</span> Build an approved SQL registry</h2>
+<pre class="code" data-lang="python"><code>METRIC_SQL = {
+    "revenue":
+        "SUM(revenue)",
+    "expenses":
+        "SUM(expenses)",
+    "profit":
+        "SUM(revenue) - SUM(expenses)",
+    "profit_margin":
+        """        100.0 *        (SUM(revenue) - SUM(expenses))        / NULLIF(SUM(revenue), 0)        """,
+    "target_achievement":
+        """        100.0 * SUM(revenue)        / NULLIF(SUM(target), 0)        """}
+DIMENSIONS = {
+    "region": "region",
+    "month": "month"}</code></pre>
+<p>The registry is written and maintained by the application developers.</p>
+<p>The LLM only selects approved identifiers.</p>
+<h2 id="s45-62"><span class="sec-num">45.62</span> Compile the request into parameterized SQL</h2>
+<pre class="code" data-lang="python"><code>from sqlalchemy import text
+def compile_query(
+    request: AnalyticsRequest,
+    authorized_org_id):
+    expression = METRIC_SQL[
+        request.metric
+    ]
+    direction = (
+        "ASC"
+        if request.sort == "asc"
+        else "DESC"
+    )
+    params = {
+        "organization_id": authorized_org_id,
+        "month": request.month,
+        "limit": request.limit
+    }
+    if request.group_by == "none":
+        s
+q
+l = f"""            SELECT                {expression} AS value            FROM analytics.sales            WHERE organization_id =                :organization_id              AND month = :month</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>Notice that SQL structure comes from trusted registry values, while organization identity and reporting-period values use parameter binding.</p>
+<p>The <code>authorized_org_id</code> must come from the authenticated backend context, never directly from the LLM.</p>
+<p>Metric-level permissions must also be checked before compilation.</p>
+<h2 id="s45-63"><span class="sec-num">45.63</span> Interactive Text-to-SQL compiler</h2>
+<p>Try changing the analytical request below. The SQL and business results will update together.</p>
+<h3>Natural-language analytics simulator</h3><div class="tbl plain"><table><thead><tr><th>Request option</th><th>Selected value</th></tr></thead><tbody><tr><td>Business metric</td><td>Revenue</td></tr><tr><td>Reporting period</td><td>November 2026</td></tr><tr><td>Group by</td><td>Region</td></tr><tr><td>Sort order</td><td>Highest first</td></tr></tbody></table></div><p>Equivalent natural-language question: <strong>Show revenue by region in November 2026.</strong></p><p>Compiled PostgreSQL:</p><pre class="code" data-lang="sql"><code>SELECT
+    region,
+    SUM(revenue) AS value
+FROM analytics.sales
+WHERE organization_id = :organization_id
+  AND month = :month
+GROUP BY region
+ORDER BY value DESC NULLS LAST,
+         region ASC
+LIMIT 20;</code></pre><p>Bound parameters:</p><pre class="code" data-lang="json"><code>{
+  "organization_id": "DEMO-ORG",
+  "month": "2026-11"
+}</code></pre><p><strong>Query results</strong></p><div class="tbl"><table><thead><tr><th>Region</th><th class="num">Revenue</th></tr></thead><tbody><tr><td>West</td><td class="num">₹14.00L</td></tr><tr><td>South</td><td class="num">₹12.00L</td></tr><tr><td>North</td><td class="num">₹9.00L</td></tr></tbody></table></div><p><strong>Business interpretation:</strong> West has the highest revenue at ₹14.00L for the selected reporting period.</p><p>Educational simulation using synthetic data. Results are calculated locally rather than executed against a live database. Bars show absolute magnitude, with negative values indicated separately.</p>
+<div class="ch-part" id="c45-pn"><span class="ch-part-label">Part N</span> Safe Query Execution Engine</div>
+<h2 id="s45-64"><span class="sec-num">45.64</span> Execute compiled SQL using SQLAlchemy</h2>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install sqlalchemy "psycopg[binary]" pydantic</code></pre>
+<pre class="code" data-lang="python"><code>from sqlalchemy import create_engine, text
+engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True,
+    pool_size=5,
+    max_overflow=5)
+def execute_analytics(
+    request,
+    authorized_org_id):
+    query, params = compile_query(
+        request,
+        authorized_org_id
+    )
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "SET TRANSACTION READ ONLY"
+            )
+        )
+        connection.execute(
+            text(
+                "SET LOCAL statement_timeout = '5s'"
+            )
+        )</code></pre>
+<p>This example uses the trusted metric compiler rather than executing unrestricted model-generated SQL.</p>
+<p>The connection must use an appropriately restricted database role.</p>
+<h2 id="s45-65"><span class="sec-num">45.65</span> Why limit result size?</h2>
+<p>A user asks:</p>
+<p>"Show all business transactions."</p>
+<p>The dataset contains 10 million rows.</p>
+<p>Returning all those records to an LLM would increase memory usage, inference cost, network overhead and privacy exposure.</p>
+<p>Instead, return summarized results, paginated records or an authorized downloadable export.</p>
+<p>A row limit alone does not restrict the amount of data the database may need to scan or aggregate before producing those rows.</p>
+<h2 id="s45-66"><span class="sec-num">45.66</span> Query execution plans</h2>
+<p>PostgreSQL provides execution-plan inspection using <code>EXPLAIN</code>.</p>
+<pre class="code" data-lang="sql"><code>EXPLAIN (FORMAT JSON)
+
+SELECT
+    region,
+    SUM(revenue)
+
+FROM analytics.sales
+
+WHERE month = '2026-11'
+
+GROUP BY region;</code></pre>
+<p>The plan can help estimate query complexity and identify operations such as sequential scans, expensive joins and sorting.</p>
+<p>Important distinctions:</p>
+<div class="tbl"><table><thead><tr><th>Command</th><th>Behaviour</th></tr></thead><tbody><tr><td><code>EXPLAIN</code></td><td>Produces an execution plan without ordinarily running the query</td></tr><tr><td><code>EXPLAIN ANALYZE</code></td><td>Executes the query and measures actual execution</td></tr></tbody></table></div>
+<p>For untrusted generated queries, do not automatically execute <code>EXPLAIN ANALYZE</code> as a supposedly harmless validation operation.</p>
+<p>Estimated plan cost is useful for routing and budgeting, but it is not a guaranteed runtime prediction.</p>
+<div class="ch-part" id="c45-po"><span class="ch-part-label">Part O</span> Agentic Text-to-SQL</div>
+<h2 id="s45-67"><span class="sec-num">45.67</span> What is agentic Text-to-SQL?</h2>
+<p>Traditional Text-to-SQL generates and executes a query in a relatively fixed workflow.</p>
+<p>Agentic Text-to-SQL allows an AI agent to perform multiple approved operations, inspect results, correct recoverable errors and investigate business questions.</p>
+<p>Suppose the user asks:</p>
+<p><strong>"Why did our November profitability decline?"</strong></p>
+<p>A single SQL query may not provide sufficient information.</p>
+<p>The agent could investigate revenue, expenses, regional performance, order volume, product categories and cost contributions.</p>
+<h2 id="s45-68"><span class="sec-num">45.68</span> Agentic architecture</h2>
+<figure class="fig"><ol class="flow"><li><strong>User question</strong><br>Why did profitability decline?</li><li><strong>Analytical planner</strong><br>Determine required investigations</li><li><strong>Schema and metric retrieval</strong><br>Identify relevant approved data</li><li><strong>Query generation or compilation</strong><br>Create an authorized analytical operation</li><li><strong>Validation and execution</strong><br>Run controlled database queries</li><li><strong>Result evaluation</strong><br>Determine whether more evidence is needed</li><li><strong>Additional approved queries</strong><br>Investigate revenue, expenses and segment contributions</li><li><strong>Final response</strong><br>Verified findings, chart, evidence and limitations</li></ol></figure>
+<p>Result evaluation can return control to the query-planning stage, subject to execution budgets and stopping conditions.</p>
+<h2 id="s45-69"><span class="sec-num">45.69</span> Important tools for a SQL agent</h2>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Responsibility</th></tr></thead><tbody><tr><td><code>search_schema</code></td><td>Retrieve relevant metadata</td></tr><tr><td><code>get_metric_definition</code></td><td>Retrieve approved KPI logic</td></tr><tr><td><code>get_join_relationships</code></td><td>Identify supported joins</td></tr><tr><td><code>query_metric</code></td><td>Execute a structured metric request</td></tr><tr><td><code>compare_periods</code></td><td>Compare business metrics across periods</td></tr><tr><td><code>analyze_contribution</code></td><td>Calculate segment contributions</td></tr><tr><td><code>validate_sql</code></td><td>Inspect SQL against policy</td></tr><tr><td><code>estimate_query_cost</code></td><td>Assess query complexity</td></tr><tr><td><code>execute_query</code></td><td>Execute an approved read query</td></tr><tr><td><code>generate_chart</code></td><td>Visualize verified results</td></tr><tr><td><code>generate_report</code></td><td>Produce an analytical report</td></tr></tbody></table></div>
+<p>An application may not need to expose every tool. Start with the smallest useful tool set.</p>
+<h2 id="s45-70"><span class="sec-num">45.70</span> SQL agent loop</h2>
+<pre class="code" data-lang="python"><code>MAX_STEPS = 8
+def run_analytics_agent(
+    question,
+    user_context):
+    state = initialize_state(
+        question,
+        user_context
+    )
+    for step in range(MAX_STEPS):
+        action = planner.next_action(
+            state
+        )
+        if action.type == "final_answer":
+            return validate_final_answer(
+                action,
+                state
+            )
+        tool = approved_tools.get(
+            action.tool_name
+        )
+        if tool is None:
+            raise ValueError(
+                "Unsupported analytical tool"
+            )
+        a
+r
+g
+u
+m
+e
+n
+t
+s = v
+a
+l
+i
+date_arguments(</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>The helper functions represent application-specific implementations.</p>
+<p>The agent cannot directly select arbitrary Python functions or unrestricted database credentials.</p>
+<h2 id="s45-71"><span class="sec-num">45.71</span> Agent stopping conditions</h2>
+<p>A production analytical agent should have explicit limits.</p>
+<div class="tbl"><table><thead><tr><th>Limit</th><th>Illustrative configuration</th></tr></thead><tbody><tr><td>Maximum analytical steps</td><td>8</td></tr><tr><td>Maximum SQL executions</td><td>5</td></tr><tr><td>Maximum query repairs</td><td>2</td></tr><tr><td>SQL statement timeout</td><td>5 seconds</td></tr><tr><td>Maximum returned rows</td><td>500</td></tr><tr><td>Overall workflow deadline</td><td>30 seconds</td></tr><tr><td>Token budget</td><td>Application-defined</td></tr><tr><td>Maximum inference expenditure</td><td>Application-defined</td></tr></tbody></table></div>
+<p>These values are examples rather than universal recommendations.</p>
+<div class="ch-part" id="c45-pp"><span class="ch-part-label">Part P</span> Self-Correction and Query Repair</div>
+<h2 id="s45-72"><span class="sec-num">45.72</span> What is SQL self-correction?</h2>
+<p>Suppose a generated SQL query references a column that does not exist.</p>
+<pre class="code" data-lang="sql"><code>SELECT SUM(total_tokens)
+FROM analytics.llm_usage;</code></pre>
+<p>But the database contains only:</p>
+<pre class="code" data-lang="text"><code>input_tokens
+output_tokens</code></pre>
+<p>A bounded correction workflow could retrieve the approved schema again and regenerate the query.</p>
+<p>Corrected version:</p>
+<pre class="code" data-lang="sql"><code>SELECT SUM(
+    input_tokens + output_tokens
+)
+FROM analytics.llm_usage;</code></pre>
+

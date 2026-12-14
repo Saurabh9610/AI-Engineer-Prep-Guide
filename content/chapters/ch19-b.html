@@ -1,0 +1,1313 @@
+<h2 id="s19-36"><span class="sec-num">19.36</span> What is a dataclass?</h2>
+<p>A dataclass automatically generates common methods for classes that primarily store structured data.</p>
+<h3>Traditional class</h3>
+<pre class="code" data-lang="python"><code>class Document:
+
+    def __init__(self, document_id, title, pages):
+
+        self.document_id = document_id
+
+        self.title = title
+
+        self.pages = pages</code></pre>
+<h3>Dataclass version</h3>
+<pre class="code" data-lang="python"><code>from dataclasses import dataclass
+
+
+@dataclass
+class Document:
+
+    document_id: str
+
+    title: str
+
+    pages: int</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>document = Document(
+    "DOC101",
+    "Rental Agreement",
+    25
+)
+
+print(document)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Document(document_id='DOC101', title='Rental Agreement', pages=25)</code></pre>
+<p>Dataclasses can automatically generate methods such as <code>__init__()</code>, <code>__repr__()</code> and <code>__eq__()</code>.</p>
+<h2 id="s19-37"><span class="sec-num">19.37</span> Mutable default values in dataclasses</h2>
+<p>Use <code>default_factory</code> to create independent mutable values for every instance.</p>
+<pre class="code" data-lang="python"><code>from dataclasses import dataclass, field
+
+
+@dataclass
+class ChatSession:
+
+    session_id: str
+
+    messages: list[str] = field(
+        default_factory=list
+    )</code></pre>
+<pre class="code" data-lang="python"><code>session1 = ChatSession("101")
+session2 = ChatSession("102")
+
+session1.messages.append("Hello")
+
+print(session2.messages)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[]</code></pre>
+<p>This avoids accidentally sharing the same conversation list across sessions.</p>
+<h2 id="s19-38"><span class="sec-num">19.38</span> Frozen dataclasses</h2>
+<pre class="code" data-lang="python"><code>from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class ModelConfig:
+
+    model_name: str
+
+    context_length: int</code></pre>
+<pre class="code" data-lang="python"><code>config = ModelConfig(
+    "Local-7B",
+    4096
+)
+
+config.context_length = 8192</code></pre>
+<p>Raises:</p>
+<pre class="code" data-lang="text"><code>FrozenInstanceError</code></pre>
+<p>Frozen dataclasses help represent configuration objects and values that should not be reassigned.</p>
+<p>However, they do not recursively freeze mutable objects contained inside their fields.</p>
+<h2 id="s19-39"><span class="sec-num">19.39</span> What is <code>__slots__</code>?</h2>
+<p>Ordinary Python instances frequently maintain attributes in an instance dictionary called <code>__dict__</code>.</p>
+<pre class="code" data-lang="python"><code>class Employee:
+
+    def __init__(self, name, salary):
+
+        self.name = name
+
+        self.salary = salary</code></pre>
+<pre class="code" data-lang="python"><code>employee = Employee("Amit", 50000)
+
+print(employee.__dict__)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>{'name': 'Amit', 'salary': 50000}</code></pre>
+<p>Using <code>__slots__</code>:</p>
+<pre class="code" data-lang="python"><code>class Employee:
+
+    __slots__ = ("name", "salary")
+
+    def __init__(self, name, salary):
+
+        self.name = name
+
+        self.salary = salary</code></pre>
+<p>Slots can avoid a separate instance dictionary in suitable class hierarchies and reduce memory overhead when creating large numbers of objects.</p>
+<h3>Dataclass with slots</h3>
+<pre class="code" data-lang="python"><code>@dataclass(slots=True)
+class DocumentMetadata:
+
+    document_id: str
+
+    court: str
+
+    year: int</code></pre>
+<p>This could be useful when maintaining large numbers of document metadata objects in memory.</p>
+<p>Do not assume a fixed memory-saving percentage. Benchmark it on your actual Python version and workload.</p>
+<h2 id="s19-40"><span class="sec-num">19.40</span> Dataclass vs Pydantic vs ordinary class</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Ordinary class</th><th>Dataclass</th><th>Pydantic model</th></tr></thead><tbody>
+<tr><td>Automatic initialization</td><td class="no">No</td><td class="ok">Yes</td><td class="ok">Yes</td></tr>
+<tr><td>Type annotations</td><td>Optional</td><td>Commonly required for fields</td><td>Used for schema and validation</td></tr>
+<tr><td>Runtime type validation</td><td>Custom</td><td>Custom</td><td>Built in according to configuration</td></tr>
+<tr><td>JSON schema generation</td><td>Custom</td><td>Custom</td><td>Supported</td></tr>
+<tr><td>Serialization</td><td>Custom</td><td>Basic utilities</td><td>Rich serialization support</td></tr>
+<tr><td>Best use</td><td>Complex behaviour</td><td>Internal structured data</td><td>API and external data validation</td></tr>
+</tbody></table></div>
+<h3>Practical selection</h3>
+<p>In applications like these, use ordinary classes for services and model managers, dataclasses for internal configuration and result objects, and Pydantic models for incoming API requests and structured LLM outputs.</p>
+<div class="ch-part" id="c19-pi"><span class="ch-part-label">Part I</span> Composition, Aggregation and Inheritance</div>
+<h2 id="s19-41"><span class="sec-num">19.41</span> Composition vs inheritance</h2>
+<p>This is a very important software architecture interview question.</p>
+<h3>Inheritance: IS-A relationship</h3>
+<pre class="code" data-lang="python"><code>class Animal:
+    pass
+
+
+class Dog(Animal):
+    pass</code></pre>
+<p>A dog <strong>is an</strong> animal.</p>
+<h3>Composition: HAS-A relationship</h3>
+<pre class="code" data-lang="python"><code>class Engine:
+
+    def start(self):
+        return "Engine started"
+
+
+class Car:
+
+    def __init__(self):
+
+        self.engine = Engine()
+
+    def start(self):
+
+        return self.engine.start()</code></pre>
+<p>A car <strong>has an</strong> engine.</p>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th>Inheritance</th><th>Composition</th></tr></thead><tbody>
+<tr><td>IS-A relationship</td><td>HAS-A relationship</td></tr>
+<tr><td>Reuses inherited behaviour</td><td>Reuses behaviour through collaboration</td></tr>
+<tr><td>Can create tight coupling</td><td>Often provides loose coupling</td></tr>
+<tr><td>Behaviour follows class hierarchy</td><td>Components can be replaced independently</td></tr>
+</tbody></table></div>
+<h2 id="s19-42"><span class="sec-num">19.42</span> Why prefer composition over inheritance?</h2>
+<p>Suppose you are developing a document analysis service.</p>
+<h3>Overcomplicated inheritance approach</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>DocumentAnalyzer
+├── ClaudeDocumentAnalyzer
+│   ├── ClaudePDFAnalyzer
+│   └── ClaudeDOCXAnalyzer
+└── LocalDocumentAnalyzer
+    ├── LocalPDFAnalyzer
+    └── LocalDOCXAnalyzer</code></pre>
+</figure>
+<p>Every new model provider or document type introduces additional subclasses.</p>
+<h3>Composition approach</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>DocumentAnalyzer
+      │
+      ├── TextExtractor
+      ├── DocumentRetriever
+      ├── LLMProvider
+      └── OutputValidator</code></pre>
+</figure>
+<p>Implementation:</p>
+<pre class="code" data-lang="python"><code>class DocumentAnalyzer:
+
+    def __init__(
+        self,
+        extractor,
+        retriever,
+        provider,
+        validator
+    ):
+
+        self.extractor = extractor
+
+        self.retriever = retriever
+
+        self.provider = provider
+
+        self.validator = validator
+
+    def analyze(self, document, question):
+
+        text = self.extractor.extract(document)
+
+        context = self.retriever.retrieve(
+            text,
+            question
+        )
+
+        response = self.provider.generate(
+            context,
+            question
+        )
+
+        return self.validator.validate(response)</code></pre>
+<p>Each component can evolve independently.</p>
+<p>You can switch from Claude to a local model without creating another complete document analysis hierarchy.</p>
+<p><strong>Interview answer:</strong> I prefer composition when components have independent responsibilities or need to be replaced dynamically. I use inheritance when a genuine subtype relationship exists and the subclass preserves the expected behaviour of its parent.</p>
+<h2 id="s19-43"><span class="sec-num">19.43</span> Association vs aggregation vs composition</h2>
+<p>These terms describe relationships between objects.</p>
+<div class="tbl"><table><thead><tr><th>Relationship</th><th>Meaning</th><th>Example</th></tr></thead><tbody>
+<tr><td>Association</td><td>Objects interact</td><td>Employee communicates with Manager</td></tr>
+<tr><td>Aggregation</td><td>One object contains or references independently existing objects</td><td>Department contains Employees</td></tr>
+<tr><td>Composition</td><td>A component is conceptually owned by its containing object</td><td>Report contains ReportSections</td></tr>
+<tr><td>Inheritance</td><td>One class specializes another</td><td>Developer is an Employee</td></tr>
+</tbody></table></div>
+<p>Python does not automatically enforce UML ownership or lifetime rules. These relationships describe the intended software design.</p>
+<div class="ch-part" id="c19-pj"><span class="ch-part-label">Part J</span> SOLID Principles</div>
+<p>SOLID represents five principles for designing maintainable object-oriented software.</p>
+<div class="tbl"><table><thead><tr><th>Letter</th><th>Principle</th></tr></thead><tbody>
+<tr><td>S</td><td>Single Responsibility Principle</td></tr>
+<tr><td>O</td><td>Open/Closed Principle</td></tr>
+<tr><td>L</td><td>Liskov Substitution Principle</td></tr>
+<tr><td>I</td><td>Interface Segregation Principle</td></tr>
+<tr><td>D</td><td>Dependency Inversion Principle</td></tr>
+</tbody></table></div>
+<p>These are extremely important for interviews involving backend architecture and scalable application development.</p>
+<h2 id="s19-44"><span class="sec-num">19.44</span> S — Single Responsibility Principle (SRP)</h2>
+<p>A class should have one primary responsibility or one reason to change.</p>
+<h3>Bad design</h3>
+<pre class="code" data-lang="python"><code>class ReportService:
+
+    def fetch_data(self):
+        pass
+
+    def clean_data(self):
+        pass
+
+    def calculate_kpis(self):
+        pass
+
+    def generate_ai_summary(self):
+        pass
+
+    def export_excel(self):
+        pass
+
+    def send_email(self):
+        pass</code></pre>
+<p>This class mixes database access, business logic, model integration, file generation and notification delivery.</p>
+<h3>Better design</h3>
+<pre class="code" data-lang="python"><code>class DataRepository:
+
+    def fetch_data(self):
+        pass
+
+
+class AnalyticsService:
+
+    def calculate_kpis(self, data):
+        pass
+
+
+class AIInsightService:
+
+    def generate_summary(self, metrics):
+        pass
+
+
+class ExcelExporter:
+
+    def export(self, report):
+        pass
+
+
+class NotificationService:
+
+    def send(self, report):
+        pass</code></pre>
+<p>A report orchestration service can coordinate these components.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Report Orchestrator
+       │
+       ├── Data Repository
+       ├── Analytics Service
+       ├── AI Insight Service
+       ├── Excel Exporter
+       └── Notification Service</code></pre>
+</figure>
+<p>Each component changes for different business or technical reasons.</p>
+<h2 id="s19-45"><span class="sec-num">19.45</span> O — Open/Closed Principle (OCP)</h2>
+<p>Software components should be open for extension but closed for unnecessary modification.</p>
+<h3>Bad design</h3>
+<pre class="code" data-lang="python"><code>def generate_response(provider, prompt):
+
+    if provider == "claude":
+
+        return call_claude(prompt)
+
+    elif provider == "local":
+
+        return call_local_model(prompt)
+
+    elif provider == "bedrock":
+
+        return call_bedrock(prompt)</code></pre>
+<p>Every new provider requires modification to this function.</p>
+<h3>Better design</h3>
+<pre class="code" data-lang="python"><code>from typing import Protocol
+
+
+class Provider(Protocol):
+
+    def generate(self, prompt: str) -&gt; str:
+        ...</code></pre>
+<pre class="code" data-lang="python"><code>class ClaudeProvider:
+
+    def generate(self, prompt):
+        return call_claude(prompt)
+
+
+class LocalProvider:
+
+    def generate(self, prompt):
+        return call_local_model(prompt)</code></pre>
+<pre class="code" data-lang="python"><code>def generate_response(provider: Provider, prompt):
+
+    return provider.generate(prompt)</code></pre>
+<p>Adding a new provider does not require changing the generation service.</p>
+<p>A configuration or registration mechanism may still need to be updated. The principle does not mean existing code must never change.</p>
+<h2 id="s19-46"><span class="sec-num">19.46</span> L — Liskov Substitution Principle (LSP)</h2>
+<p>A subtype should be substitutable for its parent type without breaking the expected behaviour of the application.</p>
+<h3>Bad design</h3>
+<pre class="code" data-lang="python"><code>class Exporter:
+
+    def export(self, data):
+        raise NotImplementedError
+
+
+class PDFExporter(Exporter):
+
+    def export(self, data):
+        return "report.pdf"
+
+
+class DisabledExporter(Exporter):
+
+    def export(self, data):
+        raise RuntimeError(
+            "Exporting is not supported"
+        )</code></pre>
+<p>If the parent contract promises an available export operation, <code>DisabledExporter</code> violates that expectation by always rejecting the operation.</p>
+<h3>Better design</h3>
+<p>Represent unsupported functionality separately instead of pretending every object provides the same capability.</p>
+<h3>LLM example</h3>
+<p>Suppose a common provider interface requires tool calling.</p>
+<p>A local model that cannot support tool calling should not silently return an ordinary text response pretending that tool execution succeeded.</p>
+<p>A better architecture distinguishes ordinary generation providers from providers supporting tool calling.</p>
+<p>The principle concerns <strong>behavioural compatibility</strong>, not merely matching method names.</p>
+<h2 id="s19-47"><span class="sec-num">19.47</span> I — Interface Segregation Principle (ISP)</h2>
+<p>Clients should not depend on methods they do not need.</p>
+<h3>Bad interface</h3>
+<pre class="code" data-lang="python"><code>class AIProvider(ABC):
+
+    @abstractmethod
+    def generate(self, prompt):
+        pass
+
+    @abstractmethod
+    def embed(self, text):
+        pass
+
+    @abstractmethod
+    def generate_image(self, prompt):
+        pass
+
+    @abstractmethod
+    def transcribe(self, audio):
+        pass</code></pre>
+<p>A text-only local LLM may be forced to implement embedding, image generation and transcription even though it does not support them.</p>
+<h3>Better interfaces</h3>
+<pre class="code" data-lang="python"><code>from typing import Protocol
+
+
+class TextGenerator(Protocol):
+
+    def generate(self, prompt: str) -&gt; str:
+        ...
+
+
+class EmbeddingProvider(Protocol):
+
+    def embed(self, text: str) -&gt; list[float]:
+        ...
+
+
+class ImageGenerator(Protocol):
+
+    def generate_image(self, prompt: str):
+        ...
+
+
+class Transcriber(Protocol):
+
+    def transcribe(self, audio: bytes) -&gt; str:
+        ...</code></pre>
+<p>Each service depends only on the capabilities it actually requires.</p>
+<aside class="callout tip" data-title="Connect to your experience"><p>This is especially useful for OfflineLM, where different downloaded models may support different capabilities.</p></aside>
+<h2 id="s19-48"><span class="sec-num">19.48</span> D — Dependency Inversion Principle (DIP)</h2>
+<p>High-level business logic should depend on abstractions rather than directly depending on concrete implementation details.</p>
+<h3>Tightly coupled design</h3>
+<pre class="code" data-lang="python"><code>class ReportService:
+
+    def __init__(self):
+
+        self.provider = ClaudeProvider()
+
+    def generate(self, data):
+
+        return self.provider.generate(data)</code></pre>
+<p>The reporting service is directly tied to Claude.</p>
+<h3>Loosely coupled design</h3>
+<pre class="code" data-lang="python"><code>class ReportService:
+
+    def __init__(self, provider: TextGenerator):
+
+        self.provider = provider
+
+    def generate(self, data):
+
+        return self.provider.generate(data)</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>report_service = ReportService(
+    ClaudeProvider()
+)</code></pre>
+<p>Alternatively:</p>
+<pre class="code" data-lang="python"><code>report_service = ReportService(
+    LocalProvider()
+)</code></pre>
+<p>The reporting service does not care which provider is being used.</p>
+<p>This makes the application easier to test, modify and extend.</p>
+<h2 id="s19-49"><span class="sec-num">19.49</span> SOLID principles in AI applications</h2>
+<div class="tbl"><table><thead><tr><th>Principle</th><th>Practical implementation</th></tr></thead><tbody>
+<tr><td>SRP</td><td>Separate OCR, retrieval, inference and validation services</td></tr>
+<tr><td>OCP</td><td>Add new LLM providers without rewriting document analysis</td></tr>
+<tr><td>LSP</td><td>Ensure interchangeable providers satisfy their documented contracts</td></tr>
+<tr><td>ISP</td><td>Separate generation, embedding, streaming and tool-calling interfaces</td></tr>
+<tr><td>DIP</td><td>Inject providers and repositories into business services</td></tr>
+</tbody></table></div>
+<h3>Interview-ready answer</h3>
+<blockquote class="sample"><p>I would apply SOLID principles by separating data retrieval, LLM execution, business logic and persistence into independent modules. I would define small provider interfaces and inject their implementations into services. This allows me to introduce new models, change retrieval strategies and test business logic independently without tightly coupling the application to specific external APIs.</p></blockquote>
+<div class="ch-part" id="c19-pk"><span class="ch-part-label">Part K</span> Software Design Patterns</div>
+<h2 id="s19-50"><span class="sec-num">19.50</span> What is a design pattern?</h2>
+<p>A design pattern is a reusable approach to solving a recurring software design problem.</p>
+<p>It is not a ready-made library or mandatory class structure.</p>
+<h3>Main categories</h3>
+<div class="tbl"><table><thead><tr><th>Category</th><th>Purpose</th><th>Examples</th></tr></thead><tbody>
+<tr><td>Creational</td><td>Manage object creation</td><td>Factory, Singleton, Builder</td></tr>
+<tr><td>Structural</td><td>Organize objects and relationships</td><td>Adapter, Facade, Decorator</td></tr>
+<tr><td>Behavioural</td><td>Organize communication and behaviour</td><td>Strategy, Observer, Command, State</td></tr>
+</tbody></table></div>
+<p>Patterns help developers communicate architectural ideas and reuse proven approaches.</p>
+<p>However, unnecessarily applying design patterns can make simple applications harder to maintain.</p>
+<div class="ch-part" id="c19-pl"><span class="ch-part-label">Part L</span> Creational Design Patterns</div>
+<h2 id="s19-51"><span class="sec-num">19.51</span> Singleton pattern</h2>
+<p>The Singleton pattern restricts instance creation so that a particular scope has one shared instance.</p>
+<h3>Example</h3>
+<pre class="code" data-lang="python"><code>class Singleton:
+
+    _instance = None
+
+    def __new__(cls, *args, **kwargs):
+
+        if cls._instance is None:
+
+            cls._instance = super().__new__(cls)
+
+        return cls._instance</code></pre>
+<pre class="code" data-lang="python"><code>a = Singleton()
+b = Singleton()
+
+print(a is b)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>True</code></pre>
+<h3>Possible applications</h3>
+<div class="tbl"><table><thead><tr><th>Resource</th><th>Reason to share</th></tr></thead><tbody>
+<tr><td>Configuration manager</td><td>Consistent configuration</td></tr>
+<tr><td>Local model manager</td><td>Avoid loading duplicate model weights</td></tr>
+<tr><td>Logging configuration</td><td>Centralize logging</td></tr>
+<tr><td>API client</td><td>Reuse network connection pools</td></tr>
+</tbody></table></div>
+<h3>Important limitations</h3>
+<p>The implementation above is not thread-safe, and repeated construction can invoke <code>__init__()</code> multiple times.</p>
+<p>A Python singleton also does not automatically provide one instance across multiple processes or distributed servers.</p>
+<p>For FastAPI or Django applications, application-lifecycle-managed resources and dependency injection are often preferable to manually implementing Singleton.</p>
+<aside class="callout tip" data-title="Connect to your experience"><p>For OfflineLM, one model manager per inference worker may be appropriate, but the actual lifetime should be explicitly controlled.</p></aside>
+<h2 id="s19-52"><span class="sec-num">19.52</span> Factory pattern</h2>
+<p>A factory centralizes object creation.</p>
+<p>Suppose an application supports multiple LLM providers.</p>
+<pre class="code" data-lang="python"><code>class ClaudeProvider:
+
+    def generate(self, prompt):
+        return "Claude response"
+
+
+class LocalProvider:
+
+    def generate(self, prompt):
+        return "Local response"
+
+
+class BedrockProvider:
+
+    def generate(self, prompt):
+        return "Bedrock response"</code></pre>
+<p>Factory implementation:</p>
+<pre class="code" data-lang="python"><code>class LLMFactory:
+
+    providers = {
+
+        "claude": ClaudeProvider,
+
+        "local": LocalProvider,
+
+        "bedrock": BedrockProvider
+    }
+
+    @classmethod
+    def create(cls, provider_name):
+
+        provider_class = cls.providers.get(
+            provider_name
+        )
+
+        if provider_class is None:
+
+            raise ValueError(
+                "Unsupported provider"
+            )
+
+        return provider_class()</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>provider = LLMFactory.create("local")
+
+print(
+    provider.generate("Explain AI")
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Local response</code></pre>
+<p>This example is commonly called a <strong>Simple Factory</strong>.</p>
+<p>It avoids spreading provider-construction logic throughout the application.</p>
+<h2 id="s19-53"><span class="sec-num">19.53</span> Factory Method vs Abstract Factory</h2>
+<div class="tbl"><table><thead><tr><th>Factory Method</th><th>Abstract Factory</th></tr></thead><tbody>
+<tr><td>Lets subclasses or specialized creators determine which product to create</td><td>Creates families of related compatible objects</td></tr>
+<tr><td>Focuses on one product type</td><td>Focuses on related product types</td></tr>
+<tr><td>Example: Create an LLM client</td><td>Example: Create a compatible LLM client, tokenizer and embedding client</td></tr>
+</tbody></table></div>
+<h3>AI infrastructure example</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Cloud AI Factory
+├── Cloud Text Generator
+├── Cloud Embedding Provider
+└── Cloud Model Configuration
+
+Local AI Factory
+├── Local Text Generator
+├── Local Embedding Provider
+└── Local Model Configuration</code></pre>
+</figure>
+<p>An Abstract Factory becomes useful when several related components must be selected together.</p>
+<h2 id="s19-54"><span class="sec-num">19.54</span> Builder pattern</h2>
+<p>The Builder pattern constructs complex objects step by step.</p>
+<h3>Example: Construct an LLM prompt</h3>
+<pre class="code" data-lang="python"><code>class PromptBuilder:
+
+    def __init__(self):
+        self.parts = []
+
+    def add_system(self, instruction):
+
+        self.parts.append(
+            ("system", instruction)
+        )
+
+        return self
+
+    def add_context(self, context):
+
+        self.parts.append(
+            ("user", f"Context:\n{context}")
+        )
+
+        return self
+
+    def add_question(self, question):
+
+        self.parts.append(
+            ("user", question)
+        )
+
+        return self
+
+    def build(self):
+
+        return [
+            {
+                "role": role,
+                "content": content
+            }
+            for role, content in self.parts
+        ]</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>messages = (
+
+    PromptBuilder()
+
+    .add_system(
+        "You are a document analyst."
+    )
+
+    .add_context(
+        "The lease duration is 36 months."
+    )
+
+    .add_question(
+        "What is the lease duration?"
+    )
+
+    .build()
+)</code></pre>
+<p>The method-chaining approach makes construction readable.</p>
+<p>A production prompt builder should also enforce token budgets and serialize messages according to provider-specific requirements.</p>
+<div class="ch-part" id="c19-pm"><span class="ch-part-label">Part M</span> Behavioural Design Patterns</div>
+<h2 id="s19-55"><span class="sec-num">19.55</span> Strategy pattern</h2>
+<p>The Strategy pattern allows different algorithms to be selected dynamically behind a common interface.</p>
+<h3>Layman's example</h3>
+<p>Google Maps can calculate a route using different strategies:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Destination
+     ↓
+Select Travel Strategy
+     │
+     ├── Driving
+     ├── Walking
+     └── Cycling</code></pre>
+</figure>
+<p>The destination remains the same, but the calculation method changes.</p>
+<h3>AI engineering example: Document retrieval</h3>
+<pre class="code" data-lang="python"><code>class VectorSearch:
+
+    def retrieve(self, query):
+        return ["Semantic search results"]
+
+
+class KeywordSearch:
+
+    def retrieve(self, query):
+        return ["Keyword search results"]
+
+
+class HybridSearch:
+
+    def retrieve(self, query):
+        return ["Combined search results"]</code></pre>
+<pre class="code" data-lang="python"><code>class DocumentRetriever:
+
+    def __init__(self, strategy):
+
+        self.strategy = strategy
+
+    def retrieve(self, query):
+
+        return self.strategy.retrieve(query)</code></pre>
+<pre class="code" data-lang="python"><code>retriever = DocumentRetriever(
+    HybridSearch()
+)
+
+print(
+    retriever.retrieve(
+        "Termination conditions"
+    )
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>['Combined search results']</code></pre>
+<p>Switching strategies:</p>
+<pre class="code" data-lang="python"><code>retriever.strategy = VectorSearch()</code></pre>
+<p>The application can now use another retrieval algorithm without changing its overall interface.</p>
+<h3>Use cases in projects</h3>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Possible strategies</th></tr></thead><tbody>
+<tr><td>RAG retrieval</td><td>Vector, keyword, hybrid</td></tr>
+<tr><td>Document processing</td><td>Direct extraction, OCR</td></tr>
+<tr><td>LLM execution</td><td>Interactive, batch</td></tr>
+<tr><td>Context management</td><td>Sliding window, summarization, semantic memory</td></tr>
+<tr><td>Report generation</td><td>Excel, PDF, HTML</td></tr>
+<tr><td>Model selection</td><td>Small model, large model, local model</td></tr>
+</tbody></table></div>
+<h2 id="s19-56"><span class="sec-num">19.56</span> Observer pattern</h2>
+<p>The Observer pattern establishes a relationship where interested components receive notifications when an event occurs.</p>
+<h3>Example: Report generation events</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Report Generated
+       │
+       ├── Email Observer
+       ├── Dashboard Observer
+       ├── Audit Log Observer
+       └── Notification Observer</code></pre>
+</figure>
+<p>Implementation:</p>
+<pre class="code" data-lang="python"><code>class EventPublisher:
+
+    def __init__(self):
+
+        self.subscribers = []
+
+    def subscribe(self, callback):
+
+        self.subscribers.append(callback)
+
+    def publish(self, event):
+
+        for callback in self.subscribers:
+
+            callback(event)</code></pre>
+<pre class="code" data-lang="python"><code>def update_dashboard(event):
+    print("Dashboard updated:", event)
+
+
+def write_audit_log(event):
+    print("Audit recorded:", event)</code></pre>
+<pre class="code" data-lang="python"><code>publisher = EventPublisher()
+
+publisher.subscribe(update_dashboard)
+
+publisher.subscribe(write_audit_log)
+
+publisher.publish({
+    "status": "report_completed"
+})</code></pre>
+<p>Both subscribers receive the event.</p>
+<p>This simplified implementation is synchronous. Production implementations may need subscriber isolation, error handling, unsubscription and asynchronous delivery.</p>
+<h3>Connection to Redis Streams</h3>
+<aside class="callout tip" data-title="Connect to your experience"><p>Your Redis Streams and SSE architecture uses related event-driven concepts.</p></aside>
+<figure class="fig">
+<ol class="flow"><li>LLM Service</li><li>Publishes Execution Event</li><li>Redis Streams</li><li>Backend Consumers</li><li>Frontend Updates</li></ol>
+</figure>
+<p>The Observer pattern describes object-level notification relationships. Redis Streams provides distributed event delivery infrastructure. They are related, but not identical.</p>
+<h2 id="s19-57"><span class="sec-num">19.57</span> Command pattern</h2>
+<p>The Command pattern encapsulates an operation as an object.</p>
+<p>This allows operations to be queued, logged, retried or scheduled.</p>
+<pre class="code" data-lang="python"><code>class GenerateReportCommand:
+
+    def __init__(self, service, month):
+
+        self.service = service
+
+        self.month = month
+
+    def execute(self):
+
+        return self.service.generate(
+            self.month
+        )</code></pre>
+<pre class="code" data-lang="python"><code>command = GenerateReportCommand(
+    report_service,
+    "2026-11"
+)
+
+command.execute()</code></pre>
+<h3>AI agent application</h3>
+<p>Agent tool requests can be represented as commands.</p>
+<pre class="code" data-lang="json"><code>{
+  "command": "generate_report",
+  "arguments": {
+    "month": "2026-11"
+  }
+}</code></pre>
+<p>The execution layer validates permissions, arguments and business rules before carrying out the operation.</p>
+<p>This is particularly useful for scheduled reports, background processing and auditable AI-agent actions.</p>
+<h2 id="s19-58"><span class="sec-num">19.58</span> State pattern</h2>
+<p>The State pattern changes an object's behaviour according to its current state.</p>
+<h3>Example: chat session lifecycle</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>PENDING
+   ↓
+IN_PROGRESS
+   │
+   ├── COMPLETED
+   ├── FAILED
+   └── STOPPED</code></pre>
+</figure>
+<p>Instead of allowing arbitrary status changes, define valid transitions.</p>
+<pre class="code" data-lang="python"><code>from enum import Enum
+
+
+class Status(str, Enum):
+
+    PENDING = "pending"
+
+    RUNNING = "running"
+
+    COMPLETED = "completed"
+
+    FAILED = "failed"
+
+    STOPPED = "stopped"</code></pre>
+<pre class="code" data-lang="python"><code>ALLOWED_TRANSITIONS = {
+
+    Status.PENDING: {
+        Status.RUNNING,
+        Status.STOPPED
+    },
+
+    Status.RUNNING: {
+        Status.COMPLETED,
+        Status.FAILED,
+        Status.STOPPED
+    },
+
+    Status.COMPLETED: set(),
+
+    Status.FAILED: set(),
+
+    Status.STOPPED: set()
+}</code></pre>
+<pre class="code" data-lang="python"><code>class Session:
+
+    def __init__(self):
+
+        self.status = Status.PENDING
+
+    def transition(self, new_status):
+
+        if new_status not in ALLOWED_TRANSITIONS[
+            self.status
+        ]:
+
+            raise ValueError(
+                "Invalid status transition"
+            )
+
+        self.status = new_status</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>session = Session()
+
+session.transition(Status.RUNNING)
+
+session.transition(Status.COMPLETED)</code></pre>
+<p>Trying to transition the completed session back to running raises an error.</p>
+<p>This is a table-driven finite-state machine. A full object-oriented State pattern would encapsulate state-specific behaviour in separate state classes.</p>
+<p>For simple workflows, the table-driven version is often sufficient.</p>
+<h2 id="s19-59"><span class="sec-num">19.59</span> Template Method pattern</h2>
+<p>The Template Method pattern defines the overall structure of an algorithm while allowing subclasses to customize selected steps.</p>
+<pre class="code" data-lang="python"><code>from abc import ABC, abstractmethod
+
+
+class DocumentPipeline(ABC):
+
+    def process(self, document):
+
+        text = self.extract(document)
+
+        cleaned_text = self.clean(text)
+
+        return self.analyze(cleaned_text)
+
+    @abstractmethod
+    def extract(self, document):
+        pass
+
+    def clean(self, text):
+        return text.strip()
+
+    @abstractmethod
+    def analyze(self, text):
+        pass</code></pre>
+<p>A subclass can implement PDF extraction, while another implements DOCX extraction.</p>
+<p>The overall processing sequence remains consistent.</p>
+<p>This pattern is suitable when several workflows share the same stable processing stages. Strategy or composition may be preferable when those stages need to vary independently.</p>
+<div class="ch-part" id="c19-pn"><span class="ch-part-label">Part N</span> Structural Design Patterns</div>
+<h2 id="s19-60"><span class="sec-num">19.60</span> Adapter pattern</h2>
+<p>The Adapter pattern converts an incompatible interface into an interface expected by the application.</p>
+<p>This is particularly relevant when working with multiple LLM APIs.</p>
+<p>Suppose three providers return different response formats.</p>
+<h3>Claude-style response</h3>
+<pre class="code" data-lang="python"><code>response.content[0].text</code></pre>
+<h3>OpenAI-compatible response</h3>
+<pre class="code" data-lang="python"><code>response.choices[0].message.content</code></pre>
+<h3>Local runtime response</h3>
+<pre class="code" data-lang="python"><code>response["text"]</code></pre>
+<p>Your application should not need to understand all these provider-specific structures.</p>
+<h3>Common response model</h3>
+<pre class="code" data-lang="python"><code>from dataclasses import dataclass
+
+
+@dataclass
+class LLMResponse:
+
+    text: str
+
+    input_tokens: int
+
+    output_tokens: int</code></pre>
+<h3>Adapter example</h3>
+<pre class="code" data-lang="python"><code>class LocalModelAdapter:
+
+    def __init__(self, client):
+
+        self.client = client
+
+    def generate(self, prompt):
+
+        response = self.client.run(prompt)
+
+        return LLMResponse(
+
+            text=response["text"],
+
+            input_tokens=response["prompt_tokens"],
+
+            output_tokens=response["generated_tokens"]
+        )</code></pre>
+<p>Now the application receives a consistent response structure regardless of the underlying provider.</p>
+<figure class="fig">
+<ol class="flow"><li>Application</li><li>Common LLM Interface</li><li>Provider Adapter</li><li>Provider-Specific API</li></ol>
+</figure>
+<p>The response field names in this example are illustrative. Actual adapters must follow the corresponding provider's SDK contract.</p>
+<h2 id="s19-61"><span class="sec-num">19.61</span> Facade pattern</h2>
+<p>A Facade provides a simplified interface to a complex subsystem.</p>
+<p>Suppose a document interaction system contains:</p>
+<pre class="code" data-lang="text"><code>Document Selection
+AWS Bedrock Retrieval
+Citation Extraction
+Claude Generation
+Response Formatting
+Usage Tracking
+Session Persistence</code></pre>
+<p>Instead of exposing every operation to the API layer:</p>
+<pre class="code" data-lang="python"><code>class InteractFacade:
+
+    def __init__(
+        self,
+        retriever,
+        generator,
+        citations,
+        repository
+    ):
+
+        self.retriever = retriever
+
+        self.generator = generator
+
+        self.citations = citations
+
+        self.repository = repository
+
+    def interact(self, question, document_ids):
+
+        context = self.retriever.retrieve(
+            question,
+            document_ids
+        )
+
+        answer = self.generator.generate(
+            question,
+            context
+        )
+
+        references = self.citations.extract(
+            answer,
+            context
+        )
+
+        result = {
+
+            "answer": answer,
+
+            "citations": references
+        }
+
+        self.repository.save(result)
+
+        return result</code></pre>
+<p>The API layer simply calls:</p>
+<pre class="code" data-lang="python"><code>facade.interact(question, document_ids)</code></pre>
+<p>The Facade hides subsystem coordination from the caller.</p>
+<h2 id="s19-62"><span class="sec-num">19.62</span> Decorator design pattern</h2>
+<p>The Decorator pattern adds behaviour to an object without changing its original implementation.</p>
+<h3>Example: Add logging to an LLM provider</h3>
+<pre class="code" data-lang="python"><code>class LoggingProvider:
+
+    def __init__(self, provider):
+
+        self.provider = provider
+
+    def generate(self, prompt):
+
+        print("Starting model request")
+
+        result = self.provider.generate(prompt)
+
+        print("Model request completed")
+
+        return result</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>provider = LoggingProvider(
+    LocalProvider()
+)
+
+provider.generate("Explain Python")</code></pre>
+<p>The underlying provider remains unchanged.</p>
+<p>You could introduce additional wrappers:</p>
+<figure class="fig">
+<ol class="flow"><li>RateLimitedProvider</li><li>LoggingProvider</li><li>UsageTrackingProvider</li><li>ActualLLMProvider</li></ol>
+</figure>
+<p>Potential applications include logging, retries, token tracking, caching, rate limiting and output validation.</p>
+<p>The ordering of wrappers matters. For example, placing usage tracking inside or outside a retry wrapper changes whether you measure individual attempts or the complete logical request.</p>
+<h3>Decorator pattern vs Python decorators</h3>
+<p>The object-oriented Decorator pattern wraps objects to extend behaviour.</p>
+<p>Python's <code>@decorator</code> syntax commonly wraps or transforms functions and classes.</p>
+<p>They express related ideas but are not identical mechanisms.</p>
+<p>We will study Python decorators extensively in <a class="xref" href="#ch20">Chapter 20</a>.</p>
+<h2 id="s19-63"><span class="sec-num">19.63</span> Proxy pattern</h2>
+<p>A Proxy controls access to another object.</p>
+<pre class="code" data-lang="python"><code>class AuthorizedDocumentService:
+
+    def __init__(self, service):
+
+        self.service = service
+
+    def get_document(
+        self,
+        authenticated_user,
+        document_id
+    ):
+
+        if not can_access(
+            authenticated_user,
+            document_id
+        ):
+
+            raise PermissionError(
+                "Document access denied"
+            )
+
+        return self.service.get_document(
+            document_id
+        )</code></pre>
+<p>The proxy checks authorization before forwarding the request.</p>
+<h3>Adapter vs Facade vs Decorator vs Proxy</h3>
+<div class="tbl"><table><thead><tr><th>Pattern</th><th>Main purpose</th></tr></thead><tbody>
+<tr><td>Adapter</td><td>Make incompatible interfaces compatible</td></tr>
+<tr><td>Facade</td><td>Simplify a complex subsystem</td></tr>
+<tr><td>Decorator</td><td>Add behaviour</td></tr>
+<tr><td>Proxy</td><td>Control access</td></tr>
+<tr><td>Strategy</td><td>Replace an algorithm</td></tr>
+<tr><td>Factory</td><td>Centralize object creation</td></tr>
+</tbody></table></div>
+<p>This comparison is worth memorizing for design-pattern interviews.</p>
+<div class="ch-part" id="c19-po"><span class="ch-part-label">Part O</span> Enterprise Application Architecture Patterns</div>
+<h2 id="s19-64"><span class="sec-num">19.64</span> Repository pattern</h2>
+<p>The Repository pattern separates data-access logic from business logic.</p>
+<h3>Without repository pattern</h3>
+<pre class="code" data-lang="python"><code>class ReportService:
+
+    def generate(self, organization_id):
+
+        records = Sales.objects.filter(
+            organization_id=organization_id
+        )
+
+        revenue = sum(
+            row.revenue
+            for row in records
+        )
+
+        return revenue</code></pre>
+<p>Business logic is directly coupled to Django's ORM.</p>
+<h3>With repository pattern</h3>
+<pre class="code" data-lang="python"><code>class SalesRepository:
+
+    def get_sales(self, organization_id):
+
+        return Sales.objects.filter(
+            organization_id=organization_id
+        )</code></pre>
+<pre class="code" data-lang="python"><code>class ReportService:
+
+    def __init__(self, repository):
+
+        self.repository = repository
+
+    def generate(self, organization_id):
+
+        records = self.repository.get_sales(
+            organization_id
+        )
+
+        return sum(
+            row.revenue
+            for row in records
+        )</code></pre>
+<p>The report service no longer needs to understand how records are retrieved.</p>
+<p>For large production datasets, the repository could expose a database-level aggregate rather than fetching every transaction into Python.</p>
+<h3>Advantages</h3>
+<div class="tbl"><table><thead><tr><th>Advantage</th><th>Explanation</th></tr></thead><tbody>
+<tr><td>Separation of concerns</td><td>Business logic is independent of database implementation</td></tr>
+<tr><td>Testability</td><td>Replace database access with an in-memory implementation</td></tr>
+<tr><td>Maintainability</td><td>Centralize complex data-access logic</td></tr>
+<tr><td>Flexibility</td><td>Change storage implementations where necessary</td></tr>
+<tr><td>Consistency</td><td>Standardize queries and data-access contracts</td></tr>
+</tbody></table></div>
+<p>Django's ORM already provides substantial data abstraction. An additional repository layer is most useful when it adds meaningful business-specific query contracts or improves architectural boundaries.</p>
+<h2 id="s19-65"><span class="sec-num">19.65</span> Service Layer pattern</h2>
+<p>The Service Layer contains application use cases and business operations.</p>
+<h3>Layered architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>Frontend</li><li>API / Controller</li><li>Service Layer</li><li>Repository Layer</li><li>Database</li></ol>
+</figure>
+<h3>Example</h3>
+<pre class="code" data-lang="python"><code>class ContractService:
+
+    def __init__(
+        self,
+        repository,
+        risk_analyzer
+    ):
+
+        self.repository = repository
+
+        self.risk_analyzer = risk_analyzer
+
+    def analyze_contract(self, contract_id):
+
+        contract = self.repository.get(
+            contract_id
+        )
+
+        risks = self.risk_analyzer.analyze(
+            contract.content
+        )
+
+        self.repository.save_risks(
+            contract_id,
+            risks
+        )
+
+        return risks</code></pre>
+<p>The service coordinates the business operation.</p>
+<p>The API layer handles HTTP communication, while the repository handles persistence.</p>
+<h3>Common mistake</h3>
+<p>Putting all business logic directly inside Django views or FastAPI endpoint functions.</p>
+<p>This makes it harder to reuse the same functionality from scheduled jobs, background workers, command-line utilities and other APIs.</p>
+<h2 id="s19-66"><span class="sec-num">19.66</span> Data Transfer Object (DTO)</h2>
+<p>A DTO transfers structured information between application components.</p>
+<pre class="code" data-lang="python"><code>from dataclasses import dataclass
+
+
+@dataclass
+class AnalysisResultDTO:
+
+    document_id: str
+
+    answer: str
+
+    citations: list[str]
+
+    input_tokens: int
+
+    output_tokens: int</code></pre>
+<p>The DTO defines the data that moves between the model execution service and the application layer.</p>
+<h3>Entity vs DTO vs ORM model</h3>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Domain entity</td><td>Represents a business concept and potentially its business behaviour</td></tr>
+<tr><td>DTO</td><td>Transfers structured information</td></tr>
+<tr><td>ORM model</td><td>Maps application information to database persistence</td></tr>
+<tr><td>Pydantic schema</td><td>Validates and serializes structured information</td></tr>
+</tbody></table></div>
+<p>These can overlap in small applications. Larger applications may benefit from maintaining separate representations.</p>
+<p>For example, a database model may contain sensitive internal fields that should not be exposed through an API response DTO.</p>
+<h2 id="s19-67"><span class="sec-num">19.67</span> Unit of Work pattern</h2>
+<p>The Unit of Work pattern coordinates related persistence operations as one logical transaction.</p>
+<h3>Example</h3>
+<p>When generating a report, the system must:</p>
+<figure class="fig">
+<ol class="flow"><li>Create Report Record</li><li>Save Calculated Metrics</li><li>Save Generation Status</li><li>Commit Database Transaction</li></ol>
+</figure>
+<p>If one database operation fails, the others may need to be rolled back.</p>
+<h3>Django example</h3>
+<pre class="code" data-lang="python"><code>from django.db import transaction
+
+
+@transaction.atomic
+def save_report(report_data, metrics):
+
+    report = Report.objects.create(
+        **report_data
+    )
+
+    ReportMetric.objects.bulk_create([
+
+        ReportMetric(
+            report=report,
+            **metric
+        )
+
+        for metric in metrics
+    ])
+
+    return report</code></pre>
+<p>The atomic block groups the related database writes.</p>
+<h3>Important interview point</h3>
+<p>A database transaction cannot automatically roll back an email that was already sent or an external LLM request that already completed.</p>
+<p>For external side effects, use appropriate mechanisms such as transactional outbox records, idempotent operations and compensating actions.</p>
+<p>Avoid keeping a database transaction open unnecessarily while waiting for a long LLM API response.</p>
+<div class="ch-part" id="c19-pp"><span class="ch-part-label">Part P</span> Dependency Injection</div>
+<h2 id="s19-68"><span class="sec-num">19.68</span> What is dependency injection?</h2>
+<p>Dependency injection means providing an object's required dependencies from outside rather than having the object create all its dependencies internally.</p>
+<h3>Without dependency injection</h3>
+<pre class="code" data-lang="python"><code>class DocumentAnalyzer:
+
+    def __init__(self):
+
+        self.provider = ClaudeProvider()</code></pre>
+<h3>With dependency injection</h3>
+<pre class="code" data-lang="python"><code>class DocumentAnalyzer:
+
+    def __init__(self, provider):
+
+        self.provider = provider</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>analyzer = DocumentAnalyzer(
+    ClaudeProvider()
+)</code></pre>
+<p>Alternatively:</p>
+<pre class="code" data-lang="python"><code>analyzer = DocumentAnalyzer(
+    LocalProvider()
+)</code></pre>
+<p>The analyzer does not control which provider is supplied.</p>
+<h3>Why is dependency injection useful?</h3>
+<p>It makes components easier to test, configure, replace and reuse.</p>
+<h2 id="s19-69"><span class="sec-num">19.69</span> Types of dependency injection</h2>
+<div class="tbl"><table><thead><tr><th>Type</th><th>Example</th></tr></thead><tbody>
+<tr><td>Constructor injection</td><td>Provide dependencies through <code>__init__()</code></td></tr>
+<tr><td>Method injection</td><td>Provide dependencies when calling a method</td></tr>
+<tr><td>Setter injection</td><td>Assign dependencies after object creation</td></tr>
+</tbody></table></div>
+<p>Constructor injection is often preferred for mandatory dependencies because it makes requirements explicit and prevents partially configured objects.</p>
+<h2 id="s19-70"><span class="sec-num">19.70</span> Dependency injection in FastAPI</h2>
+<p>FastAPI supports dependency injection using <code>Depends</code>.</p>
+<pre class="code" data-lang="python"><code>from fastapi import FastAPI, Depends
+
+app = FastAPI()</code></pre>
+<p>Define the service:</p>
+<pre class="code" data-lang="python"><code>class ReportService:
+
+    def __init__(self, provider):
+
+        self.provider = provider
+
+    def generate(self, question):
+
+        return self.provider.generate(
+            question
+        )</code></pre>
+<p>Define dependencies:</p>
+<pre class="code" data-lang="python"><code>def get_provider():
+
+    return LocalProvider()
+
+
+def get_report_service(
+    provider=Depends(get_provider)
+):
+
+    return ReportService(provider)</code></pre>
+<p>Define the endpoint:</p>
+<pre class="code" data-lang="python"><code>@app.get("/report")
+def generate_report(
+
+    question: str,
+
+    service: ReportService = Depends(
+        get_report_service
+    )
+):
+
+    return {
+        "answer": service.generate(question)
+    }</code></pre>
+<h3>Execution flow</h3>
+<figure class="fig">
+<ol class="flow"><li>HTTP Request</li><li>Resolve Provider Dependency</li><li>Create Report Service</li><li>Inject Service Into Endpoint</li><li>Execute Business Logic</li><li>Return Response</li></ol>
+</figure>
+<p>For production applications, expensive shared clients should generally be created and closed using appropriate application lifecycle management rather than recreated unnecessarily for every request.</p>
+<h2 id="s19-71"><span class="sec-num">19.71</span> Dependency injection vs dependency inversion vs IoC</h2>
+<p>These terms are frequently confused.</p>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Dependency Inversion</td><td>Design principle: depend on abstractions</td></tr>
+<tr><td>Dependency Injection</td><td>Technique: provide dependencies externally</td></tr>
+<tr><td>Inversion of Control (IoC)</td><td>Broader principle: transfer control of execution or component creation to another mechanism</td></tr>
+<tr><td>Dependency Injection Container</td><td>Infrastructure that resolves and manages dependencies</td></tr>
+</tbody></table></div>
+<p>Dependency injection is one way to implement Inversion of Control and can help achieve the Dependency Inversion Principle.</p>

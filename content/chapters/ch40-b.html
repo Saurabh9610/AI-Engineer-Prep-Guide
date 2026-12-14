@@ -1,0 +1,277 @@
+<h2 id="s40-22"><span class="sec-num">40.22</span> Matplotlib vs Seaborn</h2>
+<div class="tbl"><table><thead><tr><th>Matplotlib</th><th>Seaborn</th></tr></thead><tbody><tr><td>General-purpose visualization</td><td>Statistical visualization</td></tr><tr><td>Extensive low-level control</td><td>Higher-level plotting interface</td></tr><tr><td>Often requires manual grouping</td><td>Supports convenient categorical grouping</td></tr><tr><td>Suitable for customized reporting</td><td>Suitable for exploratory analysis</td></tr><tr><td>Direct figure and axes management</td><td>Built on Matplotlib</td></tr></tbody></table></div>
+<p>You can combine them in the same chart.</p>
+<pre class="code" data-lang="python"><code>fig, ax = plt.subplots()
+sns.histplot(
+    data=df,
+    x="revenue",
+    ax=ax)
+ax.set_title("Revenue Distribution")
+fig.savefig("revenue_distribution.png")
+plt.close(fig)</code></pre>
+<p>Seaborn creates the chart, while Matplotlib controls the figure, title and export.</p>
+<h2 id="s40-23"><span class="sec-num">40.23</span> Seaborn chart types</h2>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Purpose</th></tr></thead><tbody><tr><td>lineplot()</td><td>Trend and relationship analysis</td></tr><tr><td>scatterplot()</td><td>Numerical relationships</td></tr><tr><td>barplot()</td><td>Statistical estimates across categories</td></tr><tr><td>countplot()</td><td>Category frequencies</td></tr><tr><td>histplot()</td><td>Numerical distributions</td></tr><tr><td>kdeplot()</td><td>Estimated density</td></tr><tr><td>boxplot()</td><td>Quartile-based distributions</td></tr><tr><td>violinplot()</td><td>Distribution shape and density</td></tr><tr><td>stripplot()</td><td>Individual categorical observations</td></tr><tr><td>swarmplot()</td><td>Individual observations with overlap reduction</td></tr><tr><td>heatmap()</td><td>Matrix visualization</td></tr><tr><td>pairplot()</td><td>Pairwise variable relationships</td></tr><tr><td>regplot()</td><td>Scatter plot with fitted regression</td></tr><tr><td>jointplot()</td><td>Joint and marginal distributions</td></tr><tr><td>FacetGrid()</td><td>Multiple plots across categories</td></tr></tbody></table></div>
+<div class="ch-part" id="c40-pg"><span class="ch-part-label">Part G</span> Seaborn Relational and Categorical Charts</div>
+<h2 id="s40-24"><span class="sec-num">40.24</span> Seaborn sample business dataset</h2>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+    "month": [
+        "2026-10", "2026-10", "2026-10",
+        "2026-11", "2026-11", "2026-11"
+    ],
+    "region": [
+        "West", "South", "North",
+        "West", "South", "North"
+    ],
+    "revenue": [25, 15, 10, 14, 12, 9],
+    "expenses": [15, 9, 6, 16, 9, 6]})
+df["profit"] = df["revenue"] - df["expenses"]</code></pre>
+<p>All monetary values in this dataset are measured in lakh rupees.</p>
+<h2 id="s40-25"><span class="sec-num">40.25</span> Seaborn lineplot</h2>
+<pre class="code" data-lang="python"><code>sns.lineplot(
+    data=df,
+    x="month",
+    y="revenue",
+    hue="region",
+    marker="o",
+    errorbar=None)
+plt.show()</code></pre>
+<p>WestSouthNorth</p>
+<p>612182430OctoberNovember</p>
+<p>The hue parameter maps a variable to colors, allowing separate data series to be identified.</p>
+<h2 id="s40-26"><span class="sec-num">40.26</span> Important Seaborn parameters</h2>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th>Purpose</th></tr></thead><tbody><tr><td>data</td><td>Input dataset</td></tr><tr><td>x</td><td>Variable mapped to X-axis</td></tr><tr><td>y</td><td>Variable mapped to Y-axis</td></tr><tr><td>hue</td><td>Group observations using color</td></tr><tr><td>style</td><td>Group using marker or line styles</td></tr><tr><td>size</td><td>Map a variable to marker or line size</td></tr><tr><td>palette</td><td>Color palette</td></tr><tr><td>estimator</td><td>Statistical aggregation</td></tr><tr><td>errorbar</td><td>Statistical interval or variability display</td></tr><tr><td>ax</td><td>Existing Matplotlib Axes</td></tr></tbody></table></div>
+<h2 id="s40-27"><span class="sec-num">40.27</span> Seaborn barplot vs countplot</h2>
+<p>This is a very common interview question.</p>
+<p>barplot()</p>
+<p>Displays an estimated numerical value for each category.</p>
+<pre class="code" data-lang="python"><code>sns.barplot(
+    data=df,
+    x="region",
+    y="revenue",
+    estimator="sum",
+    errorbar=None)</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Total revenue</th></tr></thead><tbody><tr><td>West</td><td class="num">₹39L</td></tr><tr><td>South</td><td class="num">₹27L</td></tr><tr><td>North</td><td class="num">₹19L</td></tr></tbody></table></div>
+<p>countplot()</p>
+<p>Displays the number of observations belonging to each category.</p>
+<pre class="code" data-lang="python"><code>sns.countplot(
+    data=df,
+    x="region")</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Record count</th></tr></thead><tbody><tr><td>West</td><td class="num">2</td></tr><tr><td>South</td><td class="num">2</td></tr><tr><td>North</td><td class="num">2</td></tr></tbody></table></div>
+<p>Important: Seaborn's barplot() uses the mean estimator by default, not the sum. Its lineplot() can also aggregate repeated observations at the same X-axis value. Specify the estimator explicitly when working with business totals.</p>
+<p>seaborn 0.13.2 documentation+1</p>
+<p>This distinction can prevent serious MIS reporting errors.</p>
+<div class="ch-part" id="c40-ph"><span class="ch-part-label">Part H</span> Advanced Statistical Charts</div>
+<h2 id="s40-28"><span class="sec-num">40.28</span> KDE — Kernel Density Estimation</h2>
+<p>KDE estimates the probability density of a continuous variable.</p>
+<p>Unlike a histogram, it produces a smooth curve.</p>
+<pre class="code" data-lang="python"><code>sns.kdeplot(
+    x=latencies,
+    fill=True,
+    bw_adjust=1)
+plt.xlabel("Latency")
+plt.show()</code></pre>
+<p>KDE bandwidth simulator</p>
+<p>Bandwidth</p>
+<p>1.0</p>
+<p>Small bandwidths reveal local variation but may overfit noise. Large bandwidths smooth the distribution and may hide real patterns. Vertical scale adjusts to the curve.</p>
+<p>KDE is not always appropriate for small samples, discrete measurements or bounded variables.</p>
+<p>The Y-axis represents probability density rather than direct probability.</p>
+<h2 id="s40-29"><span class="sec-num">40.29</span> Violin plot</h2>
+<p>A violin plot combines distribution-density information with summary statistics.</p>
+<pre class="code" data-lang="python"><code>model_data = pd.DataFrame({
+    "model": (
+        ["A"] * len(model_a)
+        + ["B"] * len(model_b)
+        + ["C"] * len(model_c)
+    ),
+    "latency": model_a + model_b + model_c})
+sns.violinplot(
+    data=model_data,
+    x="model",
+    y="latency",
+    inner="quart",
+    cut=0)
+plt.show()</code></pre>
+<p>Conceptual violin shapes. Wider sections represent higher estimated density at those values.</p>
+<p>Box plot vs violin plot</p>
+<div class="tbl"><table><thead><tr><th>Box plot</th><th>Violin plot</th></tr></thead><tbody><tr><td>Shows quartiles and median</td><td>Shows estimated distribution shape</td></tr><tr><td>Compact and easy to compare</td><td>Reveals possible multiple peaks</td></tr><tr><td>Less dependent on smoothing</td><td>Sensitive to density estimation settings</td></tr><tr><td>Useful for executive comparisons</td><td>Useful for deeper exploratory analysis</td></tr></tbody></table></div>
+<h2 id="s40-30"><span class="sec-num">40.30</span> Strip plot vs swarm plot</h2>
+<p>Both display individual observations across categories.</p>
+<pre class="code" data-lang="python"><code>sns.stripplot(
+    data=model_data,
+    x="model",
+    y="latency",
+    jitter=True)</code></pre>
+<pre class="code" data-lang="python"><code>sns.swarmplot(
+    data=model_data,
+    x="model",
+    y="latency")</code></pre>
+<p>A strip plot uses jitter to help separate overlapping observations.</p>
+<p>A swarm plot attempts to position points without overlap along the categorical direction.</p>
+<p>For very large datasets, swarm plots may be computationally expensive and visually crowded.</p>
+<div class="ch-part" id="c40-pi"><span class="ch-part-label">Part I</span> Heatmaps and Multivariate Visualization</div>
+<h2 id="s40-31"><span class="sec-num">40.31</span> Heatmap</h2>
+<p>A heatmap displays values using color intensity.</p>
+<p>Applications include correlation analysis, customer retention, hourly API usage and missing-value analysis.</p>
+<p>Consider a hypothetical LLM usage matrix.</p>
+<p>LLM request activity heatmap</p>
+<div class="tbl"><table><thead><tr><th></th><th class="num">9 AM</th><th class="num">11 AM</th><th class="num">1 PM</th><th class="num">3 PM</th><th class="num">5 PM</th></tr></thead><tbody><tr><td>Mon</td><td class="num">20</td><td class="num">85</td><td class="num">65</td><td class="num">90</td><td class="num">40</td></tr><tr><td>Tue</td><td class="num">30</td><td class="num">95</td><td class="num">70</td><td class="num">100</td><td class="num">45</td></tr><tr><td>Wed</td><td class="num">25</td><td class="num">80</td><td class="num">60</td><td class="num">85</td><td class="num">35</td></tr><tr><td>Thu</td><td class="num">35</td><td class="num">90</td><td class="num">75</td><td class="num">95</td><td class="num">50</td></tr><tr><td>Fri</td><td class="num">20</td><td class="num">70</td><td class="num">55</td><td class="num">65</td><td class="num">30</td></tr><tr><td>Sat</td><td class="num">5</td><td class="num">15</td><td class="num">20</td><td class="num">12</td><td class="num">8</td></tr></tbody></table></div>
+<p>Lower activity</p>
+<p>Higher activity</p>
+<p>This could help identify peak usage periods and support capacity planning.</p>
+<p>Python implementation</p>
+<pre class="code" data-lang="python"><code>activity = pd.DataFrame(
+    [
+        [20, 85, 65, 90, 40],
+        [30, 95, 70, 100, 45],
+        [25, 80, 60, 85, 35],
+        [35, 90, 75, 95, 50],
+        [20, 70, 55, 65, 30],
+        [5, 15, 20, 12, 8]
+    ],
+    index=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    columns=["9 AM", "11 AM", "1 PM", "3 PM", "5 PM"])
+sns.heatmap(
+    activity,
+    annot=True,
+    fmt="d",
+    cmap="Blues")
+plt.show()</code></pre>
+<h2 id="s40-32"><span class="sec-num">40.32</span> Correlation heatmap</h2>
+<pre class="code" data-lang="python"><code>numeric = df.select_dtypes(include="number")
+correlation = numeric.corr()
+sns.heatmap(
+    correlation,
+    annot=True,
+    fmt=".2f",
+    cmap="coolwarm",
+    center=0,
+    vmin=-1,
+    vmax=1)
+plt.show()</code></pre>
+<p>For correlation matrices, use a diverging color palette centered at zero so that positive and negative relationships are clearly distinguishable.</p>
+<h2 id="s40-33"><span class="sec-num">40.33</span> Pair plot</h2>
+<p>A pair plot displays relationships between multiple numerical variables.</p>
+<pre class="code" data-lang="python"><code>sns.pairplot(
+    df,
+    vars=["revenue", "expenses", "profit"],
+    hue="region",
+    diag_kind="hist")
+plt.show()</code></pre>
+<p>Pair plots can contain scatter plots for pairs of variables and distributions along the diagonal.</p>
+<p>For 20 numerical variables, a complete pair plot can contain 400 plotting areas. Restrict the number of variables for efficient exploration.</p>
+<h2 id="s40-34"><span class="sec-num">40.34</span> Regression plot</h2>
+<pre class="code" data-lang="python"><code>sns.regplot(
+    x=input_tokens,
+    y=latency)
+plt.xlabel("Input tokens")
+plt.ylabel("Latency")
+plt.show()</code></pre>
+<p>Regression plots help visualize a fitted relationship between variables.</p>
+<p>The fitted relationship should not be interpreted as a guaranteed prediction or evidence of causation.</p>
+<h2 id="s40-35"><span class="sec-num">40.35</span> Joint plot</h2>
+<p>A joint plot combines a relationship plot with marginal distributions.</p>
+<pre class="code" data-lang="python"><code>sns.jointplot(
+    data=df,
+    x="revenue",
+    y="expenses",
+    kind="scatter")
+plt.show()</code></pre>
+<p>It simultaneously helps answer:</p>
+<p>How are revenue values distributed? How are expenses distributed? How are the two variables related?</p>
+<h2 id="s40-36"><span class="sec-num">40.36</span> FacetGrid</h2>
+<p>FacetGrid creates multiple visualizations grouped by categories.</p>
+<p>For example, separate latency plots for Ask, Interact and Draft.</p>
+<pre class="code" data-lang="python"><code>g = sns.FacetGrid(
+    usage,
+    col="module",
+    col_wrap=3)
+g.map_dataframe(
+    sns.histplot,
+    x="latency_ms")</code></pre>
+<p>This is useful when an aggregated distribution hides differences between subgroups.</p>
+<p>The usage DataFrame here represents your own request-level analytics dataset.</p>
+<div class="ch-part" id="c40-pj"><span class="ch-part-label">Part J</span> Specialized Business Visualizations</div>
+<h2 id="s40-37"><span class="sec-num">40.37</span> Waterfall chart</h2>
+<p>A waterfall chart explains how positive and negative contributions produce a final total.</p>
+<p>For example, how ₹50 lakh in revenue becomes ₹7 lakh in net profit.</p>
+<p>From revenue to net profit</p>
+<p>Matplotlib can construct waterfall charts using bar heights, starting positions and cumulative totals.</p>
+<pre class="code" data-lang="python"><code>labels = [
+    "Revenue", "COGS", "OPEX",
+    "D&amp;A", "Interest", "Tax", "Profit"]
+heights = [50, 20, 15, 3, 2, 3, 7]
+bottoms = [0, 30, 15, 12, 10, 7, 0]
+fig, ax = plt.subplots(figsize=(10, 5))
+ax.bar(labels, heights, bottom=bottoms)
+ax.set_ylabel("Amount (INR lakh)")
+plt.show()</code></pre>
+<h2 id="s40-38"><span class="sec-num">40.38</span> Pareto chart</h2>
+<p>A Pareto chart combines descending category frequencies with a cumulative percentage line.</p>
+<pre class="code" data-lang="python"><code>failures = pd.Series({
+    "OCR": 450,
+    "Timeout": 250,
+    "JSON": 150,
+    "Metadata": 100,
+    "Other": 50}).sort_values(ascending=False)
+cumulative = failures.cumsum() / failures.sum() * 100
+fig, ax1 = plt.subplots(figsize=(9, 5))
+ax1.bar(failures.index, failures.values)
+ax1.set_ylabel("Failure count")
+ax2 = ax1.twinx()
+ax2.plot(
+    failures.index,
+    cumulative,
+    marker="o")
+ax2.set_ylim(0, 105)
+ax2.set_ylabel("Cumulative percentage")
+ax2.axhline(80, linestyle="--")
+plt.show()</code></pre>
+<p>This is particularly useful for your OCR, metadata extraction and JSON parsing failure analysis.</p>
+<h2 id="s40-39"><span class="sec-num">40.39</span> Funnel chart</h2>
+<p>A funnel chart displays movement through sequential business stages.</p>
+<p>Contract lifecycle pipeline</p>
+<div class="tbl plain"><table><thead><tr><th>Stage</th><th class="num">Contracts</th></tr></thead><tbody><tr><td>Contracts created</td><td class="num">1000</td></tr><tr><td>Under review</td><td class="num">750</td></tr><tr><td>Approved</td><td class="num">500</td></tr><tr><td>Sent for signature</td><td class="num">400</td></tr><tr><td>Executed</td><td class="num">350</td></tr></tbody></table></div>
+<p>Creation-to-execution conversion: <strong>35%</strong></p>
+<p>Illustrative cohort of contracts progressing through lifecycle stages.</p>
+<p>Funnel charts should generally use a consistent cohort and meaningful sequential stages.</p>
+<p>They should not arbitrarily combine unrelated current-stage counts.</p>
+<div class="ch-part" id="c40-pk"><span class="ch-part-label">Part K</span> Chart Customization</div>
+<h2 id="s40-40"><span class="sec-num">40.40</span> Titles, labels, ticks and legends</h2>
+<pre class="code" data-lang="python"><code>fig, ax = plt.subplots(figsize=(10, 5))
+ax.plot(months, revenue, label="Revenue")
+ax.set_title(
+    "Monthly Revenue Performance",
+    fontsize=16,
+    fontweight="bold")
+ax.set_xlabel("Reporting month", fontsize=11)
+ax.set_ylabel("Revenue (INR lakh)", fontsize=11)
+ax.tick_params(axis="x", labelrotation=30)
+ax.legend(loc="upper left")
+ax.grid(axis="y", alpha=0.2)
+plt.show()</code></pre>
+<p>A chart should communicate its subject, reporting period and measurement unit without requiring additional explanation.</p>
+<h2 id="s40-41"><span class="sec-num">40.41</span> Annotations</h2>
+<p>Annotations highlight important observations.</p>
+<pre class="code" data-lang="python"><code>fig, ax = plt.subplots(figsize=(9, 5))
+ax.plot(months, revenue, marker="o")
+ax.annotate(
+    "Revenue declined by 30%",
+    xy=("Nov", 35),
+    xytext=("Sep", 32),
+    arrowprops={"arrowstyle": "-&gt;"})
+plt.show()</code></pre>
+<p>Annotations are especially helpful in management reports, where the audience should quickly notice significant findings.</p>
+<h2 id="s40-42"><span class="sec-num">40.42</span> Axis formatting</h2>
+<p>Financial dashboards often contain large numbers.</p>
+<p>Instead of displaying: 1000000, 2000000, 3000000</p>
+<p>Use a formatter.</p>
+<pre class="code" data-lang="python"><code>from matplotlib.ticker import FuncFormatter
+formatter = FuncFormatter(
+    lambda value, pos: f"{value / 100000:.1f}L")
+ax.yaxis.set_major_formatter(formatter)</code></pre>
+<p>Other useful formatters include PercentFormatter, DateFormatter and StrMethodFormatter.</p>
+

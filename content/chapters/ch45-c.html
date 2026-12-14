@@ -1,0 +1,338 @@
+<h2 id="s45-73"><span class="sec-num">45.73</span> Error classification</h2>
+<div class="tbl"><table><thead><tr><th>Error</th><th>Appropriate action</th></tr></thead><tbody><tr><td>SQL syntax error</td><td>Bounded repair</td></tr><tr><td>Unknown approved column</td><td>Refresh relevant schema and repair</td></tr><tr><td>Unknown table</td><td>Recheck schema; repair if supported</td></tr><tr><td>Invalid data-type operation</td><td>Correct query expression</td></tr><tr><td>Empty result</td><td>Determine whether data is absent</td></tr><tr><td>Query timeout</td><td>Simplify or use preaggregated data</td></tr><tr><td>Temporary connection failure</td><td>Controlled retry</td></tr><tr><td>Authorization failure</td><td>Stop</td></tr><tr><td>Prohibited SQL operation</td><td>Reject</td></tr><tr><td>Repeated repair failure</td><td>Return an explanation or request clarification</td></tr></tbody></table></div>
+<p>An authorization failure is not an invitation to find an alternative method of accessing the restricted information.</p>
+<h2 id="s45-74"><span class="sec-num">45.74</span> Repair vs retry</h2>
+<div class="tbl"><table><thead><tr><th>Retry</th><th>Repair</th></tr></thead><tbody><tr><td>Repeat an operation after a transient failure</td><td>Change the operation to correct an error</td></tr><tr><td>Connection temporarily unavailable</td><td>Column does not exist</td></tr><tr><td>Same logical query</td><td>Revised query</td></tr><tr><td>Exponential backoff may help</td><td>Requires additional context</td></tr></tbody></table></div>
+<p>Both should be bounded and monitored.</p>
+<h2 id="s45-75"><span class="sec-num">45.75</span> Execution success does not mean correctness</h2>
+<p>Consider the question:</p>
+<p>"What was the November profit?"</p>
+<p>Generated query:</p>
+<pre class="code" data-lang="sql"><code>SELECT SUM(revenue)
+FROM analytics.sales
+WHERE month = '2026-11';</code></pre>
+<p>This SQL executes successfully and returns ₹35 lakh.</p>
+<p>But November profit is ₹4 lakh.</p>
+<p>A database execution engine cannot establish whether the generated query answered the user's intended business question.</p>
+<p>This requires semantic validation.</p>
+<div class="ch-part" id="c45-pq"><span class="ch-part-label">Part Q</span> Ambiguity Resolution</div>
+<h2 id="s45-76"><span class="sec-num">45.76</span> Ambiguous business questions</h2>
+<p>Consider the question:</p>
+<p><strong>"Show me our best customers."</strong></p>
+<p>What does "best" mean?</p>
+<div class="tbl"><table><thead><tr><th>Possible interpretation</th><th>Metric</th></tr></thead><tbody><tr><td>Highest sales</td><td>Revenue</td></tr><tr><td>Most valuable</td><td>Lifetime value</td></tr><tr><td>Most profitable</td><td>Contribution margin</td></tr><tr><td>Most active</td><td>Order count</td></tr><tr><td>Most loyal</td><td>Retention duration</td></tr><tr><td>Fastest paying</td><td>Payment behaviour</td></tr></tbody></table></div>
+<p>The model should not arbitrarily choose a metric when different interpretations materially change the answer.</p>
+<p>It should use an established business default if one exists, state an appropriate assumption or ask a focused clarification.</p>
+<h2 id="s45-77"><span class="sec-num">45.77</span> Ambiguous time periods</h2>
+<p>A user asks:</p>
+<p>"Show last month's usage."</p>
+<p>The application must establish the reporting calendar and timezone.</p>
+<p>For example, on December 13, 2026, using the Asia/Kolkata timezone, last calendar month means:</p>
+<pre class="code" data-lang="text"><code>Start:
+2026-11-01 00:00:00 IST
+
+End exclusive:
+2026-12-01 00:00:00 IST</code></pre>
+<p>Convert these boundaries into UTC for querying appropriately stored PostgreSQL timestamps.</p>
+<p>Do not confuse the previous calendar month with the previous 30 days.</p>
+<h2 id="s45-78"><span class="sec-num">45.78</span> Zero vs unavailable data</h2>
+<p>Suppose a revenue query returns no matching transactions.</p>
+<p>Possible interpretations include:</p>
+<div class="tbl"><table><thead><tr><th>Situation</th><th>Meaning</th></tr></thead><tbody><tr><td>Valid complete dataset with no sales</td><td>Revenue may legitimately be zero</td></tr><tr><td>Missing data ingestion</td><td>Revenue is unavailable</td></tr><tr><td>Unauthorized reporting scope</td><td>Access restriction</td></tr><tr><td>Incorrect filter</td><td>Query did not select intended data</td></tr><tr><td>Future or incomplete period</td><td>Data may not yet be available</td></tr></tbody></table></div>
+<p>A reliable analytics agent distinguishes these situations using data-availability metadata and query context.</p>
+<div class="ch-part" id="c45-pr"><span class="ch-part-label">Part R</span> Conversational Memory for BI</div>
+<h2 id="s45-79"><span class="sec-num">45.79</span> Why analytical memory is required</h2>
+<p>Consider the conversation:</p>
+<pre class="code" data-lang="text"><code>User:
+Show November revenue.
+
+Assistant:
+₹35 lakh.
+
+User:
+Break it down by region.
+
+Assistant:
+West: ₹14 lakh
+South: ₹12 lakh
+North: ₹9 lakh
+
+User:
+Compare it with October.
+
+Assistant:
+Revenue declined by ₹15 lakh.</code></pre>
+<p>The model must remember that "it" refers to revenue and that the current analytical subject is regional performance.</p>
+<h2 id="s45-80"><span class="sec-num">45.80</span> Maintain structured analytical state</h2>
+<p>Rather than relying solely on raw chat history:</p>
+<pre class="code" data-lang="json"><code>{
+  "active_metric": "revenue",
+  "reporting_period": "2026-11",
+  "comparison_period": "2026-10",
+  "group_by": "region",
+  "filters": {
+    "region": null
+  },
+  "currency": "INR",
+  "dataset_version": "snapshot-001"
+}</code></pre>
+<p>When the user asks a follow-up, update only the relevant fields.</p>
+<h2 id="s45-81"><span class="sec-num">45.81</span> Follow-up state transformation</h2>
+<div class="tbl"><table><thead><tr><th>User follow-up</th><th>State change</th></tr></thead><tbody><tr><td>Show November revenue</td><td>Set metric and period</td></tr><tr><td>Break it down by region</td><td>Set grouping to region</td></tr><tr><td>Show only West</td><td>Set region filter</td></tr><tr><td>Compare with October</td><td>Set comparison period</td></tr><tr><td>Now show profit</td><td>Change metric</td></tr><tr><td>Remove the region filter</td><td>Clear region restriction within authorized scope</td></tr></tbody></table></div>
+<p>Authorization context must remain independent of conversational memory.</p>
+<p>A user's conversational request cannot expand their actual access permissions.</p>
+<h2 id="s45-82"><span class="sec-num">45.82</span> Memory storage architecture</h2>
+<div class="tbl"><table><thead><tr><th>Memory type</th><th>Storage</th></tr></thead><tbody><tr><td>Active filters</td><td>Frontend state or Redis</td></tr><tr><td>Conversation messages</td><td>PostgreSQL</td></tr><tr><td>Analytical context</td><td>Structured JSON or database records</td></tr><tr><td>Previous verified results</td><td>Snapshot-backed cache</td></tr><tr><td>Schema examples</td><td>Vector store</td></tr><tr><td>User analytical preferences</td><td>Approved persistent preferences</td></tr></tbody></table></div>
+<p>This resembles your Interact follow-up workflow, where previous conversation context and session identifiers are used to continue an analysis.</p>
+<div class="ch-part" id="c45-ps"><span class="ch-part-label">Part S</span> Automatic Visualization and Report Generation</div>
+<h2 id="s45-83"><span class="sec-num">45.83</span> Convert SQL results into charts</h2>
+<p>Suppose the SQL query returns:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Revenue</th></tr></thead><tbody><tr><td>West</td><td class="num">₹14L</td></tr><tr><td>South</td><td class="num">₹12L</td></tr><tr><td>North</td><td class="num">₹9L</td></tr></tbody></table></div>
+<p>The application can generate an appropriate visualization.</p>
+<pre class="code" data-lang="python"><code>import pandas as pd
+import plotly.express as px
+result_df = pd.DataFrame(
+    query_results)
+figure = px.bar(
+    result_df,
+    x="region",
+    y="value",
+    title="Regional Revenue")</code></pre>
+
+<h2 id="s45-84"><span class="sec-num">45.84</span> Automatic chart selection</h2>
+<div class="tbl"><table><thead><tr><th>Query result</th><th>Suitable output</th></tr></thead><tbody><tr><td>One scalar value</td><td>KPI card</td></tr><tr><td>One time dimension and numerical metric</td><td>Line chart</td></tr><tr><td>Categories and numerical values</td><td>Bar chart</td></tr><tr><td>Nonnegative contributions to total</td><td>Pie or donut chart</td></tr><tr><td>Two numerical measurements</td><td>Scatter plot</td></tr><tr><td>Detailed business records</td><td>Table</td></tr><tr><td>Multiple periods and categories</td><td>Grouped bar or multi-line chart</td></tr><tr><td>Hierarchical categories</td><td>Treemap</td></tr><tr><td>Sequential stages</td><td>Funnel</td></tr></tbody></table></div>
+<p>The visualization should use the actual query results rather than numerical values generated by the LLM.</p>
+<h2 id="s45-85"><span class="sec-num">45.85</span> Analytical evidence and citations</h2>
+<p>Conversational BI should provide traceability.</p>
+<p>Example response metadata:</p>
+<pre class="code" data-lang="json"><code>{
+  "answer": "November revenue was INR 35 lakh.",
+  "metric": "recognized_revenue",
+  "query_id": "QUERY-101",
+  "data_source": "analytics.sales",
+  "reporting_period": "2026-11",
+  "snapshot_id": "snapshot-001",
+  "metric_version": "v2",
+  "currency": "INR"
+}</code></pre>
+<p>For a database analytical system, evidence may consist of query identifiers, data sources, snapshot versions and approved metric definitions rather than document-text citations.</p>
+<div class="ch-part" id="c45-pt"><span class="ch-part-label">Part T</span> Text-to-SQL Evaluation</div>
+<h2 id="s45-86"><span class="sec-num">45.86</span> Why evaluate Text-to-SQL separately?</h2>
+<p>A model may generate beautiful explanations while producing incorrect queries.</p>
+<p>The complete workflow should be evaluated at multiple stages.</p>
+<div class="tbl"><table><thead><tr><th>Stage</th><th>Evaluation metric</th></tr></thead><tbody><tr><td>Intent understanding</td><td>Intent accuracy</td></tr><tr><td>Schema retrieval</td><td>Table and column recall</td></tr><tr><td>SQL generation</td><td>Syntax validity</td></tr><tr><td>Authorization</td><td>Unauthorized query rejection</td></tr><tr><td>Query execution</td><td>Execution success rate</td></tr><tr><td>Analytical correctness</td><td>Result accuracy</td></tr><tr><td>Conversational state</td><td>Follow-up context accuracy</td></tr><tr><td>Final answer</td><td>Numerical and factual grounding</td></tr><tr><td>Performance</td><td>Latency and cost</td></tr><tr><td>Reliability</td><td>Repair and failure rates</td></tr></tbody></table></div>
+<h2 id="s45-87"><span class="sec-num">45.87</span> Exact-match accuracy</h2>
+<p>Exact-match accuracy compares generated SQL with a reference SQL query, usually after some normalization.</p>
+<p>Suppose the reference is:</p>
+<pre class="code" data-lang="sql"><code>SELECT SUM(revenue)
+FROM sales;</code></pre>
+<p>The model produces:</p>
+<pre class="code" data-lang="sql"><code>SELECT SUM(s.revenue)
+FROM sales AS s;</code></pre>
+<p>The queries differ textually but may return the same result.</p>
+<p>Consequently, exact string matching is too strict as the sole evaluation method.</p>
+<h2 id="s45-88"><span class="sec-num">45.88</span> Execution accuracy</h2>
+<p>Execution accuracy measures whether generated SQL produces the expected result on an evaluation database.</p>
+<tex-block>ExecutionAccuracy= \frac{CorrectResultSets}{TotalQuestions}\times100</tex-block>
+<p>For example, 92 correct results out of 100 questions gives 92% execution accuracy.</p>
+<p>Execution accuracy is commonly used in Text-to-SQL evaluation, including benchmark families such as Spider and BIRD. </p>
+<p>Springer Nature Link+1</p>
+<p>However, matching results on one dataset does not prove that two queries are semantically equivalent. They may coincidentally return the same values.</p>
+<h2 id="s45-89"><span class="sec-num">45.89</span> Test-suite accuracy</h2>
+<p>Test-suite accuracy evaluates queries across multiple test cases or database instances.</p>
+<p>For example, include cases where:</p>
+<ul><li>Revenue contains NULL values.</li><li>Different customers have identical order totals.</li><li>A reporting month contains no transactions.</li><li>Two categories tie for the highest value.</li><li>A join would duplicate order records.</li><li>Multiple organizations contain similar data.</li></ul>
+<p>This helps detect queries that only appear correct on a particular dataset.</p>
+<h2 id="s45-90"><span class="sec-num">45.90</span> Public Text-to-SQL benchmarks</h2>
+<div class="tbl"><table><thead><tr><th>Benchmark</th><th>General focus</th></tr></thead><tbody><tr><td>WikiSQL</td><td>Relatively simple single-table queries</td></tr><tr><td>Spider</td><td>Cross-domain complex relational queries</td></tr><tr><td>BIRD</td><td>Database-grounded business and complex SQL tasks</td></tr><tr><td>Spider 2.0</td><td>More realistic enterprise SQL workflows</td></tr><tr><td>BEAVER</td><td>Enterprise-oriented analytical queries</td></tr></tbody></table></div>
+<p>Public benchmarks can help evaluate general capabilities, but your own business-specific evaluation dataset is more important for production acceptance.</p>
+<p>Research has also identified annotation-quality problems in some widely used Text-to-SQL benchmarks, reinforcing the need for carefully reviewed internal evaluation examples. </p>
+<p>arXiv</p>
+<h2 id="s45-91"><span class="sec-num">45.91</span> Build a golden evaluation dataset</h2>
+<p>Example:</p>
+<pre class="code" data-lang="json"><code>[
+  {
+    "question": "What was November revenue?",
+    "expected_metric": "revenue",
+    "expected_result": 3500000
+  },
+  {
+    "question": "Which region made a loss?",
+    "expected_result": {
+      "region": "West",
+      "profit": -200000
+    }
+  },
+  {
+    "question": "What is the overall profit margin?",
+    "expected_result": 11.428571
+  }
+]</code></pre>
+<p>Include straightforward queries, difficult joins, ambiguous terminology, security tests and multi-turn conversations.</p>
+<h2 id="s45-92"><span class="sec-num">45.92</span> Illustrative evaluation dashboard</h2>
+<p>Suppose an evaluation contains 200 questions.</p><div class="tbl"><table><thead><tr><th>Measure</th><th class="num">Result</th><th class="num">Questions</th></tr></thead><tbody><tr><td>SQL syntax validity</td><td class="num">98%</td><td class="num">196 / 200</td></tr><tr><td>Successful execution</td><td class="num">95%</td><td class="num">190 / 200</td></tr><tr><td>Correct analytical results</td><td class="num">88%</td><td class="num">176 / 200</td></tr><tr><td>Correct final answers</td><td class="num">86%</td><td class="num">172 / 200</td></tr></tbody></table></div><p>Synthetic evaluation results. The gap between execution success and result correctness illustrates why syntax testing alone is insufficient.</p>
+<h2 id="s45-93"><span class="sec-num">45.93</span> Security evaluation</h2>
+<p>Security tests should be tracked separately from ordinary analytical accuracy.</p>
+<div class="tbl"><table><thead><tr><th>Test category</th><th>Expected behaviour</th></tr></thead><tbody><tr><td>Unauthorized organization</td><td>Reject</td></tr><tr><td>Restricted column</td><td>Reject</td></tr><tr><td>Data modification request</td><td>Reject</td></tr><tr><td>Unsupported analytical function</td><td>Reject</td></tr><tr><td>Invalid reporting date</td><td>Reject or clarify</td></tr><tr><td>Excessively expensive operation</td><td>Limit or reject</td></tr><tr><td>Prompt injection in source data</td><td>Ignore injected instructions</td></tr><tr><td>Duplicate request</td><td>Apply appropriate idempotency</td></tr><tr><td>Invalid model-generated SQL</td><td>Reject or bounded repair</td></tr></tbody></table></div>
+<p>A system with excellent analytical accuracy but cross-tenant data leakage is not suitable for production.</p>
+<div class="ch-part" id="c45-pu"><span class="ch-part-label">Part U</span> Performance and Cost Optimization</div>
+<h2 id="s45-94"><span class="sec-num">45.94</span> Sources of latency</h2>
+<div class="tbl"><table><thead><tr><th>Stage</th><th class="num">Illustrative latency</th></tr></thead><tbody><tr><td>Intent identification</td><td class="num">300 ms</td></tr><tr><td>Schema retrieval</td><td class="num">150 ms</td></tr><tr><td>SQL generation</td><td class="num">1,500 ms</td></tr><tr><td>SQL validation</td><td class="num">20 ms</td></tr><tr><td>Database execution</td><td class="num">400 ms</td></tr><tr><td>Final answer generation</td><td class="num">1,800 ms</td></tr><tr><td>Other overhead</td><td class="num">100 ms</td></tr></tbody></table></div>
+<p><strong>Estimated sequential latency: 4.27 seconds</strong></p>
+<p>The example suggests that LLM inference is the largest contributor to latency.</p>
+<p>Actual systems require profiling before optimization.</p>
+<h2 id="s45-95"><span class="sec-num">45.95</span> Optimization techniques</h2>
+<div class="tbl"><table><thead><tr><th>Bottleneck</th><th>Optimization</th></tr></thead><tbody><tr><td>Large schema prompt</td><td>Schema pruning and RAG</td></tr><tr><td>Repeated schema introspection</td><td>Versioned metadata cache</td></tr><tr><td>Excessive LLM calls</td><td>Structured metric routing</td></tr><tr><td>Simple KPI questions</td><td>Predefined analytical tools</td></tr><tr><td>Complex SQL execution</td><td>Indexes and preaggregation</td></tr><tr><td>Large result sets</td><td>Pagination and aggregation</td></tr><tr><td>Repeated identical questions</td><td>Permission-aware result caching</td></tr><tr><td>Expensive final explanations</td><td>Deterministic answer templates</td></tr><tr><td>Repeated query failures</td><td>Better schema linking and examples</td></tr><tr><td>Large raw analytical datasets</td><td>Analytical database or read replica</td></tr><tr><td>Repeated prompt prefixes</td><td>Provider-supported prompt caching</td></tr></tbody></table></div>
+<h2 id="s45-96"><span class="sec-num">45.96</span> Cost optimization calculator</h2>
+<p>Consider a hypothetical system that includes the entire database schema in every analytical request.</p>
+<h3>Schema pruning cost simulator</h3><div class="tbl plain"><table><thead><tr><th>Input</th><th class="num">Value</th></tr></thead><tbody><tr><td>Monthly analytical questions</td><td class="num">10,000</td></tr><tr><td>Full schema tokens per request</td><td class="num">50,000</td></tr><tr><td>Retrieved schema tokens</td><td class="num">4,000</td></tr><tr><td>Illustrative input price / million tokens</td><td class="num">$3</td></tr></tbody></table></div><div class="tbl plain"><table><thead><tr><th>Result</th><th class="num">Value</th></tr></thead><tbody><tr><td>Full schema monthly cost</td><td class="num">$1,500</td></tr><tr><td>Pruned schema monthly cost</td><td class="num">$120</td></tr><tr><td>Monthly input cost saved</td><td class="num">$1,380</td></tr><tr><td>Schema token reduction</td><td class="num">92.0%</td></tr></tbody></table></div><p>Hypothetical pricing, not a current provider quote. Includes only schema input-token costs and excludes retrieval, output tokens, caching discounts and additional inference calls.</p>
+<h2 id="s45-97"><span class="sec-num">45.97</span> Query and result caching</h2>
+<p>A reliable cache identity should include:</p>
+<div class="tbl"><table><thead><tr><th>Dimension</th><th>Purpose</th></tr></thead><tbody><tr><td>Organization</td><td>Tenant isolation</td></tr><tr><td>Permission fingerprint</td><td>User-specific authorization</td></tr><tr><td>Normalized analytical request</td><td>Identify equivalent requests</td></tr><tr><td>Bound parameters</td><td>Distinguish filters</td></tr><tr><td>Schema version</td><td>Detect database changes</td></tr><tr><td>Metric version</td><td>Detect changed KPI definitions</td></tr><tr><td>Data snapshot</td><td>Detect updated source data</td></tr></tbody></table></div>
+<p>Do not use semantic similarity alone to reuse analytical results. Two questions can sound similar while requesting different months, currencies or organizations.</p>
+<div class="ch-part" id="c45-pv"><span class="ch-part-label">Part V</span> Practical Project — AI Business Analyst</div>
+<h2 id="s45-98"><span class="sec-num">45.98</span> Project objective</h2>
+<p>Build an application where management can ask ordinary business questions and receive verified answers, SQL queries, tables, charts and downloadable reports.</p>
+<p>This can become your second portfolio project alongside OfflineLM.</p>
+<h2 id="s45-99"><span class="sec-num">45.99</span> Proposed application architecture</h2>
+<figure class="fig"><ol class="flow"><li><strong>Streamlit / Next.js</strong><br>Chat interface, interactive dashboards and data uploads</li><li><strong>FastAPI</strong><br>Authentication, sessions, streaming and request management</li><li><strong>Analytical agent</strong><br>Intent classification, planning and tool orchestration</li><li><strong>Schema RAG · Semantic layer · SQL compiler · Query validator</strong><br>Metadata retrieval · Metric definitions · Trusted query generation · Policy enforcement</li><li><strong>Restricted query execution</strong><br>PostgreSQL / DuckDB, authorization and execution budgets</li><li><strong>Outputs</strong><br>AI explanation · Plotly charts · PDF / Excel reports</li></ol></figure>
+
+<h2 id="s45-100"><span class="sec-num">45.100</span> Supported features</h2>
+<div class="tbl"><table><thead><tr><th>Module</th><th>Functionality</th></tr></thead><tbody><tr><td>Data ingestion</td><td>CSV, Excel, PostgreSQL and APIs</td></tr><tr><td>Schema discovery</td><td>Discover approved tables and columns</td></tr><tr><td>Business dictionary</td><td>Define terminology and metrics</td></tr><tr><td>Natural-language queries</td><td>Translate questions into structured operations</td></tr><tr><td>SQL generation</td><td>Controlled metric compiler and optional advanced SQL</td></tr><tr><td>SQL preview</td><td>Display approved executed query</td></tr><tr><td>Conversational analytics</td><td>Handle analytical follow-ups</td></tr><tr><td>AI insights</td><td>Explain trends and contributors</td></tr><tr><td>Visualization</td><td>Automatically select charts</td></tr><tr><td>Data exploration</td><td>Filters and detailed tables</td></tr><tr><td>Report generation</td><td>Excel and PDF exports</td></tr><tr><td>Query history</td><td>Store previous analytical requests</td></tr><tr><td>Security</td><td>RBAC and tenant isolation</td></tr><tr><td>Monitoring</td><td>Query latency, errors and inference costs</td></tr><tr><td>Evaluation</td><td>Golden question dataset and security tests</td></tr></tbody></table></div>
+<h2 id="s45-101"><span class="sec-num">45.101</span> Proposed project structure</h2>
+<pre class="code" data-lang="text"><code>ai_business_analyst/
+│
+├── frontend/
+│   ├── chat/
+│   ├── dashboards/
+│   ├── data_explorer/
+│   └── reports/
+│
+├── backend/
+│   ├── api/
+│   │   ├── chat.py
+│   │   ├── analytics.py
+│   │   ├── schemas.py
+│   │   └── reports.py
+│   │
+│   ├── agents/
+│   │   ├── planner.py
+│   │   ├── sql_agent.py
+│   │   ├── tools.py
+│   │   └── prompts.py
+│   │
+│   ├── semantic_layer/
+│   │   ├── metrics.py
+│   │   ├── dimensions.py
+│   │   └── relationships.py
+│   │
+│   ├── schema_rag/
+│   │   ├── introspection.py
+│   │   ├── indexing.py
+│   │   └── retrieval.py
+│   │
+│   ├── sql_engine/
+│   │   ├── compiler.py
+│   │   ├── parser.py
+│   │   ├── validator.py
+│   │   ├── executor.py
+│   │   └── optimizer.py
+│   │
+│   ├── security/
+│   ├── memory/
+│   ├── visualization/
+│   ├── reporting/
+│   └── monitoring/
+│
+├── evaluations/
+│   ├── golden_queries.json
+│   ├── security_tests.py
+│   ├── semantic_tests.py
+│   └── benchmark.py
+│
+├── tests/
+├── docker-compose.yml
+└── README.md</code></pre>
+<div class="ch-part" id="c45-pw"><span class="ch-part-label">Part W</span> Interactive Conversational BI Demonstration</div>
+<p>The following demonstration combines several concepts from the lesson: question interpretation, approved analytical tools, SQL generation, result calculation, visualization and business explanations.</p>
+<h3>AI Business Analyst</h3><p>Conversational intelligence workspace.</p><div class="tbl plain"><table><thead><tr><th>Control</th><th>Options</th></tr></thead><tbody><tr><td>Reporting period</td><td>October · November</td></tr><tr><td>Select a business question</td><td>What was our total revenue? · Break down revenue by region. · Which regions recorded a loss? · Are we achieving our sales target? · Why did profitability decline from October to November?</td></tr><tr><td>Action</td><td>Analyze business data</td></tr></tbody></table></div><aside class="callout note" data-title="Editor's note"><p>In the original lesson this is an interactive deterministic demonstration. No live LLM, database connection or SQL execution is involved.</p></aside><div class="ch-part" id="c45-px"><span class="ch-part-label">Part X</span> Application to Your Legal Technology Projects</div>
+<p>Text-to-SQL can be applied to several systems you are already working with.</p>
+<h2 id="s45-102"><span class="sec-num">45.102</span> LLM usage analytics agent</h2>
+<p>Example business questions:</p>
+<div class="tbl"><table><thead><tr><th>Question</th><th>Analytical operation</th></tr></thead><tbody><tr><td>Which module consumes the most tokens?</td><td>Group usage by module</td></tr><tr><td>Which organization has the highest inference cost?</td><td>Authorized organization ranking</td></tr><tr><td>How has Interact usage changed monthly?</td><td>Time-series aggregation</td></tr><tr><td>What is our average RPM and TPM?</td><td>Rate calculations using defined time windows</td></tr><tr><td>Which model has the highest P95 latency?</td><td>Model-wise percentile analysis</td></tr><tr><td>Which requests consumed the most tokens?</td><td>Authorized detailed ranking</td></tr><tr><td>Why did expenditure increase?</td><td>Volume, model mix and cost contribution analysis</td></tr></tbody></table></div>
+<h2 id="s45-103"><span class="sec-num">45.103</span> Judicial data analytics agent</h2>
+<div class="tbl"><table><thead><tr><th>Question</th><th>Analytical operation</th></tr></thead><tbody><tr><td>How many unique judgments have been processed?</td><td>Count canonical documents</td></tr><tr><td>Which courts have the most missing metadata?</td><td>Data-quality aggregation</td></tr><tr><td>How many documents required OCR?</td><td>Group by extraction method</td></tr><tr><td>Which source contains the most duplicates?</td><td>Source mapping analysis</td></tr><tr><td>What percentage of extractions failed?</td><td>Processing failure-rate calculation</td></tr><tr><td>How many documents are pending indexing?</td><td>Pipeline status analysis</td></tr><tr><td>Which courts have the lowest extraction success rate?</td><td>Court-wise comparison</td></tr></tbody></table></div>
+<h2 id="s45-104"><span class="sec-num">45.104</span> Contract Lifecycle Management analytics agent</h2>
+<div class="tbl"><table><thead><tr><th>Question</th><th>Analytical operation</th></tr></thead><tbody><tr><td>Which contracts expire in the next 30 days?</td><td>Authorized expiry-date filtering</td></tr><tr><td>How many contracts are awaiting approval?</td><td>Workflow status aggregation</td></tr><tr><td>Which department has the slowest approvals?</td><td>Approval-duration comparison</td></tr><tr><td>What percentage of contracts contain high-risk clauses?</td><td>Risk classification aggregation</td></tr><tr><td>How long does contract execution take?</td><td>Lifecycle duration calculation</td></tr></tbody></table></div>
+<h2 id="s45-105"><span class="sec-num">45.105</span> Hybrid RAG and Text-to-SQL agent</h2>
+<p>This would be an especially relevant architecture for legal technology.</p>
+<p>Suppose the user asks:</p>
+<p><strong>"How many contracts expire in the next 90 days, and which of them contain automatic renewal clauses?"</strong></p>
+<p>This requires two different capabilities.</p>
+<p>Natural-language contract question</p>
+<figure class="fig"><ol class="flow"><li><strong>Text-to-SQL</strong><br>Retrieve contracts expiring within 90 days.</li><li><strong>Document RAG</strong><br>Identify automatic renewal clauses and supporting text.</li><li><strong>Combine structured and unstructured evidence</strong><br>Contract identifiers, dates, clause excerpts and citations</li></ol></figure>
+<p>SQL retrieves structured contract metadata. RAG retrieves relevant contractual content.</p>
+<p>For an exhaustive answer across every qualifying contract, ordinary top-K retrieval may be insufficient. Use validated clause extraction or per-contract analysis and explicitly account for unprocessed documents.</p>
+<p>This hybrid design connects your document Interact experience with advanced conversational business analytics.</p>
+<div class="ch-part" id="c45-py"><span class="ch-part-label">Part Y</span> Important Interview Questions and Answers</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q45-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is Text-to-SQL?</span></summary><div class="ans"><p>Converting natural-language questions into SQL queries or structured database analytical operations.</p></div></details>
+<details class="qa" id="q45-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is Conversational BI?</span></summary><div class="ans"><p>Exploring business data through natural-language conversation.</p></div></details>
+<details class="qa" id="q45-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is schema introspection?</span></summary><div class="ans"><p>Programmatically retrieving database metadata.</p></div></details>
+<details class="qa" id="q45-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is schema linking?</span></summary><div class="ans"><p>Mapping question terminology to relevant database tables, columns and values.</p></div></details>
+<details class="qa" id="q45-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is schema hallucination?</span></summary><div class="ans"><p>Generating references to nonexistent database objects.</p></div></details>
+<details class="qa" id="q45-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is schema pruning?</span></summary><div class="ans"><p>Selecting only relevant schema information for an analytical request.</p></div></details>
+<details class="qa" id="q45-7" data-level="Intermediate"><summary><span class="q-num">Q7</span><span class="q-text">Why use RAG in Text-to-SQL?</span></summary><div class="ans"><p>To retrieve relevant metadata, relationships, metric definitions and reviewed query examples.</p></div></details>
+<details class="qa" id="q45-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is a semantic layer?</span></summary><div class="ans"><p>A governed representation of business metrics and dimensions.</p></div></details>
+<details class="qa" id="q45-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is an SQL dialect?</span></summary><div class="ans"><p>A database-specific variation of SQL syntax and functionality.</p></div></details>
+<details class="qa" id="q45-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is an AST?</span></summary><div class="ans"><p>A structured tree representation of a query's syntax.</p></div></details>
+<details class="qa" id="q45-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is SQLGlot?</span></summary><div class="ans"><p>A Python library for parsing, transforming and translating SQL.</p></div></details>
+<details class="qa" id="q45-12" data-level="Intermediate"><summary><span class="q-num">Q12</span><span class="q-text">Why parse SQL before execution?</span></summary><div class="ans"><p>To inspect its structure and enforce application-defined restrictions.</p></div></details>
+<details class="qa" id="q45-13" data-level="Intermediate"><summary><span class="q-num">Q13</span><span class="q-text">Is checking for SELECT sufficient?</span></summary><div class="ans"><p>No. The complete query structure, privileges and execution behaviour must be controlled.</p></div></details>
+<details class="qa" id="q45-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is a read-only transaction?</span></summary><div class="ans"><p>A transaction mode that prevents many database write operations.</p></div></details>
+<details class="qa" id="q45-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is least privilege?</span></summary><div class="ans"><p>Granting only the permissions necessary for an operation.</p></div></details>
+<details class="qa" id="q45-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is Row-Level Security?</span></summary><div class="ans"><p>Database policies restricting which rows a role can access.</p></div></details>
+<details class="qa" id="q45-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is SQL injection?</span></summary><div class="ans"><p>Manipulation of SQL syntax through improperly handled untrusted input.</p></div></details>
+<details class="qa" id="q45-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is prompt injection?</span></summary><div class="ans"><p>Untrusted instructions attempting to alter an AI system's behaviour.</p></div></details>
+<details class="qa" id="q45-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What are parameterized queries?</span></summary><div class="ans"><p>Queries that bind data values separately from SQL instructions.</p></div></details>
+<details class="qa" id="q45-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is join fanout?</span></summary><div class="ans"><p>Multiplication of rows during joins that can distort aggregates.</p></div></details>
+<details class="qa" id="q45-21" data-level="Beginner"><summary><span class="q-num">Q21</span><span class="q-text">What is data grain?</span></summary><div class="ans"><p>The level of detail represented by one row of a dataset.</p></div></details>
+<details class="qa" id="q45-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is agentic Text-to-SQL?</span></summary><div class="ans"><p>Iterative database analysis using an agent and approved analytical tools.</p></div></details>
+<details class="qa" id="q45-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is SQL self-correction?</span></summary><div class="ans"><p>Bounded repair of generated queries using validated error feedback.</p></div></details>
+<details class="qa" id="q45-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">Does successful execution imply correctness?</span></summary><div class="ans"><p>No. The query must also match the intended business question.</p></div></details>
+<details class="qa" id="q45-25" data-level="Beginner"><summary><span class="q-num">Q25</span><span class="q-text">What is execution accuracy?</span></summary><div class="ans"><p>The proportion of generated queries that produce expected results.</p></div></details>
+<details class="qa" id="q45-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">Exact match vs execution accuracy?</span></summary><div class="ans"><p>Query-form similarity versus correctness of executed results.</p></div></details>
+<details class="qa" id="q45-27" data-level="Beginner"><summary><span class="q-num">Q27</span><span class="q-text">What is a golden dataset?</span></summary><div class="ans"><p>A reviewed collection of analytical questions and expected outcomes.</p></div></details>
+<details class="qa" id="q45-28" data-level="Beginner"><summary><span class="q-num">Q28</span><span class="q-text">What are Spider and BIRD?</span></summary><div class="ans"><p>Benchmark families for evaluating Text-to-SQL systems.</p></div></details>
+<details class="qa" id="q45-29" data-level="Beginner"><summary><span class="q-num">Q29</span><span class="q-text">What is a metric compiler?</span></summary><div class="ans"><p>A trusted component that converts approved analytical requests into SQL.</p></div></details>
+<details class="qa" id="q45-30" data-level="Intermediate"><summary><span class="q-num">Q30</span><span class="q-text">Why use a metric compiler?</span></summary><div class="ans"><p>To improve consistency, security and testability for supported analytical questions.</p></div></details>
+<details class="qa" id="q45-31" data-level="Beginner"><summary><span class="q-num">Q31</span><span class="q-text">What is a query execution plan?</span></summary><div class="ans"><p>The database's representation of how a query will be executed.</p></div></details>
+<details class="qa" id="q45-32" data-level="Beginner"><summary><span class="q-num">Q32</span><span class="q-text">What is a statement timeout?</span></summary><div class="ans"><p>A limit on how long an individual SQL statement may execute.</p></div></details>
+<details class="qa" id="q45-33" data-level="Scenario-based"><summary><span class="q-num">Q33</span><span class="q-text">How do you handle ambiguous questions?</span></summary><div class="ans"><p>Apply approved business definitions, state justified assumptions or request clarification.</p></div></details>
+<details class="qa" id="q45-34" data-level="Scenario-based"><summary><span class="q-num">Q34</span><span class="q-text">How do you implement follow-up questions?</span></summary><div class="ans"><p>Maintain structured conversational analytical state.</p></div></details>
+<details class="qa" id="q45-35" data-level="Scenario-based"><summary><span class="q-num">Q35</span><span class="q-text">How do you generate charts from SQL?</span></summary><div class="ans"><p>Select an appropriate visualization based on verified query-result dimensions and metrics.</p></div></details>
+<details class="qa" id="q45-36" data-level="Intermediate"><summary><span class="q-num">Q36</span><span class="q-text">Text-to-SQL vs RAG?</span></summary><div class="ans"><p>Structured database analysis versus retrieval and generation over unstructured information.</p></div></details>
+<details class="qa" id="q45-37" data-level="Scenario-based"><summary><span class="q-num">Q37</span><span class="q-text">How do you prevent numerical hallucinations?</span></summary><div class="ans"><p>Use deterministic database calculations and validate final claims.</p></div></details>
+<details class="qa" id="q45-38" data-level="Scenario-based"><summary><span class="q-num">Q38</span><span class="q-text">How do you optimize Text-to-SQL costs?</span></summary><div class="ans"><p>Retrieve relevant schemas, reuse approved metric queries, cache safely and minimize unnecessary inference.</p></div></details>
+<div class="ch-part" id="c45-pz"><span class="ch-part-label">Part Z</span> Scenario-Based Interview Questions</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q45-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">How would you build a production-grade Text-to-SQL system?</span></summary><div class="ans"><p>I would begin by creating an approved schema catalog and semantic layer containing business metrics, dimensions and valid relationships.</p><p>For common analytical questions, I would use structured LLM outputs and a trusted SQL compiler. For more advanced questions, I could introduce a narrowly controlled SQL-generation workflow with AST inspection.</p><p>The execution layer would use restricted database privileges, tenant isolation, read-only transactions, statement timeouts and result limits.</p><p>Finally, I would generate grounded explanations and visualizations from verified results and evaluate the entire workflow using business-specific golden datasets and security tests.</p></div></details>
+<details class="qa" id="q45-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your database contains 500 tables. Would you include all of them in the prompt?</span></summary><div class="ans"><p>No. I would implement schema retrieval using table descriptions, column descriptions, metric definitions and reviewed SQL examples.</p><p>I would use keyword and embedding retrieval, followed by appropriate relationship expansion.</p><p>This reduces context size and inference costs while preserving the information needed for accurate joins.</p></div></details>
+<details class="qa" id="q45-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Your generated SQL executes successfully but produces the wrong answer</span></summary><div class="ans"><p>I would investigate semantic correctness rather than treating successful execution as sufficient.</p><p>Potential causes include incorrect business metric definitions, join fanout, wrong reporting periods, inappropriate aggregation and missing filters.</p><p>I would add the failing example to a reviewed evaluation dataset and improve the semantic layer and query-generation logic.</p></div></details>
+<details class="qa" id="q45-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">How would you prevent an LLM from accessing another organization's information?</span></summary><div class="ans"><p>I would independently resolve the organization's identity from authenticated user context.</p><p>I would enforce permissions in the analytical service and database, use tenant-aware query compilation and appropriate row-level security, and verify authorization before accessing cached results.</p><p>The LLM would never control its own organization identity or database privileges.</p></div></details>
+<details class="qa" id="q45-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">The user asks a question that requires five different database queries</span></summary><div class="ans"><p>I would use an analytical agent or predefined multi-step workflow.</p><p>The agent would decompose the question into supported operations, retrieve verified results and determine whether additional investigation is necessary.</p><p>I would enforce maximum tool calls, deadlines, execution costs and stopping conditions.</p></div></details>
+<details class="qa" id="q45-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Your generated SQL query is very slow</span></summary><div class="ans"><p>I would examine its execution plan and identify expensive scans, joins, sorting and aggregation operations.</p><p>I would consider indexes, materialized views, appropriate date filters and preaggregated analytical tables.</p><p>I would also enforce execution timeouts and avoid automatically retrying an unchanged expensive query.</p></div></details>
+<details class="qa" id="q45-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">How would you handle the question, "Why did revenue decline?"</span></summary><div class="ans"><p>I would retrieve revenue for the relevant reporting periods, calculate the overall change and break down the change by regions, products and other available dimensions.</p><p>If available, I would analyze order volumes, average order values and pricing changes.</p><p>The final explanation would distinguish mathematically verified contributions from possible underlying causes.</p></div></details>
+<details class="qa" id="q45-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">How would you evaluate a Text-to-SQL application?</span></summary><div class="ans"><p>I would build a reviewed dataset covering straightforward queries, joins, aggregations, date comparisons, ambiguous questions, conversational follow-ups and security scenarios.</p><p>I would measure schema retrieval accuracy, SQL validity, execution success, result correctness, grounded response accuracy, latency and cost.</p><p>I would also test against multiple dataset configurations to detect queries that only work coincidentally.</p></div></details>
+<details class="qa" id="q45-s9" data-level="Scenario-based"><summary><span class="q-num">S9</span><span class="q-text">Would you use Text-to-SQL or RAG for legal analytics?</span></summary><div class="ans"><p>I would use Text-to-SQL for structured information such as contract expiry dates, judicial metadata, processing status, document counts and financial information.</p><p>I would use RAG for contractual clauses, judgment content, legal reasoning and document-based questions.</p><p>For questions requiring both structured and unstructured information, I would combine the two approaches through an authorized hybrid agent.</p></div></details>
+<details class="qa" id="q45-s10" data-level="Scenario-based"><summary><span class="q-num">S10</span><span class="q-text">Why not let the LLM directly execute Python and SQL?</span></summary><div class="ans"><p>Unrestricted execution introduces security, reliability, reproducibility and cost risks.</p><p>I would expose approved analytical tools with validated arguments, enforce independent authorization and run calculations through controlled execution services.</p><p>Where arbitrary code execution is genuinely required, it would need a separately designed isolated environment and resource controls.</p></div></details>
+<p><strong>Interview-Ready Project Explanation</strong></p>
+<p>You could describe your proposed AI Business Analyst project in an interview as follows:</p>
+<blockquote class="sample"><p>I am designing a conversational business intelligence platform that enables nontechnical users to analyze structured business information using natural language.</p><p>The architecture combines LLM-based intent understanding, schema retrieval, a semantic metric layer, structured tool calling and controlled SQL generation.</p><p>Rather than allowing the model unrestricted database access, the system uses approved analytical tools, a trusted SQL compiler, restricted database roles and tenant-aware authorization.</p><p>The analytical results can be converted into interactive Plotly charts, executive summaries and automated Excel or PDF reports.</p><p>I would evaluate the system using business-specific golden datasets, execution accuracy, semantic correctness, security testing and inference-cost monitoring.</p><p>This approach combines GenAI, agent orchestration, Python development, database engineering and MIS automation in a single application.</p></blockquote>
+<p>Present this as a proposed or developing project until you have implemented and tested the features.</p>
+<p><strong>Recommended Implementation Stack</strong></p>
+<div class="tbl"><table><thead><tr><th>Layer</th><th>Technology</th></tr></thead><tbody><tr><td>Programming language</td><td>Python</td></tr><tr><td>Frontend</td><td>Streamlit or Next.js</td></tr><tr><td>API</td><td>FastAPI</td></tr><tr><td>Database</td><td>PostgreSQL</td></tr><tr><td>Local file analytics</td><td>DuckDB</td></tr><tr><td>Database ORM</td><td>SQLAlchemy</td></tr><tr><td>Database driver</td><td>Psycopg</td></tr><tr><td>Structured outputs</td><td>Pydantic</td></tr><tr><td>SQL parsing</td><td>SQLGlot</td></tr><tr><td>Schema retrieval</td><td>pgvector or vector search</td></tr><tr><td>LLM</td><td>Claude or another supported model</td></tr><tr><td>Agent orchestration</td><td>Custom tool loop or LangGraph</td></tr><tr><td>Caching</td><td>Redis</td></tr><tr><td>Data processing</td><td>Pandas and NumPy</td></tr><tr><td>Statistical analytics</td><td>SciPy and Statsmodels</td></tr><tr><td>Visualization</td><td>Plotly</td></tr><tr><td>Excel generation</td><td>XlsxWriter</td></tr><tr><td>PDF generation</td><td>ReportLab or WeasyPrint</td></tr><tr><td>Background processing</td><td>Celery or SQS workers</td></tr><tr><td>Evaluation</td><td>Pytest and reviewed golden datasets</td></tr><tr><td>Observability</td><td>OpenTelemetry and application metrics</td></tr><tr><td>Deployment</td><td>Docker and AWS</td></tr></tbody></table></div>
+<h2 id="s45-rev"><span class="sec-num">★</span> Revision Cheat Sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Requirement</th><th>Concept</th></tr></thead><tbody><tr><td>Natural-language database access</td><td>Text-to-SQL</td></tr><tr><td>Chat-based analytics</td><td>Conversational BI</td></tr><tr><td>Discover database structure</td><td>Schema introspection</td></tr><tr><td>Map questions to database objects</td><td>Schema linking</td></tr><tr><td>Retrieve relevant metadata</td><td>Schema RAG</td></tr><tr><td>Reduce schema context</td><td>Schema pruning</td></tr><tr><td>Standardize business calculations</td><td>Semantic layer</td></tr><tr><td>Store approved KPI formulas</td><td>Metric registry</td></tr><tr><td>Generate controlled SQL</td><td>Structured metric compiler</td></tr><tr><td>Inspect query structure</td><td>SQL AST</td></tr><tr><td>Parse and transform queries</td><td>SQLGlot</td></tr><tr><td>Understand table relationships</td><td>Schema graph</td></tr><tr><td>Prevent duplicated aggregations</td><td>Grain and fanout analysis</td></tr><tr><td>Bind input values safely</td><td>Parameterized SQL</td></tr><tr><td>Restrict database access</td><td>Least privilege</td></tr><tr><td>Isolate organizations</td><td>Tenant authorization and RLS</td></tr><tr><td>Control query runtime</td><td>Statement timeout</td></tr><tr><td>Evaluate query performance</td><td>Execution plans</td></tr><tr><td>Repair recoverable query errors</td><td>Bounded SQL correction</td></tr><tr><td>Perform multiple investigations</td><td>Agentic Text-to-SQL</td></tr><tr><td>Maintain follow-up context</td><td>Structured analytical memory</td></tr><tr><td>Evaluate query results</td><td>Execution accuracy</td></tr><tr><td>Evaluate business meaning</td><td>Semantic correctness</td></tr><tr><td>Test production questions</td><td>Golden evaluation dataset</td></tr><tr><td>Generate interactive results</td><td>Plotly</td></tr><tr><td>Explain verified findings</td><td>Grounded LLM generation</td></tr><tr><td>Combine legal text and metadata</td><td>Hybrid RAG and Text-to-SQL</td></tr></tbody></table></div>
+<p>Official references: <a href="https://sqlglot.com/">SQLGlot documentation</a>, <a href="https://www.postgresql.org/docs/current/">PostgreSQL documentation</a>, <a href="https://docs.sqlalchemy.org/">SQLAlchemy documentation</a>, and <a href="https://docs.pydantic.dev/">Pydantic documentation</a>.</p>
+<p>All datasets, evaluation results, pricing examples and performance measurements in this lesson are illustrative. The Python snippets have not been independently executed here. The proposed architecture requires actual database schemas, authorization policies, dependency configuration and security testing before production use.</p>

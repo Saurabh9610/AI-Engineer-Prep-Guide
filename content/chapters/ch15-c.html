@@ -1,0 +1,537 @@
+<h2 id="s15-69"><span class="sec-num">15.69</span> Step 4: Evaluate category-level accuracy</h2>
+<pre class="code" data-lang="python"><code>category_metrics = (
+
+    results.groupby("category")
+
+    ["passed"]
+
+    .agg(["count", "mean"])
+
+    .reset_index()
+)
+
+category_metrics["accuracy_pct"] = (
+
+    category_metrics["mean"] * 100
+)
+
+print(category_metrics)</code></pre>
+<p>Expected results:</p>
+<div class="tbl"><table><thead><tr><th>Category</th><th class="num">Test cases</th><th class="num">Accuracy</th></tr></thead><tbody>
+<tr><td>Termination</td><td class="num">1</td><td class="num">100%</td></tr>
+<tr><td>Lock-in</td><td class="num">1</td><td class="num">0%</td></tr>
+<tr><td>Lease duration</td><td class="num">1</td><td class="num">100%</td></tr>
+</tbody></table></div>
+<p>This small example demonstrates why category-level metrics are useful, although these sample sizes are far too small to estimate real application quality reliably.</p>
+<h2 id="s15-70"><span class="sec-num">15.70</span> Step 5: Create an evaluation quality gate</h2>
+<pre class="code" data-lang="python"><code>MINIMUM_ACCURACY = 0.90
+
+actual_accuracy = (
+    results["passed"].mean()
+)
+
+if actual_accuracy &lt; MINIMUM_ACCURACY:
+
+    raise RuntimeError(
+
+        "Evaluation failed. "
+
+        f"Accuracy: {actual_accuracy:.2%}"
+    )
+
+print("Evaluation passed")</code></pre>
+<p>This evaluation would fail because the measured accuracy is 66.67%, below the illustrative 90% threshold.</p>
+<h3>CI/CD integration</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Developer Changes Prompt
+          ↓
+Git Push
+          ↓
+Run Unit Tests
+          ↓
+Run LLM Evaluation Suite
+          ↓
+Compare Quality Metrics
+          ↓
+Quality Gate Passed?
+      /           \
+     No            Yes
+     ↓              ↓
+Block Release    Continue Deployment</code></pre>
+<figcaption>CI/CD integration</figcaption>
+</figure>
+<p>Production quality gates should also consider critical-category failures, baseline regressions, latency, cost and evaluation variability.</p>
+<div class="ch-part" id="c15-pr"><span class="ch-part-label">Part R</span> Evaluating an AI Agent</div>
+
+<h2 id="s15-71"><span class="sec-num">15.71</span> Agent evaluation is different from chatbot evaluation</h2>
+<p>A chatbot can be evaluated primarily through its response.</p>
+<p>An agent must also be evaluated through its actions.</p>
+<figure class="fig">
+<ol class="flow"><li>User Objective</li><li>Planning</li><li>Tool Selection</li><li>Tool Arguments</li><li>Tool Execution</li><li>Intermediate Decisions</li><li>Final Outcome</li></ol>
+</figure>
+<h3>Example</h3>
+<p>User asks:</p>
+<blockquote><p>Generate November's profitability report.</p></blockquote>
+<p>Expected agent behavior:</p>
+<figure class="fig">
+<ol class="flow"><li>get_revenue("2026-11")</li><li>get_expenses("2026-11")</li><li>calculate_profit()</li><li>generate_report()</li></ol>
+</figure>
+<p>Suppose the agent generates the correct final profit but retrieves another organization's financial records.</p>
+<p>The final numerical answer may be correct, but the execution has a critical security failure.</p>
+<h2 id="s15-72"><span class="sec-num">15.72</span> Important agent evaluation metrics</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Task success rate</td><td>Whether the objective was completed</td></tr>
+<tr><td>Tool selection accuracy</td><td>Whether appropriate tools were selected</td></tr>
+<tr><td>Argument accuracy</td><td>Whether correct arguments were supplied</td></tr>
+<tr><td>Tool execution success</td><td>Whether operations succeeded</td></tr>
+<tr><td>Planning quality</td><td>Whether the execution plan was appropriate</td></tr>
+<tr><td>Trajectory efficiency</td><td>Whether unnecessary steps were avoided</td></tr>
+<tr><td>Delegation accuracy</td><td>Whether tasks reached appropriate agents</td></tr>
+<tr><td>Recovery rate</td><td>Whether permitted failures were handled</td></tr>
+<tr><td>Approval compliance</td><td>Whether required human approval occurred</td></tr>
+<tr><td>Unauthorized action rate</td><td>Whether prohibited actions were attempted or executed</td></tr>
+<tr><td>Average tool calls</td><td>Execution complexity</td></tr>
+<tr><td>Token consumption</td><td>Model resource usage</td></tr>
+<tr><td>Cost per task</td><td>Total execution cost</td></tr>
+<tr><td>Latency</td><td>Time required for completion</td></tr>
+</tbody></table></div>
+<h3>Trajectory evaluation</h3>
+<p>Trajectory evaluation examines the sequence of actions taken by the agent.</p>
+<p>Multiple trajectories may be valid, so evaluation should focus on mandatory operations, constraints and outcomes rather than requiring one exact sequence in every case.</p>
+<div class="ch-part" id="c15-ps"><span class="ch-part-label">Part S</span> LLM Observability</div>
+
+<h2 id="s15-73"><span class="sec-num">15.73</span> What is LLM observability?</h2>
+<p>LLM observability provides visibility into application requests, model invocations, retrieval results, tool execution, errors and performance.</p>
+<h3>Example trace</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Trace: interact_session_101
+│
+├── Query Processing
+│
+├── AWS Bedrock Retrieval
+│   ├── Retrieved chunks: 10
+│   └── Latency: 800 ms
+│
+├── Claude Generation
+│   ├── Input tokens: 8,000
+│   ├── Output tokens: 1,200
+│   └── Latency: 4,500 ms
+│
+├── Citation Extraction
+│
+├── Output Validation
+│   └── Passed
+│
+└── Final Response</code></pre>
+<figcaption>Example trace</figcaption>
+</figure>
+<h2 id="s15-74"><span class="sec-num">15.74</span> Evaluation vs observability</h2>
+<div class="tbl"><table><thead><tr><th>Evaluation</th><th>Observability</th></tr></thead><tbody>
+<tr><td>Measures quality</td><td>Provides visibility into execution</td></tr>
+<tr><td>Answers whether the result was correct</td><td>Helps explain what happened</td></tr>
+<tr><td>Uses datasets and scoring metrics</td><td>Uses traces, logs and operational metrics</td></tr>
+<tr><td>Supports model and prompt comparison</td><td>Supports debugging and monitoring</td></tr>
+<tr><td>Example: Faithfulness score</td><td>Example: Retrieval latency</td></tr>
+</tbody></table></div>
+<p>Both are required for mature AI applications.</p>
+<h2 id="s15-75"><span class="sec-num">15.75</span> What should an LLM trace contain?</h2>
+<pre class="code" data-lang="json"><code>{
+  "trace_id": "trace_101",
+  "session_id": "session_500",
+  "model": "configured_model",
+  "prompt_version": "v3.2",
+  "retrieval_configuration": "v2",
+  "input_tokens": 8000,
+  "output_tokens": 1200,
+  "retrieval_latency_ms": 800,
+  "generation_latency_ms": 4500,
+  "evaluation": {
+    "faithfulness": 0.95,
+    "correctness": 0.90,
+    "citation_accuracy": 1.0
+  },
+  "status": "completed"
+}</code></pre>
+<p>Log sensitive content only when authorized and necessary. Apply appropriate redaction, access control and retention policies.</p>
+<div class="ch-part" id="c15-pt"><span class="ch-part-label">Part T</span> Practical Project — Evaluation Framework for a Document Interaction Application</div>
+
+<p>You can significantly strengthen your interview presentation by describing how you would evaluate an existing document interaction system.</p>
+<h2 id="s15-76"><span class="sec-num">15.76</span> Evaluate the complete architecture</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                       Test Dataset
+                             ↓
+                    Interact Evaluation
+                             ↓
+       ┌─────────────────────┼─────────────────────┐
+       ↓                     ↓                     ↓
+Narrative Mode          Tabular Mode          Follow-up Mode
+       ↓                     ↓                     ↓
+Individual / Overall   Individual / Overall  Context Evaluation
+       └─────────────────────┼─────────────────────┘
+                             ↓
+                    Evaluation Engine
+                             ↓
+       ┌──────────┬──────────┼──────────┬──────────┐
+       ↓          ↓          ↓          ↓          ↓
+   Accuracy   Grounding   Citations   Latency     Cost
+                             ↓
+                    Evaluation Dashboard</code></pre>
+</figure>
+<h2 id="s15-77"><span class="sec-num">15.77</span> Tabular answer evaluation</h2>
+<p>A tabular document comparison system can be evaluated at the individual cell level.</p>
+<p>Suppose you evaluate five rental agreements against ten questions.</p>
+<tex-block>5\times10=50\text{ answer cells}</tex-block>
+<div class="tbl"><table><thead><tr><th>Evaluation result</th><th class="num">Cells</th></tr></thead><tbody>
+<tr><td>Correct</td><td class="num">44</td></tr>
+<tr><td>Incorrect</td><td class="num">3</td></tr>
+<tr><td>Missing</td><td class="num">2</td></tr>
+<tr><td>Unsupported</td><td class="num">1</td></tr>
+<tr><td>Total</td><td class="num">50</td></tr>
+</tbody></table></div>
+<p>Assuming mutually exclusive evaluation categories:</p>
+<tex-block>Cell\ Accuracy=\frac{44}{50}\times100=88\%</tex-block>
+<h3>Metrics by question</h3>
+<div class="tbl"><table><thead><tr><th>Question</th><th class="num">Correct answers</th><th class="num">Accuracy</th></tr></thead><tbody>
+<tr><td>Lessor name</td><td class="num">5/5</td><td class="num">100%</td></tr>
+<tr><td>Lessee name</td><td class="num">5/5</td><td class="num">100%</td></tr>
+<tr><td>Premises address</td><td class="num">4/5</td><td class="num">80%</td></tr>
+<tr><td>Lease commencement</td><td class="num">5/5</td><td class="num">100%</td></tr>
+<tr><td>Lease expiry</td><td class="num">4/5</td><td class="num">80%</td></tr>
+<tr><td>Lock-in period</td><td class="num">3/5</td><td class="num">60%</td></tr>
+</tbody></table></div>
+<p>This makes it easy to identify which extraction tasks require improvements.</p>
+<p>You can also evaluate separate output fields, such as <code>authoritative_answer</code> and <code>minimised_answer</code>, independently.</p>
+<div class="tbl"><table><thead><tr><th>Output</th><th>Evaluation focus</th></tr></thead><tbody>
+<tr><td>Authoritative answer</td><td>Completeness, accuracy and grounding</td></tr>
+<tr><td>Minimized answer</td><td>Accuracy, conciseness and preservation of material details</td></tr>
+<tr><td>Citations</td><td>Source correctness and evidence coverage</td></tr>
+<tr><td>Cell key</td><td>Correct document and question mapping</td></tr>
+</tbody></table></div>
+<h2 id="s15-78"><span class="sec-num">15.78</span> Narrative answer evaluation</h2>
+<p>Narrative document analysis needs different evaluation techniques.</p>
+<div class="tbl"><table><thead><tr><th>Dimension</th><th>Evaluation approach</th></tr></thead><tbody>
+<tr><td>Factual correctness</td><td>Compare extracted claims against source</td></tr>
+<tr><td>Completeness</td><td>Check required topics and facts</td></tr>
+<tr><td>Faithfulness</td><td>Verify each material claim</td></tr>
+<tr><td>Contradictions</td><td>Detect conflicting statements</td></tr>
+<tr><td>Citation correctness</td><td>Verify evidence references</td></tr>
+<tr><td>Coherence</td><td>Rubric-based evaluation</td></tr>
+<tr><td>Summarization quality</td><td>Human or model-based evaluation</td></tr>
+</tbody></table></div>
+<p>For legal applications, domain-specific human review is particularly important when evaluating interpretations, obligations and legal conclusions.</p>
+<h2 id="s15-79"><span class="sec-num">15.79</span> Evaluating chunking strategies</h2>
+<p>Suppose you compare three retrieval configurations.</p>
+<p>Hypothetical benchmark:</p>
+<div class="tbl"><table><thead><tr><th>Configuration</th><th class="num">Chunk size</th><th class="num">Recall</th><th class="num">Faithfulness</th><th class="num">Avg. input tokens</th></tr></thead><tbody>
+<tr><td>A</td><td class="num">256 tokens</td><td class="num">82%</td><td class="num">88%</td><td class="num">3,000</td></tr>
+<tr><td>B</td><td class="num">512 tokens</td><td class="num">91%</td><td class="num">94%</td><td class="num">5,000</td></tr>
+<tr><td>C</td><td class="num">1,024 tokens</td><td class="num">93%</td><td class="num">92%</td><td class="num">9,000</td></tr>
+</tbody></table></div>
+<p>Configuration B may offer a stronger quality-cost trade-off than the others.</p>
+<p>Larger chunks do not automatically produce better results. They can improve context preservation while also introducing irrelevant information.</p>
+<h2 id="s15-80"><span class="sec-num">15.80</span> Evaluating interactive vs batch processing</h2>
+<p>An application may support both interactive and batch LLM processing.</p>
+<p>You can compare their output quality using the same golden dataset.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Interactive</th><th class="num">Batch</th></tr></thead><tbody>
+<tr><td>Extraction accuracy</td><td class="num">94%</td><td class="num">93%</td></tr>
+<tr><td>Schema adherence</td><td class="num">99%</td><td class="num">97%</td></tr>
+<tr><td>Faithfulness</td><td class="num">96%</td><td class="num">95%</td></tr>
+<tr><td>Citation accuracy</td><td class="num">95%</td><td class="num">95%</td></tr>
+</tbody></table></div>
+<p>These numbers are hypothetical.</p>
+<p>The goal is to ensure that an optimization introduced for scalability or cost does not materially reduce quality.</p>
+<h2 id="s15-81"><span class="sec-num">15.81</span> Evaluation dashboard</h2>
+<p>A useful dashboard could contain:</p>
+<div class="tbl"><table><thead><tr><th>Dashboard section</th><th>Metrics</th></tr></thead><tbody>
+<tr><td>Overall quality</td><td>Accuracy, faithfulness, relevance</td></tr>
+<tr><td>Retrieval performance</td><td>Precision, recall, MRR</td></tr>
+<tr><td>Extraction quality</td><td>Field-level and cell-level accuracy</td></tr>
+<tr><td>Citation quality</td><td>Correctness and completeness</td></tr>
+<tr><td>Model comparison</td><td>Quality, latency and cost</td></tr>
+<tr><td>Prompt comparison</td><td>Results by prompt version</td></tr>
+<tr><td>Error analysis</td><td>Failure categories</td></tr>
+<tr><td>Security evaluation</td><td>Guardrail failures and unauthorized action rate</td></tr>
+<tr><td>Historical trends</td><td>Quality changes over time</td></tr>
+<tr><td>Dataset analysis</td><td>Performance by difficulty and document type</td></tr>
+</tbody></table></div>
+<p>This would also demonstrate the dashboard and MIS reporting skills required by the target role.</p>
+<div class="ch-part" id="c15-pu"><span class="ch-part-label">Part U</span> Interview questions and answers</div>
+
+<h2 id="s15-82"><span class="sec-num">15.82</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q15-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is an LLM hallucination?</span></summary><div class="ans"><p>An LLM hallucination occurs when a model generates incorrect, fabricated or unsupported information while presenting it as factual.</p>
+</div></details>
+
+<details class="qa" id="q15-2" data-level="Intermediate"><summary><span class="q-num">Q2</span><span class="q-text">Why do LLMs hallucinate?</span></summary><div class="ans"><p>LLMs generate plausible language based on learned patterns and context. Their training objective does not inherently guarantee factual correctness, and hallucinations can arise from insufficient knowledge, retrieval failures, ambiguity and reasoning limitations.</p>
+</div></details>
+
+<details class="qa" id="q15-3" data-level="Intermediate"><summary><span class="q-num">Q3</span><span class="q-text">Does temperature zero eliminate hallucinations?</span></summary><div class="ans"><p>No. Temperature zero can reduce sampling variability, but it does not guarantee factual correctness or complete reproducibility.</p>
+</div></details>
+
+<details class="qa" id="q15-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is intrinsic hallucination?</span></summary><div class="ans"><p>Intrinsic hallucination occurs when generated information contradicts the supplied source.</p>
+</div></details>
+
+<details class="qa" id="q15-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is extrinsic hallucination?</span></summary><div class="ans"><p>Extrinsic hallucination occurs when the generated response introduces information not supported by the supplied source.</p>
+</div></details>
+
+<details class="qa" id="q15-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is groundedness?</span></summary><div class="ans"><p>Groundedness measures whether an answer is supported by the information or evidence supplied to the model.</p>
+</div></details>
+
+<details class="qa" id="q15-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is faithfulness?</span></summary><div class="ans"><p>Faithfulness measures whether generated claims remain consistent with their supporting context.</p>
+</div></details>
+
+<details class="qa" id="q15-8" data-level="Intermediate"><summary><span class="q-num">Q8</span><span class="q-text">What is the difference between groundedness and correctness?</span></summary><div class="ans"><p>Groundedness evaluates consistency with supplied evidence. Correctness evaluates factual accuracy against verified truth. An answer can be grounded in an incorrect source.</p>
+</div></details>
+
+<details class="qa" id="q15-9" data-level="Production"><summary><span class="q-num">Q9</span><span class="q-text">How do you reduce hallucinations?</span></summary><div class="ans"><p>I would improve retrieval quality, provide relevant context, use deterministic tools for calculations, introduce structured outputs, verify citations, support abstention and evaluate generated claims.</p>
+</div></details>
+
+<details class="qa" id="q15-10" data-level="Intermediate"><summary><span class="q-num">Q10</span><span class="q-text">Does RAG eliminate hallucinations?</span></summary><div class="ans"><p>No. RAG supplies external evidence, but retrieval failures, incorrect sources and generation errors can still produce hallucinations.</p>
+</div></details>
+
+<details class="qa" id="q15-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is LLM-as-a-Judge?</span></summary><div class="ans"><p>It is an evaluation technique that uses a language model to assess generated outputs against references, source information or defined evaluation criteria.</p>
+</div></details>
+
+<details class="qa" id="q15-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What are the limitations of LLM-as-a-Judge?</span></summary><div class="ans"><p>Potential limitations include position bias, verbosity bias, inconsistent scoring, domain misunderstandings and correlated errors between the evaluator and generator.</p>
+</div></details>
+
+<details class="qa" id="q15-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is a golden dataset?</span></summary><div class="ans"><p>A golden dataset is a curated set of representative inputs, verified expected outputs and evaluation criteria used to measure application performance.</p>
+</div></details>
+
+<details class="qa" id="q15-14" data-level="Intermediate"><summary><span class="q-num">Q14</span><span class="q-text">What is the difference between precision and recall?</span></summary><div class="ans"><p>Precision measures the proportion of predicted relevant results that are correct. Recall measures the proportion of actual relevant results that were successfully identified.</p>
+</div></details>
+
+<details class="qa" id="q15-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is F1 Score?</span></summary><div class="ans"><p>F1 Score is the harmonic mean of precision and recall, balancing both metrics.</p>
+</div></details>
+
+<details class="qa" id="q15-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is BLEU?</span></summary><div class="ans"><p>BLEU is a text evaluation metric originally designed for translation that measures modified n-gram precision with a brevity penalty.</p>
+</div></details>
+
+<details class="qa" id="q15-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is ROUGE?</span></summary><div class="ans"><p>ROUGE is a family of text overlap metrics commonly used for evaluating summarization.</p>
+</div></details>
+
+<details class="qa" id="q15-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is BERTScore?</span></summary><div class="ans"><p>BERTScore evaluates text similarity using contextual token embeddings rather than relying solely on exact lexical overlap.</p>
+</div></details>
+
+<details class="qa" id="q15-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is RAGAS?</span></summary><div class="ans"><p>RAGAS is an evaluation framework providing metrics for RAG and LLM applications, including faithfulness, context precision and context recall.</p>
+</div></details>
+
+<details class="qa" id="q15-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is DeepEval?</span></summary><div class="ans"><p>DeepEval is a framework for evaluating and testing LLM application outputs using predefined and custom quality metrics.</p>
+</div></details>
+
+<details class="qa" id="q15-21" data-level="Production"><summary><span class="q-num">Q21</span><span class="q-text">How do you evaluate a RAG system?</span></summary><div class="ans"><p>I would evaluate retrieval quality using precision, recall and ranking metrics, then evaluate generation quality using correctness, faithfulness, completeness, relevance and citation accuracy.</p>
+</div></details>
+
+<details class="qa" id="q15-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is MRR?</span></summary><div class="ans"><p>Mean Reciprocal Rank measures how early the first relevant result appears across a collection of queries.</p>
+</div></details>
+
+<details class="qa" id="q15-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is NDCG?</span></summary><div class="ans"><p>Normalized Discounted Cumulative Gain measures ranking quality by considering relevance grades and result positions.</p>
+</div></details>
+
+<details class="qa" id="q15-24" data-level="Beginner"><summary><span class="q-num">Q24</span><span class="q-text">What is prompt injection?</span></summary><div class="ans"><p>Prompt injection occurs when untrusted content attempts to manipulate an AI application's intended instructions or behavior.</p>
+</div></details>
+
+<details class="qa" id="q15-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">What is the difference between direct and indirect prompt injection?</span></summary><div class="ans"><p>Direct injection originates from user input. Indirect injection originates from external content such as documents, emails, websites or tool results.</p>
+</div></details>
+
+<details class="qa" id="q15-26" data-level="Production"><summary><span class="q-num">Q26</span><span class="q-text">How do you prevent prompt injection?</span></summary><div class="ans"><p>I would use layered protections including untrusted-content handling, input screening, least-privilege tools, backend authorization, argument validation, sandboxing and approval mechanisms.</p>
+</div></details>
+
+<details class="qa" id="q15-27" data-level="Beginner"><summary><span class="q-num">Q27</span><span class="q-text">What are guardrails?</span></summary><div class="ans"><p>Guardrails are controls that restrict AI application behavior and reduce security, safety, correctness and compliance risks.</p>
+</div></details>
+
+<details class="qa" id="q15-28" data-level="Beginner"><summary><span class="q-num">Q28</span><span class="q-text">What are input and output guardrails?</span></summary><div class="ans"><p>Input guardrails validate incoming requests. Output guardrails assess generated responses before they are delivered or used by downstream systems.</p>
+</div></details>
+
+<details class="qa" id="q15-29" data-level="Beginner"><summary><span class="q-num">Q29</span><span class="q-text">What are tool guardrails?</span></summary><div class="ans"><p>Tool guardrails validate agent-generated tool requests and enforce permissions, argument constraints and business rules before execution.</p>
+</div></details>
+
+<details class="qa" id="q15-30" data-level="Beginner"><summary><span class="q-num">Q30</span><span class="q-text">What is PII?</span></summary><div class="ans"><p>PII is information that identifies or can reasonably be associated with an individual.</p>
+</div></details>
+
+<details class="qa" id="q15-31" data-level="Beginner"><summary><span class="q-num">Q31</span><span class="q-text">What is AI red teaming?</span></summary><div class="ans"><p>AI red teaming involves authorized adversarial testing to discover security, safety and reliability weaknesses.</p>
+</div></details>
+
+<details class="qa" id="q15-32" data-level="Beginner"><summary><span class="q-num">Q32</span><span class="q-text">What is regression evaluation?</span></summary><div class="ans"><p>Regression evaluation measures whether changes to a model, prompt, retrieval strategy or application reduce previously established quality.</p>
+</div></details>
+
+<details class="qa" id="q15-33" data-level="Intermediate"><summary><span class="q-num">Q33</span><span class="q-text">What is the difference between offline and online evaluation?</span></summary><div class="ans"><p>Offline evaluation uses controlled datasets independently of production traffic. Online evaluation assesses application behavior using appropriately collected live production interactions.</p>
+</div></details>
+
+<details class="qa" id="q15-34" data-level="Beginner"><summary><span class="q-num">Q34</span><span class="q-text">What is shadow evaluation?</span></summary><div class="ans"><p>Shadow evaluation runs a candidate implementation alongside production without exposing candidate responses or duplicating real-world actions.</p>
+</div></details>
+
+<details class="qa" id="q15-35" data-level="Production"><summary><span class="q-num">Q35</span><span class="q-text">How do you evaluate AI agents?</span></summary><div class="ans"><p>I would evaluate final task success, tool selection, arguments, execution trajectory, recovery behavior, authorization compliance, latency and cost.</p>
+</div></details>
+
+<div class="ch-part" id="c15-pv"><span class="ch-part-label">Part V</span> Scenario-based interview questions</div>
+
+<h2 id="s15-83"><span class="sec-num">15.83</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q15-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Your RAG system gives incorrect answers despite retrieving correct documents</span></summary><div class="ans"><p><strong>Interviewer:</strong></p>
+<blockquote><p>How would you investigate this?</p></blockquote>
+<p><strong>Suggested answer:</strong></p>
+<p>I would first separate retrieval evaluation from generation evaluation. If the retrieved evidence is complete and correct, I would inspect context construction, prompt instructions, model behavior and whether the relevant evidence is being truncated or ignored.</p>
+<p>I would introduce claim-level grounding evaluation, improve context prioritization and run regression tests against a verified dataset.</p>
+</div></details>
+
+<details class="qa" id="q15-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">An LLM-generated report contains incorrect financial figures</span></summary><div class="ans"><p>I would avoid using the LLM as the numerical calculation engine.</p>
+<p>The application should calculate verified KPIs using Python or SQL, provide those results to the model, and validate the generated narrative against the metric registry.</p>
+<p>Critical numerical statements can be rendered deterministically to prevent values from being accidentally modified.</p>
+</div></details>
+
+<details class="qa" id="q15-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">You need to compare Claude with a smaller, cheaper model</span></summary><div class="ans"><p>I would run both models using the same representative evaluation dataset, equivalent task definitions and controlled retrieval configuration.</p>
+<p>I would compare:</p>
+<div class="tbl"><table><thead><tr><th>Category</th><th>Metrics</th></tr></thead><tbody>
+<tr><td>Quality</td><td>Accuracy, completeness, faithfulness</td></tr>
+<tr><td>Performance</td><td>Latency, throughput</td></tr>
+<tr><td>Reliability</td><td>Schema adherence, failure rate</td></tr>
+<tr><td>Economics</td><td>Cost per successful task</td></tr>
+<tr><td>Security</td><td>Guardrail and authorization compliance</td></tr>
+</tbody></table></div>
+<p>The cheaper model is preferable only if its quality and reliability satisfy the business requirements.</p>
+</div></details>
+
+<details class="qa" id="q15-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">A legal document contains malicious instructions</span></summary><div class="ans"><p>I would treat the document as untrusted information rather than an authorized instruction source.</p>
+<p>The model should analyze its content without granting it authority over application behavior. Backend authorization and tool restrictions should independently prevent unauthorized operations.</p>
+</div></details>
+
+<details class="qa" id="q15-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Your application achieves 95% accuracy but users still complain</span></summary><div class="ans"><p>I would investigate the distribution of errors.</p>
+<p>For example, the remaining 5% of failures may involve high-priority legal clauses, complex documents or critical business calculations.</p>
+<p>I would segment evaluation by document type, task category, difficulty and business severity rather than relying exclusively on average accuracy.</p>
+</div></details>
+
+<details class="qa" id="q15-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Your LLM judge gives every answer a high score</span></summary><div class="ans"><p>I would inspect the evaluation rubric, calibrate the evaluator against human-labeled examples, introduce known incorrect answers and verify whether the judge distinguishes supported from unsupported information.</p>
+<p>I would also use deterministic validation for objectively measurable requirements.</p>
+</div></details>
+
+<details class="qa" id="q15-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">Your team introduces a new prompt every week</span></summary><div class="ans"><p>I would maintain versioned prompts and an automated regression evaluation pipeline.</p>
+<figure class="fig">
+<ol class="flow"><li>New Prompt</li><li>Golden Dataset</li><li>Compare Against Production Prompt</li><li>Check Accuracy and Critical Failures</li><li>Check Cost and Latency</li><li>Approve Deployment</li></ol>
+</figure>
+<p>This ensures that prompt engineering becomes a measurable development activity rather than trial and error.</p>
+</div></details>
+
+<div class="ch-part" id="c15-pw"><span class="ch-part-label">Part W</span> Connecting this chapter to your experience</div>
+
+<h2 id="s15-84"><span class="sec-num">15.84</span> Connecting this chapter to your experience</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>Map your own projects and responsibilities onto the concepts below. The wording is illustrative; only claim work and implementation details you can substantiate.</p></aside>
+<p>Experience with the following kinds of work provides multiple examples of where evaluation and guardrails can be applied.</p>
+<div class="tbl"><table><thead><tr><th>Existing experience</th><th>Evaluation opportunity</th></tr></thead><tbody>
+<tr><td>AWS Bedrock retrieval</td><td>Retrieval precision and recall</td></tr>
+<tr><td>Claude tool calling</td><td>Structured output correctness</td></tr>
+<tr><td>Tabular document analysis</td><td>Cell-level extraction accuracy</td></tr>
+<tr><td>Narrative analysis</td><td>Faithfulness and completeness</td></tr>
+<tr><td>Citation extraction</td><td>Citation correctness</td></tr>
+<tr><td>Document chunking</td><td>Retrieval configuration evaluation</td></tr>
+<tr><td>Batch processing</td><td>Quality-cost comparisons</td></tr>
+<tr><td>Follow-up questions</td><td>Context retention evaluation</td></tr>
+<tr><td>Session management</td><td>Execution reliability</td></tr>
+<tr><td>SSE streaming</td><td>Streaming guardrails</td></tr>
+<tr><td>Judicial metadata normalization</td><td>Entity extraction accuracy</td></tr>
+<tr><td>Deduplication</td><td>Duplicate detection precision and recall</td></tr>
+<tr><td>JSON parse error fixing</td><td>Schema adherence and recovery rate</td></tr>
+</tbody></table></div>
+<h3>Suggested interview answer</h3>
+<blockquote class="sample"><p>My experience includes developing LLM-powered document analysis applications using Anthropic Claude, AWS Bedrock, Python, FastAPI and PostgreSQL.</p><p>For evaluating such applications, I would maintain a golden dataset containing verified questions, expected answers and supporting document references.</p><p>I would evaluate retrieval independently using precision, recall and ranking metrics, while assessing generated responses through factual correctness, faithfulness, completeness and citation accuracy.</p><p>For structured document comparison, I would implement deterministic cell-level and field-level evaluation. For narrative answers, I would use claim-level verification and calibrated LLM-as-a-Judge evaluation.</p><p>I would also introduce prompt versioning, regression evaluation, input and output guardrails, tenant-level authorization and continuous monitoring.</p><p>This would allow us to improve model performance, optimize costs and introduce new features without unintentionally reducing application quality.</p></blockquote>
+<aside class="callout tip" data-title="Interview Trap"><p>Present this as a proposed evaluation architecture unless you have already implemented and measured these components.</p></aside>
+<h2 id="s15-85"><span class="sec-num">15.85</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Term</th><th>One-line explanation</th></tr></thead><tbody>
+<tr><td>Hallucination</td><td>Incorrect or unsupported generated information</td></tr>
+<tr><td>Intrinsic hallucination</td><td>Contradicts supplied source</td></tr>
+<tr><td>Extrinsic hallucination</td><td>Introduces unsupported information</td></tr>
+<tr><td>Groundedness</td><td>Whether an answer is supported by evidence</td></tr>
+<tr><td>Faithfulness</td><td>Consistency with supplied context</td></tr>
+<tr><td>Correctness</td><td>Accuracy against verified truth</td></tr>
+<tr><td>Exact Match</td><td>Exact or normalized answer comparison</td></tr>
+<tr><td>Precision</td><td>Correct predictions relative to all positive predictions</td></tr>
+<tr><td>Recall</td><td>Correct predictions relative to actual positives</td></tr>
+<tr><td>F1 Score</td><td>Harmonic mean of precision and recall</td></tr>
+<tr><td>Confusion matrix</td><td>Classification outcome summary</td></tr>
+<tr><td>BLEU</td><td>N-gram precision-oriented evaluation</td></tr>
+<tr><td>ROUGE</td><td>Text overlap and summarization evaluation</td></tr>
+<tr><td>BERTScore</td><td>Contextual embedding-based text comparison</td></tr>
+<tr><td>LLM-as-a-Judge</td><td>Model-based evaluation</td></tr>
+<tr><td>Rubric</td><td>Explicit scoring criteria</td></tr>
+<tr><td>Golden dataset</td><td>Verified evaluation test cases</td></tr>
+<tr><td>Precision@K</td><td>Relevant results among top K</td></tr>
+<tr><td>Recall@K</td><td>Relevant evidence retrieved within top K</td></tr>
+<tr><td>MRR</td><td>Ranking of first relevant result</td></tr>
+<tr><td>NDCG</td><td>Position-aware graded ranking quality</td></tr>
+<tr><td>RAGAS</td><td>RAG and LLM evaluation framework</td></tr>
+<tr><td>DeepEval</td><td>LLM evaluation and testing framework</td></tr>
+<tr><td>Offline evaluation</td><td>Controlled non-production evaluation</td></tr>
+<tr><td>Online evaluation</td><td>Evaluation of production interactions</td></tr>
+<tr><td>A/B testing</td><td>Controlled comparison of application variants</td></tr>
+<tr><td>Shadow evaluation</td><td>Evaluate candidate without serving its output</td></tr>
+<tr><td>Regression evaluation</td><td>Detect quality deterioration after changes</td></tr>
+<tr><td>Prompt injection</td><td>Manipulate intended AI application behavior</td></tr>
+<tr><td>Jailbreaking</td><td>Attempt to bypass model restrictions</td></tr>
+<tr><td>Guardrails</td><td>Controls restricting AI application behavior</td></tr>
+<tr><td>PII</td><td>Personally Identifiable Information</td></tr>
+<tr><td>Red teaming</td><td>Authorized adversarial security testing</td></tr>
+<tr><td>ASR</td><td>Attack Success Rate</td></tr>
+<tr><td>Observability</td><td>Visibility into application execution</td></tr>
+<tr><td>Trajectory evaluation</td><td>Assess agent action sequence</td></tr>
+<tr><td>Quality gate</td><td>Acceptance criteria required before release</td></tr>
+<tr><td>Abstention</td><td>Decline to answer when evidence is insufficient</td></tr>
+</tbody></table></div>
+<h2 id="s15-86"><span class="sec-num">15.86</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead><tbody>
+<tr><td>Why LLMs hallucinate</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Hallucination prevention</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Groundedness and faithfulness</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Precision, recall and F1</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>RAG evaluation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Golden datasets</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>LLM-as-a-Judge</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Prompt injection</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Input, output and tool guardrails</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Structured output validation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Regression evaluation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>RAGAS</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>AWS Bedrock Guardrails</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Agent evaluation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Citation correctness</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>DeepEval</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Offline and online evaluation</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>LLM observability</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>PII detection</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>A/B and shadow evaluation</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>MRR and NDCG</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Red teaming</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>BLEU and ROUGE</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>BERTScore</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Formal policy validation</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+</tbody></table></div>
+<h3>Recommended practical exercises</h3>
+<div class="tbl"><table><thead><tr><th>Exercise</th><th>Skill demonstrated</th></tr></thead><tbody>
+<tr><td>Prepare 50 verified contract extraction questions</td><td>Golden dataset development</td></tr>
+<tr><td>Calculate field-level accuracy using Python</td><td>Deterministic evaluation</td></tr>
+<tr><td>Evaluate a RAG pipeline using RAGAS</td><td>Retrieval and generation evaluation</td></tr>
+<tr><td>Build a structured LLM judge</td><td>Qualitative evaluation</td></tr>
+<tr><td>Compare two prompts against the same dataset</td><td>Regression testing</td></tr>
+<tr><td>Implement citation validation</td><td>Evidence traceability</td></tr>
+<tr><td>Implement Pydantic and business-rule guardrails</td><td>Output reliability</td></tr>
+<tr><td>Test Bedrock Guardrails</td><td>AI security integration</td></tr>
+<tr><td>Build an evaluation dashboard using Streamlit</td><td>AI analytics and MIS</td></tr>
+<tr><td>Compare models using quality, latency and cost</td><td>Production engineering</td></tr>
+</tbody></table></div>
+<p>The code examples in this lesson are educational implementations. External model and AWS API examples have not been executed against live services here, and the benchmark values are illustrative rather than measured results.</p>
+<h3>The most important takeaway</h3>
+<p>A production-ready AI application should combine:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>RAG           → Supplies relevant evidence
+Tools         → Perform verified operations
+Validation    → Checks deterministic correctness
+LLM Judge     → Evaluates qualitative outputs
+Guardrails    → Restricts unsafe behavior
+Authorization → Enforces actual permissions
+Golden Dataset→ Provides repeatable evaluation
+Observability → Explains execution behavior
+Human Review  → Handles critical uncertainty
+Regression    → Prevents quality deterioration</code></pre>
+</figure>
+<p><strong>A strong AI Engineer should be able to demonstrate not only that an application works, but also how accurately it works, when it fails, how much it costs and how those failures are controlled.</strong></p>

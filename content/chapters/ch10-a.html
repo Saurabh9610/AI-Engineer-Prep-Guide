@@ -1,0 +1,525 @@
+<aside class="callout tip" data-title="Target role"><p>This is a <strong>very high-priority topic for an AI Engineer interview</strong>, especially because the job involves building AI agents, integrating business applications and automating routine processes.</p></aside>
+<p>Imagine you are building an AI assistant that needs to interact with PostgreSQL, Excel, Google Drive, Gmail, GitHub, ERP systems and internal company APIs. Would you build a completely separate AI integration for every application?</p>
+<p>This is the problem that MCP helps solve. Agent skills address a related problem: teaching agents how to perform specialized tasks consistently without repeatedly supplying lengthy instructions.</p>
+
+<div class="ch-part" id="c10-pa"><span class="ch-part-label">Part A</span> Model Context Protocol (MCP)</div>
+
+<h2 id="s10-1"><span class="sec-num">10.1</span> What is MCP?</h2>
+<p>MCP stands for <strong>Model Context Protocol</strong>. It is an open protocol that standardizes how AI applications connect to external tools, data sources and reusable prompts.</p>
+<h3>Layman's explanation</h3>
+<aside class="callout simple"><p>Think about a USB-C port. Previously, electronic devices required different cables and connectors. A common connection standard makes it easier for compatible devices to communicate. Similarly, AI applications need a standardized way to connect to databases, file systems, APIs and other services. MCP provides that common interface.</p></aside>
+<h3>Without MCP</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>AI Application
+      │
+      ├── Custom PostgreSQL Integration
+      ├── Custom Gmail Integration
+      ├── Custom Google Drive Integration
+      ├── Custom GitHub Integration
+      ├── Custom Slack Integration
+      └── Custom ERP Integration</code></pre>
+<figcaption>Custom integrations without MCP</figcaption>
+</figure>
+<p>Each integration may require different discovery, authentication and execution logic.</p>
+<h3>With MCP</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>AI Application
+      ↓
+MCP Clients
+      │
+      ├── PostgreSQL MCP Server
+      ├── Gmail MCP Server
+      ├── Google Drive MCP Server
+      ├── GitHub MCP Server
+      ├── Slack MCP Server
+      └── ERP MCP Server</code></pre>
+<figcaption>Standardized integrations with MCP</figcaption>
+</figure>
+<p>The application can communicate with compatible servers using standardized protocol mechanisms.</p>
+<aside class="callout warn"><p>The underlying integrations still need to be implemented. MCP standardizes how they are exposed to AI applications rather than eliminating their implementation.</p></aside>
+
+<h2 id="s10-2"><span class="sec-num">10.2</span> Why was MCP introduced?</h2>
+<p>Consider five AI applications and five business systems. Without a common standard, each AI application might require its own integration with every business system.</p>
+<tex-block>5 \times 5 = 25\text{ integrations}</tex-block>
+<p>With a common protocol, each application implements protocol support, and each business system exposes its capabilities through a compatible server. This is conceptually an <strong>M × N integration problem</strong>.</p>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>How MCP helps</th></tr></thead><tbody>
+<tr><td>Different integration interfaces</td><td>Standardized communication</td></tr>
+<tr><td>Hardcoded tool definitions</td><td>Dynamic tool discovery</td></tr>
+<tr><td>Repeated integration development</td><td>Reusable MCP servers</td></tr>
+<tr><td>Different data formats</td><td>Defined protocol messages</td></tr>
+<tr><td>Limited interoperability</td><td>Compatible clients and servers</td></tr>
+<tr><td>Complex tool management</td><td>Standard capability discovery</td></tr>
+</tbody></table></div>
+<p>MCP does not automatically solve business authorization, data quality, deployment or integration-specific complexity.</p>
+
+<h2 id="s10-3"><span class="sec-num">10.3</span> What MCP is NOT</h2>
+<aside class="callout tip"><p>This is important for interviews.</p></aside>
+<div class="tbl"><table><thead><tr><th>Technology</th><th>Is MCP this technology?</th></tr></thead><tbody>
+<tr><td>Large Language Model</td><td class="no">No</td></tr>
+<tr><td>AI agent</td><td class="no">No</td></tr>
+<tr><td>Vector database</td><td class="no">No</td></tr>
+<tr><td>RAG framework</td><td class="no">No</td></tr>
+<tr><td>Agent orchestration framework</td><td class="no">No</td></tr>
+<tr><td>REST API replacement</td><td class="no">No</td></tr>
+<tr><td>Communication protocol</td><td class="ok">Yes</td></tr>
+<tr><td>Standardized integration interface</td><td class="ok">Yes</td></tr>
+</tbody></table></div>
+<p>MCP can be used with AI agents, RAG applications, coding assistants and business automation workflows, but it is not any of those systems by itself.</p>
+
+<div class="ch-part" id="c10-pb"><span class="ch-part-label">Part B</span> MCP architecture</div>
+
+<h2 id="s10-4"><span class="sec-num">10.4</span> MCP host, client and server</h2>
+<p>These are the three fundamental components of MCP architecture.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                MCP Host
+        (AI Desktop Application)
+                     │
+         ┌───────────┼───────────┐
+         ↓           ↓           ↓
+     MCP Client  MCP Client  MCP Client
+         ↓           ↓           ↓
+     MCP Server  MCP Server  MCP Server
+         ↓           ↓           ↓
+     PostgreSQL     Gmail      Filesystem</code></pre>
+<figcaption>MCP host, clients and servers</figcaption>
+</figure>
+<h3>1. MCP host</h3>
+<p>The host is the AI application that manages interactions between the model, user and connected MCP servers. Examples include AI coding assistants, desktop AI applications and custom enterprise agents.</p>
+<p>Host responsibilities include managing MCP clients, constructing model context, coordinating tool execution, enforcing security policies and obtaining user approval when necessary.</p>
+<aside class="callout tip" data-title="Connect to your experience"><p>A local-LLM desktop application such as OfflineLM could act as an MCP host.</p></aside>
+<h3>2. MCP client</h3>
+<p>The MCP client is the protocol component within the host that communicates with an MCP server. It handles capabilities, requests, responses, tool discovery and execution requests.</p>
+<h3>3. MCP server</h3>
+<p>The MCP server exposes tools, resources, prompts and other supported capabilities. For example, a PostgreSQL MCP server might expose:</p>
+<pre class="code" data-lang="text"><code>list_tables()
+describe_table()
+get_monthly_sales()
+get_expenses()
+get_customer_metrics()</code></pre>
+<p>The MCP architecture separates application responsibilities from external capabilities through host-managed clients and servers. <a class="src" href="https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/docs/2026-07-28/learn/architecture.mdx" target="_blank" rel="noopener">Source: MCP architecture</a></p>
+<h3>Interview comparison</h3>
+<div class="tbl revision-block"><table><thead><tr><th>Component</th><th>Responsibility</th><th>Example</th></tr></thead><tbody>
+<tr><td>Host</td><td>Manages complete AI application</td><td>OfflineLM</td></tr>
+<tr><td>Client</td><td>Communicates with MCP server</td><td>Python MCP Client</td></tr>
+<tr><td>Server</td><td>Exposes capabilities</td><td>PostgreSQL MCP Server</td></tr>
+<tr><td>External system</td><td>Performs underlying operation</td><td>PostgreSQL database</td></tr>
+<tr><td>LLM</td><td>Guides tool selection and interpretation</td><td>Claude or local Llama model</td></tr>
+</tbody></table></div>
+
+<h2 id="s10-5"><span class="sec-num">10.5</span> How does MCP work internally?</h2>
+<p>Suppose a user asks:</p>
+<blockquote><p>What was our company's revenue in November?</p></blockquote>
+<figure class="fig">
+<ol class="flow">
+<li>User</li>
+<li>AI Application / MCP Host</li>
+<li>LLM determines required tool</li>
+<li>MCP Client</li>
+<li>MCP Server</li>
+<li>PostgreSQL Query</li>
+<li>Verified Revenue Data</li>
+<li>MCP Server</li>
+<li>MCP Client</li>
+<li>LLM</li>
+<li>Final Answer</li>
+</ol>
+<figcaption>A request flowing through MCP</figcaption>
+</figure>
+<p>The LLM does not communicate directly with the database. The host coordinates the interaction and the MCP server executes the underlying authorized operation.</p>
+
+<div class="ch-part" id="c10-pc"><span class="ch-part-label">Part C</span> MCP capabilities</div>
+
+<h2 id="s10-6"><span class="sec-num">10.6</span> Tools, resources and prompts</h2>
+<p>MCP servers can expose three principal categories of capabilities.</p>
+<div class="tbl"><table><thead><tr><th>Capability</th><th>Purpose</th><th>Example</th></tr></thead><tbody>
+<tr><td>Tools</td><td>Execute operations</td><td>Calculate profit</td></tr>
+<tr><td>Resources</td><td>Provide accessible contextual information</td><td>Database schema</td></tr>
+<tr><td>Prompts</td><td>Provide reusable interaction templates</td><td>Monthly report template</td></tr>
+</tbody></table></div>
+<p>These capabilities are defined independently in the protocol. <a class="src" href="https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/docs/2026-07-28/learn/architecture.mdx" target="_blank" rel="noopener">Source: MCP architecture</a></p>
+
+<h2 id="s10-7"><span class="sec-num">10.7</span> MCP tools</h2>
+<p>Tools allow applications to execute operations exposed by an MCP server.</p>
+<h3>Examples</h3>
+<pre class="code" data-lang="text"><code>get_monthly_revenue()
+search_documents()
+calculate_profit()
+generate_excel_report()
+create_support_ticket()
+send_email()</code></pre>
+<h3>Tool definition</h3>
+<pre class="code" data-lang="json"><code>{
+  "name": "get_monthly_revenue",
+  "description": "Retrieve company revenue for a specified month.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "month": {
+        "type": "string",
+        "description": "Reporting month in YYYY-MM format"
+      }
+    },
+    "required": ["month"]
+  }
+}</code></pre>
+<p>The AI application can discover this definition and make it available to its model.</p>
+<h3>Tool result</h3>
+<pre class="code" data-lang="json"><code>{
+  "month": "2026-11",
+  "revenue": 5000000,
+  "currency": "INR"
+}</code></pre>
+<p>Tools may perform read-only operations or operations with external side effects.</p>
+<aside class="callout warn"><p>MCP itself does not make every operation safe. Your application must still enforce access restrictions and approvals.</p></aside>
+
+<h2 id="s10-8"><span class="sec-num">10.8</span> MCP resources</h2>
+<p>Resources expose information that an AI application can read and use as context. Think of resources as accessible data rather than executable business actions.</p>
+<h3>Examples</h3>
+<pre class="code" data-lang="text"><code>company://policies/leave
+
+company://reporting/business-metrics
+
+database://schema/sales
+
+file:///reports/november.pdf</code></pre>
+<p>A resource is typically identified using a URI.</p>
+<h3>Example resource</h3>
+<pre class="code" data-lang="json"><code>{
+  "uri": "company://reporting/business-metrics",
+  "name": "Business Metric Definitions",
+  "mimeType": "application/json"
+}</code></pre>
+<p>Resource content:</p>
+<pre class="code" data-lang="json"><code>{
+  "profit": "revenue - expenses",
+  "profit_margin": "profit / revenue * 100",
+  "financial_year_start": "April"
+}</code></pre>
+<p>The AI application can read this resource and provide relevant business definitions to the model.</p>
+<h3>Static vs dynamic resources</h3>
+<div class="tbl"><table><thead><tr><th>Resource type</th><th>Example</th></tr></thead><tbody>
+<tr><td>Static resource</td><td>Company reporting policy</td></tr>
+<tr><td>Dynamic resource</td><td>Current inventory snapshot</td></tr>
+<tr><td>Resource template</td><td><code>sales://reports/{month}</code></td></tr>
+</tbody></table></div>
+<p>A resource template allows clients to access information based on variable parameters.</p>
+
+<h2 id="s10-9"><span class="sec-num">10.9</span> MCP prompts</h2>
+<p>MCP prompts expose reusable interaction templates. Suppose your organization repeatedly generates monthly management reports. Instead of defining the prompt separately in every application, an MCP server can expose a reusable prompt.</p>
+<pre class="code" data-lang="text"><code>You are a business analyst.
+
+Analyze the supplied monthly business metrics.
+
+Generate:
+1. Executive summary
+2. Revenue analysis
+3. Profitability analysis
+4. Business risks
+5. Recommendations
+
+Do not invent unsupported information.</code></pre>
+<p>The application retrieves the prompt when required.</p>
+<h3>Example prompt arguments</h3>
+<pre class="code" data-lang="json"><code>{
+  "name": "monthly_report",
+  "arguments": [
+    {
+      "name": "month",
+      "required": true
+    },
+    {
+      "name": "department",
+      "required": true
+    }
+  ]
+}</code></pre>
+
+<h2 id="s10-10"><span class="sec-num">10.10</span> Tools vs resources vs prompts</h2>
+<aside class="callout tip"><p>This is a frequently discussed MCP interview question.</p></aside>
+<div class="tbl revision-block"><table><thead><tr><th>Feature</th><th>Tools</th><th>Resources</th><th>Prompts</th></tr></thead><tbody>
+<tr><td>Main purpose</td><td>Execute operations</td><td>Provide information</td><td>Provide reusable instructions</td></tr>
+<tr><td>Typical control</td><td>Model-guided</td><td>Application-managed</td><td>User-selected or application-selected</td></tr>
+<tr><td>Can modify systems</td><td>Depending on tool</td><td>Generally read-oriented</td><td>No inherent modification</td></tr>
+<tr><td>Input</td><td>Structured arguments</td><td>Resource URI</td><td>Prompt arguments</td></tr>
+<tr><td>Example</td><td>Query sales records</td><td>Database schema</td><td>Sales analysis template</td></tr>
+<tr><td>Another example</td><td>Generate Excel report</td><td>Company reporting policy</td><td>Executive summary template</td></tr>
+</tbody></table></div>
+<h3>Layman's analogy</h3>
+<p>Imagine an employee working in an office.</p>
+<ul>
+<li><strong>Tool:</strong> A calculator used to calculate profit.</li>
+<li><strong>Resource:</strong> A financial spreadsheet containing company figures.</li>
+<li><strong>Prompt:</strong> A reporting template explaining how to prepare the management report.</li>
+</ul>
+<p>The agent can combine all three.</p>
+
+<div class="ch-part" id="c10-pd"><span class="ch-part-label">Part D</span> MCP protocol internals</div>
+
+<h2 id="s10-11"><span class="sec-num">10.11</span> What is JSON-RPC?</h2>
+<p>JSON-RPC is a lightweight remote procedure call protocol that represents requests and responses using JSON. MCP uses JSON-RPC 2.0 messages for protocol communication.</p>
+<h3>What is RPC?</h3>
+<p>RPC stands for <strong>Remote Procedure Call</strong>. Normally, you call a Python function locally:</p>
+<pre class="code" data-lang="python" data-file="rpc.py"><code>get_sales(month="2026-11")</code></pre>
+<p>With RPC, you request execution of a method in another process or service.</p>
+<figure class="fig">
+<ol class="flow">
+<li>Application</li>
+<li>Remote Method Request</li>
+<li>Remote Service Executes Method</li>
+<li>Returns Result</li>
+</ol>
+<figcaption>A remote procedure call</figcaption>
+</figure>
+
+<h2 id="s10-12"><span class="sec-num">10.12</span> JSON-RPC request structure</h2>
+<pre class="code" data-lang="json"><code>{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/list",
+  "params": {}
+}</code></pre>
+<div class="tbl"><table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>jsonrpc</code></td><td>JSON-RPC version</td></tr>
+<tr><td><code>id</code></td><td>Request identifier</td></tr>
+<tr><td><code>method</code></td><td>Requested operation</td></tr>
+<tr><td><code>params</code></td><td>Operation parameters</td></tr>
+</tbody></table></div>
+<aside class="callout warn"><p>The following protocol messages are simplified illustrations. Actual MCP requests must include metadata and other fields required by the negotiated or selected protocol version.</p></aside>
+<h3>Example response</h3>
+<pre class="code" data-lang="json"><code>{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "tools": [
+      {
+        "name": "get_monthly_revenue",
+        "description": "Retrieve monthly revenue"
+      }
+    ]
+  }
+}</code></pre>
+<p>The matching request ID allows the client to associate a response with its original request.</p>
+
+<h2 id="s10-13"><span class="sec-num">10.13</span> MCP tool execution request</h2>
+<pre class="code" data-lang="json"><code>{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "get_monthly_revenue",
+    "arguments": {
+      "month": "2026-11"
+    }
+  }
+}</code></pre>
+<p>Illustrative response:</p>
+<pre class="code" data-lang="json"><code>{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "November revenue was INR 5000000."
+      }
+    ]
+  }
+}</code></pre>
+<p>MCP can also expose structured results and other supported content types.</p>
+
+<h2 id="s10-14"><span class="sec-num">10.14</span> Request vs response vs notification</h2>
+<div class="tbl"><table><thead><tr><th>Message type</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Request</td><td>Ask a server or client to perform an operation</td></tr>
+<tr><td>Response</td><td>Return the result or error</td></tr>
+<tr><td>Notification</td><td>Send an event without requiring a JSON-RPC response</td></tr>
+</tbody></table></div>
+<p>Notifications can be useful when supported capabilities or resources change. For example, a server may notify interested clients that its tool list has changed.</p>
+
+<h2 id="s10-15"><span class="sec-num">10.15</span> MCP communication methods</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Method</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>tools/list</code></td><td>Discover available tools</td></tr>
+<tr><td><code>tools/call</code></td><td>Execute a tool</td></tr>
+<tr><td><code>resources/list</code></td><td>Discover resources</td></tr>
+<tr><td><code>resources/read</code></td><td>Read a resource</td></tr>
+<tr><td><code>resources/templates/list</code></td><td>Discover resource templates</td></tr>
+<tr><td><code>prompts/list</code></td><td>Discover available prompts</td></tr>
+<tr><td><code>prompts/get</code></td><td>Retrieve a prompt</td></tr>
+<tr><td><code>ping</code></td><td>Check responsiveness</td></tr>
+</tbody></table></div>
+<p>These methods enable a client to interact with different compatible MCP servers using consistent interfaces.</p>
+
+<div class="ch-part" id="c10-pe"><span class="ch-part-label">Part E</span> MCP lifecycle and protocol versions</div>
+
+<h2 id="s10-16"><span class="sec-num">10.16</span> MCP connection and discovery lifecycle</h2>
+<p>A common lifecycle you will encounter in existing MCP implementations is:</p>
+<figure class="fig">
+<ol class="flow">
+<li>Connect Client to Server</li>
+<li>Initialize / Establish Protocol Compatibility</li>
+<li>Exchange Capabilities</li>
+<li>Discover Tools and Resources</li>
+<li>Execute Requested Operations</li>
+<li>Handle Results and Notifications</li>
+<li>Close Connection</li>
+</ol>
+<figcaption>MCP connection and discovery lifecycle</figcaption>
+</figure>
+<h3>Important version-specific distinction</h3>
+<p>Older MCP specifications use an explicit initialization handshake and session-oriented communication. The July 28, 2026 specification introduces a per-request metadata model and removes protocol-level sessions from Streamable HTTP. Therefore, initialization and session behavior depend on the MCP version your client and server implement. <a class="src" href="https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/basic/index.mdx" target="_blank" rel="noopener">Source: MCP specification (2026-07-28)</a></p>
+<p>For your interview, understand both the architectural purpose of capability discovery and the fact that protocol details evolve.</p>
+
+<h2 id="s10-17"><span class="sec-num">10.17</span> MCP tool discovery</h2>
+<p>Suppose your AI application connects to an MCP server without previously knowing its tools.</p>
+<figure class="fig">
+<ol class="flow">
+<li>Connect to MCP Server</li>
+<li>Request Tool List</li>
+<li>Receive Tool Definitions</li>
+<li>Filter Authorized Tools</li>
+<li>Convert to Model Tool Definitions</li>
+<li>LLM Selects Appropriate Tool</li>
+<li>Execute Through MCP Client</li>
+</ol>
+<figcaption>MCP tool discovery</figcaption>
+</figure>
+<p>This is an important advantage over manually hardcoding every available function. The application still needs to decide which discovered tools should be exposed to the model.</p>
+
+<div class="ch-part" id="c10-pf"><span class="ch-part-label">Part F</span> MCP transport mechanisms</div>
+
+<h2 id="s10-18"><span class="sec-num">10.18</span> What is a transport?</h2>
+<p>A transport determines how protocol messages physically move between the MCP client and server. MCP commonly supports:</p>
+<div class="tbl"><table><thead><tr><th>Transport</th><th>Typical use</th></tr></thead><tbody>
+<tr><td>stdio</td><td>Local process communication</td></tr>
+<tr><td>Streamable HTTP</td><td>Network-accessible MCP services</td></tr>
+<tr><td>HTTP+SSE</td><td>Legacy MCP implementations</td></tr>
+</tbody></table></div>
+<h3>Protocol vs transport</h3>
+<div class="tbl"><table><thead><tr><th>Protocol</th><th>Transport</th></tr></thead><tbody>
+<tr><td>Defines communication rules</td><td>Carries messages</td></tr>
+<tr><td>JSON-RPC and MCP methods</td><td>stdio or HTTP</td></tr>
+<tr><td>Specifies request structure</td><td>Determines message delivery</td></tr>
+</tbody></table></div>
+
+<h2 id="s10-19"><span class="sec-num">10.19</span> stdio transport</h2>
+<p>stdio stands for <strong>standard input and standard output</strong>. In this architecture, an application launches an MCP server as a local child process.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>AI Desktop Application
+          ↓
+Launch Python MCP Server
+          ↓
+stdin  ──→ MCP Server
+stdout ←── MCP Server</code></pre>
+<figcaption>stdio transport</figcaption>
+</figure>
+<h3>Typical command</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>python server.py</code></pre>
+<h3>Advantages</h3>
+<div class="tbl"><table><thead><tr><th>Advantage</th><th>Explanation</th></tr></thead><tbody>
+<tr><td>Local execution</td><td>No external server required</td></tr>
+<tr><td>Simple setup</td><td>Host launches the process</td></tr>
+<tr><td>Suitable for desktop applications</td><td>Runs alongside the AI application</td></tr>
+<tr><td>Offline support</td><td>Can communicate without internet</td></tr>
+</tbody></table></div>
+<h3>Limitations</h3>
+<p>Local processes require lifecycle management, filesystem restrictions and appropriate operating-system permissions.</p>
+<aside class="callout pro"><p>For stdio servers, diagnostic logs should generally be written to stderr rather than contaminating protocol messages on stdout.</p></aside>
+<h3>OfflineLM use case</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>OfflineLM Desktop
+       │
+       ├── Local LLM Runtime
+       ├── Filesystem MCP Server
+       ├── SQLite MCP Server
+       ├── Local Document Search MCP Server
+       └── Python Analytics MCP Server</code></pre>
+<figcaption>A local desktop application with local MCP servers</figcaption>
+</figure>
+<p>This could allow your local LLM application to interact with local documents and business data without sending the information to a cloud model.</p>
+
+<h2 id="s10-20"><span class="sec-num">10.20</span> Streamable HTTP</h2>
+<p>Streamable HTTP enables network-based MCP communication through HTTP, with optional SSE-based streaming behavior.</p>
+<figure class="fig">
+<ol class="flow">
+<li>AI Application</li>
+<li>HTTP Request</li>
+<li>Remote MCP Server</li>
+<li>Execute Operation</li>
+<li>HTTP / Streaming Response</li>
+</ol>
+<figcaption>Streamable HTTP transport</figcaption>
+</figure>
+<p>Example endpoint:</p>
+<pre class="code" data-lang="text"><code>https://company.example.com/mcp</code></pre>
+<h3>Use cases</h3>
+<ul>
+<li>Enterprise MCP servers.</li>
+<li>Centralized business APIs.</li>
+<li>Cloud-based agents.</li>
+<li>Multiple clients connecting to the same service.</li>
+<li>Remote database integrations.</li>
+<li>Organization-wide AI platforms.</li>
+</ul>
+<p>The current protocol specification defines Streamable HTTP requirements, including request metadata, HTTP communication and security considerations. <a class="src" href="https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/basic/transports/streamable-http.mdx" target="_blank" rel="noopener">Source: Streamable HTTP transport</a></p>
+<h3>stdio vs Streamable HTTP</h3>
+<div class="tbl revision-block"><table><thead><tr><th>Feature</th><th>stdio</th><th>Streamable HTTP</th></tr></thead><tbody>
+<tr><td>Execution</td><td>Local child process</td><td>Network-accessible service</td></tr>
+<tr><td>Communication</td><td>Standard input/output</td><td>HTTP</td></tr>
+<tr><td>Internet required</td><td>No</td><td>Depends on server location</td></tr>
+<tr><td>Authentication</td><td>OS and application mechanisms</td><td>HTTP authorization mechanisms</td></tr>
+<tr><td>Multi-user deployment</td><td>Less convenient</td><td>Well suited</td></tr>
+<tr><td>Desktop applications</td><td>Excellent use case</td><td>Supported</td></tr>
+<tr><td>Enterprise integrations</td><td>Possible</td><td>Strong use case</td></tr>
+</tbody></table></div>
+
+<div class="ch-part" id="c10-pg"><span class="ch-part-label">Part G</span> Advanced MCP capabilities</div>
+
+<p>MCP is not limited to server-side tools. Depending on protocol version and negotiated capabilities, clients may expose functionality that servers can request.</p>
+
+<h2 id="s10-21"><span class="sec-num">10.21</span> Sampling</h2>
+<p>Sampling allows a server to request model inference through the client or host.</p>
+<h3>Example</h3>
+<p>Suppose an MCP server retrieves a large document and needs an LLM-generated summary.</p>
+<figure class="fig">
+<ol class="flow">
+<li>MCP Server</li>
+<li>Request Model Sampling</li>
+<li>MCP Client / Host</li>
+<li>Authorized LLM Request</li>
+<li>Return Generated Result</li>
+<li>MCP Server Continues Processing</li>
+</ol>
+<figcaption>MCP sampling</figcaption>
+</figure>
+<p>This can allow servers to use a host-managed model rather than maintaining their own separate LLM integration. The host should retain control over model use, permissions and user review where required.</p>
+
+<h2 id="s10-22"><span class="sec-num">10.22</span> Elicitation</h2>
+<p>Elicitation allows a server to request additional information from the client or user through supported mechanisms. Example:</p>
+<figure class="fig">
+<ol class="flow">
+<li>User requests a management report</li>
+<li>MCP Server requires reporting department</li>
+<li>Server requests missing information</li>
+<li>Host obtains user input</li>
+<li>Server continues execution</li>
+</ol>
+<figcaption>MCP elicitation</figcaption>
+</figure>
+<p>This is useful for workflows requiring missing business parameters, configuration or controlled user interaction.</p>
+
+<h2 id="s10-23"><span class="sec-num">10.23</span> Roots</h2>
+<p>Roots describe filesystem locations or other supported boundaries that a client makes available to a server. Example:</p>
+<pre class="code" data-lang="text"><code>Allowed project directory:
+
+/home/user/business_reports/</code></pre>
+<p>A filesystem MCP server may use this information to determine which files are relevant to the current task.</p>
+<aside class="callout warn"><p>Roots should not be treated as a replacement for operating-system permissions or actual filesystem access controls.</p></aside>
+<h3>Advanced capability summary</h3>
+<div class="tbl"><table><thead><tr><th>Capability</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Sampling</td><td>Request model inference through the host</td></tr>
+<tr><td>Elicitation</td><td>Request additional information</td></tr>
+<tr><td>Roots</td><td>Communicate relevant filesystem boundaries</td></tr>
+<tr><td>Notifications</td><td>Communicate supported changes or events</td></tr>
+<tr><td>Logging</td><td>Communicate diagnostic information</td></tr>
+<tr><td>Streaming</td><td>Deliver incremental information</td></tr>
+</tbody></table></div>
+<p>Not all clients and servers support every capability.</p>

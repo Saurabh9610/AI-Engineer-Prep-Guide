@@ -1,0 +1,945 @@
+<h2 id="s17-37"><span class="sec-num">17.37</span> What is unified memory?</h2>
+<p>Unified memory allows supported processors, such as CPU and GPU components in Apple silicon, to access a shared physical memory pool.</p>
+<h3>Discrete GPU architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>CPU ←→ System RAM
+        ↕
+      PCIe
+        ↕
+GPU ←→ Dedicated VRAM</code></pre>
+<figcaption>Discrete GPU architecture</figcaption>
+</figure>
+<h3>Unified memory architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>CPU ─────┐
+         ├── Shared Memory
+GPU ─────┘</code></pre>
+<figcaption>Unified memory architecture</figcaption>
+</figure>
+<p>Unified memory can reduce the need for certain explicit data transfers.</p>
+<p>However, the operating system, applications, model weights and inference buffers still compete for the same finite memory capacity.</p>
+<h2 id="s17-38"><span class="sec-num">17.38</span> What is CUDA?</h2>
+<p>CUDA is NVIDIA's parallel computing platform and programming model.</p>
+<p>It enables compatible applications to execute computations on NVIDIA GPUs.</p>
+<h3>Hardware acceleration technologies</h3>
+<div class="tbl"><table><thead><tr><th>Technology</th><th>Typical hardware</th></tr></thead><tbody>
+<tr><td>CUDA</td><td>NVIDIA GPUs</td></tr>
+<tr><td>ROCm/HIP</td><td>Supported AMD GPUs</td></tr>
+<tr><td>Metal</td><td>Apple hardware</td></tr>
+<tr><td>Vulkan</td><td>Compatible GPUs from multiple vendors</td></tr>
+<tr><td>SYCL</td><td>Supported heterogeneous computing devices</td></tr>
+<tr><td>OpenVINO</td><td>Supported Intel hardware</td></tr>
+<tr><td>AVX2/AVX-512</td><td>Compatible x86 CPUs</td></tr>
+<tr><td>NEON</td><td>Compatible ARM CPUs</td></tr>
+</tbody></table></div>
+<p>For a cross-platform application, selecting the appropriate backend is an important architectural requirement.</p>
+<h3>OfflineLM runtime selection</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Detect Operating System and Hardware
+               ↓
+Check Available Backend Support
+               ↓
+        Select Runtime
+               │
+    ┌──────────┼──────────┐
+    ↓          ↓          ↓
+  CUDA       Metal      CPU
+ NVIDIA      Apple     Fallback</code></pre>
+<figcaption>OfflineLM runtime selection</figcaption>
+</figure>
+<p>AMD, Intel and other compatible hardware can be supported through additional backends. Actual availability depends on runtime builds, drivers and device compatibility.</p>
+<h2 id="s17-39"><span class="sec-num">17.39</span> What is GPU offloading?</h2>
+<p>GPU offloading transfers selected model layers or computations to the GPU.</p>
+<p>Suppose a model contains 32 transformer layers, but your GPU cannot accommodate all of them.</p>
+<pre class="code" data-lang="text"><code>CPU:
+Layers 1–20
+
+GPU:
+Layers 21–32</code></pre>
+<p>This allows a model to run using a combination of system RAM and GPU memory.</p>
+<h3>Execution modes</h3>
+<div class="tbl"><table><thead><tr><th>Mode</th><th>Description</th></tr></thead><tbody>
+<tr><td>CPU-only</td><td>Model computation primarily executes on CPU</td></tr>
+<tr><td>Partial offloading</td><td>Some computation executes on GPU</td></tr>
+<tr><td>Full offloading</td><td>All supported model layers execute on GPU</td></tr>
+</tbody></table></div>
+<h3>Does more GPU offloading always mean faster inference?</h3>
+<p>Not necessarily.</p>
+<p>Performance also depends on transfer overhead, GPU capability, memory bandwidth, layer allocation and the selected inference backend.</p>
+<h2 id="s17-40"><span class="sec-num">17.40</span> What is memory bandwidth?</h2>
+<p>Memory bandwidth measures the rate at which data can be transferred between memory and computational units.</p>
+<p>For autoregressive decoding, reading model weights can be a major bottleneck.</p>
+<p>Suppose:</p>
+<pre class="code" data-lang="text"><code>Effective model weight traffic: 4 GB per token
+Available memory bandwidth: 40 GB/sec</code></pre>
+<p>An idealized memory-bandwidth-limited estimate is:</p>
+<tex-block>TPS\approx\frac{40}{4}=10</tex-block>
+<p>Approximately ten tokens per second.</p>
+<p>Actual performance will differ because of computation, caching, batching, attention operations, runtime overhead and hardware utilization.</p>
+<h3>Interview answer</h3>
+<p>Local LLM decoding is frequently memory-bandwidth-bound, particularly at low batch sizes. Quantization can improve performance by reducing the amount of weight data transferred during inference.</p>
+<div class="ch-part" id="c17-pi"><span class="ch-part-label">Part I</span> Local LLM Memory Management</div>
+
+<h2 id="s17-41"><span class="sec-num">17.41</span> What consumes memory during inference?</h2>
+<p>A common misconception is that a 4 GB model requires exactly 4 GB of RAM.</p>
+<p>The actual memory requirement includes several components.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Total Inference Memory
+├── Model weights
+├── KV cache
+├── Compute buffers
+├── Intermediate activations
+├── Tokenizer and metadata
+├── Runtime allocations
+└── Application overhead</code></pre>
+</figure>
+<p>Additionally, the operating system and other applications require memory.</p>
+<h3>Example</h3>
+<div class="tbl"><table><thead><tr><th>Component</th><th class="num">Memory</th></tr></thead><tbody>
+<tr><td>Quantized model weights</td><td class="num">4.5 GiB</td></tr>
+<tr><td>KV cache</td><td class="num">1 GiB</td></tr>
+<tr><td>Compute buffers</td><td class="num">0.8 GiB</td></tr>
+<tr><td>Application overhead</td><td class="num">0.5 GiB</td></tr>
+<tr><td>Operating system and other applications</td><td class="num">4 GiB</td></tr>
+<tr><td><strong>Total</strong></td><td class="num"><strong>10.8 GiB</strong></td></tr>
+</tbody></table></div>
+<p>A machine with 16 GiB RAM could potentially accommodate this workload, assuming sufficient available memory and compatible execution settings.</p>
+<h2 id="s17-42"><span class="sec-num">17.42</span> KV cache memory</h2>
+<p>As discussed in <a class="xref" href="#ch16">Chapter 16</a>, the KV cache stores historical attention key and value representations.</p>
+<p>For a conventional full-attention transformer:</p>
+<tex-block>KV\ Bytes =
+2\times L\times H_{KV}\times D\times S\times B</tex-block>
+<p>Where:</p>
+<div class="tbl"><table><thead><tr><th>Variable</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><tex>L</tex></td><td>Number of layers</td></tr>
+<tr><td><tex>H_{KV}</tex></td><td>Number of KV heads</td></tr>
+<tr><td><tex>D</tex></td><td>Head dimension</td></tr>
+<tr><td><tex>S</tex></td><td>Context sequence length</td></tr>
+<tr><td><tex>B</tex></td><td>Bytes per cached value</td></tr>
+</tbody></table></div>
+<p>For an illustrative architecture:</p>
+<pre class="code" data-lang="text"><code>Layers: 32
+KV heads: 8
+Head dimension: 128
+Cache precision: FP16</code></pre>
+<div class="tbl"><table><thead><tr><th class="num">Context length</th><th class="num">KV cache</th></tr></thead><tbody>
+<tr><td class="num">2,048 tokens</td><td class="num">256 MiB</td></tr>
+<tr><td class="num">4,096 tokens</td><td class="num">512 MiB</td></tr>
+<tr><td class="num">8,192 tokens</td><td class="num">1 GiB</td></tr>
+<tr><td class="num">16,384 tokens</td><td class="num">2 GiB</td></tr>
+<tr><td class="num">32,768 tokens</td><td class="num">4 GiB</td></tr>
+</tbody></table></div>
+<p>Increasing context length can substantially increase memory usage even though the downloaded model file remains unchanged.</p>
+<h2 id="s17-43"><span class="sec-num">17.43</span> Maximum model context vs configured context</h2>
+<p>Suppose a model supports a maximum context of 128,000 tokens.</p>
+<p>Does that mean your laptop can comfortably process 128,000 tokens?</p>
+<p>No.</p>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Model context capability</td><td>Context length supported by the architecture and training configuration</td></tr>
+<tr><td>Configured context</td><td>Context length selected by the inference runtime</td></tr>
+<tr><td>Available context</td><td>Remaining token budget after existing messages and output reservation</td></tr>
+<tr><td>Hardware-feasible context</td><td>Context that can be executed with available memory</td></tr>
+</tbody></table></div>
+<p>A model supporting 128K context might be configured for only 4K or 8K tokens on a memory-constrained computer.</p>
+<h3>OfflineLM feature</h3>
+<p>Allow users to configure context length:</p>
+<pre class="code" data-lang="text"><code>Context Window:
+
+○ 2048 tokens
+○ 4096 tokens
+○ 8192 tokens
+○ 16384 tokens
+○ Custom</code></pre>
+<p>Display the estimated additional memory consumption before applying the setting.</p>
+<h2 id="s17-44"><span class="sec-num">17.44</span> What is memory mapping (<code>mmap</code>)?</h2>
+<p>Memory mapping maps a file into a process's virtual address space.</p>
+<p>Instead of manually reading the entire file into a separate application buffer, the operating system can make file-backed pages accessible as required.</p>
+<figure class="fig">
+<ol class="flow"><li>GGUF Model File</li><li>Memory Mapping</li><li>Process Virtual Address Space</li><li>Operating System Page Management</li><li>CPU Access</li></ol>
+</figure>
+<h3>Python demonstration</h3>
+<pre class="code" data-lang="python"><code>import mmap
+
+with open("model.gguf", "rb") as file:
+
+    with mmap.mmap(
+        file.fileno(),
+        length=0,
+        access=mmap.ACCESS_READ
+    ) as mapped_file:
+
+        print(mapped_file[:4])</code></pre>
+<p>For a valid GGUF file, the initial magic bytes are expected to identify the GGUF format.</p>
+<h3>Benefits and limitations</h3>
+<div class="tbl"><table><thead><tr><th>Benefit</th><th>Limitation</th></tr></thead><tbody>
+<tr><td>Efficient file-backed access</td><td>Disk page faults can reduce performance</td></tr>
+<tr><td>Can reduce unnecessary copying</td><td>Active model pages still require memory</td></tr>
+<tr><td>OS manages page residency</td><td>Does not eliminate physical memory requirements</td></tr>
+<tr><td>Useful for large model files</td><td>Severe memory pressure can cause thrashing</td></tr>
+</tbody></table></div>
+<p>Memory mapping does not magically allow a laptop to efficiently execute any model regardless of its size.</p>
+<h2 id="s17-45"><span class="sec-num">17.45</span> What is swapping?</h2>
+<p>Swapping allows an operating system to move eligible memory pages between RAM and disk.</p>
+<p>Suppose:</p>
+<pre class="code" data-lang="text"><code>RAM: 16 GB
+Available swap: 32 GB</code></pre>
+<p>This does not provide 48 GB of equally fast inference memory.</p>
+<p>SSDs are substantially slower than RAM for many memory-access patterns.</p>
+<p>When a large model causes frequent swapping, tokens per second may decrease dramatically.</p>
+<h3>Interview answer</h3>
+<p>I would not rely on swap as a normal strategy for local LLM inference. I would select an appropriately sized model, reduce context length, use quantization and unload unnecessary models before inference.</p>
+<h2 id="s17-46"><span class="sec-num">17.46</span> What is OOM?</h2>
+<p>OOM stands for <strong>Out of Memory</strong>.</p>
+<p>It occurs when an application cannot obtain the memory required to continue an operation.</p>
+<h3>Possible causes</h3>
+<div class="tbl"><table><thead><tr><th>Cause</th><th>Example</th></tr></thead><tbody>
+<tr><td>Model too large</td><td>Loading a 70B model on a low-memory machine</td></tr>
+<tr><td>Excessive context</td><td>Allocating a very large KV cache</td></tr>
+<tr><td>Multiple loaded models</td><td>Chat model and several embedding models</td></tr>
+<tr><td>Excessive batch size</td><td>Runtime buffers become too large</td></tr>
+<tr><td>GPU memory pressure</td><td>Other applications consume VRAM</td></tr>
+<tr><td>Memory leak</td><td>Previous model allocations remain referenced</td></tr>
+<tr><td>Concurrent inference</td><td>Multiple active contexts exceed capacity</td></tr>
+</tbody></table></div>
+<h3>Recommended recovery workflow</h3>
+<figure class="fig">
+<ol class="flow"><li>Memory Allocation Failure</li><li>Stop Current Loading Attempt</li><li>Release Partial Allocations</li><li>Check Available RAM and VRAM</li><li>Suggest Lower Context Length</li><li>Reduce GPU Offloading if Appropriate</li><li>Suggest Smaller Model</li><li>Retry Only With Compatible Configuration</li></ol>
+<figcaption>Recommended recovery workflow</figcaption>
+</figure>
+<p>The application should handle OOM gracefully rather than crashing without explanation.</p>
+<div class="ch-part" id="c17-pj"><span class="ch-part-label">Part J</span> Hardware Compatibility and Model Recommendations</div>
+
+<h2 id="s17-47"><span class="sec-num">17.47</span> Estimate model compatibility</h2>
+<p>OfflineLM could inspect the user's system before allowing a model to load.</p>
+<h3>Detect system RAM</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install psutil</code></pre>
+<pre class="code" data-lang="python"><code>import psutil
+
+memory = psutil.virtual_memory()
+
+gib = 1024 ** 3
+
+print(
+    "Total RAM:",
+    round(memory.total / gib, 2),
+    "GiB"
+)
+
+print(
+    "Available RAM:",
+    round(memory.available / gib, 2),
+    "GiB"
+)
+
+print(
+    "CPU cores:",
+    psutil.cpu_count(logical=False)
+)
+
+print(
+    "Logical processors:",
+    psutil.cpu_count(logical=True)
+)</code></pre>
+<p>Use available memory rather than total installed memory when estimating whether a new model can be loaded.</p>
+<h2 id="s17-48"><span class="sec-num">17.48</span> Detect GPU memory</h2>
+<p>For an NVIDIA GPU, you can use:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>nvidia-smi</code></pre>
+<p>To retrieve selected values:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>nvidia-smi \
+  --query-gpu=name,memory.total,memory.free \
+  --format=csv,noheader,nounits</code></pre>
+<p>An illustrative result:</p>
+<pre class="code" data-lang="text"><code>NVIDIA GPU, 8192, 6144</code></pre>
+<p>This represents:</p>
+<pre class="code" data-lang="text"><code>Total GPU memory: 8192 MiB
+Free GPU memory: 6144 MiB</code></pre>
+<p>For cross-platform GPU detection, implement platform-specific adapters. <code>nvidia-smi</code> is not a universal GPU monitoring interface.</p>
+<h2 id="s17-49"><span class="sec-num">17.49</span> Implement a model memory estimator</h2>
+<pre class="code" data-lang="python"><code>from dataclasses import dataclass
+
+
+GIB = 1024 ** 3
+
+
+@dataclass
+class ModelConfig:
+
+    parameters: int
+
+    bits_per_weight: float
+
+    layers: int
+
+    kv_heads: int
+
+    head_dimension: int
+
+    context_length: int
+
+    kv_bytes: float = 2
+
+
+def estimate_model_memory(config):
+
+    weights = (
+
+        config.parameters
+        * config.bits_per_weight
+        / 8
+    )
+
+    kv_cache = (
+
+        2
+        * config.layers
+        * config.kv_heads
+        * config.head_dimension
+        * config.context_length
+        * config.kv_bytes
+    )
+
+    # Illustrative heuristic, not a universal rule.
+    runtime_overhead = (
+        weights * 0.20
+    )
+
+    total = (
+        weights
+        + kv_cache
+        + runtime_overhead
+    )
+
+    return {
+
+        "weights_gib": round(
+            weights / GIB, 2
+        ),
+
+        "kv_cache_gib": round(
+            kv_cache / GIB, 2
+        ),
+
+        "runtime_overhead_gib": round(
+            runtime_overhead / GIB, 2
+        ),
+
+        "estimated_total_gib": round(
+            total / GIB, 2
+        )
+    }</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>config = ModelConfig(
+
+    parameters=8_000_000_000,
+
+    bits_per_weight=4.5,
+
+    layers=32,
+
+    kv_heads=8,
+
+    head_dimension=128,
+
+    context_length=8192
+)
+
+print(
+    estimate_model_memory(config)
+)</code></pre>
+<p>Expected approximate result:</p>
+<pre class="code" data-lang="json"><code>{
+  "weights_gib": 4.19,
+  "kv_cache_gib": 1.0,
+  "runtime_overhead_gib": 0.84,
+  "estimated_total_gib": 6.03
+}</code></pre>
+<p>The effective 4.5 bits per weight and 20% runtime overhead are illustrative assumptions.</p>
+<p>A production estimator should use actual tensor sizes, model metadata, runtime configuration and measured backend-specific memory usage.</p>
+<h2 id="s17-50"><span class="sec-num">17.50</span> Recommended model sizes by available hardware</h2>
+<p>These are conservative starting points for experimentation, not guaranteed compatibility limits.</p>
+<div class="tbl"><table><thead><tr><th>Installed system RAM</th><th>Models to initially explore</th></tr></thead><tbody>
+<tr><td>4 GB</td><td>Very small 0.5B–1B quantized models</td></tr>
+<tr><td>8 GB</td><td>1B–3B quantized models</td></tr>
+<tr><td>16 GB</td><td>3B–8B quantized models</td></tr>
+<tr><td>32 GB</td><td>8B–14B quantized models</td></tr>
+<tr><td>64 GB</td><td>14B–32B quantized models</td></tr>
+<tr><td>128 GB</td><td>Larger quantized models, potentially including 70B</td></tr>
+</tbody></table></div>
+<p>Actual compatibility depends on available memory, architecture, context length, GPU offloading and other running applications.</p>
+<h3>Model compatibility badges for OfflineLM</h3>
+<div class="tbl"><table><thead><tr><th>Badge</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Recommended</td><td>Expected to fit comfortably</td></tr>
+<tr><td>Compatible</td><td>Expected to fit with selected settings</td></tr>
+<tr><td>Limited</td><td>May require reduced context or CPU offloading</td></tr>
+<tr><td>Insufficient memory</td><td>Estimated requirements exceed available resources</td></tr>
+<tr><td>Unsupported</td><td>Model architecture or format is not supported</td></tr>
+</tbody></table></div>
+<p>This feature would demonstrate hardware-aware application development.</p>
+<div class="ch-part" id="c17-pk"><span class="ch-part-label">Part K</span> Running Your First Local LLM</div>
+
+<h2 id="s17-51"><span class="sec-num">17.51</span> Run a GGUF model using llama.cpp</h2>
+<p>Assuming you have installed a compatible llama.cpp build and downloaded a GGUF model:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>llama-cli \
+  -m ./models/model.gguf \
+  -c 4096 \
+  -ngl 0 \
+  -n 256 \
+  -p "Explain artificial intelligence in simple language."</code></pre>
+<h3>Arguments</h3>
+<div class="tbl"><table><thead><tr><th>Argument</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>-m</code></td><td>Model file path</td></tr>
+<tr><td><code>-c</code></td><td>Configured context size</td></tr>
+<tr><td><code>-ngl</code></td><td>Number of layers to offload to GPU</td></tr>
+<tr><td><code>-n</code></td><td>Maximum number of generated tokens</td></tr>
+<tr><td><code>-p</code></td><td>Input prompt</td></tr>
+</tbody></table></div>
+<p>For a GPU-enabled build, an appropriate GPU-layer setting can enable acceleration. Verify the supported options using your installed version's help command.</p>
+<h2 id="s17-52"><span class="sec-num">17.52</span> Convert a Hugging Face model to GGUF</h2>
+<p>For a supported architecture, the general process is:</p>
+<figure class="fig">
+<ol class="flow"><li>Download Original Model</li><li>Convert Model to GGUF</li><li>Quantize GGUF Weights</li><li>Load Using llama.cpp</li></ol>
+</figure>
+<p>Illustrative commands:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>python convert_hf_to_gguf.py \
+  ./original_model \
+  --outfile model-f16.gguf \
+  --outtype f16</code></pre>
+<p>Quantize the converted model:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>llama-quantize \
+  model-f16.gguf \
+  model-Q4_K_M.gguf \
+  Q4_K_M</code></pre>
+<p>The llama.cpp project provides conversion and quantization tools for supported architectures. <a href="https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md?ref=hiteshsharma.dev\&amp;utm_source=chatgpt.com" target="_blank" rel="noopener">GitHub</a></p>
+<p>For OfflineLM, downloading a trusted pre-quantized model would usually be easier than quantizing models on the user's laptop.</p>
+<h2 id="s17-53"><span class="sec-num">17.53</span> Run a local model using Python</h2>
+<p>Install:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install llama-cpp-python</code></pre>
+<p>GPU acceleration may require a backend-specific package or build configuration.</p>
+<h3>Basic implementation</h3>
+<pre class="code" data-lang="python"><code>from llama_cpp import Llama
+
+
+llm = Llama(
+
+    model_path="./models/model.gguf",
+
+    n_ctx=4096,
+
+    n_threads=4,
+
+    n_gpu_layers=0,
+
+    verbose=False
+)
+
+
+response = llm.create_chat_completion(
+
+    messages=[
+        {
+            "role": "system",
+            "content": (
+                "You are a helpful AI assistant."
+            )
+        },
+
+        {
+            "role": "user",
+            "content": (
+                "Explain Python decorators."
+            )
+        }
+    ],
+
+    max_tokens=500,
+
+    temperature=0.3
+)
+
+print(
+    response["choices"][0]["message"]["content"]
+)</code></pre>
+<p>The <code>Llama</code> class supports model configuration and conversational generation through its documented Python interface. <a href="https://llama-cpp-python.readthedocs.io/en/latest/api-reference/" target="_blank" rel="noopener">Llama CPP Python</a></p>
+<h2 id="s17-54"><span class="sec-num">17.54</span> Streaming local inference</h2>
+<pre class="code" data-lang="python"><code>response = llm.create_chat_completion(
+
+    messages=[
+        {
+            "role": "user",
+
+            "content": (
+                "Explain machine learning."
+            )
+        }
+    ],
+
+    max_tokens=500,
+
+    stream=True
+)
+
+
+for chunk in response:
+
+    delta = chunk["choices"][0]["delta"]
+
+    text = delta.get("content") or ""
+
+    print(
+        text,
+        end="",
+        flush=True
+    )</code></pre>
+<p>Instead of waiting for the complete answer, the application receives incremental output.</p>
+<p>This provides a chat experience similar to hosted AI applications without requiring a remote inference API.</p>
+<h2 id="s17-55"><span class="sec-num">17.55</span> Important inference configuration parameters</h2>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>n_ctx</code></td><td>Configured context size</td></tr>
+<tr><td><code>n_threads</code></td><td>CPU thread configuration</td></tr>
+<tr><td><code>n_gpu_layers</code></td><td>GPU layer offloading</td></tr>
+<tr><td><code>n_batch</code></td><td>Logical batch-size configuration</td></tr>
+<tr><td><code>n_ubatch</code></td><td>Physical microbatch-size configuration</td></tr>
+<tr><td><code>temperature</code></td><td>Controls sampling randomness</td></tr>
+<tr><td><code>top_k</code></td><td>Restricts candidate token count</td></tr>
+<tr><td><code>top_p</code></td><td>Restricts cumulative candidate probability</td></tr>
+<tr><td><code>max_tokens</code></td><td>Limits generated output</td></tr>
+<tr><td><code>seed</code></td><td>Controls supported random sampling initialization</td></tr>
+<tr><td><code>repeat_penalty</code></td><td>Discourages repeated token patterns</td></tr>
+<tr><td><code>stop</code></td><td>Defines stopping sequences</td></tr>
+</tbody></table></div>
+<p>Using more CPU threads or larger batch sizes does not always improve performance. Benchmark different configurations on the target hardware.</p>
+<div class="ch-part" id="c17-pl"><span class="ch-part-label">Part L</span> What Happens Internally During Local Inference?</div>
+
+<h2 id="s17-56"><span class="sec-num">17.56</span> Complete inference lifecycle</h2>
+<p>Suppose a user opens OfflineLM and selects a downloaded model.</p>
+<figure class="fig">
+<ol class="flow"><li>1. Locate Model File</li><li>2. Read GGUF Metadata</li><li>3. Validate Model Architecture</li><li>4. Initialize Inference Backend</li><li>5. Map or Load Model Weights</li><li>6. Allocate Runtime Buffers</li><li>7. Allocate KV Cache</li><li>8. Initialize Tokenizer</li><li>9. Receive User Message</li><li>10. Apply Chat Template</li><li>11. Convert Text Into Tokens</li><li>12. Prefill Prompt</li><li>13. Generate Output Token</li><li>14. Update KV Cache</li><li>15. Decode Token Into Text</li><li>16. Stream Text to Frontend</li><li>17. Repeat Until Stop Condition</li><li>18. Persist Conversation</li></ol>
+</figure>
+<p>Understanding this sequence is essential for explaining a local-LLM project in an interview.</p>
+<h2 id="s17-57"><span class="sec-num">17.57</span> What is a chat template?</h2>
+<p>A chat template converts structured conversation messages into the model-specific input sequence expected by the model.</p>
+<h3>Application messages</h3>
+<pre class="code" data-lang="json"><code>[
+  {
+    "role": "system",
+    "content": "You are a helpful assistant."
+  },
+  {
+    "role": "user",
+    "content": "Explain Python."
+  }
+]</code></pre>
+<h3>Conceptual serialized input</h3>
+<pre class="code" data-lang="text"><code>&lt;SYSTEM&gt;
+You are a helpful assistant.
+&lt;/SYSTEM&gt;
+
+&lt;USER&gt;
+Explain Python.
+&lt;/USER&gt;
+
+&lt;ASSISTANT&gt;</code></pre>
+<p>Different model families use different special tokens and templates.</p>
+<p>The above syntax is illustrative, not a universal chat template.</p>
+<h3>Why is this important?</h3>
+<p>Using the wrong chat template may cause a model to:</p>
+<ul><li>Repeat the user's question.</li><li>Generate unexpected role markers.</li><li>Ignore system instructions.</li><li>Produce malformed tool calls.</li><li>Fail to stop generation correctly.</li></ul>
+<p>Your model manager should retrieve and apply the correct supported template rather than hardcoding one format for every model.</p>
+<h2 id="s17-58"><span class="sec-num">17.58</span> How does token sampling work?</h2>
+<p>After the transformer forward pass, the model produces logits representing scores for possible next tokens.</p>
+<figure class="fig">
+<ol class="flow"><li>Previous Tokens</li><li>Transformer Forward Pass</li><li>Logits</li><li>Sampling Configuration</li><li>Select Next Token</li><li>Append Token</li><li>Repeat</li></ol>
+</figure>
+<h3>Example candidate probabilities</h3>
+<div class="tbl"><table><thead><tr><th>Candidate token</th><th class="num">Probability</th></tr></thead><tbody>
+<tr><td>Python</td><td class="num">45%</td></tr>
+<tr><td>Java</td><td class="num">25%</td></tr>
+<tr><td>Rust</td><td class="num">15%</td></tr>
+<tr><td>JavaScript</td><td class="num">10%</td></tr>
+<tr><td>Other</td><td class="num">5%</td></tr>
+</tbody></table></div>
+<p>Sampling parameters determine how candidates are considered and selected.</p>
+<h3>Greedy decoding</h3>
+<p>Select the highest-scoring token.</p>
+<h3>Temperature</h3>
+<p>Adjust the distribution's sharpness.</p>
+<h3>Top-K</h3>
+<p>Restrict selection to the K highest-scoring candidates.</p>
+<h3>Top-P</h3>
+<p>Select from a candidate set whose cumulative probability reaches the configured threshold.</p>
+<p>These parameters affect generation behavior but cannot guarantee factual accuracy.</p>
+<h2 id="s17-59"><span class="sec-num">17.59</span> When does generation stop?</h2>
+<p>Common stopping conditions include:</p>
+<div class="tbl"><table><thead><tr><th>Condition</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>EOS token</td><td>Model emits an end-of-sequence token</td></tr>
+<tr><td>Maximum output length</td><td>Configured generation budget is reached</td></tr>
+<tr><td>Stop sequence</td><td>Model generates a configured terminating sequence</td></tr>
+<tr><td>User cancellation</td><td>User requests generation to stop</td></tr>
+<tr><td>Context capacity</td><td>Runtime cannot continue within configured context constraints</td></tr>
+<tr><td>Runtime error</td><td>Memory, hardware or execution failure</td></tr>
+</tbody></table></div>
+<p>OfflineLM should distinguish these conditions rather than marking every terminated generation as successfully completed.</p>
+<div class="ch-part" id="c17-pm"><span class="ch-part-label">Part M</span> Building a Local Inference Server</div>
+
+<h2 id="s17-60"><span class="sec-num">17.60</span> Why use a local inference server?</h2>
+<p>Instead of embedding inference directly inside the frontend application, you can run a separate local inference service.</p>
+<figure class="fig">
+<ol class="flow"><li>Desktop Frontend</li><li>Local HTTP API</li><li>Inference Server</li><li>llama.cpp</li><li>CPU / GPU</li></ol>
+</figure>
+<h3>Advantages</h3>
+<div class="tbl"><table><thead><tr><th>Advantage</th><th>Explanation</th></tr></thead><tbody>
+<tr><td>Separation of responsibilities</td><td>UI and inference remain independent</td></tr>
+<tr><td>Crash isolation</td><td>Runtime failures need not crash the entire frontend</td></tr>
+<tr><td>Runtime flexibility</td><td>Support different inference backends</td></tr>
+<tr><td>Model lifecycle management</td><td>Load and unload models independently</td></tr>
+<tr><td>Easier integration</td><td>Use standard HTTP interfaces</td></tr>
+<tr><td>Cross-platform UI</td><td>Frontend can remain relatively hardware-independent</td></tr>
+</tbody></table></div>
+<h2 id="s17-61"><span class="sec-num">17.61</span> Start llama.cpp as a local server</h2>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>llama-server \
+  -m ./models/model.gguf \
+  --host 127.0.0.1 \
+  --port 8080 \
+  --ctx-size 4096 \
+  --n-gpu-layers 0</code></pre>
+<p>The llama.cpp server provides supported HTTP endpoints, including an OpenAI-compatible chat interface. <a href="https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md" target="_blank" rel="noopener">GitHub</a></p>
+<h3>Python client</h3>
+<pre class="code" data-lang="python"><code>import requests
+
+
+response = requests.post(
+
+    "http://127.0.0.1:8080/v1/chat/completions",
+
+    json={
+
+        "model": "local-model",
+
+        "messages": [
+            {
+                "role": "user",
+                "content": (
+                    "Explain REST APIs."
+                )
+            }
+        ],
+
+        "temperature": 0.3,
+
+        "max_tokens": 500
+    },
+
+    timeout=120
+)
+
+response.raise_for_status()
+
+print(
+    response.json()["choices"][0]["message"]["content"]
+)</code></pre>
+<p>This uses a local HTTP connection. It does not require a remote OpenAI API.</p>
+<p>The accepted model identifier and authentication configuration depend on the running server.</p>
+<h2 id="s17-62"><span class="sec-num">17.62</span> What is localhost?</h2>
+<p><code>localhost</code> refers to the computer on which an application is running.</p>
+<p>Its commonly used IPv4 loopback address is:</p>
+<pre class="code" data-lang="text"><code>127.0.0.1</code></pre>
+<h3>Important security distinction</h3>
+<div class="tbl"><table><thead><tr><th>Binding address</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>127.0.0.1</code></td><td>Listen on the local loopback interface</td></tr>
+<tr><td><code>0.0.0.0</code></td><td>Listen on all available IPv4 interfaces</td></tr>
+</tbody></table></div>
+<p>For a private desktop AI application, prefer binding the local inference service to loopback unless network access is explicitly required.</p>
+<p>Loopback binding is not a complete security boundary. Other local processes may still access the service, so authentication and origin restrictions may also be appropriate.</p>
+<div class="ch-part" id="c17-pn"><span class="ch-part-label">Part N</span> Model Download and Management System</div>
+
+<h2 id="s17-63"><span class="sec-num">17.63</span> Model manager architecture</h2>
+<p>A professional local LLM application requires more than a download button.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Model Manager
+├── Model Catalog
+├── Model Search
+├── Hardware Compatibility
+├── Quantization Selection
+├── Download Manager
+├── Download Resume
+├── Integrity Verification
+├── Model Metadata
+├── Local Storage Management
+├── Load / Unload
+├── Delete Models
+└── Model Benchmarking</code></pre>
+</figure>
+<h2 id="s17-64"><span class="sec-num">17.64</span> Downloading a model from Hugging Face</h2>
+<p>Install:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install huggingface_hub</code></pre>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>from huggingface_hub import hf_hub_download
+
+
+model_path = hf_hub_download(
+
+    repo_id="publisher/model-GGUF",
+
+    filename="model-Q4_K_M.gguf",
+
+    local_dir="./models"
+)
+
+print(model_path)</code></pre>
+<p>The repository and filename are placeholders. Replace them with an actual trusted model repository and compatible GGUF file.</p>
+<p>Where applicable, pin the repository revision and handle license acceptance or gated-model authentication.</p>
+<h2 id="s17-65"><span class="sec-num">17.65</span> Model download progress and reliability</h2>
+<p>Suppose a user is downloading an 8 GB model and the internet disconnects after 7 GB.</p>
+<p>The application should ideally resume the remaining download rather than restarting from zero.</p>
+<h3>Download lifecycle</h3>
+<figure class="fig">
+<ol class="flow"><li>PENDING</li><li>DOWNLOADING</li><li>PAUSED / RETRYING</li><li>DOWNLOADING</li><li>VERIFYING</li><li>COMPLETED</li></ol>
+<figcaption>Download lifecycle</figcaption>
+</figure>
+<p>Additional states should include failed, cancelled and corrupted.</p>
+<h3>Important download features</h3>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>HTTP range requests</td><td>Resume supported partial downloads</td></tr>
+<tr><td>Temporary files</td><td>Avoid exposing incomplete files as valid models</td></tr>
+<tr><td>Disk space validation</td><td>Prevent storage exhaustion</td></tr>
+<tr><td>Checksum verification</td><td>Detect file corruption</td></tr>
+<tr><td>Download cancellation</td><td>Allow users to stop downloads</td></tr>
+<tr><td>Retry mechanism</td><td>Recover from temporary network failures</td></tr>
+<tr><td>Revision pinning</td><td>Identify the exact downloaded model version</td></tr>
+<tr><td>Download speed</td><td>Display current transfer performance</td></tr>
+<tr><td>License validation</td><td>Ensure permitted model usage</td></tr>
+</tbody></table></div>
+<h2 id="s17-66"><span class="sec-num">17.66</span> Verify model integrity using SHA-256</h2>
+<pre class="code" data-lang="python"><code>import hashlib
+
+
+def calculate_sha256(file_path):
+
+    digest = hashlib.sha256()
+
+    with open(file_path, "rb") as file:
+
+        while chunk := file.read(
+            1024 * 1024
+        ):
+
+            digest.update(chunk)
+
+    return digest.hexdigest()</code></pre>
+<p>This calculates a hash without loading the entire model file into RAM.</p>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>actual_hash = calculate_sha256(
+    "./models/model.gguf"
+)
+
+if actual_hash != expected_hash:
+
+    raise ValueError(
+        "Model integrity verification failed"
+    )</code></pre>
+<p>The expected hash must come from a trusted source. A locally calculated hash alone cannot establish that a file is authentic.</p>
+<h2 id="s17-67"><span class="sec-num">17.67</span> Model metadata storage</h2>
+<p>SQLite is a practical option for managing a local model catalog.</p>
+<p>Example model record:</p>
+<pre class="code" data-lang="json"><code>{
+  "id": "model_101",
+  "name": "Example 8B Instruct",
+  "architecture": "supported_transformer",
+  "parameters": 8000000000,
+  "quantization": "Q4_K_M",
+  "file_path": "./models/example.gguf",
+  "file_size_bytes": 4900000000,
+  "sha256": "verified_file_hash",
+  "context_length": 8192,
+  "download_status": "completed",
+  "runtime_status": "unloaded",
+  "license": "model_specific_license"
+}</code></pre>
+<p>The application can display this information without loading model weights into memory.</p>
+<div class="ch-part" id="c17-po"><span class="ch-part-label">Part O</span> Model Loading and Unloading</div>
+
+<h2 id="s17-68"><span class="sec-num">17.68</span> Why is model unloading important?</h2>
+<p>Suppose your laptop contains 16 GB RAM.</p>
+<p>The user downloads three models.</p>
+<div class="tbl"><table><thead><tr><th>Model</th><th class="num">Approximate runtime memory</th></tr></thead><tbody>
+<tr><td>Model A</td><td class="num">5 GB</td></tr>
+<tr><td>Model B</td><td class="num">6 GB</td></tr>
+<tr><td>Model C</td><td class="num">4 GB</td></tr>
+</tbody></table></div>
+<p>Loading all three simultaneously could leave insufficient memory for the operating system and application.</p>
+<p>Instead:</p>
+<figure class="fig">
+<ol class="flow"><li>User Selects Model A</li><li>Load Model A</li><li>Generate Responses</li><li>User Selects Model B</li><li>Stop Active Generation</li><li>Unload Model A</li><li>Release Allocations</li><li>Load Model B</li></ol>
+</figure>
+<h2 id="s17-69"><span class="sec-num">17.69</span> Model runtime state machine</h2>
+<figure class="fig">
+<ol class="flow"><li>UNLOADED</li><li>LOADING</li><li>READY</li><li>GENERATING</li><li>READY</li><li>UNLOADING</li><li>UNLOADED</li></ol>
+</figure>
+<p>Error and cancellation states must also be handled.</p>
+<h3>Important rules</h3>
+<p>A model should not be unloaded while an active request is still accessing its inference context.</p>
+<p>A second model should not be loaded until sufficient memory is available.</p>
+<p>Concurrent generation should be restricted according to runtime support and hardware capacity.</p>
+<h2 id="s17-70"><span class="sec-num">17.70</span> Implement a basic Python model manager</h2>
+<pre class="code" data-lang="python"><code>import threading
+
+from llama_cpp import Llama
+
+
+class LocalModelManager:
+
+    def __init__(self):
+
+        self.model = None
+
+        self.model_path = None
+
+        self.lock = threading.RLock()
+
+    def load_model(
+        self,
+        model_path,
+        context_length=4096,
+        gpu_layers=0
+    ):
+
+        with self.lock:
+
+            self.unload_model()
+
+            self.model = Llama(
+
+                model_path=model_path,
+
+                n_ctx=context_length,
+
+                n_gpu_layers=gpu_layers,
+
+                verbose=False
+            )
+
+            self.model_path = model_path
+
+    def generate(self, messages):
+
+        with self.lock:
+
+            if self.model is None:
+
+                raise RuntimeError(
+                    "No model is loaded"
+                )
+
+            return self.model.create_chat_completion(
+
+                messages=messages,
+
+                max_tokens=500
+            )
+
+    def unload_model(self):
+
+        with self.lock:
+
+            if self.model is not None:
+
+                self.model.close()
+
+                self.model = None
+
+                self.model_path = None</code></pre>
+<h3>Why use a lock?</h3>
+<p>It prevents the model from being unloaded concurrently while the same manager is performing generation.</p>
+<p>This simple implementation serializes generation and model-switching operations. It does not yet implement streaming cancellation, multi-session context management or asynchronous scheduling.</p>
+<h3>Alternative: Process-based model isolation</h3>
+<figure class="fig">
+<ol class="flow"><li>Desktop Application</li><li>Runtime Worker Process</li><li>Loaded Model</li></ol>
+<figcaption>Alternative: Process-based model isolation</figcaption>
+</figure>
+<p>When switching models, gracefully terminate the previous worker and initialize another.</p>
+<p>Process termination can help release process-owned native allocations more predictably than relying exclusively on Python garbage collection.</p>
+<div class="ch-part" id="c17-pp"><span class="ch-part-label">Part P</span> Conversation Memory in OfflineLM</div>
+
+<h2 id="s17-71"><span class="sec-num">17.71</span> Does a local model automatically remember conversations?</h2>
+<p>No.</p>
+<p>A model generally generates responses using the context supplied during inference.</p>
+<p>Suppose the user says:</p>
+<pre class="code" data-lang="text"><code>User:
+My preferred programming language is Python.
+
+Assistant:
+Understood.</code></pre>
+<p>Later:</p>
+<pre class="code" data-lang="text"><code>User:
+Which programming language do I prefer?</code></pre>
+<p>The model can answer accurately if the relevant previous message is included in the context or retrieved from persistent memory.</p>
+<h3>Memory architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>Conversation Messages</li><li>SQLite Database</li><li>Context Manager</li><li>Retrieve Relevant History</li><li>Construct Model Input</li><li>Local LLM</li></ol>
+<figcaption>Memory architecture</figcaption>
+</figure>
+<h2 id="s17-72"><span class="sec-num">17.72</span> Types of local memory</h2>
+<div class="tbl"><table><thead><tr><th>Memory type</th><th>Example</th></tr></thead><tbody>
+<tr><td>Working memory</td><td>Messages included in the active prompt</td></tr>
+<tr><td>Conversation history</td><td>Previously stored chat messages</td></tr>
+<tr><td>Semantic memory</td><td>Retrieved facts and user preferences</td></tr>
+<tr><td>Summary memory</td><td>Compressed older conversation history</td></tr>
+<tr><td>Procedural memory</td><td>Reusable instructions and skills</td></tr>
+<tr><td>Runtime KV cache</td><td>Cached attention representations</td></tr>
+</tbody></table></div>
+<p>Runtime KV cache is not equivalent to persistent conversational memory.</p>
+<p>Closing or restarting the inference runtime may discard its KV cache while conversation history remains available in SQLite.</p>
+<h2 id="s17-73"><span class="sec-num">17.73</span> Context budgeting</h2>
+<p>Suppose the configured context window is 8,192 tokens.</p>
+<div class="tbl"><table><thead><tr><th>Context component</th><th class="num">Token budget</th></tr></thead><tbody>
+<tr><td>System instructions</td><td class="num">500</td></tr>
+<tr><td>Conversation history</td><td class="num">3,000</td></tr>
+<tr><td>Retrieved document context</td><td class="num">2,000</td></tr>
+<tr><td>User question</td><td class="num">200</td></tr>
+<tr><td>Reserved output</td><td class="num">1,500</td></tr>
+<tr><td><strong>Total</strong></td><td class="num"><strong>7,200</strong></td></tr>
+</tbody></table></div>
+<p>Remaining capacity:</p>
+<tex-block>8192-7200=992</tex-block>
+<p>The context manager must ensure that the constructed prompt and generation budget fit the runtime's supported context limits.</p>
+<h3>Strategies when context becomes too large</h3>
+<div class="tbl"><table><thead><tr><th>Strategy</th><th>Description</th></tr></thead><tbody>
+<tr><td>Sliding window</td><td>Retain recent messages</td></tr>
+<tr><td>Summarization</td><td>Compress older messages</td></tr>
+<tr><td>Semantic retrieval</td><td>Retrieve relevant historical information</td></tr>
+<tr><td>Priority retention</td><td>Preserve important instructions and facts</td></tr>
+<tr><td>Dynamic context allocation</td><td>Adjust document and conversation budgets</td></tr>
+</tbody></table></div>
+<p>A good OfflineLM implementation combines several of these strategies.</p>
+<div class="ch-part" id="c17-pq"><span class="ch-part-label">Part Q</span> Fully Offline RAG</div>
+
+<h2 id="s17-74"><span class="sec-num">17.74</span> Can RAG work without internet access?</h2>
+<p>Yes.</p>
+<p>RAG requires retrieval and generation, but neither operation inherently requires a cloud service.</p>
+<figure class="fig">
+<ol class="flow"><li>Local PDF / DOCX / TXT</li><li>Local Text Extraction</li><li>Text Chunking</li><li>Local Embedding Model</li><li>Local Vector Index</li><li>Relevant Chunk Retrieval</li><li>Local LLM</li><li>Answer With Citations</li></ol>
+</figure>
+<p>All required models and dependencies must be available locally.</p>
+<h2 id="s17-75"><span class="sec-num">17.75</span> Local RAG technology stack</h2>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Technology options</th></tr></thead><tbody>
+<tr><td>PDF extraction</td><td>PyMuPDF, pypdf</td></tr>
+<tr><td>DOCX extraction</td><td>python-docx</td></tr>
+<tr><td>OCR</td><td>Tesseract or another local OCR runtime</td></tr>
+<tr><td>Text chunking</td><td>Python</td></tr>
+<tr><td>Embeddings</td><td>Sentence Transformers or compatible local embedding runtime</td></tr>
+<tr><td>Vector search</td><td>FAISS</td></tr>
+<tr><td>Vector database</td><td>Local Chroma or Qdrant</td></tr>
+<tr><td>Metadata storage</td><td>SQLite</td></tr>
+<tr><td>Generation</td><td>llama.cpp</td></tr>
+<tr><td>User interface</td><td>React, Tauri, Electron or another desktop framework</td></tr>
+</tbody></table></div>
+<h2 id="s17-76"><span class="sec-num">17.76</span> Local embedding models vs generation models</h2>
+<p>An embedding model converts information into numerical vectors.</p>
+<p>A generation model produces textual responses.</p>
+<div class="tbl"><table><thead><tr><th>Embedding model</th><th>Generation model</th></tr></thead><tbody>
+<tr><td>Text → Vector</td><td>Text → Generated text</td></tr>
+<tr><td>Used for semantic retrieval</td><td>Used for answering questions</td></tr>
+<tr><td>Often significantly smaller</td><td>Frequently larger</td></tr>
+<tr><td>Examples: BGE, E5, MiniLM families</td><td>Examples: Llama, Qwen, Gemma families</td></tr>
+</tbody></table></div>
+<p>Some runtimes and model architectures can support embedding generation directly, but a dedicated embedding model is often preferable for retrieval quality.</p>

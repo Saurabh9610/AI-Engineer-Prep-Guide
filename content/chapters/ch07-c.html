@@ -1,0 +1,948 @@
+<div class="ch-part" id="c7-pn"><span class="ch-part-label">Part N</span> Agent guardrails and security</div>
+
+<h2 id="s7-44"><span class="sec-num">7.44</span> What are guardrails?</h2>
+<aside class="callout key">
+  <p><strong>Guardrails</strong> are controls that restrict an agent's behavior to acceptable operations.</p>
+</aside>
+<p>They help prevent unauthorized actions, invalid outputs, excessive resource consumption and unsafe business decisions.</p>
+
+<h3>Types of guardrails</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Guardrail</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td>Input validation</td><td>Validate user requests</td></tr>
+    <tr><td>Output validation</td><td>Validate generated content</td></tr>
+    <tr><td>Tool authorization</td><td>Restrict available actions</td></tr>
+    <tr><td>Argument validation</td><td>Validate tool parameters</td></tr>
+    <tr><td>Data filtering</td><td>Prevent unauthorized disclosure</td></tr>
+    <tr><td>Cost limits</td><td>Prevent excessive spending</td></tr>
+    <tr><td>Iteration limits</td><td>Prevent infinite execution</td></tr>
+    <tr><td>Timeouts</td><td>Limit execution duration</td></tr>
+    <tr><td>Approval policies</td><td>Require human review</td></tr>
+    <tr><td>Network restrictions</td><td>Control external destinations</td></tr>
+    <tr><td>Sandbox</td><td>Isolate code execution</td></tr>
+  </tbody>
+</table></div>
+<aside class="callout prod">
+  <p>Guardrails should be enforced at the relevant execution boundary, especially before sensitive tool calls. Agent-level input and output checks alone are not sufficient for every intermediate operation.</p>
+  <p><a class="src" href="https://openai.github.io/openai-agents-python/guardrails/" target="_blank" rel="noopener">Source: OpenAI Agents SDK docs — Guardrails</a></p>
+</aside>
+
+<h2 id="s7-45"><span class="sec-num">7.45</span> Preventing runaway agents</h2>
+<p>A <strong>runaway agent</strong> repeatedly performs operations without making meaningful progress. For example:</p>
+<figure class="fig">
+  <ol class="flow">
+    <li>Search Document</li>
+    <li>No Result</li>
+    <li>Search Again</li>
+    <li>No Result</li>
+    <li>Search Again</li>
+  </ol>
+  <figcaption>A runaway agent repeats the same unproductive action</figcaption>
+</figure>
+
+<h3>Recommended execution limits</h3>
+<pre class="code" data-lang="python" data-file="limits.py"><code>MAX_ITERATIONS = 10
+
+MAX_TOOL_CALLS = 20
+
+MAX_EXECUTION_SECONDS = 120
+
+MAX_TOTAL_TOKENS = 20000</code></pre>
+<p>These are illustrative configuration values, not universal defaults.</p>
+
+<h3>Repeated-call detection</h3>
+<pre class="code" data-lang="python" data-file="loop_detection.py"><code>import json
+
+
+executed_calls = set()
+
+
+def is_repeated_call(
+    tool_name,
+    arguments
+):
+
+    signature = (
+        tool_name,
+        json.dumps(
+            arguments,
+            sort_keys=True
+        )
+    )
+
+    if signature in executed_calls:
+        return True
+
+    executed_calls.add(signature)
+
+    return False</code></pre>
+<aside class="callout warn">
+  <p>In production, repeated calls may occasionally be legitimate, especially when external information changes. Use this mechanism as part of a broader loop-detection policy.</p>
+</aside>
+
+<h2 id="s7-46"><span class="sec-num">7.46</span> Agent security risks</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Risk</th><th>Example</th><th>Protection</th></tr></thead>
+  <tbody>
+    <tr><td>Prompt injection</td><td>Malicious invoice instructs agent to disclose data</td><td>Treat documents as untrusted</td></tr>
+    <tr><td>Excessive agency</td><td>Agent modifies records unnecessarily</td><td>Restrict write permissions</td></tr>
+    <tr><td>Data leakage</td><td>Agent sends confidential report externally</td><td>Destination validation</td></tr>
+    <tr><td>Tool poisoning</td><td>Misleading or malicious tool description</td><td>Trusted tool registration</td></tr>
+    <tr><td>Unauthorized access</td><td>Agent retrieves another tenant's records</td><td>Tenant isolation</td></tr>
+    <tr><td>Infinite loops</td><td>Agent repeatedly calls failing tool</td><td>Execution limits</td></tr>
+    <tr><td>Duplicate actions</td><td>Agent sends email twice</td><td>Idempotency</td></tr>
+    <tr><td>Incorrect decisions</td><td>Agent approves invalid invoice</td><td>Human approval</td></tr>
+    <tr><td>Cost explosion</td><td>Agent executes hundreds of LLM calls</td><td>Cost budgets</td></tr>
+    <tr><td>Code execution risk</td><td>Agent executes arbitrary generated code</td><td>Sandboxing</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="s7-47"><span class="sec-num">7.47</span> Levels of autonomy</h2>
+<p>A useful way to design agent permissions is to define autonomy levels. The following is an illustrative business policy rather than a universal industry standard.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Level</th><th>Autonomy</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>Level 0</td><td>Informational only</td><td>Explain business metrics</td></tr>
+    <tr><td>Level 1</td><td>Retrieve information</td><td>Read sales database</td></tr>
+    <tr><td>Level 2</td><td>Prepare actions</td><td>Draft report or email</td></tr>
+    <tr><td>Level 3</td><td>Execute with approval</td><td>Send approved report</td></tr>
+    <tr><td>Level 4</td><td>Execute predefined low-risk actions independently</td><td>Categorize support tickets</td></tr>
+    <tr><td>Level 5</td><td>Broad autonomous execution</td><td>Generally requires extensive governance</td></tr>
+  </tbody>
+</table></div>
+<aside class="callout pro">
+  <p>For most enterprise applications, autonomy should be assigned <strong>per operation</strong> rather than giving an entire agent unrestricted privileges. An agent might independently retrieve sales figures but require approval before sending them outside the organization.</p>
+</aside>
+
+<div class="ch-part" id="c7-po"><span class="ch-part-label">Part O</span> Agent observability and evaluation</div>
+
+<h2 id="s7-48"><span class="sec-num">7.48</span> What is agent observability?</h2>
+<p><strong>Agent observability</strong> means understanding what happened during an agent execution.</p>
+<p>A traditional LLM application might contain one API request. An agent may contain:</p>
+<pre class="code" data-lang="text" data-file="one agent run"><code>1 Planning Call
+5 Tool Executions
+3 Model Calls
+1 Evaluation Call
+2 Retry Attempts
+1 Final Response</code></pre>
+<p>Without proper monitoring, debugging failures becomes difficult.</p>
+
+<h3>What should be logged?</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Information</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td>Execution ID</td><td>Identify the agent run</td></tr>
+    <tr><td>User or tenant ID</td><td>Authorized execution scope</td></tr>
+    <tr><td>Selected tools</td><td>Understand execution decisions</td></tr>
+    <tr><td>Validated arguments</td><td>Debug tool execution</td></tr>
+    <tr><td>Tool results</td><td>Inspect observations</td></tr>
+    <tr><td>Model configuration</td><td>Compare performance</td></tr>
+    <tr><td>Token consumption</td><td>Monitor cost</td></tr>
+    <tr><td>Execution duration</td><td>Identify latency</td></tr>
+    <tr><td>Error details</td><td>Diagnose failures</td></tr>
+    <tr><td>Approval records</td><td>Audit sensitive actions</td></tr>
+    <tr><td>Final outcome</td><td>Measure task completion</td></tr>
+  </tbody>
+</table></div>
+<aside class="callout warn">
+  <p>Sensitive arguments, credentials and confidential document content should be redacted or omitted from logs where appropriate.</p>
+</aside>
+
+<h2 id="s7-49"><span class="sec-num">7.49</span> What is tracing?</h2>
+<p><strong>Tracing</strong> records the relationship between individual operations within an agent execution.</p>
+<figure class="fig">
+<pre class="code" data-lang="text" data-file="trace"><code>Trace: monthly_report_101
+│
+├── Span: Understand Objective
+│
+├── Span: Retrieve Sales
+│   └── PostgreSQL Query
+│
+├── Span: Retrieve Expenses
+│   └── ERP API
+│
+├── Span: Calculate Metrics
+│
+├── Span: Generate Report
+│   └── LLM Request
+│
+└── Span: Validate Report</code></pre>
+  <figcaption>A trace is made of nested spans, one per operation</figcaption>
+</figure>
+
+<h3>Common observability tools</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Tool</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td>LangSmith</td><td>LLM and agent tracing and evaluation</td></tr>
+    <tr><td>Langfuse</td><td>LLM observability and evaluation</td></tr>
+    <tr><td>OpenTelemetry</td><td>Distributed application tracing</td></tr>
+    <tr><td>Phoenix</td><td>AI observability and evaluation</td></tr>
+    <tr><td>Prometheus</td><td>Metrics collection</td></tr>
+    <tr><td>Grafana</td><td>Monitoring dashboards</td></tr>
+    <tr><td>OpenAI Agents SDK tracing</td><td>Agent execution traces</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="s7-50"><span class="sec-num">7.50</span> How do you evaluate an AI agent?</h2>
+<p>Evaluating an agent requires more than checking whether its final answer sounds correct. You must evaluate the <strong>execution trajectory</strong> and the <strong>final outcome</strong>.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Metric</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>Task success rate</td><td>Percentage of objectives completed correctly</td></tr>
+    <tr><td>Tool selection accuracy</td><td>Whether appropriate tools were selected</td></tr>
+    <tr><td>Argument accuracy</td><td>Whether generated tool parameters were correct</td></tr>
+    <tr><td>Tool execution success rate</td><td>Percentage of successful tool operations</td></tr>
+    <tr><td>Plan quality</td><td>Whether the plan is feasible and complete</td></tr>
+    <tr><td>Average tool calls</td><td>Number of operations per task</td></tr>
+    <tr><td>Unnecessary calls</td><td>Operations that did not contribute</td></tr>
+    <tr><td>Recovery rate</td><td>Ability to recover from permitted failures</td></tr>
+    <tr><td>Average execution time</td><td>End-to-end latency</td></tr>
+    <tr><td>Cost per task</td><td>Total execution cost</td></tr>
+    <tr><td>Human intervention rate</td><td>Percentage requiring human review</td></tr>
+    <tr><td>Safety violation rate</td><td>Frequency of policy violations</td></tr>
+    <tr><td>Groundedness</td><td>Whether conclusions are supported by evidence</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Example evaluation</h3>
+<p>The following is a hypothetical comparison.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Configuration</th><th class="num">Task success</th><th class="num">Average cost</th><th class="num">Average latency</th></tr></thead>
+  <tbody>
+    <tr><td>Single ReAct agent</td><td class="num">80%</td><td class="num">₹2</td><td class="num">8 sec</td></tr>
+    <tr><td>Plan-and-Execute</td><td class="num">88%</td><td class="num">₹4</td><td class="num">14 sec</td></tr>
+    <tr><td>Agent with validation</td><td class="num">94%</td><td class="num">₹5</td><td class="num">18 sec</td></tr>
+    <tr><td>Multi-agent system</td><td class="num">95%</td><td class="num">₹12</td><td class="num">32 sec</td></tr>
+  </tbody>
+</table></div>
+<aside class="callout tip">
+  <p>The most complex architecture is not necessarily the best. If the business requires at least 93% task success, the agent with validation may provide a better cost-performance balance than the multi-agent system.</p>
+</aside>
+
+<div class="ch-part" id="c7-pp"><span class="ch-part-label">Part P</span> Build an AI business automation agent from scratch</div>
+
+<h2 id="s7-51"><span class="sec-num">7.51</span> Project: Autonomous Business Performance Analyst</h2>
+<aside class="callout tip" data-title="Connect to your experience">
+  <p>This would be an excellent second interview project alongside OfflineLM.</p>
+  <p>OfflineLM demonstrates LLM deployment, local inference, model management and privacy-focused application development. The Business Performance Analyst would demonstrate Python automation, agents, data processing, dashboards and MIS reporting — all directly relevant to the target role.</p>
+</aside>
+
+<h3>Project objective</h3>
+<p>Build an AI-powered business analytics application that can:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Feature</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Data ingestion</td><td>Upload CSV and Excel files</td></tr>
+    <tr><td>Database integration</td><td>Connect to PostgreSQL</td></tr>
+    <tr><td>Data cleaning</td><td>Handle missing and invalid values</td></tr>
+    <tr><td>KPI calculation</td><td>Calculate revenue, profit and growth</td></tr>
+    <tr><td>Natural-language analytics</td><td>Ask questions about business data</td></tr>
+    <tr><td>Anomaly detection</td><td>Identify unusual changes</td></tr>
+    <tr><td>AI investigation</td><td>Dynamically investigate detected anomalies</td></tr>
+    <tr><td>Interactive dashboards</td><td>Visualize business performance</td></tr>
+    <tr><td>Report generation</td><td>Generate management reports</td></tr>
+    <tr><td>Scheduling</td><td>Generate recurring reports</td></tr>
+    <tr><td>Notifications</td><td>Prepare or send approved alerts</td></tr>
+    <tr><td>Execution history</td><td>Track agent actions</td></tr>
+    <tr><td>Human approval</td><td>Review sensitive external actions</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="s7-52"><span class="sec-num">7.52</span> Sample business dataset</h2>
+<pre class="code" data-lang="python" data-file="dataset.py"><code>import pandas as pd
+
+
+df = pd.DataFrame({
+    "month": [
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11"
+    ],
+
+    "revenue": [
+        4000000,
+        4500000,
+        5000000,
+        3500000
+    ],
+
+    "expenses": [
+        2500000,
+        2800000,
+        3000000,
+        3100000
+    ],
+
+    "target": [
+        4500000,
+        4800000,
+        5200000,
+        5500000
+    ]
+})</code></pre>
+
+<h3>Business metrics</h3>
+<pre class="code" data-lang="python" data-file="metrics.py"><code>df["profit"] = (
+    df["revenue"] - df["expenses"]
+)
+
+df["profit_margin"] = (
+    df["profit"] / df["revenue"] * 100
+).round(2)
+
+df["revenue_growth"] = (
+    df["revenue"].pct_change() * 100
+).round(2)
+
+df["target_achievement"] = (
+    df["revenue"] / df["target"] * 100
+).round(2)</code></pre>
+<div class="tbl"><table>
+  <thead><tr><th>Month</th><th class="num">Revenue</th><th class="num">Profit</th><th class="num">Margin</th><th class="num">Target achieved</th></tr></thead>
+  <tbody>
+    <tr><td>August</td><td class="num">₹40 lakh</td><td class="num">₹15 lakh</td><td class="num">37.50%</td><td class="num">88.89%</td></tr>
+    <tr><td>September</td><td class="num">₹45 lakh</td><td class="num">₹17 lakh</td><td class="num">37.78%</td><td class="num">93.75%</td></tr>
+    <tr><td>October</td><td class="num">₹50 lakh</td><td class="num">₹20 lakh</td><td class="num">40.00%</td><td class="num">96.15%</td></tr>
+    <tr><td>November</td><td class="num">₹35 lakh</td><td class="num">₹4 lakh</td><td class="num">11.43%</td><td class="num">63.64%</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="s7-53"><span class="sec-num">7.53</span> Define analytics tools</h2>
+<pre class="code" data-lang="python" data-file="tools.py"><code>from langchain.tools import tool
+
+
+@tool
+def get_monthly_metrics(
+    month: str
+) -&gt; dict:
+    """Retrieve verified metrics for a YYYY-MM month."""
+
+    rows = df[df["month"] == month]
+
+    if rows.empty:
+
+        return {
+            "error": "Month not available"
+        }
+
+    # Pandas converts unavailable numerical values to null.
+    import json
+
+    return json.loads(
+        rows.to_json(orient="records")
+    )[0]</code></pre>
+<pre class="code" data-lang="python" data-file="tools.py"><code>@tool
+def compare_months(
+    previous_month: str,
+    current_month: str
+) -&gt; dict:
+    """Compare revenue and profit between two months."""
+
+    previous = df[
+        df["month"] == previous_month
+    ]
+
+    current = df[
+        df["month"] == current_month
+    ]
+
+    if previous.empty or current.empty:
+
+        return {
+            "error": "Required month unavailable"
+        }
+
+    p = previous.iloc[0]
+
+    c = current.iloc[0]
+
+    revenue_growth = (
+        (c["revenue"] - p["revenue"])
+        / p["revenue"] * 100
+        if p["revenue"] else None
+    )
+
+    profit_growth = (
+        (c["profit"] - p["profit"])
+        / p["profit"] * 100
+        if p["profit"] &gt; 0 else None
+    )
+
+    return {
+        "previous_month": previous_month,
+
+        "current_month": current_month,
+
+        "revenue_growth_pct": (
+            float(revenue_growth)
+            if revenue_growth is not None
+            else None
+        ),
+
+        "profit_growth_pct": (
+            float(profit_growth)
+            if profit_growth is not None
+            else None
+        )
+    }</code></pre>
+
+<h2 id="s7-54"><span class="sec-num">7.54</span> Add anomaly detection</h2>
+<pre class="code" data-lang="python" data-file="tools.py"><code>@tool
+def detect_anomalies(
+    month: str
+) -&gt; dict:
+    """Identify performance issues using business thresholds."""
+
+    rows = df[df["month"] == month]
+
+    if rows.empty:
+        return {
+            "error": "Month not available"
+        }
+
+    row = rows.iloc[0]
+
+    findings = []
+
+    if row["revenue_growth"] &lt; -10:
+
+        findings.append({
+            "metric": "revenue_growth",
+            "value": float(
+                row["revenue_growth"]
+            ),
+            "severity": "high",
+            "reason": "Revenue declined by more than 10%."
+        })
+
+    if row["profit_margin"] &lt; 15:
+
+        findings.append({
+            "metric": "profit_margin",
+            "value": float(
+                row["profit_margin"]
+            ),
+            "severity": "high",
+            "reason": "Profit margin is below 15%."
+        })
+
+    if row["target_achievement"] &lt; 80:
+
+        findings.append({
+            "metric": "target_achievement",
+            "value": float(
+                row["target_achievement"]
+            ),
+            "severity": "high",
+            "reason": "Target achievement is below 80%."
+        })
+
+    return {
+        "month": month,
+        "findings": findings
+    }</code></pre>
+<p>This is rule-based anomaly detection. Statistical and machine learning-based anomaly detection are covered in <a class="xref" href="#ch47">Chapter 47</a>.</p>
+
+<h2 id="s7-55"><span class="sec-num">7.55</span> Define agent instructions</h2>
+<pre class="code" data-lang="python" data-file="prompts.py"><code>SYSTEM_PROMPT = """
+You are an enterprise Business Performance Analyst.
+
+Your objective is to investigate business performance
+using verified company data.
+
+Instructions:
+
+1. Determine which information is required.
+2. Use available tools to retrieve verified metrics.
+3. Compare business periods when relevant.
+4. Identify anomalies using the anomaly detection tool.
+5. Explain significant changes.
+6. Recommend actionable investigation areas.
+
+Rules:
+
+- Never invent business data.
+- Never perform critical calculations yourself when
+  deterministic calculation tools are available.
+- Distinguish observations from possible explanations.
+- Do not claim causation without supporting information.
+- If required information is missing, explicitly state it.
+- Do not perform unauthorized external actions.
+
+Final report must contain:
+
+- Executive summary
+- Key performance metrics
+- Significant findings
+- Business risks
+- Recommended next steps
+- Missing information
+"""</code></pre>
+
+<h2 id="s7-56"><span class="sec-num">7.56</span> Create the agent</h2>
+<pre class="code" data-lang="python" data-file="agent.py"><code>import os
+
+from langchain.agents import create_agent
+from langchain_anthropic import ChatAnthropic
+
+
+model = ChatAnthropic(
+    model=os.environ["ANTHROPIC_MODEL"]
+)
+
+
+agent = create_agent(
+    model=model,
+
+    tools=[
+        get_monthly_metrics,
+        compare_months,
+        detect_anomalies
+    ],
+
+    system_prompt=SYSTEM_PROMPT
+)</code></pre>
+<p>Execute:</p>
+<pre class="code" data-lang="python" data-file="agent.py"><code>result = agent.invoke(
+    {
+        "messages": [
+            {
+                "role": "user",
+                "content": (
+                    "Investigate November business "
+                    "performance and compare it "
+                    "with October 2026."
+                )
+            }
+        ]
+    },
+    config={
+        "recursion_limit": 20
+    }
+)
+
+print(result["messages"][-1].content)</code></pre>
+
+<h3>Expected agent behavior</h3>
+<figure class="fig">
+  <ol class="flow">
+    <li>Agent Started</li>
+    <li>Retrieve November Metrics</li>
+    <li>Compare October and November</li>
+    <li>Detect November Anomalies</li>
+    <li>Evaluate Available Information</li>
+    <li>Generate Management Report</li>
+  </ol>
+  <figcaption>Expected tool sequence for the November investigation</figcaption>
+</figure>
+
+<aside class="callout example" data-title="Expected report">
+  <h4>Executive summary</h4>
+  <p>November experienced a significant decline in revenue and profitability. Revenue decreased from ₹50 lakh to ₹35 lakh, while profit decreased from ₹20 lakh to ₹4 lakh.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Metric</th><th class="num">October</th><th class="num">November</th><th class="num">Change</th></tr></thead>
+    <tbody>
+      <tr><td>Revenue</td><td class="num">₹50 lakh</td><td class="num">₹35 lakh</td><td class="num">−30%</td></tr>
+      <tr><td>Expenses</td><td class="num">₹30 lakh</td><td class="num">₹31 lakh</td><td class="num">+3.33%</td></tr>
+      <tr><td>Profit</td><td class="num">₹20 lakh</td><td class="num">₹4 lakh</td><td class="num">−80%</td></tr>
+      <tr><td>Profit margin</td><td class="num">40%</td><td class="num">11.43%</td><td class="num">−28.57 pp</td></tr>
+      <tr><td>Target achievement</td><td class="num">96.15%</td><td class="num">63.64%</td><td class="num">−32.51 pp</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Identified risks:</strong> Revenue decline, declining profitability and significant underachievement of business targets.</p>
+  <p><strong>Recommendations:</strong> Investigate regional sales performance, product-level revenue, customer acquisition, inventory availability and operating expense categories.</p>
+  <p><strong>Missing information:</strong> The supplied dataset does not establish why revenue declined. Additional business data is required to determine the underlying causes.</p>
+</aside>
+<p>This is the kind of demonstration that connects AI agents with actual management decision-making. (pp = percentage points.)</p>
+
+<div class="ch-part" id="c7-pq"><span class="ch-part-label">Part Q</span> Agent architecture interview questions</div>
+
+<h2 id="s7-57"><span class="sec-num">7.57</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q7-1" data-level="Beginner">
+  <summary><span class="q-num">Q1</span><span class="q-text">What is an AI agent?</span></summary>
+  <div class="ans"><p>An AI agent is a software system that uses an AI model to make decisions, interact with external systems through tools and perform actions toward a defined objective.</p></div>
+</details>
+
+<details class="qa" id="q7-2" data-level="Beginner">
+  <summary><span class="q-num">Q2</span><span class="q-text">What are the main components of an AI agent?</span></summary>
+  <div class="ans"><p>An agent typically consists of an LLM, tools, an execution controller, task state, instructions, memory where required, validation mechanisms and completion conditions.</p></div>
+</details>
+
+<details class="qa" id="q7-3" data-level="Beginner">
+  <summary><span class="q-num">Q3</span><span class="q-text">What is the difference between an LLM and an AI agent?</span></summary>
+  <div class="ans"><p>An LLM generates predictions or responses. An agent combines the model with an execution mechanism and external capabilities to perform tasks and adapt its actions based on observations.</p></div>
+</details>
+
+<details class="qa" id="q7-4" data-level="Intermediate">
+  <summary><span class="q-num">Q4</span><span class="q-text">What is the difference between an AI agent and agentic AI?</span></summary>
+  <div class="ans"><p>An AI agent is an individual software component capable of model-guided actions. Agentic AI is the broader approach of building systems that exhibit goal-directed, adaptive and potentially autonomous behavior.</p></div>
+</details>
+
+<details class="qa" id="q7-5" data-level="Intermediate">
+  <summary><span class="q-num">Q5</span><span class="q-text">What is a ReAct agent?</span></summary>
+  <div class="ans"><p>A ReAct agent combines model-guided decisions with tool execution and observations in an iterative loop until the objective is completed or an execution limit is reached.</p></div>
+</details>
+
+<details class="qa" id="q7-6" data-level="Intermediate">
+  <summary><span class="q-num">Q6</span><span class="q-text">What is a Plan-and-Execute agent?</span></summary>
+  <div class="ans"><p>It separates task planning from execution. The planner creates a structured sequence of tasks, and the executor performs those tasks, potentially replanning when required.</p></div>
+</details>
+
+<details class="qa" id="q7-7" data-level="Beginner">
+  <summary><span class="q-num">Q7</span><span class="q-text">What is the difference between workflow automation and AI agents?</span></summary>
+  <div class="ans"><p>Workflow automation follows predefined execution paths. AI agents dynamically determine actions based on the objective, context and intermediate results.</p></div>
+</details>
+
+<details class="qa" id="q7-8" data-level="Intermediate">
+  <summary><span class="q-num">Q8</span><span class="q-text">When should you avoid using an AI agent?</span></summary>
+  <div class="ans"><p>When the task is predictable, follows stable business rules or can be reliably implemented with deterministic Python or SQL logic. An agent would introduce unnecessary cost and uncertainty.</p></div>
+</details>
+
+<details class="qa" id="q7-9" data-level="Intermediate">
+  <summary><span class="q-num">Q9</span><span class="q-text">What is agent state?</span></summary>
+  <div class="ans"><p>Agent state represents the current execution context, including intermediate results, completed tasks, pending tasks, execution status and other information required to resume or coordinate execution.</p></div>
+</details>
+
+<details class="qa" id="q7-10" data-level="Intermediate">
+  <summary><span class="q-num">Q10</span><span class="q-text">What is agent memory?</span></summary>
+  <div class="ans"><p>Agent memory stores and retrieves information across execution steps or sessions, allowing the application to use relevant historical context without modifying the model weights.</p></div>
+</details>
+
+<details class="qa" id="q7-11" data-level="Intermediate">
+  <summary><span class="q-num">Q11</span><span class="q-text">What is LangGraph?</span></summary>
+  <div class="ans"><p>LangGraph is a graph-based orchestration framework for building stateful AI agents and workflows with conditional execution, persistence, streaming and human intervention.</p></div>
+</details>
+
+<details class="qa" id="q7-12" data-level="Intermediate">
+  <summary><span class="q-num">Q12</span><span class="q-text">What is the difference between LangChain and LangGraph?</span></summary>
+  <div class="ans"><p>LangChain provides higher-level abstractions for model integrations, tools and agents. LangGraph provides explicit graph-based control over stateful execution, branching, loops and persistence.</p></div>
+</details>
+
+<details class="qa" id="q7-13" data-level="Coding">
+  <summary><span class="q-num">Q13</span><span class="q-text">Can we build agents without frameworks?</span></summary>
+  <div class="ans"><p>Yes. An agent can be implemented using Python, an LLM API, structured tool definitions, an execution loop, state management and validation.</p></div>
+</details>
+
+<details class="qa" id="q7-14" data-level="Production">
+  <summary><span class="q-num">Q14</span><span class="q-text">How do you prevent infinite agent loops?</span></summary>
+  <div class="ans"><p>I would enforce iteration limits, execution timeouts, tool-call budgets, repeated-action detection, cost limits and explicit completion criteria.</p></div>
+</details>
+
+<details class="qa" id="q7-15" data-level="Intermediate">
+  <summary><span class="q-num">Q15</span><span class="q-text">What is checkpointing?</span></summary>
+  <div class="ans"><p>Checkpointing persists execution state so that a workflow can resume from a known execution boundary after interruption or failure.</p></div>
+</details>
+
+<details class="qa" id="q7-16" data-level="Beginner">
+  <summary><span class="q-num">Q16</span><span class="q-text">What is human-in-the-loop?</span></summary>
+  <div class="ans"><p>Human-in-the-loop introduces authorized human review or approval at important execution stages, particularly before sensitive or irreversible operations.</p></div>
+</details>
+
+<details class="qa" id="q7-17" data-level="System design">
+  <summary><span class="q-num">Q17</span><span class="q-text">How would you deploy an agent that generates daily reports?</span></summary>
+  <div class="ans"><p>I would use a scheduler to trigger a background job, retrieve business data using Python or SQL, calculate verified KPIs, generate AI-powered insights, validate the report and deliver it according to the organization's approval policy.</p></div>
+</details>
+
+<details class="qa" id="q7-18" data-level="Production">
+  <summary><span class="q-num">Q18</span><span class="q-text">How do you reduce agent execution costs?</span></summary>
+  <div class="ans"><p>I would use deterministic workflows for predictable tasks, route simpler requests to smaller models, restrict unnecessary tools, cache verified results, parallelize independent operations and limit execution iterations.</p></div>
+</details>
+
+<details class="qa" id="q7-19" data-level="Production">
+  <summary><span class="q-num">Q19</span><span class="q-text">How do you secure an AI agent?</span></summary>
+  <div class="ans"><p>I would enforce backend authentication and authorization, least-privilege access, schema validation, tool restrictions, tenant isolation, execution budgets, audit logging and approval for sensitive actions.</p></div>
+</details>
+
+<details class="qa" id="q7-20" data-level="Production">
+  <summary><span class="q-num">Q20</span><span class="q-text">How do you evaluate an AI agent?</span></summary>
+  <div class="ans"><p>I would measure task completion, tool selection accuracy, argument accuracy, execution reliability, cost, latency, groundedness, recovery behavior and compliance with business policies.</p></div>
+</details>
+
+<details class="qa" id="q7-21" data-level="Intermediate">
+  <summary><span class="q-num">Q21</span><span class="q-text">Can an AI agent execute tasks when no user is interacting with it?</span></summary>
+  <div class="ans"><p>Yes, when an external scheduler, queue or event-driven system triggers its execution. The model itself does not independently remain active between requests.</p></div>
+</details>
+
+<details class="qa" id="q7-22" data-level="Advanced">
+  <summary><span class="q-num">Q22</span><span class="q-text">What is an agent harness?</span></summary>
+  <div class="ans">
+    <p>An agent harness is the surrounding runtime infrastructure that enables a model to operate as an agent.</p>
+    <p>It manages responsibilities such as tool execution, context, state, permissions, persistence, errors and execution limits.</p>
+    <figure class="fig">
+      <p class="chips-title">Agent Harness</p>
+      <ul class="chips">
+        <li>LLM</li>
+        <li>Tool Executor</li>
+        <li>Context Manager</li>
+        <li>State Manager</li>
+        <li>Approval Manager</li>
+        <li>Execution Controller</li>
+      </ul>
+      <figcaption>Components managed by an agent harness</figcaption>
+    </figure>
+  </div>
+</details>
+
+<details class="qa" id="q7-23" data-level="Advanced">
+  <summary><span class="q-num">Q23</span><span class="q-text">What is the difference between an agent, a tool, a skill and MCP?</span></summary>
+  <div class="ans">
+    <div class="tbl"><table>
+      <thead><tr><th>Concept</th><th>Responsibility</th></tr></thead>
+      <tbody>
+        <tr><td>Agent</td><td>Decides what actions to perform</td></tr>
+        <tr><td>Tool</td><td>Performs a specific operation</td></tr>
+        <tr><td>Skill</td><td>Provides reusable task-specific instructions or capabilities</td></tr>
+        <tr><td>MCP</td><td>Standardizes connections between AI applications and external capabilities</td></tr>
+        <tr><td>Workflow</td><td>Coordinates execution steps</td></tr>
+        <tr><td>Harness</td><td>Provides the runtime infrastructure</td></tr>
+      </tbody>
+    </table></div>
+    <p>MCP and skills are covered separately in <a class="xref" href="#ch10">Chapter 10</a>.</p>
+  </div>
+</details>
+
+<details class="qa" id="q7-24" data-level="Intermediate">
+  <summary><span class="q-num">Q24</span><span class="q-text">Is RAG an AI agent?</span></summary>
+  <div class="ans"><p>Not necessarily. Traditional RAG retrieves documents and generates answers through a predetermined pipeline. Agentic RAG allows a model to dynamically choose retrieval actions and determine whether more evidence is required.</p></div>
+</details>
+
+<details class="qa" id="q7-25" data-level="Production">
+  <summary><span class="q-num">Q25</span><span class="q-text">How do you ensure agent-generated business reports are accurate?</span></summary>
+  <div class="ans"><p>I would calculate KPIs using Python or SQL, retrieve information from authorized sources, validate outputs against schemas and source data, distinguish hypotheses from facts and require human review for critical business decisions.</p></div>
+</details>
+
+<div class="ch-part" id="c7-pr"><span class="ch-part-label">Part R</span> Scenario-based interview questions</div>
+
+<h2 id="s7-58"><span class="sec-num">7.58</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q7-s1" data-level="Scenario-based">
+  <summary><span class="q-num">S1</span><span class="q-text">Automate daily management reporting: employees spend two hours every morning collecting data from Excel and generating reports. How would you automate this?</span></summary>
+  <div class="ans">
+    <p>I would first standardize the input data formats and develop a Python ETL pipeline for extracting and validating the data. I would use Pandas or SQL to calculate business KPIs and an LLM to generate management insights.</p>
+    <p>The workflow would be scheduled to run every morning, generate an Excel or PDF report, update the dashboard and deliver the approved report.</p>
+    <p>I would use an agent only for exceptions or investigations that require dynamic decision-making.</p>
+  </div>
+</details>
+
+<details class="qa" id="q7-s2" data-level="Scenario-based">
+  <summary><span class="q-num">S2</span><span class="q-text">Automate invoice processing.</span></summary>
+  <div class="ans">
+    <figure class="fig">
+      <ol class="flow">
+        <li>Email / Invoice Upload</li>
+        <li>Document Extraction</li>
+        <li>LLM Structured Extraction</li>
+        <li>Schema Validation</li>
+        <li>Purchase Order Verification</li>
+        <li>Duplicate Invoice Check</li>
+        <li>Approval</li>
+        <li>ERP Update</li>
+      </ol>
+      <figcaption>Invoice processing pipeline</figcaption>
+    </figure>
+    <p>Use deterministic validation for invoice totals, tax values, vendor identity and duplicate detection.</p>
+    <p>The AI agent can handle ambiguous documents, missing fields and exception investigation.</p>
+  </div>
+</details>
+
+<details class="qa" id="q7-s3" data-level="Scenario-based">
+  <summary><span class="q-num">S3</span><span class="q-text">Automate customer support.</span></summary>
+  <div class="ans">
+    <figure class="fig">
+      <ol class="flow">
+        <li>Customer Email</li>
+        <li>Classify Intent</li>
+        <li>Retrieve Customer Information</li>
+        <li>Retrieve Relevant Policy</li>
+        <li>Determine Permitted Resolution</li>
+        <li>Draft Response</li>
+        <li>Approval if Required</li>
+        <li>Send Response</li>
+      </ol>
+      <figcaption>Customer support automation pipeline</figcaption>
+    </figure>
+    <aside class="callout warn"><p>The agent should not independently issue unauthorized refunds, modify subscriptions or disclose confidential customer information.</p></aside>
+  </div>
+</details>
+
+<details class="qa" id="q7-s4" data-level="Scenario-based">
+  <summary><span class="q-num">S4</span><span class="q-text">Build an agent that investigates operational anomalies.</span></summary>
+  <div class="ans">
+    <figure class="fig">
+      <ol class="flow">
+        <li>Scheduled Data Collection</li>
+        <li>Calculate Operational KPIs</li>
+        <li>Detect Anomaly</li>
+        <li>Investigation Agent</li>
+        <li>Retrieve Related Metrics</li>
+        <li>Identify Potential Contributors</li>
+        <li>Validate Evidence</li>
+        <li>Create Incident Report</li>
+      </ol>
+      <figcaption>Anomaly investigation workflow</figcaption>
+    </figure>
+    <p>The investigation agent can choose additional tools depending on which metric triggered the anomaly.</p>
+  </div>
+</details>
+
+<details class="qa" id="q7-s5" data-level="Debugging">
+  <summary><span class="q-num">S5</span><span class="q-text">The agent works in development but fails in production.</span></summary>
+  <div class="ans">
+    <p>I would investigate differences in data quality, tool availability, network latency, permissions, model configuration and user request complexity.</p>
+    <p>I would inspect execution traces, reproduce the failure, add regression tests, improve validation and introduce monitoring and fallback strategies.</p>
+  </div>
+</details>
+
+<details class="qa" id="q7-s6" data-level="Debugging">
+  <summary><span class="q-num">S6</span><span class="q-text">The agent takes five minutes to answer a simple question.</span></summary>
+  <div class="ans">
+    <p>I would check whether the agent is performing unnecessary planning, retrieving excessive context, making repeated tool calls or using a model that is too large for the task.</p>
+    <p>Simple factual questions should be routed to a shorter execution path.</p>
+  </div>
+</details>
+
+<details class="qa" id="q7-s7" data-level="System design">
+  <summary><span class="q-num">S7</span><span class="q-text">The agent must process 100,000 documents overnight.</span></summary>
+  <div class="ans">
+    <p>I would not implement the entire workload as one large autonomous agent execution. Instead, I would use a distributed processing pipeline:</p>
+    <figure class="fig">
+      <ol class="flow">
+        <li>Document Queue</li>
+        <li>Distributed Workers</li>
+        <li>OCR / Extraction</li>
+        <li>LLM Batch Processing</li>
+        <li>Schema Validation</li>
+        <li>Database Storage</li>
+        <li>Failed Records Queue</li>
+      </ol>
+      <figcaption>Distributed overnight document processing</figcaption>
+    </figure>
+    <p>An agent can be used to investigate exceptional failures, while standard document processing remains deterministic.</p>
+  </div>
+</details>
+
+<div class="ch-part" id="c7-ps"><span class="ch-part-label">Part S</span> How to explain your experience in the interview</div>
+
+<h2 id="s7-59"><span class="sec-num">7.59</span> How to explain your experience</h2>
+<p>You already have experience with several components required for production agent systems:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Your existing experience</th><th>Agent-related concept</th></tr></thead>
+  <tbody>
+    <tr><td>Anthropic tool calling</td><td>Agent tool execution</td></tr>
+    <tr><td>AWS Bedrock retrieval</td><td>Knowledge retrieval</td></tr>
+    <tr><td>FastAPI</td><td>Agent backend</td></tr>
+    <tr><td>Django</td><td>Authentication and application services</td></tr>
+    <tr><td>Redis Streams</td><td>Asynchronous event processing</td></tr>
+    <tr><td>PostgreSQL</td><td>Persistent execution state</td></tr>
+    <tr><td>Session management</td><td>Agent task tracking</td></tr>
+    <tr><td>Streaming responses</td><td>Agent progress updates</td></tr>
+    <tr><td>Batch processing</td><td>Large-scale automation</td></tr>
+    <tr><td>Cancellation APIs</td><td>Agent execution control</td></tr>
+    <tr><td>Document chunking</td><td>Context management</td></tr>
+    <tr><td>Citation extraction</td><td>Evidence traceability</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Suggested interview answer</h3>
+<blockquote class="sample">
+  <p>My current experience includes developing LLM-powered applications using Python, FastAPI, Django, Anthropic Claude and AWS Bedrock.</p>
+  <p>I have implemented structured tool calling, document retrieval, asynchronous processing, streaming responses, batch execution and persistent session management.</p>
+  <p>These components are directly applicable to agentic systems. To build a business automation agent, I would extend this architecture with a model-driven execution loop, authorized business tools, state management, conditional routing, validation and approval mechanisms.</p>
+  <p>I would also differentiate between predictable automation and tasks that genuinely require dynamic agent decision-making. My objective would be to build reliable automation rather than introduce unnecessary autonomy.</p>
+</blockquote>
+<aside class="callout tip" data-title="Connect to your experience">
+  <p>This answer accurately connects your existing technical experience with the requirements of the role without claiming that you have already built a fully autonomous agent platform.</p>
+</aside>
+
+<h2 id="s7-60"><span class="sec-num">7.60</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table>
+  <thead><tr><th>Term</th><th>One-line explanation</th></tr></thead>
+  <tbody>
+    <tr><td>AI Agent</td><td>Goal-directed model-powered software system</td></tr>
+    <tr><td>Agentic AI</td><td>AI systems exhibiting adaptive, goal-directed behavior</td></tr>
+    <tr><td>Agent Loop</td><td>Repeated decision, action and observation</td></tr>
+    <tr><td>ReAct</td><td>Combining reasoning-oriented decisions with actions</td></tr>
+    <tr><td>Plan-and-Execute</td><td>Generate a plan and execute its tasks</td></tr>
+    <tr><td>Reflection</td><td>Evaluate and improve generated output</td></tr>
+    <tr><td>Evaluator-Optimizer</td><td>Iteratively generate and evaluate results</td></tr>
+    <tr><td>Routing</td><td>Select the appropriate processing component</td></tr>
+    <tr><td>Orchestrator</td><td>Coordinates execution across components</td></tr>
+    <tr><td>Worker</td><td>Executes a delegated task</td></tr>
+    <tr><td>State</td><td>Current execution information</td></tr>
+    <tr><td>Memory</td><td>Retained and retrievable context</td></tr>
+    <tr><td>Environment</td><td>External systems accessible to the agent</td></tr>
+    <tr><td>Observation</td><td>Information returned after an action</td></tr>
+    <tr><td>Agent Harness</td><td>Runtime infrastructure surrounding an agent</td></tr>
+    <tr><td>DAG</td><td>Directed graph without cycles</td></tr>
+    <tr><td>Replanning</td><td>Modify a plan based on new information</td></tr>
+    <tr><td>LangChain</td><td>Framework for LLM application development</td></tr>
+    <tr><td>LangGraph</td><td>Stateful graph-based orchestration</td></tr>
+    <tr><td>Node</td><td>Workflow execution step</td></tr>
+    <tr><td>Edge</td><td>Connection between workflow steps</td></tr>
+    <tr><td>Conditional Edge</td><td>Dynamic next-step selection</td></tr>
+    <tr><td>Checkpoint</td><td>Persisted execution state</td></tr>
+    <tr><td>Interrupt</td><td>Pause execution for external input</td></tr>
+    <tr><td>HITL</td><td>Human-in-the-loop</td></tr>
+    <tr><td>Webhook</td><td>Event-triggered HTTP notification</td></tr>
+    <tr><td>Scheduler</td><td>Executes tasks at configured times</td></tr>
+    <tr><td>Guardrails</td><td>Controls restricting agent behavior</td></tr>
+    <tr><td>Observability</td><td>Understanding system execution</td></tr>
+    <tr><td>Tracing</td><td>Recording related execution operations</td></tr>
+    <tr><td>Idempotency</td><td>Preventing unintended duplicate effects</td></tr>
+    <tr><td>Task Success Rate</td><td>Percentage of objectives completed correctly</td></tr>
+    <tr><td>Agentic RAG</td><td>Model-guided retrieval and investigation</td></tr>
+    <tr><td>Excessive Agency</td><td>Granting more autonomy or permissions than needed</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="s7-61"><span class="sec-num">7.61</span> Interview preparation priorities</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Concept</th><th>Priority</th></tr></thead>
+  <tbody>
+    <tr><td>AI agent fundamentals</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>Agent architecture</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>ReAct agents</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>Agent execution loops</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>Agents vs deterministic workflows</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>Business process automation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>Building agents using Python</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>LangChain</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>LangGraph</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>Tool integration</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>Agent state management</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>Scheduling and event-driven execution</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>Human-in-the-loop</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>Agent security</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>AI-powered business analytics</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+    <tr><td>n8n</td><td><span class="prio" data-p="High">High</span></td></tr>
+    <tr><td>Plan-and-Execute</td><td><span class="prio" data-p="High">High</span></td></tr>
+    <tr><td>Reflection agents</td><td><span class="prio" data-p="High">High</span></td></tr>
+    <tr><td>Agent evaluation</td><td><span class="prio" data-p="High">High</span></td></tr>
+    <tr><td>Agent observability</td><td><span class="prio" data-p="High">High</span></td></tr>
+    <tr><td>OpenAI Agents SDK</td><td><span class="prio" data-p="High">High</span></td></tr>
+    <tr><td>Durable execution</td><td><span class="prio" data-p="High">High</span></td></tr>
+    <tr><td>Complex multi-agent architectures</td><td><span class="prio" data-p="High">High</span></td></tr>
+  </tbody>
+</table></div>
+
+<h3>Recommended practical preparation</h3>
+<p>Build these five implementations before your interview:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Exercise</th><th>What it demonstrates</th></tr></thead>
+  <tbody>
+    <tr><td>Python agent with three business tools</td><td>Function calling and agent loops</td></tr>
+    <tr><td>LangChain business analytics agent</td><td>Framework-based agent development</td></tr>
+    <tr><td>LangGraph reporting workflow</td><td>State and conditional routing</td></tr>
+    <tr><td>Scheduled daily report generator</td><td>Business automation</td></tr>
+    <tr><td>Streamlit AI analytics dashboard</td><td>AI, Python and MIS integration</td></tr>
+  </tbody>
+</table></div>
+<aside class="callout tip" data-title="Focus for the target role">
+  <p>These exercises collectively address all three categories of responsibilities in the target role: AI &amp; automation, Python development, and dashboard &amp; MIS reporting.</p>
+</aside>

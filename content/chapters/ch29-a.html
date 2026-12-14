@@ -1,0 +1,1143 @@
+<aside class="callout tip" data-title="Target role"><p>This is a <strong>very high-priority topic for an AI Engineer interview</strong> because the target role explicitly mentions automated MIS reporting, repetitive business process automation, data analysis and dashboard development.</p></aside>
+<p>Many organizations still maintain their operational, financial, sales and employee data in Excel. An AI Engineer should be capable of automating these workflows using Python and integrating AI where it adds value.</p>
+<p>By the end of this chapter, you should understand how to convert a manual Excel reporting process into a fully automated reporting system.</p>
+
+<div class="ch-part" id="c29-pa"><span class="ch-part-label">Part A</span> Excel Automation Fundamentals</div>
+
+<h2 id="s29-1"><span class="sec-num">29.1</span> What is Excel automation?</h2>
+<p>Excel automation means programmatically performing spreadsheet-related operations that would otherwise require manual effort.</p>
+<p>Imagine a manager who performs the following activities every morning:</p>
+<ul><li>Downloads sales data from an ERP system.</li><li>Opens multiple Excel files.</li><li>Removes duplicate records.</li><li>Applies formulas.</li><li>Creates pivot tables.</li><li>Calculates business KPIs.</li><li>Highlights underperforming departments.</li><li>Generates charts.</li><li>Emails the final report to management.</li></ul>
+<p>Python can automate this entire workflow.</p>
+<figure class="fig">
+<ol class="flow"><li>ERP / CRM / Database / APIs</li><li>Extract Data</li><li>Clean Data</li><li>Calculate KPIs</li><li>Generate Excel</li><li>Apply Formatting</li><li>Generate Charts</li><li>AI-Generated Insights</li><li>Email Management</li></ol>
+</figure>
+<h2 id="s29-2"><span class="sec-num">29.2</span> Python libraries for Excel automation</h2>
+<div class="tbl"><table><thead><tr><th>Library</th><th>Primary purpose</th></tr></thead>
+<tbody>
+<tr><td>Pandas</td><td>Reading, transforming and analyzing spreadsheet data</td></tr>
+<tr><td>OpenPyXL</td><td>Creating and modifying Excel workbooks</td></tr>
+<tr><td>XlsxWriter</td><td>Generating formatted Excel reports</td></tr>
+<tr><td>xlwings</td><td>Interacting with installed Excel applications</td></tr>
+<tr><td>Pywin32</td><td>Automating Microsoft Excel through Windows COM</td></tr>
+<tr><td>python-calamine</td><td>Reading supported spreadsheet formats</td></tr>
+<tr><td>Polars</td><td>High-performance tabular data processing</td></tr>
+</tbody></table></div>
+<h3>Installation</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install pandas openpyxl xlsxwriter</code></pre>
+<p>For most AI-powered business reporting applications, Pandas, OpenPyXL and XlsxWriter are sufficient.</p>
+<h2 id="s29-3"><span class="sec-num">29.3</span> Pandas vs OpenPyXL vs XlsxWriter</h2>
+<p>This is an important interview question.</p>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Pandas</th><th>OpenPyXL</th><th>XlsxWriter</th></tr></thead>
+<tbody>
+<tr><td>Read Excel data</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="no">No</td></tr>
+<tr><td>Create Excel files</td><td>Yes, through an engine</td><td class="ok">Yes</td><td class="ok">Yes</td></tr>
+<tr><td>Modify existing workbooks</td><td>Through compatible engines</td><td class="ok">Yes</td><td class="no">No</td></tr>
+<tr><td>Data analysis</td><td>Excellent</td><td>Limited</td><td class="no">No</td></tr>
+<tr><td>Cell-level formatting</td><td>Limited direct support</td><td class="ok">Yes</td><td class="ok">Yes</td></tr>
+<tr><td>Excel formulas</td><td>Through writing engines</td><td class="ok">Yes</td><td class="ok">Yes</td></tr>
+<tr><td>Charts</td><td>Through writing engines</td><td class="ok">Yes</td><td class="ok">Yes</td></tr>
+<tr><td>Conditional formatting</td><td>Through writing engines</td><td class="ok">Yes</td><td class="ok">Yes</td></tr>
+<tr><td>Existing Excel templates</td><td>Limited</td><td>Suitable</td><td>Cannot read existing templates</td></tr>
+<tr><td>Generate professional MIS reports</td><td class="ok">Yes</td><td class="ok">Yes</td><td>Excellent</td></tr>
+</tbody></table></div>
+<h3>Which should you choose?</h3>
+<div class="tbl"><table><thead><tr><th>Requirement</th><th>Recommended library</th></tr></thead>
+<tbody>
+<tr><td>Read employee data</td><td>Pandas</td></tr>
+<tr><td>Clean financial transactions</td><td>Pandas</td></tr>
+<tr><td>Calculate monthly revenue</td><td>Pandas</td></tr>
+<tr><td>Modify an existing Excel report</td><td>OpenPyXL</td></tr>
+<tr><td>Populate a predefined Excel template</td><td>OpenPyXL</td></tr>
+<tr><td>Generate a new formatted MIS workbook</td><td>XlsxWriter</td></tr>
+<tr><td>Generate a report containing multiple charts</td><td>XlsxWriter</td></tr>
+<tr><td>Automate installed Microsoft Excel</td><td>xlwings or Pywin32</td></tr>
+</tbody></table></div>
+<h3>Interview-ready answer</h3>
+<blockquote class="sample"><p>I use Pandas for data manipulation and analytical calculations, OpenPyXL when I need to read or modify an existing Excel workbook, and XlsxWriter when I need to generate a new professionally formatted Excel report containing charts, formulas and conditional formatting.</p></blockquote>
+
+<div class="ch-part" id="c29-pb"><span class="ch-part-label">Part B</span> Understanding Excel File Structure</div>
+
+<h2 id="s29-4"><span class="sec-num">29.4</span> Workbook vs worksheet vs cell</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Workbook: Monthly_MIS.xlsx
+│
+├── Worksheet: Summary
+│   ├── Cell A1
+│   ├── Cell A2
+│   └── Cell B1
+│
+├── Worksheet: Sales
+│
+├── Worksheet: Expenses
+│
+└── Worksheet: Alerts</code></pre>
+</figure>
+<div class="tbl"><table><thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Workbook</td><td>Entire Excel file</td></tr>
+<tr><td>Worksheet</td><td>Individual sheet</td></tr>
+<tr><td>Cell</td><td>Individual spreadsheet position</td></tr>
+<tr><td>Row</td><td>Horizontal collection of cells</td></tr>
+<tr><td>Column</td><td>Vertical collection of cells</td></tr>
+<tr><td>Range</td><td>Group of cells</td></tr>
+<tr><td>Formula</td><td>Expression that calculates a value</td></tr>
+<tr><td>Named range</td><td>A defined name referencing spreadsheet cells</td></tr>
+</tbody></table></div>
+<p>For example:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>A1       → Individual cell
+A1:D10   → Range
+Sales!A1 → Cell A1 in Sales worksheet</code></pre>
+</figure>
+<h2 id="s29-5"><span class="sec-num">29.5</span> Excel file formats</h2>
+<div class="tbl"><table><thead><tr><th>Format</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>.xls</code></td><td>Older binary Excel format</td></tr>
+<tr><td><code>.xlsx</code></td><td>Modern XML-based Excel workbook</td></tr>
+<tr><td><code>.xlsm</code></td><td>Macro-enabled Excel workbook</td></tr>
+<tr><td><code>.xlsb</code></td><td>Binary Excel workbook</td></tr>
+<tr><td><code>.csv</code></td><td>Comma-separated text data</td></tr>
+<tr><td><code>.ods</code></td><td>OpenDocument spreadsheet</td></tr>
+</tbody></table></div>
+<p>An <code>.xlsx</code> file is essentially a ZIP package containing XML files and related resources.</p>
+<p>Conceptually:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>report.xlsx
+│
+├── Workbook definitions
+├── Worksheet XML files
+├── Styles
+├── Shared strings, where used
+├── Relationships
+└── Charts and images</code></pre>
+</figure>
+<p>Libraries such as OpenPyXL manipulate these underlying workbook structures.</p>
+<h2 id="s29-6"><span class="sec-num">29.6</span> CSV vs Excel vs Parquet</h2>
+<div class="tbl"><table><thead><tr><th>CSV</th><th>Excel</th><th>Parquet</th></tr></thead>
+<tbody>
+<tr><td>Plain text</td><td>Spreadsheet workbook</td><td>Column-oriented binary format</td></tr>
+<tr><td>Single tabular dataset</td><td>Multiple worksheets</td><td>Analytical dataset</td></tr>
+<tr><td>No native formatting</td><td>Extensive formatting</td><td>No spreadsheet presentation</td></tr>
+<tr><td>No native formulas</td><td>Supports formulas</td><td>No spreadsheet formulas</td></tr>
+<tr><td>Easy data exchange</td><td>Suitable for business users</td><td>Suitable for large-scale analytics</td></tr>
+</tbody></table></div>
+<p>A modern <code>.xlsx</code> worksheet supports up to <strong>1,048,576 rows and 16,384 columns</strong>.</p>
+<p>For a judicial datasets containing millions of records, Excel should generally be used for summarized reports or selected exports rather than as the primary storage format.</p>
+
+<div class="ch-part" id="c29-pc"><span class="ch-part-label">Part C</span> Reading Excel Files Using Pandas</div>
+
+<h2 id="s29-7"><span class="sec-num">29.7</span> Read a workbook</h2>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+df = pd.read_excel("employees.xlsx")
+
+print(df.head())</code></pre>
+<p>Read a specific sheet:</p>
+<pre class="code" data-lang="python"><code>df = pd.read_excel(
+    "employees.xlsx",
+    sheet_name="Employees"
+)</code></pre>
+<p>Read by sheet position:</p>
+<pre class="code" data-lang="python"><code>df = pd.read_excel(
+    "employees.xlsx",
+    sheet_name=0
+)</code></pre>
+<h2 id="s29-8"><span class="sec-num">29.8</span> Read all worksheets</h2>
+<pre class="code" data-lang="python"><code>sheets = pd.read_excel(
+    "monthly_report.xlsx",
+    sheet_name=None
+)
+
+for sheet_name, dataframe in sheets.items():
+
+    print(sheet_name)
+    print(dataframe.shape)</code></pre>
+<p>The result is a dictionary:</p>
+<pre class="code" data-lang="python"><code>{
+    "Sales": sales_dataframe,
+    "Expenses": expenses_dataframe,
+    "Employees": employees_dataframe
+}</code></pre>
+<p>This is useful when an organization provides a single workbook containing data for multiple departments.</p>
+<h2 id="s29-9"><span class="sec-num">29.9</span> Important <code>read_excel()</code> parameters</h2>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>sheet_name</code></td><td>Select worksheets</td></tr>
+<tr><td><code>usecols</code></td><td>Select required columns</td></tr>
+<tr><td><code>skiprows</code></td><td>Skip unnecessary rows</td></tr>
+<tr><td><code>nrows</code></td><td>Limit rows read</td></tr>
+<tr><td><code>header</code></td><td>Specify header row</td></tr>
+<tr><td><code>dtype</code></td><td>Define column types</td></tr>
+<tr><td><code>parse_dates</code></td><td>Parse date columns</td></tr>
+<tr><td><code>na_values</code></td><td>Define missing-value representations</td></tr>
+<tr><td><code>converters</code></td><td>Apply custom field conversions</td></tr>
+<tr><td><code>engine</code></td><td>Select compatible reading engine</td></tr>
+</tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>df = pd.read_excel(
+
+    "transactions.xlsx",
+
+    sheet_name="Sales",
+
+    usecols=[
+        "Transaction ID",
+        "Revenue",
+        "Date"
+    ],
+
+    dtype={
+        "Transaction ID": "string"
+    },
+
+    parse_dates=["Date"]
+)</code></pre>
+<h3>Important identifier issue</h3>
+<p>Invoice numbers, employee IDs, CNR numbers and case identifiers should not automatically be treated as numerical values.</p>
+<pre class="code" data-lang="text"><code>Original identifier: 0000123
+
+Incorrect conversion: 123</code></pre>
+<p>If Excel has already stored the identifier as a number, merely reading it as a string may not recover the original leading zeros. You must understand the source format and identifier rules.</p>
+<h2 id="s29-10"><span class="sec-num">29.10</span> Combine multiple Excel files</h2>
+<p>Suppose a company provides one workbook per month.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>sales/
+├── january.xlsx
+├── february.xlsx
+├── march.xlsx
+└── april.xlsx</code></pre>
+</figure>
+<p>Combine them:</p>
+<pre class="code" data-lang="python"><code>from pathlib import Path
+import pandas as pd
+
+files = Path("sales").glob("*.xlsx")
+
+dataframes = []
+
+for file in files:
+
+    df = pd.read_excel(file)
+
+    df["source_file"] = file.name
+
+    dataframes.append(df)
+
+combined = pd.concat(
+    dataframes,
+    ignore_index=True
+)</code></pre>
+<p>Adding <code>source_file</code> preserves information about where each record originated.</p>
+<p>This is a simple example of <strong>data lineage</strong>, which is covered in <a class="xref" href="#ch25">Chapter 25</a>.</p>
+<p>For large datasets, avoid retaining every workbook in memory simultaneously.</p>
+
+<div class="ch-part" id="c29-pd"><span class="ch-part-label">Part D</span> Creating and Modifying Excel Files Using OpenPyXL</div>
+
+<h2 id="s29-11"><span class="sec-num">29.11</span> Create a workbook</h2>
+<pre class="code" data-lang="python"><code>from openpyxl import Workbook
+
+workbook = Workbook()
+
+sheet = workbook.active
+
+sheet.title = "Employees"
+
+sheet["A1"] = "Employee"
+sheet["B1"] = "Salary"
+
+sheet["A2"] = "Amit"
+sheet["B2"] = 50000
+
+workbook.save("employees.xlsx")</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th class="num">Salary</th></tr></thead>
+<tbody>
+<tr><td>Amit</td><td class="num">50,000</td></tr>
+</tbody></table></div>
+<h2 id="s29-12"><span class="sec-num">29.12</span> Access and update cells</h2>
+<pre class="code" data-lang="python"><code>from openpyxl import load_workbook
+
+workbook = load_workbook(
+    "employees.xlsx"
+)
+
+sheet = workbook["Employees"]
+
+print(sheet["A2"].value)</code></pre>
+<p>Update a cell:</p>
+<pre class="code" data-lang="python"><code>sheet["B2"] = 60000
+
+workbook.save("employees.xlsx")</code></pre>
+<p>Alternative row-column syntax:</p>
+<pre class="code" data-lang="python"><code>sheet.cell(
+    row=2,
+    column=2,
+    value=60000
+)</code></pre>
+<p>OpenPyXL row and column positions are one-based.</p>
+<h2 id="s29-13"><span class="sec-num">29.13</span> Append multiple rows</h2>
+<pre class="code" data-lang="python"><code>rows = [
+
+    ["Neha", 70000],
+
+    ["Priya", 80000],
+
+    ["Rahul", 45000]
+]
+
+for row in rows:
+
+    sheet.append(row)
+
+workbook.save("employees.xlsx")</code></pre>
+<p>This is convenient for sequentially generating report rows.</p>
+<h2 id="s29-14"><span class="sec-num">29.14</span> Iterate through worksheet data</h2>
+<pre class="code" data-lang="python"><code>for row in sheet.iter_rows(
+    min_row=2,
+    values_only=True
+):
+
+    print(row)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>('Amit', 60000)
+('Neha', 70000)
+('Priya', 80000)
+('Rahul', 45000)</code></pre>
+<p>Using <code>values_only=True</code> returns cell values instead of complete cell objects.</p>
+<h2 id="s29-15"><span class="sec-num">29.15</span> Create multiple worksheets</h2>
+<pre class="code" data-lang="python"><code>workbook = Workbook()
+
+summary = workbook.active
+
+summary.title = "Summary"
+
+sales = workbook.create_sheet("Sales")
+
+expenses = workbook.create_sheet("Expenses")
+
+alerts = workbook.create_sheet("Alerts")
+
+workbook.save("business_report.xlsx")</code></pre>
+<p>This is the foundation of a consolidated MIS report.</p>
+<h2 id="s29-16"><span class="sec-num">29.16</span> Copy an Excel worksheet</h2>
+<pre class="code" data-lang="python"><code>workbook = load_workbook("template.xlsx")
+
+original = workbook["Template"]
+
+new_sheet = workbook.copy_worksheet(original)
+
+new_sheet.title = "December Report"
+
+workbook.save("monthly_report.xlsx")</code></pre>
+<p>This is useful when management requires the same report structure every month.</p>
+<p>However, OpenPyXL does not preserve or copy every possible Excel object. Complex templates containing shapes, charts, macros and other advanced features should be tested before automated modification. <a class="src" href="https://openpyxl.readthedocs.io/en/stable/tutorial.html?utm_source=chatgpt.com" target="_blank" rel="noopener">openpyxl.readthedocs.io</a></p>
+
+<div class="ch-part" id="c29-pe"><span class="ch-part-label">Part E</span> Excel Formatting</div>
+
+<h2 id="s29-17"><span class="sec-num">29.17</span> Cell formatting using OpenPyXL</h2>
+<p>A professional MIS report should not simply contain raw numbers. It should present information in an understandable format.</p>
+<pre class="code" data-lang="python"><code>from openpyxl.styles import (
+    Font,
+    PatternFill,
+    Alignment,
+    Border,
+    Side
+)
+
+sheet["A1"].font = Font(
+    bold=True,
+    color="FFFFFF",
+    size=12
+)
+
+sheet["A1"].fill = PatternFill(
+    fill_type="solid",
+    fgColor="1F4E78"
+)
+
+sheet["A1"].alignment = Alignment(
+    horizontal="center",
+    vertical="center"
+)</code></pre>
+<h3>Formatting components</h3>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Font</td><td>Text appearance</td></tr>
+<tr><td>PatternFill</td><td>Background color</td></tr>
+<tr><td>Alignment</td><td>Text positioning</td></tr>
+<tr><td>Border</td><td>Cell boundaries</td></tr>
+<tr><td>Number format</td><td>Numerical display</td></tr>
+<tr><td>Column width</td><td>Horizontal spacing</td></tr>
+<tr><td>Row height</td><td>Vertical spacing</td></tr>
+</tbody></table></div>
+<h2 id="s29-18"><span class="sec-num">29.18</span> Number formatting</h2>
+<p>Suppose a cell contains:</p>
+<pre class="code" data-lang="python"><code>sheet["B2"] = 1500000</code></pre>
+<p>Apply formatting:</p>
+<pre class="code" data-lang="python"><code>sheet["B2"].number_format = '#,##0.00'</code></pre>
+<p>Percentage:</p>
+<pre class="code" data-lang="python"><code>sheet["C2"] = 0.85
+
+sheet["C2"].number_format = "0.00%"</code></pre>
+<p>Displayed value:</p>
+<pre class="code" data-lang="text"><code>85.00%</code></pre>
+<p>Currency:</p>
+<pre class="code" data-lang="python"><code>sheet["D2"].number_format = '"₹"#,##0.00'</code></pre>
+<p>Date:</p>
+<pre class="code" data-lang="python"><code>sheet["E2"].number_format = "dd-mmm-yyyy"</code></pre>
+<h3>Tricky interview question</h3>
+<p>What happens if you apply percentage formatting to the value <code>85</code>?</p>
+<p>Excel displays:</p>
+<pre class="code" data-lang="text"><code>8500%</code></pre>
+<p>The underlying value should be <code>0.85</code> when representing 85%.</p>
+<p><strong>Formatting changes how a value is displayed, not the underlying numerical value.</strong></p>
+<h2 id="s29-19"><span class="sec-num">29.19</span> Column width, freeze panes and filters</h2>
+<pre class="code" data-lang="python"><code>sheet.column_dimensions["A"].width = 25
+
+sheet.column_dimensions["B"].width = 18
+
+sheet.row_dimensions[1].height = 25</code></pre>
+<p>Freeze the header row:</p>
+<pre class="code" data-lang="python"><code>sheet.freeze_panes = "A2"</code></pre>
+<p>Freeze the header row and first column:</p>
+<pre class="code" data-lang="python"><code>sheet.freeze_panes = "B2"</code></pre>
+<p>Enable filters:</p>
+<pre class="code" data-lang="python"><code>sheet.auto_filter.ref = sheet.dimensions</code></pre>
+<p>Merge title cells:</p>
+<pre class="code" data-lang="python"><code>sheet.merge_cells("A1:F1")
+
+sheet["A1"] = "Monthly Business Performance"</code></pre>
+<p>These features make large business reports easier to navigate.</p>
+
+<div class="ch-part" id="c29-pf"><span class="ch-part-label">Part F</span> Excel Formulas</div>
+
+<h2 id="s29-20"><span class="sec-num">29.20</span> Writing Excel formulas using Python</h2>
+<pre class="code" data-lang="python"><code>sheet["A1"] = "Revenue"
+sheet["B1"] = "Expenses"
+sheet["C1"] = "Profit"
+
+sheet["A2"] = 100000
+sheet["B2"] = 70000
+
+sheet["C2"] = "=A2-B2"</code></pre>
+<p>When Excel recalculates the workbook:</p>
+<pre class="code" data-lang="text"><code>Profit = 30,000</code></pre>
+<p>For multiple rows:</p>
+<pre class="code" data-lang="python"><code>for row in range(2, 101):
+
+    sheet[f"D{row}"] = (
+        f"=B{row}-C{row}"
+    )</code></pre>
+<p>This automatically generates 100 rows of calculations.</p>
+<h2 id="s29-21"><span class="sec-num">29.21</span> Important Excel formulas for MIS reporting</h2>
+<div class="tbl"><table><thead><tr><th>Formula</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>SUM()</code></td><td>Calculate totals</td></tr>
+<tr><td><code>AVERAGE()</code></td><td>Calculate mean</td></tr>
+<tr><td><code>COUNT()</code></td><td>Count numerical cells</td></tr>
+<tr><td><code>COUNTA()</code></td><td>Count non-empty cells</td></tr>
+<tr><td><code>MIN()</code></td><td>Find minimum</td></tr>
+<tr><td><code>MAX()</code></td><td>Find maximum</td></tr>
+<tr><td><code>IF()</code></td><td>Conditional logic</td></tr>
+<tr><td><code>IFS()</code></td><td>Multiple conditions</td></tr>
+<tr><td><code>SUMIF()</code></td><td>Conditional summation</td></tr>
+<tr><td><code>SUMIFS()</code></td><td>Summation using multiple conditions</td></tr>
+<tr><td><code>COUNTIF()</code></td><td>Conditional counting</td></tr>
+<tr><td><code>COUNTIFS()</code></td><td>Counting using multiple conditions</td></tr>
+<tr><td><code>AVERAGEIF()</code></td><td>Conditional average</td></tr>
+<tr><td><code>VLOOKUP()</code></td><td>Vertical lookup</td></tr>
+<tr><td><code>XLOOKUP()</code></td><td>Flexible lookup</td></tr>
+<tr><td><code>INDEX()</code></td><td>Retrieve value at a position</td></tr>
+<tr><td><code>MATCH()</code></td><td>Find matching position</td></tr>
+<tr><td><code>IFERROR()</code></td><td>Handle formula errors</td></tr>
+<tr><td><code>TODAY()</code></td><td>Current date</td></tr>
+<tr><td><code>EOMONTH()</code></td><td>Calculate month-end date</td></tr>
+<tr><td><code>UNIQUE()</code></td><td>Retrieve distinct values</td></tr>
+<tr><td><code>FILTER()</code></td><td>Filter data dynamically</td></tr>
+<tr><td><code>SORT()</code></td><td>Sort data</td></tr>
+</tbody></table></div>
+<p>Some newer functions require compatible spreadsheet applications.</p>
+<h2 id="s29-22"><span class="sec-num">29.22</span> Relative vs absolute cell references</h2>
+<p>Suppose column A contains revenue and cell B1 contains a tax rate.</p>
+<pre class="code" data-lang="text"><code>=A2*$B$1</code></pre>
+<p>When copied to subsequent rows:</p>
+<pre class="code" data-lang="text"><code>=A3*$B$1
+=A4*$B$1
+=A5*$B$1</code></pre>
+<p>The revenue row changes, but the tax rate reference remains fixed.</p>
+<div class="tbl"><table><thead><tr><th>Reference</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>A1</code></td><td>Relative row and column</td></tr>
+<tr><td><code>$A$1</code></td><td>Fixed row and column</td></tr>
+<tr><td><code>$A1</code></td><td>Fixed column</td></tr>
+<tr><td><code>A$1</code></td><td>Fixed row</td></tr>
+</tbody></table></div>
+<p>This is especially important when automatically generating formula-based reports.</p>
+<h2 id="s29-23"><span class="sec-num">29.23</span> SUMIF vs SUMIFS</h2>
+<p>Consider the following dataset.</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th>Month</th><th class="num">Revenue</th></tr></thead>
+<tbody>
+<tr><td>West</td><td>October</td><td class="num">250000</td></tr>
+<tr><td>South</td><td>October</td><td class="num">150000</td></tr>
+<tr><td>West</td><td>November</td><td class="num">140000</td></tr>
+<tr><td>North</td><td>November</td><td class="num">90000</td></tr>
+</tbody></table></div>
+<p>Calculate total West region revenue:</p>
+<pre class="code" data-lang="text"><code>=SUMIF(A2:A5,"West",C2:C5)</code></pre>
+<p>Result:</p>
+<pre class="code" data-lang="output"><code>390000</code></pre>
+<p>Calculate West region revenue specifically for November:</p>
+<pre class="code" data-lang="text"><code>=SUMIFS(C2:C5,A2:A5,"West",B2:B5,"November")</code></pre>
+<p>Result:</p>
+<pre class="code" data-lang="output"><code>140000</code></pre>
+<h3>Equivalent Pandas</h3>
+<pre class="code" data-lang="python"><code>result = df.loc[
+    (df["region"] == "West")
+    &amp; (df["month"] == "November"),
+    "revenue"
+].sum()</code></pre>
+<h3>Equivalent SQL</h3>
+<pre class="code" data-lang="sql"><code>SELECT SUM(revenue)
+FROM sales
+WHERE region = 'West'
+AND month = 'November';</code></pre>
+<p>These are three different ways to perform the same business operation.</p>
+<h2 id="s29-24"><span class="sec-num">29.24</span> COUNTIF vs COUNTIFS</h2>
+<p>Suppose column A contains processing status.</p>
+<pre class="code" data-lang="text"><code>=COUNTIF(A2:A100,"Completed")</code></pre>
+<p>Counts completed jobs.</p>
+<p>Suppose column B contains the application module.</p>
+<pre class="code" data-lang="text"><code>=COUNTIFS(A2:A100,"Completed",B2:B100,"Interact")</code></pre>
+<p>Counts completed document-analysis jobs.</p>
+<p>This could be used for document processing, task management, case tracking and operational productivity reports.</p>
+<h2 id="s29-25"><span class="sec-num">29.25</span> IF and nested conditions</h2>
+<pre class="code" data-lang="text"><code>=IF(B2&gt;=C2,"Target Achieved","Below Target")</code></pre>
+<p>For multiple conditions:</p>
+<pre class="code" data-lang="text"><code>=IF(B2&lt;0,"Critical",IF(B2&lt;C2,"High","Normal"))</code></pre>
+<p>Equivalent Python:</p>
+<pre class="code" data-lang="python"><code>if revenue &lt; 0:
+    status = "Critical"
+
+elif revenue &lt; target:
+    status = "High"
+
+else:
+    status = "Normal"</code></pre>
+<p>Excel formulas are essentially spreadsheet-level programming expressions.</p>
+
+<div class="ch-part" id="c29-pg"><span class="ch-part-label">Part G</span> Excel Lookup Functions</div>
+
+<h2 id="s29-26"><span class="sec-num">29.26</span> What is VLOOKUP?</h2>
+<p>VLOOKUP retrieves corresponding information from another table using a lookup value.</p>
+<p>Suppose you have an employee table.</p>
+<div class="tbl"><table><thead><tr><th>Employee ID</th><th>Employee</th></tr></thead>
+<tbody>
+<tr><td>101</td><td>Amit</td></tr>
+<tr><td>102</td><td>Neha</td></tr>
+</tbody></table></div>
+<p>And a salary master table.</p>
+<div class="tbl"><table><thead><tr><th>Employee ID</th><th class="num">Salary</th></tr></thead>
+<tbody>
+<tr><td>101</td><td class="num">50000</td></tr>
+<tr><td>102</td><td class="num">80000</td></tr>
+</tbody></table></div>
+<p>Formula:</p>
+<pre class="code" data-lang="text"><code>=VLOOKUP(A2,SalaryMaster!A2:B100,2,FALSE)</code></pre>
+<div class="tbl"><table><thead><tr><th>Argument</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>A2</code></td><td>Lookup value</td></tr>
+<tr><td><code>SalaryMaster!A2:B100</code></td><td>Lookup table</td></tr>
+<tr><td><code>2</code></td><td>Return second column</td></tr>
+<tr><td><code>FALSE</code></td><td>Require exact matching</td></tr>
+</tbody></table></div>
+<p>Result for employee 101:</p>
+<pre class="code" data-lang="output"><code>50000</code></pre>
+<h3>Limitations of VLOOKUP</h3>
+<p>The lookup column ordinarily needs to be the first column of the selected lookup range. The numerical column index can also become fragile when spreadsheet structure changes.</p>
+<h2 id="s29-27"><span class="sec-num">29.27</span> What is XLOOKUP?</h2>
+<p>XLOOKUP is a more flexible lookup function available in compatible modern spreadsheet applications.</p>
+<pre class="code" data-lang="text"><code>=XLOOKUP(
+    A2,
+    SalaryMaster!A2:A100,
+    SalaryMaster!B2:B100,
+    "Not Found"
+)</code></pre>
+<p>It separately specifies the lookup and return ranges.</p>
+<div class="tbl"><table><thead><tr><th>VLOOKUP</th><th>XLOOKUP</th></tr></thead>
+<tbody>
+<tr><td>Uses column position</td><td>Uses explicit return range</td></tr>
+<tr><td>Normally searches the first selected column</td><td>Can use independent lookup ranges</td></tr>
+<tr><td>Exact match often explicitly specified</td><td>Exact match by default</td></tr>
+<tr><td>More sensitive to column insertion</td><td>More flexible</td></tr>
+<tr><td>Older Excel compatibility</td><td>Requires compatible newer Excel versions</td></tr>
+</tbody></table></div>
+<h2 id="s29-28"><span class="sec-num">29.28</span> INDEX and MATCH</h2>
+<pre class="code" data-lang="text"><code>=INDEX(B2:B100,MATCH(E2,A2:A100,0))</code></pre>
+<p><code>MATCH()</code> identifies the position of the lookup value.</p>
+<p><code>INDEX()</code> retrieves the corresponding value.</p>
+<p>This combination provides a flexible alternative to VLOOKUP.</p>
+<h2 id="s29-29"><span class="sec-num">29.29</span> Excel lookups vs Pandas merges</h2>
+<p>Pandas equivalent:</p>
+<pre class="code" data-lang="python"><code>result = employees.merge(
+    salaries,
+    on="employee_id",
+    how="left",
+    validate="many_to_one"
+)</code></pre>
+<p>SQL equivalent:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    e.employee_id,
+    e.name,
+    s.salary
+FROM employees e
+LEFT JOIN salaries s
+    ON e.employee_id = s.employee_id;</code></pre>
+<h3>Application to a judicial master data</h3>
+<p>Suppose an Excel workbook contains raw court names, while another contains verified court IDs.</p>
+<pre class="code" data-lang="python"><code>normalized = documents.merge(
+
+    court_master,
+
+    on="court_alias",
+
+    how="left",
+
+    validate="many_to_one"
+)</code></pre>
+<p>This is conceptually similar to performing a lookup against an authoritative master dataset.</p>
+<p>For millions of judicial records, database joins or Pandas merges are generally more appropriate than maintaining millions of spreadsheet lookup formulas.</p>
+
+<div class="ch-part" id="c29-ph"><span class="ch-part-label">Part H</span> Formula Evaluation — Important Interview Concept</div>
+
+<h2 id="s29-30"><span class="sec-num">29.30</span> Can OpenPyXL calculate Excel formulas?</h2>
+<p><strong>No. OpenPyXL writes and reads formulas but does not execute Excel's calculation engine.</strong></p>
+<pre class="code" data-lang="python"><code>sheet["A1"] = 100
+
+sheet["A2"] = 200
+
+sheet["A3"] = "=SUM(A1:A2)"</code></pre>
+<p>OpenPyXL can save the formula, but it does not independently calculate the result as <code>300</code>.</p>
+<p>The workbook generally needs to be recalculated by a compatible spreadsheet application. <a class="src" href="https://openpyxl.readthedocs.io/en/2.6/usage.html?utm_source=chatgpt.com" target="_blank" rel="noopener">openpyxl.readthedocs.io</a></p>
+<h2 id="s29-31"><span class="sec-num">29.31</span> What is <code>data_only=True</code>?</h2>
+<pre class="code" data-lang="python"><code>workbook = load_workbook(
+
+    "report.xlsx",
+
+    data_only=False
+)</code></pre>
+<p>Reading a formula cell may return:</p>
+<pre class="code" data-lang="text"><code>=SUM(A1:A2)</code></pre>
+<p>Alternatively:</p>
+<pre class="code" data-lang="python"><code>workbook = load_workbook(
+
+    "report.xlsx",
+
+    data_only=True
+)</code></pre>
+<p>This retrieves the cached result stored in the workbook, if available.</p>
+<p>It may return:</p>
+<pre class="code" data-lang="text"><code>300</code></pre>
+<p>Or <code>None</code> if no calculated value has been stored.</p>
+<p>The cached result may also be outdated.</p>
+<p><strong><code>data_only=True</code> does not recalculate formulas.</strong> <a class="src" href="https://openpyxl.readthedocs.io/en/stable/tutorial.html?utm_source=chatgpt.com" target="_blank" rel="noopener">openpyxl.readthedocs.io</a></p>
+<h2 id="s29-32"><span class="sec-num">29.32</span> Can XlsxWriter calculate formulas?</h2>
+<p>XlsxWriter also does not independently evaluate Excel formulas. By default, it stores a zero result and requests recalculation when the workbook is opened.</p>
+<p>However, you can supply a calculated cached value yourself:</p>
+<pre class="code" data-lang="python"><code>worksheet.write_formula(
+    "C2",
+    "=A2-B2",
+    None,
+    30000
+)</code></pre>
+<p>Here, <code>30000</code> is the result calculated separately by your application. <a class="src" href="https://xlsxwriter.readthedocs.io/working_with_formulas.html?utm_source=chatgpt.com" target="_blank" rel="noopener">xlsxwriter.readthedocs.io</a></p>
+<h3>Recommended architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>Python / SQL</li><li>Calculate Verified Metrics</li><li>Write Excel Values and Formulas</li><li>Excel Recalculates When Edited</li></ol>
+</figure>
+<p>This is particularly important for automated reports that are generated and consumed on servers without Microsoft Excel installed.</p>
+
+<div class="ch-part" id="c29-pi"><span class="ch-part-label">Part I</span> Conditional Formatting and Data Validation</div>
+
+<h2 id="s29-33"><span class="sec-num">29.33</span> What is conditional formatting?</h2>
+<p>Conditional formatting changes a cell's appearance based on specified conditions.</p>
+<p>For example:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Target achievement</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>West</td><td class="num">50%</td><td>🔴 Critical</td></tr>
+<tr><td>South</td><td class="num">70%</td><td>🟠 Below target</td></tr>
+<tr><td>North</td><td class="num">100%</td><td>🟢 Achieved</td></tr>
+</tbody></table></div>
+<p>This is commonly known as RAG status in business reporting:</p>
+<p><strong>RAG = Red, Amber, Green.</strong></p>
+<p>Do not confuse this with Retrieval-Augmented Generation.</p>
+<h3>OpenPyXL example</h3>
+<pre class="code" data-lang="python"><code>from openpyxl.formatting.rule import CellIsRule
+from openpyxl.styles import PatternFill
+
+red_fill = PatternFill(
+
+    fill_type="solid",
+
+    fgColor="FFC7CE"
+)
+
+sheet.conditional_formatting.add(
+
+    "D2:D100",
+
+    CellIsRule(
+
+        operator="lessThan",
+
+        formula=["0.75"],
+
+        fill=red_fill
+    )
+)</code></pre>
+<p>Cells containing a percentage below 75% will receive the specified formatting when displayed by a compatible application.</p>
+<h2 id="s29-34"><span class="sec-num">29.34</span> Color scales and data bars</h2>
+<pre class="code" data-lang="python"><code>from openpyxl.formatting.rule import ColorScaleRule
+
+sheet.conditional_formatting.add(
+
+    "D2:D100",
+
+    ColorScaleRule(
+
+        start_type="min",
+        start_color="F8696B",
+
+        mid_type="percentile",
+        mid_value=50,
+        mid_color="FFEB84",
+
+        end_type="max",
+        end_color="63BE7B"
+    )
+)</code></pre>
+<p>Color scales visualize relative performance.</p>
+<p>However, for management alerts based on fixed business targets, explicit threshold-based rules are preferable because relative color scales can make poor results appear favorable when every region is underperforming.</p>
+<h2 id="s29-35"><span class="sec-num">29.35</span> What is data validation?</h2>
+<p>Data validation restricts the values users can enter through ordinary spreadsheet editing.</p>
+<p>Suppose a contract status column should contain only:</p>
+<pre class="code" data-lang="text"><code>Draft
+Review
+Approved
+Executed</code></pre>
+<p>Implementation:</p>
+<pre class="code" data-lang="python"><code>from openpyxl.worksheet.datavalidation import (
+    DataValidation
+)
+
+validation = DataValidation(
+
+    type="list",
+
+    formula1='"Draft,Review,Approved,Executed"',
+
+    allow_blank=False
+)
+
+validation.showErrorMessage = True
+
+validation.errorStyle = "stop"
+
+validation.errorTitle = "Invalid Status"
+
+validation.error = "Select an approved status."
+
+sheet.add_data_validation(validation)
+
+validation.add("D2:D1000")</code></pre>
+<p>This creates a dropdown list and validation rule.</p>
+<h3>Important limitation</h3>
+<p>Spreadsheet validation is not a substitute for backend validation.</p>
+<p>A user could modify the file programmatically or use editing operations that bypass ordinary spreadsheet validation.</p>
+<p>When importing an Excel file into your application, validate it again using Python, Pydantic or another appropriate validation mechanism.</p>
+
+<div class="ch-part" id="c29-pj"><span class="ch-part-label">Part J</span> Pivot Tables and Excel Charts</div>
+
+<h2 id="s29-36"><span class="sec-num">29.36</span> What is a pivot table?</h2>
+<p>A pivot table summarizes large amounts of tabular information.</p>
+<p>Consider:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th>Month</th><th class="num">Revenue</th></tr></thead>
+<tbody>
+<tr><td>West</td><td>October</td><td class="num">25L</td></tr>
+<tr><td>South</td><td>October</td><td class="num">15L</td></tr>
+<tr><td>West</td><td>November</td><td class="num">14L</td></tr>
+<tr><td>South</td><td>November</td><td class="num">12L</td></tr>
+</tbody></table></div>
+<p>A pivot-style report:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">October</th><th class="num">November</th></tr></thead>
+<tbody>
+<tr><td>West</td><td class="num">25L</td><td class="num">14L</td></tr>
+<tr><td>South</td><td class="num">15L</td><td class="num">12L</td></tr>
+</tbody></table></div>
+<h3>Generate using Pandas</h3>
+<pre class="code" data-lang="python"><code>pivot = pd.pivot_table(
+
+    df,
+
+    index="region",
+
+    columns="month",
+
+    values="revenue",
+
+    aggfunc="sum",
+
+    margins=True,
+
+    margins_name="Total"
+)</code></pre>
+<p>Export:</p>
+<pre class="code" data-lang="python"><code>pivot.to_excel(
+    "regional_summary.xlsx"
+)</code></pre>
+<h3>Important distinction</h3>
+<p><code>pd.pivot_table()</code> generates an aggregated DataFrame. Exporting it does not automatically create an interactive native Excel PivotTable object.</p>
+<p>If interactive PivotTables are required, consider a compatible existing workbook template or Excel automation tools and verify that the required features are preserved.</p>
+<h2 id="s29-37"><span class="sec-num">29.37</span> Creating Excel charts with OpenPyXL</h2>
+<p>Suppose worksheet data contains:</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th class="num">Revenue</th></tr></thead>
+<tbody>
+<tr><td>August</td><td class="num">40</td></tr>
+<tr><td>September</td><td class="num">45</td></tr>
+<tr><td>October</td><td class="num">50</td></tr>
+<tr><td>November</td><td class="num">35</td></tr>
+</tbody></table></div>
+<pre class="code" data-lang="python"><code>from openpyxl.chart import (
+    BarChart,
+    Reference
+)
+
+chart = BarChart()
+
+chart.title = "Monthly Revenue"
+
+chart.x_axis.title = "Month"
+
+chart.y_axis.title = "Revenue in Lakhs"
+
+data = Reference(
+
+    sheet,
+
+    min_col=2,
+
+    min_row=1,
+
+    max_row=5
+)
+
+categories = Reference(
+
+    sheet,
+
+    min_col=1,
+
+    min_row=2,
+
+    max_row=5
+)
+
+chart.add_data(
+    data,
+    titles_from_data=True
+)
+
+chart.set_categories(categories)
+
+sheet.add_chart(
+    chart,
+    "D2"
+)</code></pre>
+<p>The generated workbook contains an embedded Excel chart.</p>
+<h3>Choosing the correct chart</h3>
+<div class="tbl"><table><thead><tr><th>Chart</th><th>Suitable use</th></tr></thead>
+<tbody>
+<tr><td>Bar chart</td><td>Compare regions or departments</td></tr>
+<tr><td>Line chart</td><td>Show monthly revenue trends</td></tr>
+<tr><td>Stacked bar chart</td><td>Compare category contributions</td></tr>
+<tr><td>Pie chart</td><td>Show limited categories contributing to a whole</td></tr>
+<tr><td>Scatter chart</td><td>Investigate relationships</td></tr>
+<tr><td>Histogram</td><td>Analyze distributions</td></tr>
+<tr><td>Combo chart</td><td>Compare related metrics using different representations</td></tr>
+</tbody></table></div>
+<p>Visualization techniques are covered in greater detail in the later dashboard and MIS development chapters.</p>
+
+<div class="ch-part" id="c29-pk"><span class="ch-part-label">Part K</span> XlsxWriter</div>
+
+<h2 id="s29-38"><span class="sec-num">29.38</span> Create a new workbook</h2>
+<pre class="code" data-lang="python"><code>import xlsxwriter
+
+workbook = xlsxwriter.Workbook(
+    "business_report.xlsx"
+)
+
+worksheet = workbook.add_worksheet(
+    "Summary"
+)
+
+worksheet.write("A1", "Revenue")
+
+worksheet.write("B1", 1500000)
+
+workbook.close()</code></pre>
+<p>XlsxWriter uses zero-based numerical coordinates:</p>
+<pre class="code" data-lang="python"><code>worksheet.write(
+    0,
+    0,
+    "Revenue"
+)</code></pre>
+<p>This writes to <code>A1</code>.</p>
+<h3>OpenPyXL vs XlsxWriter indexing</h3>
+<div class="tbl"><table><thead><tr><th>OpenPyXL</th><th>XlsxWriter</th></tr></thead>
+<tbody>
+<tr><td><code>sheet.cell(1, 1)</code></td><td><code>worksheet.write(0, 0, value)</code></td></tr>
+<tr><td>One-based coordinates</td><td>Zero-based coordinates</td></tr>
+<tr><td>A1 notation supported</td><td>A1 notation supported</td></tr>
+</tbody></table></div>
+<h2 id="s29-39"><span class="sec-num">29.39</span> Create reusable formatting objects</h2>
+<pre class="code" data-lang="python"><code>header_format = workbook.add_format({
+
+    "bold": True,
+
+    "font_color": "white",
+
+    "bg_color": "#17365D",
+
+    "align": "center",
+
+    "border": 1
+})
+
+currency_format = workbook.add_format({
+
+    "num_format": '"₹"#,##0.00'
+
+})
+
+percentage_format = workbook.add_format({
+
+    "num_format": "0.00%"
+
+})</code></pre>
+<p>Apply:</p>
+<pre class="code" data-lang="python"><code>worksheet.write(
+    "A1",
+    "Revenue",
+    header_format
+)
+
+worksheet.write(
+    "A2",
+    1500000,
+    currency_format
+)</code></pre>
+<p>Reusing formatting objects makes report generation more consistent and maintainable.</p>
+<h2 id="s29-40"><span class="sec-num">29.40</span> Generate an Excel report using Pandas and XlsxWriter</h2>
+<pre class="code" data-lang="python"><code>with pd.ExcelWriter(
+
+    "monthly_report.xlsx",
+
+    engine="xlsxwriter"
+
+) as writer:
+
+    df.to_excel(
+
+        writer,
+
+        sheet_name="Sales",
+
+        index=False
+    )
+
+    workbook = writer.book
+
+    worksheet = writer.sheets["Sales"]
+
+    worksheet.freeze_panes(1, 0)
+
+    worksheet.set_column(
+        "A:A",
+        22
+    )
+
+    worksheet.set_column(
+        "B:F",
+        18
+    )</code></pre>
+<p>This combines the analytical capabilities of Pandas with the formatting capabilities of XlsxWriter.</p>
+
+<div class="ch-part" id="c29-pl"><span class="ch-part-label">Part L</span> Processing Large Excel Files</div>
+
+<h2 id="s29-41"><span class="sec-num">29.41</span> Why can Excel automation consume substantial memory?</h2>
+<p>An Excel workbook contains more than raw numerical values.</p>
+<p>It may include cell objects, formatting, formulas, strings, charts, relationships and worksheet metadata.</p>
+<p>A compressed workbook can expand significantly when parsed into Python objects.</p>
+<p>Therefore, a 100 MB Excel file does not necessarily require only 100 MB of RAM.</p>
+<h2 id="s29-42"><span class="sec-num">29.42</span> OpenPyXL read-only mode</h2>
+<pre class="code" data-lang="python"><code>from openpyxl import load_workbook
+
+workbook = load_workbook(
+
+    "large_dataset.xlsx",
+
+    read_only=True,
+
+    data_only=True
+)
+
+sheet = workbook.active
+
+try:
+
+    for row in sheet.iter_rows(
+        values_only=True
+    ):
+
+        process_row(row)
+
+finally:
+
+    workbook.close()</code></pre>
+<p>This is useful when you need to process worksheet records sequentially without constructing ordinary editable cell objects for the entire sheet.</p>
+<p>OpenPyXL also provides a write-only worksheet mode for large sequential exports. <a class="src" href="https://openpyxl.readthedocs.io/en/stable/optimized.html?highlight=write_only\&utm_source=chatgpt.com" target="_blank" rel="noopener">openpyxl.readthedocs.io</a></p>
+<h2 id="s29-43"><span class="sec-num">29.43</span> OpenPyXL write-only mode</h2>
+<pre class="code" data-lang="python"><code>from openpyxl import Workbook
+
+workbook = Workbook(
+    write_only=True
+)
+
+sheet = workbook.create_sheet(
+    "Transactions"
+)
+
+sheet.append([
+    "Transaction ID",
+    "Revenue",
+    "Expenses"
+])
+
+for record in transaction_generator():
+
+    sheet.append([
+
+        record["transaction_id"],
+
+        record["revenue"],
+
+        record["expenses"]
+
+    ])
+
+workbook.save("large_export.xlsx")</code></pre>
+<p>This avoids retaining all ordinary editable worksheet cells in memory.</p>
+<p>However, random access and certain workbook operations are restricted in this mode.</p>
+<h2 id="s29-44"><span class="sec-num">29.44</span> XlsxWriter constant-memory mode</h2>
+<pre class="code" data-lang="python"><code>workbook = xlsxwriter.Workbook(
+
+    "large_report.xlsx",
+
+    {
+        "constant_memory": True
+    }
+)
+
+worksheet = workbook.add_worksheet()
+
+for row_index, record in enumerate(
+    transaction_generator()
+):
+
+    worksheet.write_row(
+
+        row_index,
+
+        0,
+
+        [
+            record["transaction_id"],
+            record["revenue"],
+            record["expenses"]
+        ]
+    )
+
+workbook.close()</code></pre>
+<p>In constant-memory mode, data should be written sequentially by row. Some features, including worksheet tables, are unavailable. <a class="src" href="https://xlsxwriter.readthedocs.io/working_with_tables.html?utm_source=chatgpt.com" target="_blank" rel="noopener">xlsxwriter.readthedocs.io</a></p>
+<h3>Interview question</h3>
+<p>Can you use <code>chunksize</code> with <code>pd.read_excel()</code> in the same way as <code>pd.read_csv()</code>?</p>
+<p>Ordinary <code>pd.read_excel()</code> does not expose the same chunk iterator interface as <code>read_csv()</code>.</p>
+<p>For very large Excel datasets, consider OpenPyXL read-only iteration or converting the data into a more suitable analytical format.</p>
+<h2 id="s29-45"><span class="sec-num">29.45</span> Exporting millions of records</h2>
+<p>Suppose a judicial dataset contains five million records.</p>
+<p>A single Excel worksheet cannot accommodate all records.</p>
+<p>Possible solutions:</p>
+<div class="tbl"><table><thead><tr><th>Approach</th><th>Suitable use</th></tr></thead>
+<tbody>
+<tr><td>Multiple worksheets</td><td>Moderately large business exports</td></tr>
+<tr><td>Multiple workbooks</td><td>Department-specific exports</td></tr>
+<tr><td>CSV</td><td>Large tabular data exchange</td></tr>
+<tr><td>Parquet</td><td>Large analytical datasets</td></tr>
+<tr><td>PostgreSQL</td><td>Operational and relational storage</td></tr>
+<tr><td>Aggregated Excel report</td><td>Management reporting</td></tr>
+</tbody></table></div>
+<p>For a five-million-document judicial dataset, I would generally generate an aggregated Excel summary and retain the complete dataset in PostgreSQL, Parquet or another appropriate storage system.</p>
+
+<div class="ch-part" id="c29-pm"><span class="ch-part-label">Part M</span> Excel and Database Integration</div>
+
+<h2 id="s29-46"><span class="sec-num">29.46</span> PostgreSQL to Excel</h2>
+<p>Suppose management requests a monthly LLM usage report.</p>
+<pre class="code" data-lang="python"><code>import os
+import pandas as pd
+
+from sqlalchemy import create_engine, text
+
+engine = create_engine(
+    os.environ["DATABASE_URL"]
+)</code></pre>
+<p>Query:</p>
+<pre class="code" data-lang="python"><code>query = text("""
+    SELECT
+
+        module,
+
+        COUNT(*) AS requests,
+
+        SUM(input_tokens) AS input_tokens,
+
+        SUM(output_tokens) AS output_tokens
+
+    FROM llm_usage
+
+    WHERE created_at &gt;= :start_date
+      AND created_at &lt; :end_date
+
+    GROUP BY module
+""")</code></pre>
+<p>Execute:</p>
+<pre class="code" data-lang="python"><code>with engine.connect() as connection:
+
+    df = pd.read_sql_query(
+
+        query,
+
+        connection,
+
+        params={
+            "start_date": "2026-11-01T00:00:00+05:30",
+            "end_date": "2026-12-01T00:00:00+05:30"
+        }
+    )</code></pre>
+<p>Export:</p>
+<pre class="code" data-lang="python"><code>df.to_excel(
+
+    "november_llm_usage.xlsx",
+
+    index=False
+)</code></pre>
+<p>This is directly applicable to an administrative LLM usage dashboard covering Ask, document-analysis and Draft.</p>

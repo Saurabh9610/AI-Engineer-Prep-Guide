@@ -1,0 +1,205 @@
+[
+ {
+  "term": "file handling",
+  "aliases": [],
+  "def": "Reading, writing and managing files programmatically.",
+  "ref": "s30-1",
+  "cs": false
+ },
+ {
+  "term": "UTF-8",
+  "aliases": [],
+  "def": "A variable-length Unicode character encoding.",
+  "ref": "s30-7",
+  "cs": false
+ },
+ {
+  "term": "CSV",
+  "aliases": [],
+  "def": "A delimited plain-text tabular data format.",
+  "ref": "s30-9",
+  "cs": true
+ },
+ {
+  "term": "JSON",
+  "aliases": [],
+  "def": "A text-based structured data representation.",
+  "ref": "s30-13",
+  "cs": true
+ },
+ {
+  "term": "serialization",
+  "aliases": [],
+  "def": "Convert application data into a transferable or storable representation.",
+  "ref": "s30-15",
+  "cs": false
+ },
+ {
+  "term": "JSONL",
+  "aliases": [],
+  "def": "A format containing independent JSON values on separate lines.",
+  "ref": "s30-17",
+  "cs": true
+ },
+ {
+  "term": "XML",
+  "aliases": [],
+  "def": "A hierarchical markup format.",
+  "ref": "s30-21",
+  "cs": true
+ },
+ {
+  "term": "YAML",
+  "aliases": [],
+  "def": "A human-readable data serialization format often used for configuration.",
+  "ref": "s30-22",
+  "cs": true
+ },
+ {
+  "term": "PyMuPDF",
+  "aliases": [],
+  "def": "A library for PDF extraction, rendering and manipulation.",
+  "ref": "s30-27",
+  "cs": false
+ },
+ {
+  "term": "pdfplumber",
+  "aliases": [],
+  "def": "A library for detailed PDF text and table extraction.",
+  "ref": "s30-30",
+  "cs": false
+ },
+ {
+  "term": "pypdf",
+  "aliases": [],
+  "def": "A library for PDF manipulation, including splitting and merging.",
+  "ref": "s30-32",
+  "cs": false
+ },
+ {
+  "term": "OCR",
+  "aliases": [],
+  "def": "Recognition of text appearing in images.",
+  "ref": "s30-33",
+  "cs": true
+ },
+ {
+  "term": "Tesseract",
+  "aliases": [],
+  "def": "An open-source OCR engine.",
+  "ref": "s30-38",
+  "cs": false
+ },
+ {
+  "term": "deskewing",
+  "aliases": [],
+  "def": "Correcting tilted document images.",
+  "ref": "s30-36",
+  "cs": false
+ },
+ {
+  "term": "DPI",
+  "aliases": [],
+  "def": "A measure of image or rendering resolution.",
+  "ref": "s30-37",
+  "cs": true
+ },
+ {
+  "term": "CER",
+  "aliases": [],
+  "def": "Character-level recognition error rate based on edit distance.",
+  "ref": "s30-41",
+  "cs": true
+ },
+ {
+  "term": "WER",
+  "aliases": [],
+  "def": "Word-level recognition error rate.",
+  "ref": "s30-42",
+  "cs": true
+ },
+ {
+  "term": "layout analysis",
+  "aliases": [],
+  "def": "Identification of structural and spatial document elements.",
+  "ref": "s30-50",
+  "cs": false
+ },
+ {
+  "term": "bounding box",
+  "aliases": [],
+  "def": "Coordinates describing the location of a document element.",
+  "ref": "s30-28",
+  "cs": false
+ },
+ {
+  "term": "AWS Textract",
+  "aliases": [],
+  "def": "A managed service for text and structured document extraction.",
+  "ref": "s30-47",
+  "cs": false
+ },
+ {
+  "term": "document classification",
+  "aliases": [],
+  "def": "Determining the document's category.",
+  "ref": "s30-56",
+  "cs": false
+ },
+ {
+  "term": "IDP",
+  "aliases": [],
+  "def": "End-to-end automation that converts documents into validated usable information.",
+  "ref": "s30-58",
+  "cs": true
+ },
+ {
+  "term": "chunking",
+  "aliases": [],
+  "def": "Dividing content into smaller processing units.",
+  "ref": "s30-62",
+  "cs": false
+ },
+ {
+  "term": "map-reduce document analysis",
+  "aliases": [],
+  "def": "Process separate chunks and combine intermediate results.",
+  "ref": "s30-66",
+  "cs": false
+ },
+ {
+  "term": "document deduplication",
+  "aliases": [],
+  "def": "Identify and resolve redundant document representations.",
+  "ref": "s30-73",
+  "cs": false
+ },
+ {
+  "term": "presigned URL",
+  "aliases": [],
+  "def": "A signed, time-limited URL authorizing an applicable storage operation.",
+  "ref": "s30-70",
+  "cs": false
+ },
+ {
+  "term": "multipart uploading",
+  "aliases": [],
+  "def": "Uploading a large object in multiple parts.",
+  "ref": "s30-93",
+  "cs": false
+ },
+ {
+  "term": "ReportLab",
+  "aliases": [],
+  "def": "Generate PDF reports.",
+  "ref": "s30-75",
+  "cs": false
+ },
+ {
+  "term": "SHA-256",
+  "aliases": [],
+  "def": "Binary content fingerprint.",
+  "ref": "s30-72",
+  "cs": false
+ }
+]

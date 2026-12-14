@@ -1,0 +1,205 @@
+[
+ {
+  "term": "ndarray",
+  "aliases": [],
+  "def": "ndarray: N-dimensional array.",
+  "ref": "s22-6",
+  "cs": false
+ },
+ {
+  "term": "dtype",
+  "aliases": [],
+  "def": "dtype: numerical representation.",
+  "ref": "s22-13",
+  "cs": false
+ },
+ {
+  "term": "ndim",
+  "aliases": [],
+  "def": "ndim: number of dimensions.",
+  "ref": "s22-7",
+  "cs": false
+ },
+ {
+  "term": "itemsize",
+  "aliases": [],
+  "def": "itemsize: bytes per element.",
+  "ref": "s22-9",
+  "cs": false
+ },
+ {
+  "term": "nbytes",
+  "aliases": [],
+  "def": "nbytes: logical element-storage size.",
+  "ref": "s22-9",
+  "cs": false
+ },
+ {
+  "term": "Vectorization",
+  "aliases": [],
+  "def": "Vectorization: array-based numerical operations.",
+  "ref": "s22-22",
+  "cs": false
+ },
+ {
+  "term": "Broadcasting",
+  "aliases": [],
+  "def": "Broadcasting: compatible operations between different shapes.",
+  "ref": "s22-24",
+  "cs": false
+ },
+ {
+  "term": "Strides",
+  "aliases": [],
+  "def": "Strides: byte offsets along dimensions.",
+  "ref": "s22-41",
+  "cs": false
+ },
+ {
+  "term": "C-order",
+  "aliases": [],
+  "def": "C-order: row-major ordering.",
+  "ref": "s22-40",
+  "cs": false
+ },
+ {
+  "term": "Fortran-order",
+  "aliases": [],
+  "def": "Fortran-order: column-major ordering.",
+  "ref": "s22-40",
+  "cs": false
+ },
+ {
+  "term": "Reshape",
+  "aliases": [],
+  "def": "Reshape: change dimensions.",
+  "ref": "s22-32",
+  "cs": false
+ },
+ {
+  "term": "Ravel",
+  "aliases": [],
+  "def": "Ravel: one-dimensional view where possible.",
+  "ref": "s22-33",
+  "cs": false
+ },
+ {
+  "term": "Transpose",
+  "aliases": [],
+  "def": "Transpose: reorder axes.",
+  "ref": "s22-34",
+  "cs": false
+ },
+ {
+  "term": "Boolean masking",
+  "aliases": [],
+  "def": "Boolean masking: condition-based filtering.",
+  "ref": "s22-19",
+  "cs": false
+ },
+ {
+  "term": "Ufunc",
+  "aliases": [],
+  "def": "Ufunc: universal array function.",
+  "ref": "s22-23",
+  "cs": false
+ },
+ {
+  "term": "NaN",
+  "aliases": [],
+  "def": "NaN: not a Number.",
+  "ref": "s22-49",
+  "cs": false
+ },
+ {
+  "term": "Dot product",
+  "aliases": [],
+  "def": "Dot product: sum of corresponding products for vectors.",
+  "ref": "s22-58",
+  "cs": false
+ },
+ {
+  "term": "Matrix multiplication",
+  "aliases": [],
+  "def": "Matrix multiplication: contract matching matrix dimensions.",
+  "ref": "s22-55",
+  "cs": false
+ },
+ {
+  "term": "Cosine similarity",
+  "aliases": [],
+  "def": "Cosine similarity: directional similarity.",
+  "ref": "s22-61",
+  "cs": false
+ },
+ {
+  "term": "Variance",
+  "aliases": [],
+  "def": "Variance: mean squared deviation for the population.",
+  "ref": "s22-45",
+  "cs": false
+ },
+ {
+  "term": "Standard deviation",
+  "aliases": [],
+  "def": "Standard deviation: square root of variance.",
+  "ref": "s22-45",
+  "cs": false
+ },
+ {
+  "term": "Percentile",
+  "aliases": [],
+  "def": "Percentile: position in a numerical distribution.",
+  "ref": "s22-47",
+  "cs": false
+ },
+ {
+  "term": "IQR",
+  "aliases": [],
+  "def": "IQR: Q3 minus Q1.",
+  "ref": "s22-48",
+  "cs": true
+ },
+ {
+  "term": "Normalization",
+  "aliases": [],
+  "def": "Normalization: rescale numerical values.",
+  "ref": "s22-74",
+  "cs": false
+ },
+ {
+  "term": "Standardization",
+  "aliases": [],
+  "def": "Standardization: center and scale using mean and deviation.",
+  "ref": "s22-75",
+  "cs": false
+ },
+ {
+  "term": "SIMD",
+  "aliases": [],
+  "def": "SIMD: single Instruction, Multiple Data.",
+  "ref": "s22-5",
+  "cs": true
+ },
+ {
+  "term": "BLAS",
+  "aliases": [],
+  "def": "BLAS: basic Linear Algebra Subprograms.",
+  "ref": "s22-104",
+  "cs": true
+ },
+ {
+  "term": "Memmap",
+  "aliases": [],
+  "def": "Memmap: file-backed numerical array.",
+  "ref": "s22-81",
+  "cs": false
+ },
+ {
+  "term": "Softmax",
+  "aliases": [],
+  "def": "Softmax: normalize logits into probabilities.",
+  "ref": "s22-68",
+  "cs": false
+ }
+]

@@ -1,0 +1,906 @@
+<h2 id="s12-27"><span class="sec-num">12.27</span> Why is schema context important?</h2>
+<p>Suppose an LLM receives:</p>
+<pre class="code" data-lang="text"><code>Calculate monthly profit.</code></pre>
+<p>It cannot reliably generate the correct SQL without knowing:</p>
+<ul><li>Table names.</li><li>Column names.</li><li>Data types.</li><li>Relationships between tables.</li><li>Business definitions.</li><li>Reporting period rules.</li><li>Available permissions.</li></ul>
+<p>A schema context might contain:</p>
+<pre class="code" data-lang="sql"><code>CREATE TABLE sales (
+    transaction_id BIGINT PRIMARY KEY,
+    sale_date DATE,
+    region VARCHAR(50),
+    revenue NUMERIC(15, 2)
+);
+
+CREATE TABLE expenses (
+    expense_id BIGINT PRIMARY KEY,
+    expense_date DATE,
+    region VARCHAR(50),
+    amount NUMERIC(15, 2)
+);</code></pre>
+<p>You should also provide business definitions, such as whether cancelled transactions are excluded from revenue and whether tax is included.</p>
+<p>For databases containing hundreds of tables, use schema retrieval to select only relevant tables and relationships before generating SQL.</p>
+<h2 id="s12-28"><span class="sec-num">12.28</span> Common Text-to-SQL failure: Incorrect joins</h2>
+<p>Suppose the database has two tables.</p>
+<p><strong>Sales table:</strong></p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Revenue</th></tr></thead><tbody>
+<tr><td>West</td><td class="num">₹50,000</td></tr>
+<tr><td>West</td><td class="num">₹60,000</td></tr>
+</tbody></table></div>
+<p><strong>Expenses table:</strong></p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Expense</th></tr></thead><tbody>
+<tr><td>West</td><td class="num">₹10,000</td></tr>
+<tr><td>West</td><td class="num">₹20,000</td></tr>
+</tbody></table></div>
+<p>A careless query joins both tables using region:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    SUM(s.revenue),
+    SUM(e.amount)
+FROM sales s
+JOIN expenses e
+    ON s.region = e.region;</code></pre>
+<p>Each sales record matches both expense records.</p>
+<p>The result incorrectly contains:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Correct value</th><th class="num">Incorrect joined value</th></tr></thead><tbody>
+<tr><td>Revenue</td><td class="num">₹1,10,000</td><td class="num">₹2,20,000</td></tr>
+<tr><td>Expenses</td><td class="num">₹30,000</td><td class="num">₹60,000</td></tr>
+</tbody></table></div>
+<h3>Correct approach</h3>
+<p>Aggregate each table before joining.</p>
+<pre class="code" data-lang="sql"><code>WITH sales_summary AS (
+    SELECT
+        region,
+        SUM(revenue) AS revenue
+    FROM sales
+    GROUP BY region
+),
+expense_summary AS (
+    SELECT
+        region,
+        SUM(amount) AS expenses
+    FROM expenses
+    GROUP BY region
+)
+SELECT
+    s.region,
+    s.revenue,
+    e.expenses,
+    s.revenue - e.expenses AS profit
+FROM sales_summary s
+JOIN expense_summary e
+    ON s.region = e.region;</code></pre>
+<p>This example assumes both tables contain matching regions and the same reporting scope.</p>
+<p>This is why syntactically valid SQL does not guarantee correct business results.</p>
+<h2 id="s12-29"><span class="sec-num">12.29</span> Text-to-SQL security</h2>
+<div class="tbl"><table><thead><tr><th>Risk</th><th>Protection</th></tr></thead><tbody>
+<tr><td>Destructive SQL</td><td>Read-only database role</td></tr>
+<tr><td>Unauthorized tables</td><td>Table and column allowlists</td></tr>
+<tr><td>Cross-tenant data access</td><td>Row-level security</td></tr>
+<tr><td>Expensive queries</td><td>Statement timeouts and resource limits</td></tr>
+<tr><td>Large result sets</td><td>Result-size limits</td></tr>
+<tr><td>Incorrect SQL</td><td>SQL parsing and validation</td></tr>
+<tr><td>SQL injection</td><td>Parameterized inputs where applicable</td></tr>
+<tr><td>Confidential information disclosure</td><td>Data masking and access control</td></tr>
+<tr><td>Incorrect joins</td><td>Approved relationships and semantic definitions</td></tr>
+</tbody></table></div>
+<p>Do not rely on a condition such as:</p>
+<pre class="code" data-lang="python"><code>if query.startswith("SELECT"):
+    execute(query)</code></pre>
+<p>A SELECT statement can still access unauthorized information, invoke functions or consume excessive database resources.</p>
+<p>Use multiple independent security controls.</p>
+<h2 id="s12-30"><span class="sec-num">12.30</span> Text-to-SQL vs semantic layer</h2>
+<p>A semantic layer defines approved business metrics, dimensions and relationships independently of the underlying database structure.</p>
+<p>Instead of allowing an LLM to generate arbitrary SQL, you can expose controlled analytical operations.</p>
+<pre class="code" data-lang="json"><code>{
+  "metric": "revenue",
+  "aggregation": "sum",
+  "group_by": ["region"],
+  "filters": {
+    "month": "2026-11"
+  }
+}</code></pre>
+<p>Your application translates the structured request into approved SQL.</p>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th>Text-to-SQL</th><th>Semantic layer</th></tr></thead><tbody>
+<tr><td>Generates SQL directly</td><td>Generates controlled analytical requests</td></tr>
+<tr><td>Highly flexible</td><td>Restricted to defined business capabilities</td></tr>
+<tr><td>Higher validation complexity</td><td>More predictable execution</td></tr>
+<tr><td>Can invent incorrect joins</td><td>Uses approved relationships</td></tr>
+<tr><td>Useful for exploratory analytics</td><td>Useful for consistent enterprise reporting</td></tr>
+</tbody></table></div>
+<h3>Interview answer</h3>
+<p>For critical MIS reporting, I would prefer a controlled semantic layer or predefined KPI tools. For exploratory analytics, I would consider Text-to-SQL with read-only permissions, query validation, tenant isolation and execution limits.</p>
+<div class="ch-part" id="c12-pi"><span class="ch-part-label">Part I</span> Natural Language to Pandas</div>
+
+<h2 id="s12-31"><span class="sec-num">12.31</span> What is Text-to-Pandas?</h2>
+<p>Text-to-Pandas converts a natural-language question into a Pandas operation.</p>
+<p>User:</p>
+<blockquote><p>Calculate total revenue by region.</p></blockquote>
+<p>Generated Pandas code:</p>
+<pre class="code" data-lang="python"><code>df.groupby(
+    "region"
+)["revenue"].sum()</code></pre>
+<p>User:</p>
+<blockquote><p>Show the five highest-revenue transactions.</p></blockquote>
+<p>Generated code:</p>
+<pre class="code" data-lang="python"><code>df.nlargest(
+    5,
+    "revenue"
+)</code></pre>
+<p>User:</p>
+<blockquote><p>Find orders where revenue is greater than ₹50,000.</p></blockquote>
+<p>Generated code:</p>
+<pre class="code" data-lang="python"><code>df[
+    df["revenue"] &gt; 50000
+]</code></pre>
+<p>This approach is useful for applications that allow users to upload Excel or CSV files and ask natural-language questions.</p>
+<h2 id="s12-32"><span class="sec-num">12.32</span> Text-to-SQL vs Text-to-Pandas</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Text-to-SQL</th><th>Text-to-Pandas</th></tr></thead><tbody>
+<tr><td>Data source</td><td>Database</td><td>DataFrame</td></tr>
+<tr><td>Execution language</td><td>SQL</td><td>Python</td></tr>
+<tr><td>Large dataset handling</td><td>Database-dependent</td><td>Generally memory-dependent</td></tr>
+<tr><td>Suitable for Excel uploads</td><td>Requires ingestion or query engine</td><td class="ok">Yes</td></tr>
+<tr><td>Complex transformations</td><td>Supported</td><td>Highly flexible</td></tr>
+<tr><td>Security</td><td>Database permissions and query validation</td><td>Restricted execution or sandboxing</td></tr>
+<tr><td>Production use</td><td>Enterprise analytics</td><td>File-based and Python analytics</td></tr>
+</tbody></table></div>
+<p>DuckDB is another useful option for analyzing CSV and Parquet files with SQL without first importing everything into a traditional database.</p>
+<h2 id="s12-33"><span class="sec-num">12.33</span> Why is executing LLM-generated Python dangerous?</h2>
+<p>An LLM might generate code that performs unrelated filesystem operations, accesses credentials, makes external network requests or consumes excessive resources.</p>
+<p>Avoid directly executing unrestricted model output:</p>
+<pre class="code" data-lang="python"><code># Unsafe for untrusted model-generated code.
+exec(llm_generated_code)</code></pre>
+<h3>Better approach: Controlled analytical operations</h3>
+<p>Define a structured analysis request.</p>
+<pre class="code" data-lang="python"><code>from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class AnalysisRequest(BaseModel):
+
+    operation: Literal[
+        "sum",
+        "mean",
+        "count",
+        "min",
+        "max"
+    ]
+
+    column: Literal[
+        "revenue",
+        "expenses"
+    ]
+
+    group_by: Literal[
+        "region",
+        "category"
+    ] | None = None
+
+    limit: int = Field(
+        default=100,
+        ge=1,
+        le=1000
+    )</code></pre>
+<p>The LLM returns:</p>
+<pre class="code" data-lang="json"><code>{
+  "operation": "sum",
+  "column": "revenue",
+  "group_by": "region",
+  "limit": 10
+}</code></pre>
+<p>The backend performs the operation.</p>
+<pre class="code" data-lang="python"><code>def execute_analysis(df, request):
+
+    if request.group_by:
+
+        result = (
+            df.groupby(request.group_by)[
+                request.column
+            ]
+            .agg(request.operation)
+            .reset_index()
+        )
+
+        return result.head(
+            request.limit
+        )
+
+    return df[
+        request.column
+    ].agg(request.operation)</code></pre>
+<p>The model does not generate arbitrary executable Python.</p>
+<p>It produces a validated analytical instruction.</p>
+<p><strong>This is an excellent implementation to discuss during an AI Engineer interview because it combines structured output, data analysis and security.</strong></p>
+<h2 id="s12-34"><span class="sec-num">12.34</span> Sandboxed code execution</h2>
+<p>For advanced exploratory analysis, you may want the model to generate and execute Python code.</p>
+<p>A production architecture should isolate that execution.</p>
+<figure class="fig">
+<ol class="flow"><li>User Question</li><li>LLM Generates Analysis Code</li><li>Code Validation</li><li>Isolated Execution Environment</li><li>Resource and Time Limits</li><li>Capture Results</li><li>Validate Output</li><li>Return Answer</li></ol>
+</figure>
+<h3>Sandbox controls</h3>
+<div class="tbl"><table><thead><tr><th>Control</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Restricted filesystem</td><td>Limit accessible files</td></tr>
+<tr><td>Disabled network access</td><td>Prevent unauthorized communication</td></tr>
+<tr><td>No production credentials</td><td>Protect sensitive systems</td></tr>
+<tr><td>Memory limits</td><td>Prevent resource exhaustion</td></tr>
+<tr><td>CPU limits</td><td>Control processing resources</td></tr>
+<tr><td>Execution timeout</td><td>Stop excessive execution</td></tr>
+<tr><td>Restricted dependencies</td><td>Limit available capabilities</td></tr>
+<tr><td>Isolated process or VM</td><td>Separate execution from main application</td></tr>
+<tr><td>Output validation</td><td>Control returned information</td></tr>
+<tr><td>Audit logs</td><td>Track executed operations</td></tr>
+</tbody></table></div>
+<p>Python AST validation can help identify unwanted syntax or operations, but AST filtering alone is not a complete security sandbox.</p>
+<div class="ch-part" id="c12-pj"><span class="ch-part-label">Part J</span> AI-Powered Root Cause Analysis</div>
+
+<h2 id="s12-35"><span class="sec-num">12.35</span> What is Root Cause Analysis (RCA)?</h2>
+<p>Root Cause Analysis is the process of investigating the underlying reasons behind a problem rather than addressing only its visible symptoms.</p>
+<h3>Example</h3>
+<p>Management observes that monthly profit declined by 80%.</p>
+<p>That is the <strong>symptom</strong>.</p>
+<p>Possible contributing factors include declining sales, increasing supplier costs, inventory shortages, pricing changes or customer churn.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                  Profit Declined
+                        ↓
+        ┌───────────────┴───────────────┐
+        ↓                               ↓
+   Revenue Declined              Expenses Increased
+        ↓                               ↓
+ Regional Performance             Expense Categories
+        ↓                               ↓
+ Product Performance               Supplier Costs
+        ↓                               ↓
+ Inventory Availability           Procurement Changes</code></pre>
+</figure>
+<p>The investigation attempts to establish which factors contributed to the outcome.</p>
+<h2 id="s12-36"><span class="sec-num">12.36</span> The 5 Whys technique</h2>
+<p>The 5 Whys is an investigative technique that repeatedly asks why a problem occurred.</p>
+<h3>Example</h3>
+<div class="tbl"><table><thead><tr><th>Question</th><th>Possible finding</th></tr></thead><tbody>
+<tr><td>Why did revenue decline?</td><td>Fewer electronics products were sold</td></tr>
+<tr><td>Why were fewer products sold?</td><td>Popular products were unavailable</td></tr>
+<tr><td>Why were products unavailable?</td><td>Inventory replenishment was delayed</td></tr>
+<tr><td>Why was replenishment delayed?</td><td>Suppliers missed delivery schedules</td></tr>
+<tr><td>Why were deliveries delayed?</td><td>Procurement planning did not account for increased lead times</td></tr>
+</tbody></table></div>
+<p>Each step requires supporting evidence.</p>
+<p>An LLM can guide the investigation, but it should not invent answers to complete the chain.</p>
+<h2 id="s12-37"><span class="sec-num">12.37</span> Contribution analysis</h2>
+<p>Contribution analysis determines how individual components contribute to an overall change.</p>
+<p>Suppose regional revenue changed as follows:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">October</th><th class="num">November</th><th class="num">Change</th></tr></thead><tbody>
+<tr><td>West</td><td class="num">₹20 lakh</td><td class="num">₹10 lakh</td><td class="num">-₹10 lakh</td></tr>
+<tr><td>South</td><td class="num">₹15 lakh</td><td class="num">₹12 lakh</td><td class="num">-₹3 lakh</td></tr>
+<tr><td>North</td><td class="num">₹10 lakh</td><td class="num">₹9 lakh</td><td class="num">-₹1 lakh</td></tr>
+<tr><td>East</td><td class="num">₹5 lakh</td><td class="num">₹4 lakh</td><td class="num">-₹1 lakh</td></tr>
+<tr><td><strong>Total</strong></td><td class="num"><strong>₹50 lakh</strong></td><td class="num"><strong>₹35 lakh</strong></td><td class="num"><strong>-₹15 lakh</strong></td></tr>
+</tbody></table></div>
+<p>The West region contributed:</p>
+<tex-block>\frac{10}{15}\times100=66.67\%</tex-block>
+<p>Approximately 66.67% of the total revenue decline came from the West region.</p>
+<p>This does not establish why revenue declined in West. It identifies where management should focus its investigation.</p>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+regional = pd.DataFrame({
+
+    "region": [
+        "West", "South", "North", "East"
+    ],
+
+    "october": [
+        2000000, 1500000, 1000000, 500000
+    ],
+
+    "november": [
+        1000000, 1200000, 900000, 400000
+    ]
+})
+
+regional["change"] = (
+    regional["november"]
+    - regional["october"]
+)
+
+total_change = regional["change"].sum()
+
+regional["contribution_pct"] = (
+    regional["change"] / total_change * 100
+    if total_change != 0
+    else None
+)
+
+print(regional)</code></pre>
+<p>When some regions grow while others decline, contribution percentages may become negative or exceed 100%. Interpret them in relation to the net change.</p>
+<h2 id="s12-38"><span class="sec-num">12.38</span> Root cause investigation agent</h2>
+<p>The agent can have access to tools such as:</p>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>get_monthly_revenue()</code></td><td>Retrieve overall performance</td></tr>
+<tr><td><code>get_regional_sales()</code></td><td>Identify affected regions</td></tr>
+<tr><td><code>get_product_sales()</code></td><td>Identify affected products</td></tr>
+<tr><td><code>get_inventory_history()</code></td><td>Investigate stock availability</td></tr>
+<tr><td><code>get_customer_metrics()</code></td><td>Analyze customer behavior</td></tr>
+<tr><td><code>get_marketing_spend()</code></td><td>Investigate marketing activity</td></tr>
+<tr><td><code>get_supplier_delays()</code></td><td>Investigate procurement</td></tr>
+<tr><td><code>get_expense_breakdown()</code></td><td>Identify increasing expenses</td></tr>
+</tbody></table></div>
+<h3>Example agent execution</h3>
+<figure class="fig">
+<ol class="flow"><li>User: Why did November revenue decline?</li><li>Agent calls get_monthly_revenue()</li><li>Revenue declined by 30%</li><li>Agent calls get_regional_sales()</li><li>West accounts for 66.67% of decline</li><li>Agent calls get_product_sales()</li><li>Electronics accounts for most of West's decline</li><li>Agent calls get_inventory_history()</li><li>Several electronics products were unavailable</li><li>Agent generates evidence-based findings</li></ol>
+<figcaption>Example agent execution</figcaption>
+</figure>
+<p>The agent should describe inventory shortages as a potential contributing factor unless the evidence supports a stronger conclusion.</p>
+<div class="ch-part" id="c12-pk"><span class="ch-part-label">Part K</span> AI-Generated Charts and Visualizations</div>
+
+<h2 id="s12-39"><span class="sec-num">12.39</span> How do you choose the correct chart?</h2>
+<p>Selecting the wrong chart can make accurate data misleading.</p>
+<div class="tbl"><table><thead><tr><th>Chart</th><th>Best use</th><th>Business example</th></tr></thead><tbody>
+<tr><td>Bar chart</td><td>Compare categories</td><td>Revenue by region</td></tr>
+<tr><td>Line chart</td><td>Trends over time</td><td>Monthly revenue</td></tr>
+<tr><td>Pie chart</td><td>Simple part-to-whole composition</td><td>Market share</td></tr>
+<tr><td>Donut chart</td><td>Composition</td><td>Expense distribution</td></tr>
+<tr><td>Histogram</td><td>Numerical distribution</td><td>Order value distribution</td></tr>
+<tr><td>Box plot</td><td>Spread and outliers</td><td>Transaction amount anomalies</td></tr>
+<tr><td>Scatter plot</td><td>Relationship between variables</td><td>Marketing spend vs sales</td></tr>
+<tr><td>Heatmap</td><td>Matrix or correlation patterns</td><td>Regional monthly performance</td></tr>
+<tr><td>Waterfall chart</td><td>Components contributing to a change</td><td>Profit decline breakdown</td></tr>
+<tr><td>Funnel chart</td><td>Sequential conversion stages</td><td>Sales conversion</td></tr>
+<tr><td>Treemap</td><td>Hierarchical composition</td><td>Revenue by category and product</td></tr>
+<tr><td>KPI card</td><td>Single important metric</td><td>Total monthly revenue</td></tr>
+</tbody></table></div>
+<h3>Example chart selection</h3>
+<div class="tbl"><table><thead><tr><th>User question</th><th>Appropriate visualization</th></tr></thead><tbody>
+<tr><td>How has revenue changed over 12 months?</td><td>Line chart</td></tr>
+<tr><td>Which region performs best?</td><td>Bar chart</td></tr>
+<tr><td>Which expenses contribute most to total cost?</td><td>Bar chart or composition chart</td></tr>
+<tr><td>Are large orders unusual?</td><td>Box plot</td></tr>
+<tr><td>Is marketing expenditure associated with revenue?</td><td>Scatter plot</td></tr>
+<tr><td>Why did operating profit decrease?</td><td>Waterfall chart</td></tr>
+</tbody></table></div>
+<p>We will study visualization libraries and interactive dashboards in detail during the Python and MIS phases.</p>
+<h2 id="s12-40"><span class="sec-num">12.40</span> Letting AI select charts</h2>
+<p>Instead of asking an LLM to generate unrestricted plotting code, request a structured chart specification.</p>
+<pre class="code" data-lang="python"><code>from typing import Literal
+from pydantic import BaseModel
+
+
+class ChartSpec(BaseModel):
+
+    chart_type: Literal[
+        "bar",
+        "line",
+        "scatter",
+        "histogram"
+    ]
+
+    x: str
+
+    y: str | None = None
+
+    title: str
+
+    color: str | None = None</code></pre>
+<p>User:</p>
+<blockquote><p>Show monthly revenue for each region.</p></blockquote>
+<p>The model returns:</p>
+<pre class="code" data-lang="json"><code>{
+  "chart_type": "line",
+  "x": "month",
+  "y": "revenue",
+  "title": "Monthly Revenue by Region",
+  "color": "region"
+}</code></pre>
+<p>Python then generates the chart.</p>
+<pre class="code" data-lang="python"><code>import plotly.express as px
+
+
+def generate_chart(df, spec):
+
+    columns = [
+        spec.x,
+        spec.y,
+        spec.color
+    ]
+
+    for column in columns:
+
+        if column is not None:
+
+            if column not in df.columns:
+                raise ValueError(
+                    f"Invalid column: {column}"
+                )
+
+    chart_functions = {
+        "bar": px.bar,
+        "line": px.line,
+        "scatter": px.scatter,
+        "histogram": px.histogram
+    }
+
+    chart_function = chart_functions[
+        spec.chart_type
+    ]
+
+    return chart_function(
+        df,
+        x=spec.x,
+        y=spec.y,
+        color=spec.color,
+        title=spec.title
+    )</code></pre>
+<p>Production implementations should also validate chart-specific requirements, aggregation rules and compatible data types.</p>
+<p>This approach separates AI-based visualization selection from deterministic visualization generation.</p>
+<div class="ch-part" id="c12-pl"><span class="ch-part-label">Part L</span> Time-Series Analysis and Forecasting</div>
+
+<h2 id="s12-41"><span class="sec-num">12.41</span> What is time-series data?</h2>
+<p>Time-series data consists of observations recorded over time.</p>
+<p>Examples include daily revenue, hourly API requests, monthly profit, weekly customer complaints and daily inventory quantities.</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th class="num">Revenue</th></tr></thead><tbody>
+<tr><td>January</td><td class="num">₹10 lakh</td></tr>
+<tr><td>February</td><td class="num">₹12 lakh</td></tr>
+<tr><td>March</td><td class="num">₹13 lakh</td></tr>
+<tr><td>April</td><td class="num">₹11 lakh</td></tr>
+<tr><td>May</td><td class="num">₹15 lakh</td></tr>
+</tbody></table></div>
+<p>Unlike ordinary datasets, the chronological ordering of observations is important.</p>
+<h2 id="s12-42"><span class="sec-num">12.42</span> Components of time-series data</h2>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Meaning</th><th>Example</th></tr></thead><tbody>
+<tr><td>Trend</td><td>Long-term direction</td><td>Revenue increases over several years</td></tr>
+<tr><td>Seasonality</td><td>Repeating pattern at regular intervals</td><td>Higher festival-season sales</td></tr>
+<tr><td>Cyclic variation</td><td>Longer fluctuations without fixed periods</td><td>Economic business cycles</td></tr>
+<tr><td>Noise</td><td>Irregular unexplained variation</td><td>Random daily sales changes</td></tr>
+</tbody></table></div>
+<h3>Seasonality example</h3>
+<p>Suppose a clothing company experiences high revenue during festivals every year.</p>
+<p>Comparing Diwali-period sales with an ordinary month may produce misleading conclusions unless seasonality is considered.</p>
+<h2 id="s12-43"><span class="sec-num">12.43</span> Month-over-Month vs Year-over-Year</h2>
+<h3>Month-over-Month (MoM)</h3>
+<p>Compares a month with the immediately preceding month.</p>
+<tex-block>MoM=\frac{Current-Previous}{Previous}\times100</tex-block>
+<h3>Year-over-Year (YoY)</h3>
+<p>Compares a period with the corresponding period in the previous year.</p>
+<tex-block>YoY=\frac{Current-YearAgo}{YearAgo}\times100</tex-block>
+<p>Suppose:</p>
+<div class="tbl"><table><thead><tr><th>Period</th><th class="num">Revenue</th></tr></thead><tbody>
+<tr><td>November 2025</td><td class="num">₹40 lakh</td></tr>
+<tr><td>October 2026</td><td class="num">₹60 lakh</td></tr>
+<tr><td>November 2026</td><td class="num">₹50 lakh</td></tr>
+</tbody></table></div>
+<p>November 2026 MoM growth:</p>
+<tex-block>\frac{50-60}{60}\times100=-16.67\%</tex-block>
+<p>November 2026 YoY growth:</p>
+<tex-block>\frac{50-40}{40}\times100=25\%</tex-block>
+<p>Revenue declined compared with the previous month but increased compared with the previous year.</p>
+<p>Both statements are correct.</p>
+<p>This demonstrates why AI-generated reports must explicitly mention the comparison period.</p>
+<h2 id="s12-44"><span class="sec-num">12.44</span> Moving averages</h2>
+<p>A moving average smooths short-term fluctuations.</p>
+<pre class="code" data-lang="python"><code>df["revenue_7day_avg"] = (
+    df["revenue"]
+    .rolling(window=7)
+    .mean()
+)</code></pre>
+<p>This calculates the average revenue across the last seven observations.</p>
+<p>For irregularly spaced observations, a time-based rolling window may be more appropriate.</p>
+<h3>Business applications</h3>
+<p>Moving averages help identify underlying trends in sales, customer complaints, inventory consumption and operational workloads.</p>
+<h2 id="s12-45"><span class="sec-num">12.45</span> Forecasting models</h2>
+<div class="tbl"><table><thead><tr><th>Model</th><th>Suitable use</th></tr></thead><tbody>
+<tr><td>Moving average</td><td>Simple stable baselines</td></tr>
+<tr><td>Exponential smoothing</td><td>Time series with evolving levels or seasonal patterns</td></tr>
+<tr><td>ARIMA</td><td>Statistical time-series forecasting</td></tr>
+<tr><td>SARIMA</td><td>Time series with seasonal structure</td></tr>
+<tr><td>Prophet</td><td>Trend and seasonal forecasting</td></tr>
+<tr><td>XGBoost</td><td>Forecasting using engineered features</td></tr>
+<tr><td>LSTM</td><td>Learning temporal patterns with sufficient data</td></tr>
+<tr><td>Transformer-based forecasting</td><td>More complex sequence modeling</td></tr>
+</tbody></table></div>
+<h3>Forecasting architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>Historical Data</li><li>Data Cleaning</li><li>Feature Engineering</li><li>Chronological Train/Test Split</li><li>Train Forecasting Model</li><li>Evaluate Forecast</li><li>Generate Future Estimates</li><li>LLM Explains Results and Uncertainty</li></ol>
+<figcaption>Forecasting architecture</figcaption>
+</figure>
+<h2 id="s12-46"><span class="sec-num">12.46</span> Forecast evaluation metrics</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>MAE</td><td>Mean Absolute Error</td></tr>
+<tr><td>MSE</td><td>Mean Squared Error</td></tr>
+<tr><td>RMSE</td><td>Root Mean Squared Error</td></tr>
+<tr><td>MAPE</td><td>Mean Absolute Percentage Error</td></tr>
+<tr><td>WAPE</td><td>Weighted Absolute Percentage Error</td></tr>
+</tbody></table></div>
+<h3>MAE example</h3>
+<p>Actual values:</p>
+<pre class="code" data-lang="text"><code>100, 200, 300</code></pre>
+<p>Predicted values:</p>
+<pre class="code" data-lang="text"><code>110, 180, 330</code></pre>
+<p>Absolute errors:</p>
+<pre class="code" data-lang="text"><code>10, 20, 30</code></pre>
+<tex-block>MAE=\frac{10+20+30}{3}=20</tex-block>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>from sklearn.metrics import (
+    mean_absolute_error,
+    mean_squared_error
+)
+
+actual = [100, 200, 300]
+
+predicted = [110, 180, 330]
+
+mae = mean_absolute_error(
+    actual,
+    predicted
+)
+
+rmse = mean_squared_error(
+    actual,
+    predicted
+) ** 0.5
+
+print(mae)
+print(rmse)</code></pre>
+<p>MAPE can be undefined or misleading when actual values are zero or close to zero.</p>
+<p>For time-series forecasting, use chronological evaluation or walk-forward validation rather than randomly mixing future observations into the training data.</p>
+<p>We will study forecasting more thoroughly in <a class="xref" href="#ch47">Chapter 47</a>.</p>
+<div class="ch-part" id="c12-pm"><span class="ch-part-label">Part M</span> Automated AI Insight Generation</div>
+
+<h2 id="s12-47"><span class="sec-num">12.47</span> What is AI-powered insight generation?</h2>
+<p>AI-powered insight generation converts verified analytical results into meaningful explanations, observations and recommended investigation areas.</p>
+<h3>Raw analytical data</h3>
+<pre class="code" data-lang="json"><code>{
+  "current_revenue": 3500000,
+  "previous_revenue": 5000000,
+  "revenue_growth_pct": -30,
+  "current_profit": 400000,
+  "previous_profit": 2000000,
+  "profit_growth_pct": -80
+}</code></pre>
+<h3>AI-generated insight</h3>
+<blockquote><p>November revenue declined by 30%, while profit decreased by 80%. Profitability deteriorated substantially faster than revenue, indicating that the company's cost structure should be investigated.</p></blockquote>
+<p>This is more useful to management than a collection of disconnected numbers.</p>
+<h2 id="s12-48"><span class="sec-num">12.48</span> What makes an insight actionable?</h2>
+<p>A useful insight should describe the observation, its significance, supporting evidence and a possible next action.</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Example</th></tr></thead><tbody>
+<tr><td>Observation</td><td>Revenue declined by 30%</td></tr>
+<tr><td>Evidence</td><td>October revenue was ₹50 lakh; November revenue was ₹35 lakh</td></tr>
+<tr><td>Significance</td><td>Profitability also deteriorated significantly</td></tr>
+<tr><td>Investigation</td><td>Examine regional and product-level performance</td></tr>
+<tr><td>Limitation</td><td>The available data does not establish the underlying cause</td></tr>
+</tbody></table></div>
+<h3>Poor insight</h3>
+<blockquote><p>Sales performance is bad. The company should improve sales.</p></blockquote>
+<h3>Better insight</h3>
+<blockquote><p>November revenue fell by ₹15 lakh compared with October. The West region contributed approximately 66.67% of the total decline. Management should prioritize an investigation into the region's product availability, customer demand and sales conversion metrics.</p></blockquote>
+<p>The second insight is specific, evidence-based and actionable.</p>
+<h2 id="s12-49"><span class="sec-num">12.49</span> Structured business insights</h2>
+<p>Use Pydantic to define a predictable insight format.</p>
+<pre class="code" data-lang="python"><code>from typing import Literal
+
+from pydantic import BaseModel
+
+
+class BusinessInsight(BaseModel):
+
+    title: str
+
+    observation: str
+
+    supporting_metric_ids: list[str]
+
+    severity: Literal[
+        "low",
+        "medium",
+        "high"
+    ]
+
+    possible_explanations: list[str]
+
+    recommended_actions: list[str]
+
+    missing_information: list[str]
+
+
+class AnalysisReport(BaseModel):
+
+    executive_summary: str
+
+    insights: list[BusinessInsight]</code></pre>
+<p>Example output:</p>
+<pre class="code" data-lang="json"><code>{
+  "title": "Significant Revenue Decline",
+  "observation": "Revenue declined by 30% in November.",
+  "supporting_metric_ids": [
+    "revenue_october",
+    "revenue_november",
+    "revenue_growth"
+  ],
+  "severity": "high",
+  "possible_explanations": [],
+  "recommended_actions": [
+    "Investigate regional sales performance.",
+    "Analyze product-level demand."
+  ],
+  "missing_information": [
+    "Regional sales history",
+    "Inventory records"
+  ]
+}</code></pre>
+<p>Severity should ideally be determined by approved business thresholds rather than an unconstrained model opinion.</p>
+<div class="ch-part" id="c12-pn"><span class="ch-part-label">Part N</span> Practical Project — AI Conversational Data Analyst</div>
+
+<p>This is a particularly strong project for an interview because it combines almost every requirement of the target role.</p>
+<h2 id="s12-50"><span class="sec-num">12.50</span> Project objective</h2>
+<p>Build an AI assistant that allows users to upload CSV or Excel datasets and ask business questions in natural language.</p>
+<p>Example queries:</p>
+<pre class="code" data-lang="text"><code>Which region generated the highest revenue?
+
+Compare October and November profitability.
+
+Identify unusual transactions.
+
+Show me the monthly revenue trend.
+
+Which products contribute most to overall profit?
+
+Generate an executive summary.
+
+Create a chart of regional performance.
+
+Predict next month's sales using historical data.</code></pre>
+<h3>Suggested architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                  User Interface
+               Streamlit / Next.js
+                         ↓
+                    FastAPI API
+                         ↓
+                  Dataset Manager
+                         ↓
+                  Analysis Agent
+                         ↓
+       ┌─────────────────┼─────────────────┐
+       ↓                 ↓                 ↓
+   Pandas Tools      SQL Tools      Statistical Tools
+       ↓                 ↓                 ↓
+ CSV / Excel          PostgreSQL     Forecasting Models
+       └─────────────────┼─────────────────┘
+                         ↓
+                 Verified Results
+                         ↓
+                  LLM Insight Engine
+                         ↓
+            Answer / Chart / MIS Report</code></pre>
+<figcaption>Suggested architecture</figcaption>
+</figure>
+<h2 id="s12-51"><span class="sec-num">12.51</span> Step 1: Create a sample business dataset</h2>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+df = pd.DataFrame({
+
+    "month": [
+        "2026-10", "2026-10",
+        "2026-10", "2026-11",
+        "2026-11", "2026-11"
+    ],
+
+    "region": [
+        "West", "South", "North",
+        "West", "South", "North"
+    ],
+
+    "revenue": [
+        2000000, 1800000, 1200000,
+        1000000, 1500000, 1000000
+    ],
+
+    "expenses": [
+        1100000, 1000000, 900000,
+        1000000, 1200000, 900000
+    ],
+
+    "orders": [
+        1000, 900, 600,
+        500, 750, 500
+    ]
+})</code></pre>
+<p>Calculate profit:</p>
+<pre class="code" data-lang="python"><code>df["profit"] = (
+    df["revenue"]
+    - df["expenses"]
+)</code></pre>
+<h2 id="s12-52"><span class="sec-num">12.52</span> Step 2: Build dataset inspection tools</h2>
+<pre class="code" data-lang="python"><code>def get_dataset_summary():
+
+    return {
+
+        "rows": len(df),
+
+        "columns": df.columns.tolist(),
+
+        "data_types": {
+            column: str(dtype)
+            for column, dtype
+            in df.dtypes.items()
+        },
+
+        "missing_values": (
+            df.isna().sum().to_dict()
+        ),
+
+        "duplicate_rows": int(
+            df.duplicated().sum()
+        )
+    }</code></pre>
+<p>The agent can use this tool to understand which analytical operations are supported by the uploaded dataset.</p>
+<h2 id="s12-53"><span class="sec-num">12.53</span> Step 3: Build monthly KPI calculation tools</h2>
+<pre class="code" data-lang="python"><code>def get_monthly_kpis(month: str):
+
+    records = df[
+        df["month"] == month
+    ]
+
+    if records.empty:
+
+        return {
+            "error": "Month not available"
+        }
+
+    revenue = int(
+        records["revenue"].sum()
+    )
+
+    expenses = int(
+        records["expenses"].sum()
+    )
+
+    orders = int(
+        records["orders"].sum()
+    )
+
+    profit = revenue - expenses
+
+    return {
+
+        "month": month,
+
+        "revenue": revenue,
+
+        "expenses": expenses,
+
+        "profit": profit,
+
+        "profit_margin_pct": (
+            round(profit / revenue * 100, 2)
+            if revenue else None
+        ),
+
+        "orders": orders,
+
+        "average_order_value": (
+            round(revenue / orders, 2)
+            if orders else None
+        )
+    }</code></pre>
+<p>Expected results:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">October</th><th class="num">November</th></tr></thead><tbody>
+<tr><td>Revenue</td><td class="num">₹50 lakh</td><td class="num">₹35 lakh</td></tr>
+<tr><td>Expenses</td><td class="num">₹30 lakh</td><td class="num">₹31 lakh</td></tr>
+<tr><td>Profit</td><td class="num">₹20 lakh</td><td class="num">₹4 lakh</td></tr>
+<tr><td>Profit margin</td><td class="num">40%</td><td class="num">11.43%</td></tr>
+<tr><td>Orders</td><td class="num">2,500</td><td class="num">1,750</td></tr>
+<tr><td>Average order value</td><td class="num">₹2,000</td><td class="num">₹2,000</td></tr>
+</tbody></table></div>
+<p>Notice an important insight: Revenue declined, but average order value remained unchanged.</p>
+<p>This suggests that reduced order volume accounts for the revenue decline at the aggregate arithmetic level. The underlying reason for fewer orders remains unknown.</p>
+<h2 id="s12-54"><span class="sec-num">12.54</span> Step 4: Build comparison tools</h2>
+<pre class="code" data-lang="python"><code>def compare_months(
+    previous_month: str,
+    current_month: str
+):
+
+    previous = get_monthly_kpis(
+        previous_month
+    )
+
+    current = get_monthly_kpis(
+        current_month
+    )
+
+    if (
+        "error" in previous
+        or "error" in current
+    ):
+
+        return {
+            "error": "Required data unavailable"
+        }
+
+    changes = {}
+
+    for metric in [
+        "revenue",
+        "expenses",
+        "profit",
+        "orders"
+    ]:
+
+        old_value = previous[metric]
+        new_value = current[metric]
+
+        changes[metric] = {
+
+            "previous": old_value,
+
+            "current": new_value,
+
+            "absolute_change": (
+                new_value - old_value
+            ),
+
+            "percentage_change": (
+
+                round(
+                    (new_value - old_value)
+                    / old_value * 100,
+                    2
+                )
+
+                if old_value &gt; 0
+                else None
+            )
+        }
+
+    return changes</code></pre>
+<p>Negative or zero baselines require special handling because conventional percentage growth can become undefined or misleading.</p>
+<h2 id="s12-55"><span class="sec-num">12.55</span> Step 5: Build regional analysis tools</h2>
+<pre class="code" data-lang="python"><code>import json
+
+
+def get_regional_performance(month: str):
+
+    records = df[
+        df["month"] == month
+    ]
+
+    if records.empty:
+
+        return {
+            "error": "Month not available"
+        }
+
+    regional = (
+        records.groupby(
+            "region",
+            as_index=False
+        )
+        .agg(
+            revenue=("revenue", "sum"),
+            expenses=("expenses", "sum"),
+            orders=("orders", "sum")
+        )
+    )
+
+    regional["profit"] = (
+        regional["revenue"]
+        - regional["expenses"]
+    )
+
+    regional["profit_margin_pct"] = (
+        regional["profit"]
+        / regional["revenue"].where(
+            regional["revenue"] != 0
+        )
+        * 100
+    ).round(2)
+
+    return json.loads(
+        regional.to_json(
+            orient="records"
+        )
+    )</code></pre>
+<p>November regional performance:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Profit</th></tr></thead><tbody>
+<tr><td>West</td><td class="num">₹10 lakh</td><td class="num">₹10 lakh</td><td class="num">₹0</td></tr>
+<tr><td>South</td><td class="num">₹15 lakh</td><td class="num">₹12 lakh</td><td class="num">₹3 lakh</td></tr>
+<tr><td>North</td><td class="num">₹10 lakh</td><td class="num">₹9 lakh</td><td class="num">₹1 lakh</td></tr>
+</tbody></table></div>

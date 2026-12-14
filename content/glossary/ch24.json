@@ -1,0 +1,247 @@
+[
+ {
+  "term": "Data profiling",
+  "aliases": [],
+  "def": "Data profiling: understand the dataset before transforming it.",
+  "ref": "s24-4",
+  "cs": false
+ },
+ {
+  "term": "Data cleaning",
+  "aliases": [],
+  "def": "Data cleaning: resolve data quality problems.",
+  "ref": "s24-3",
+  "cs": false
+ },
+ {
+  "term": "MCAR",
+  "aliases": [],
+  "def": "MCAR: missingness unrelated to data.",
+  "ref": "s24-8",
+  "cs": true
+ },
+ {
+  "term": "MAR",
+  "aliases": [],
+  "def": "MAR: missingness explained by observed data.",
+  "ref": "s24-8",
+  "cs": true
+ },
+ {
+  "term": "MNAR",
+  "aliases": [],
+  "def": "MNAR: missingness depends on unobserved data.",
+  "ref": "s24-8",
+  "cs": true
+ },
+ {
+  "term": "Imputation",
+  "aliases": [],
+  "def": "Imputation: estimate missing values.",
+  "ref": "s24-10",
+  "cs": false
+ },
+ {
+  "term": "Interpolation",
+  "aliases": [],
+  "def": "Interpolation: estimate between known values.",
+  "ref": "s24-13",
+  "cs": false
+ },
+ {
+  "term": "Exact matching",
+  "aliases": [],
+  "def": "Exact matching: identical specified values.",
+  "ref": "s24-20",
+  "cs": false
+ },
+ {
+  "term": "Fuzzy matching",
+  "aliases": [],
+  "def": "Fuzzy matching: similar but nonidentical values.",
+  "ref": "s24-20",
+  "cs": false
+ },
+ {
+  "term": "Levenshtein",
+  "aliases": [],
+  "def": "Levenshtein: character edit distance.",
+  "ref": "s24-21",
+  "cs": false
+ },
+ {
+  "term": "Jaro-Winkler",
+  "aliases": [],
+  "def": "Jaro-Winkler: name-oriented string similarity.",
+  "ref": "s24-23",
+  "cs": false
+ },
+ {
+  "term": "Soundex",
+  "aliases": [],
+  "def": "Soundex: phonetic encoding.",
+  "ref": "s24-24",
+  "cs": false
+ },
+ {
+  "term": "Jaccard",
+  "aliases": [],
+  "def": "Jaccard: set intersection divided by union.",
+  "ref": "s24-26",
+  "cs": false
+ },
+ {
+  "term": "Blocking",
+  "aliases": [],
+  "def": "Blocking: reduce candidate comparisons.",
+  "ref": "s24-30",
+  "cs": false
+ },
+ {
+  "term": "Entity resolution",
+  "aliases": [],
+  "def": "Entity resolution: determine real-world identity.",
+  "ref": "s24-28",
+  "cs": false
+ },
+ {
+  "term": "MDM",
+  "aliases": [],
+  "def": "MDM: authoritative master records.",
+  "ref": "s24-29",
+  "cs": true
+ },
+ {
+  "term": "Canonical document",
+  "aliases": [],
+  "def": "Canonical document: selected representative document.",
+  "ref": "s24-19",
+  "cs": false
+ },
+ {
+  "term": "SHA-256",
+  "aliases": [],
+  "def": "SHA-256: cryptographic content fingerprint.",
+  "ref": "s24-16",
+  "cs": true
+ },
+ {
+  "term": "Z-score",
+  "aliases": [],
+  "def": "Z-score: distance from mean in standard deviations.",
+  "ref": "s24-34",
+  "cs": false
+ },
+ {
+  "term": "IQR",
+  "aliases": [],
+  "def": "IQR: Q3 minus Q1.",
+  "ref": "s24-35",
+  "cs": true
+ },
+ {
+  "term": "MAD",
+  "aliases": [],
+  "def": "MAD: median absolute deviation.",
+  "ref": "s24-36",
+  "cs": true
+ },
+ {
+  "term": "Isolation Forest",
+  "aliases": [],
+  "def": "Isolation Forest: randomized isolation-based anomaly detection.",
+  "ref": "s24-37",
+  "cs": false
+ },
+ {
+  "term": "One-hot encoding",
+  "aliases": [],
+  "def": "One-hot encoding: separate indicator columns.",
+  "ref": "s24-41",
+  "cs": false
+ },
+ {
+  "term": "Ordinal encoding",
+  "aliases": [],
+  "def": "Ordinal encoding: numerically represented categories.",
+  "ref": "s24-40",
+  "cs": false
+ },
+ {
+  "term": "Target encoding",
+  "aliases": [],
+  "def": "Target encoding: target-statistic-based features.",
+  "ref": "s24-45",
+  "cs": false
+ },
+ {
+  "term": "StandardScaler",
+  "aliases": [],
+  "def": "StandardScaler: mean and standard deviation.",
+  "ref": "s24-47",
+  "cs": false
+ },
+ {
+  "term": "MinMaxScaler",
+  "aliases": [],
+  "def": "MinMaxScaler: minimum and maximum.",
+  "ref": "s24-48",
+  "cs": false
+ },
+ {
+  "term": "RobustScaler",
+  "aliases": [],
+  "def": "RobustScaler: median and quantile range.",
+  "ref": "s24-49",
+  "cs": false
+ },
+ {
+  "term": "Feature engineering",
+  "aliases": [],
+  "def": "Feature engineering: create useful derived variables.",
+  "ref": "s24-51",
+  "cs": false
+ },
+ {
+  "term": "Pydantic",
+  "aliases": [],
+  "def": "Pydantic: individual record validation.",
+  "ref": "s24-62",
+  "cs": false
+ },
+ {
+  "term": "Pandera",
+  "aliases": [],
+  "def": "Pandera: tabular data validation.",
+  "ref": "s24-64",
+  "cs": false
+ },
+ {
+  "term": "Data leakage",
+  "aliases": [],
+  "def": "Data leakage: unavailable information influencing models.",
+  "ref": "s24-66",
+  "cs": false
+ },
+ {
+  "term": "Data lineage",
+  "aliases": [],
+  "def": "Data lineage: trace data transformations and origins.",
+  "ref": "s24-89",
+  "cs": false
+ },
+ {
+  "term": "Schema drift",
+  "aliases": [],
+  "def": "Schema drift: changes in data structure.",
+  "ref": "s24-93",
+  "cs": false
+ },
+ {
+  "term": "Data drift",
+  "aliases": [],
+  "def": "Data drift: changes in input distribution.",
+  "ref": "s24-92",
+  "cs": false
+ }
+]

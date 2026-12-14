@@ -1,0 +1,14 @@
+[
+  {"name": "LangSmith", "desc": "LLM and agent tracing and evaluation platform.", "cat": "Observability"},
+  {"name": "Langfuse", "desc": "Open-source LLM observability and evaluation.", "cat": "Observability"},
+  {"name": "OpenTelemetry", "desc": "Vendor-neutral standard for distributed traces, metrics and logs.", "cat": "Observability"},
+  {"name": "Phoenix", "desc": "AI observability and evaluation tool (Arize).", "cat": "Observability"},
+  {"name": "Prometheus", "desc": "Metrics collection and alerting system.", "cat": "Observability"},
+  {"name": "Grafana", "desc": "Monitoring dashboards and visualization.", "cat": "Observability"},
+  {"name": "OpenAI Agents SDK", "desc": "Framework for tool-enabled agents with handoffs, guardrails and tracing.", "cat": "Agent framework"},
+  {"name": "LangChain", "desc": "Framework for building LLM applications and tool-enabled agents.", "cat": "Agent framework"},
+  {"name": "Streamlit", "desc": "Python framework for interactive data apps and dashboards.", "cat": "Dashboard"},
+  {"name": "PostgreSQL", "desc": "Open-source relational database.", "cat": "Database"},
+  {"name": "Pandas", "desc": "Python library for tabular data analysis.", "cat": "Data"},
+  {"name": "Redis Streams", "desc": "Redis log-structured data type for event and task processing.", "cat": "Messaging"}
+]

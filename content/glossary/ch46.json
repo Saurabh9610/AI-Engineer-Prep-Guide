@@ -1,0 +1,254 @@
+[
+ {
+  "term": "Business insight",
+  "aliases": [],
+  "def": "A meaningful finding derived from data that supports understanding or decision-making.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "AI-powered BI",
+  "aliases": [],
+  "def": "Combining business analytics with AI for automated investigation, interpretation and decision support.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Descriptive analytics",
+  "aliases": [],
+  "def": "Analysis of what happened.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Diagnostic analytics",
+  "aliases": [],
+  "def": "Investigation of why an outcome occurred or what contributed to it.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Predictive analytics",
+  "aliases": [],
+  "def": "Estimating future outcomes using historical data and models.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Prescriptive analytics",
+  "aliases": [],
+  "def": "Evaluating potential actions under business objectives and constraints.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Variance analysis",
+  "aliases": [],
+  "def": "Comparing actual performance against expected or historical values.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Contribution analysis",
+  "aliases": [],
+  "def": "Measuring how segments contribute to an overall value or change.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Driver analysis",
+  "aliases": [],
+  "def": "Examining the measurable factors associated with an outcome.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Root cause analysis",
+  "aliases": [],
+  "def": "Investigating the underlying causes of a problem.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Five Whys technique",
+  "aliases": [],
+  "def": "Repeatedly asking why a problem occurred to explore its underlying causes.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Fishbone diagram",
+  "aliases": [],
+  "def": "A visualization organizing potential causes into categories.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Pareto analysis",
+  "aliases": [],
+  "def": "Prioritizing the largest contributors to a problem.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Simpson's paradox",
+  "aliases": [],
+  "def": "An aggregated relationship reversing a pattern observed within subgroups.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Segmentation",
+  "aliases": [],
+  "def": "Dividing data into meaningful groups for analysis.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Cohort analysis",
+  "aliases": [],
+  "def": "Tracking the behavior of defined groups over time.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "CAC",
+  "aliases": [],
+  "def": "Customer acquisition cost.",
+  "ref": "s46-1",
+  "cs": true
+ },
+ {
+  "term": "CLV",
+  "aliases": [],
+  "def": "Estimated customer lifetime value.",
+  "ref": "s46-1",
+  "cs": true
+ },
+ {
+  "term": "Churn rate",
+  "aliases": [],
+  "def": "Proportion of eligible customers lost during a period.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Customer retention",
+  "aliases": [],
+  "def": "Proportion of a defined customer group remaining active or subscribed.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "NRR",
+  "aliases": [],
+  "def": "Recurring revenue retained from an existing customer cohort, including expansion and losses.",
+  "ref": "s46-1",
+  "cs": true
+ },
+ {
+  "term": "GRR",
+  "aliases": [],
+  "def": "Recurring revenue retained from existing customers excluding expansion.",
+  "ref": "s46-1",
+  "cs": true
+ },
+ {
+  "term": "Operational intelligence",
+  "aliases": [],
+  "def": "Monitoring and analyzing process performance to support operational decisions.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Bottleneck",
+  "aliases": [],
+  "def": "A resource or stage constraining overall process capacity.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Insight detector",
+  "aliases": [],
+  "def": "A rule-based, statistical or ML component that identifies meaningful findings.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "proactive AI",
+  "aliases": [],
+  "def": "AI-assisted workflows triggered by schedules or events rather than only user questions.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Insight prioritization",
+  "aliases": [],
+  "def": "Ranking findings according to impact, urgency and evidence.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Alert fatigue",
+  "aliases": [],
+  "def": "Reduced responsiveness caused by excessive or irrelevant alerts.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "What-if analysis",
+  "aliases": [],
+  "def": "Calculating outcomes under modified assumptions.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Sensitivity analysis",
+  "aliases": [],
+  "def": "Measuring how changes in inputs affect an outcome.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Scenario planning",
+  "aliases": [],
+  "def": "Comparing alternative possible business situations.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Break-even analysis",
+  "aliases": [],
+  "def": "Determining the sales or activity level required to cover defined costs.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Mathematical optimization",
+  "aliases": [],
+  "def": "Finding the best feasible solution for a defined objective and constraints.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Decision Support System",
+  "aliases": [],
+  "def": "A system that helps users analyze information and evaluate alternatives.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Human-in-the-loop",
+  "aliases": [],
+  "def": "Human review or approval within an automated workflow.",
+  "ref": "s46-1",
+  "cs": false
+ },
+ {
+  "term": "Evidence registry",
+  "aliases": [],
+  "def": "A structured collection of verified information supporting analytical claims.",
+  "ref": "s46-1",
+  "cs": false
+ }
+]

@@ -1,0 +1,942 @@
+<h2 id="s23-84"><span class="sec-num">23.84</span> Step 4: Generate the monthly MIS summary</h2>
+<pre class="code" data-lang="python"><code>monthly = (
+
+    df.groupby(
+
+        "month",
+
+        as_index=False
+
+    ).agg(
+
+        revenue=("revenue", "sum"),
+
+        expenses=("expenses", "sum"),
+
+        target=("target", "sum"),
+
+        profit=("profit", "sum")
+    )
+
+    .sort_values("month")
+)</code></pre>
+<p>Calculate aggregate metrics:</p>
+<pre class="code" data-lang="python"><code>monthly["profit_margin"] = (
+
+    monthly["profit"]
+
+    / monthly["revenue"]
+
+    * 100
+)</code></pre>
+<pre class="code" data-lang="python"><code>monthly["target_achievement"] = (
+
+    monthly["revenue"]
+
+    / monthly["target"]
+
+    * 100
+)</code></pre>
+<pre class="code" data-lang="python"><code>monthly["revenue_growth"] = (
+
+    monthly["revenue"]
+
+    .pct_change(fill_method=None)
+
+    * 100
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">October</th><th class="num">November</th></tr></thead><tbody>
+<tr><td>Revenue</td><td class="num">₹50 lakh</td><td class="num">₹35 lakh</td></tr>
+<tr><td>Expenses</td><td class="num">₹30 lakh</td><td class="num">₹31 lakh</td></tr>
+<tr><td>Profit</td><td class="num">₹20 lakh</td><td class="num">₹4 lakh</td></tr>
+<tr><td>Revenue target</td><td class="num">₹52 lakh</td><td class="num">₹55 lakh</td></tr>
+<tr><td>Profit margin</td><td class="num">40.00%</td><td class="num">11.43%</td></tr>
+<tr><td>Target achievement</td><td class="num">96.15%</td><td class="num">63.64%</td></tr>
+<tr><td>Month-over-month revenue growth</td><td class="num">N/A</td><td class="num">-30.00%</td></tr>
+</tbody></table></div>
+<p>This is now suitable for monthly dashboard KPI cards.</p>
+<h2 id="s23-85"><span class="sec-num">23.85</span> Step 5: Analyze regional revenue decline</h2>
+<p>Create a pivot table:</p>
+<pre class="code" data-lang="python"><code>regional = df.pivot(
+
+    index="region",
+
+    columns="month",
+
+    values="revenue"
+)</code></pre>
+<p>Calculate revenue changes:</p>
+<pre class="code" data-lang="python"><code>regional["change"] = (
+
+    regional["2026-11"]
+
+    - regional["2026-10"]
+)</code></pre>
+<p>Calculate the percentage change:</p>
+<pre class="code" data-lang="python"><code>regional["growth_pct"] = (
+
+    regional["change"]
+
+    / regional["2026-10"]
+
+    * 100
+)</code></pre>
+<p>Results:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">October revenue</th><th class="num">November revenue</th><th class="num">Change</th><th class="num">Growth</th></tr></thead><tbody>
+<tr><td>North</td><td class="num">₹10L</td><td class="num">₹9L</td><td class="num">-₹1L</td><td class="num">-10%</td></tr>
+<tr><td>South</td><td class="num">₹15L</td><td class="num">₹12L</td><td class="num">-₹3L</td><td class="num">-20%</td></tr>
+<tr><td>West</td><td class="num">₹25L</td><td class="num">₹14L</td><td class="num">-₹11L</td><td class="num">-44%</td></tr>
+</tbody></table></div>
+<h3>Calculate contribution to total revenue decline</h3>
+<p>The company lost ₹15 lakh in revenue.</p>
+<p>The West region contributed ₹11 lakh to this decline.</p>
+<tex-block>Contribution=\frac{11}{15}\times100</tex-block>
+<tex-block>=73.33\%</tex-block>
+<pre class="code" data-lang="python"><code>total_decline = regional["change"].sum()
+
+regional["decline_contribution_pct"] = (
+
+    regional["change"]
+
+    / total_decline
+
+    * 100
+)</code></pre>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Contribution to net revenue decline</th></tr></thead><tbody>
+<tr><td>West</td><td class="num">73.33%</td></tr>
+<tr><td>South</td><td class="num">20.00%</td></tr>
+<tr><td>North</td><td class="num">6.67%</td></tr>
+</tbody></table></div>
+<p>The West region accounts for most of the observed decline.</p>
+<p>This identifies where the decline occurred, but it does not establish its underlying cause.</p>
+<h2 id="s23-86"><span class="sec-num">23.86</span> Step 6: Generate business alerts</h2>
+<p>Suppose management establishes these business rules:</p>
+<div class="tbl"><table><thead><tr><th>Condition</th><th>Alert</th></tr></thead><tbody>
+<tr><td>Profit below zero</td><td>Critical</td></tr>
+<tr><td>Target achievement below 75%</td><td>High</td></tr>
+<tr><td>Profit margin below 20%</td><td>Medium</td></tr>
+<tr><td>Otherwise</td><td>Normal</td></tr>
+</tbody></table></div>
+<pre class="code" data-lang="python"><code>conditions = [
+
+    df["profit"] &lt; 0,
+
+    df["target_achievement"] &lt; 75,
+
+    df["profit_margin"] &lt; 20
+]
+
+choices = [
+
+    "Critical",
+
+    "High",
+
+    "Medium"
+]
+
+df["alert_level"] = np.select(
+
+    conditions,
+
+    choices,
+
+    default="Normal"
+)</code></pre>
+<p>November alerts:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th>Alert</th><th>Reason</th></tr></thead><tbody>
+<tr><td>West</td><td>Critical</td><td>Loss of ₹2 lakh</td></tr>
+<tr><td>South</td><td>High</td><td>Target achievement of 70.59%</td></tr>
+<tr><td>North</td><td>Normal</td><td>No defined alert threshold triggered</td></tr>
+</tbody></table></div>
+<p>Notice that this alert classification is deterministic. AI is not necessary to evaluate fixed business thresholds.</p>
+<p>AI becomes useful when interpreting the results, investigating possible causes and communicating findings.</p>
+<h2 id="s23-87"><span class="sec-num">23.87</span> Step 7: Generate an Excel MIS report</h2>
+<pre class="code" data-lang="python"><code>with pd.ExcelWriter(
+
+    "monthly_mis_report.xlsx",
+
+    engine="openpyxl"
+
+) as writer:
+
+    df.to_excel(
+
+        writer,
+
+        sheet_name="Detailed Data",
+
+        index=False
+    )
+
+    monthly.to_excel(
+
+        writer,
+
+        sheet_name="Monthly Summary",
+
+        index=False
+    )
+
+    regional.to_excel(
+
+        writer,
+
+        sheet_name="Regional Analysis"
+    )
+
+    df[df["alert_level"] != "Normal"].to_excel(
+
+        writer,
+
+        sheet_name="Alerts",
+
+        index=False
+    )</code></pre>
+<p>The resulting Excel report would contain four sheets.</p>
+<div class="tbl"><table><thead><tr><th>Sheet</th><th>Contents</th></tr></thead><tbody>
+<tr><td>Detailed Data</td><td>Original and calculated metrics</td></tr>
+<tr><td>Monthly Summary</td><td>Company-wide KPIs</td></tr>
+<tr><td>Regional Analysis</td><td>Region-level comparisons</td></tr>
+<tr><td>Alerts</td><td>Underperforming records</td></tr>
+</tbody></table></div>
+<h2 id="s23-88"><span class="sec-num">23.88</span> Step 8: Prepare structured data for AI analysis</h2>
+<pre class="code" data-lang="python"><code>import json
+
+metrics = {
+
+    "monthly_summary": json.loads(
+
+        monthly.to_json(
+            orient="records"
+        )
+    ),
+
+    "regional_analysis": json.loads(
+
+        regional.reset_index().to_json(
+            orient="records"
+        )
+    ),
+
+    "alerts": json.loads(
+
+        df[df["alert_level"] != "Normal"]
+
+        .to_json(orient="records")
+    )
+}</code></pre>
+<p>Using <code>to_json()</code> also handles ordinary missing numeric values as JSON null values.</p>
+<p>These structured metrics can be supplied to an LLM.</p>
+<h2 id="s23-89"><span class="sec-num">23.89</span> Step 9: Create an AI insight-generation prompt</h2>
+<pre class="code" data-lang="python"><code>prompt = f"""
+
+You are a business performance analyst.
+
+Analyze the verified financial metrics.
+
+Instructions:
+
+1. Use only the supplied data.
+2. Do not invent business facts.
+3. Preserve numerical accuracy.
+4. Distinguish observations from hypotheses.
+5. Identify critical performance issues.
+6. Recommend further investigation.
+7. Treat null values as unavailable.
+
+Business metrics:
+
+{json.dumps(metrics, indent=2)}
+
+Generate:
+
+- Executive summary
+- Key performance findings
+- Regional performance analysis
+- Risks and alerts
+- Recommended next actions
+"""</code></pre>
+<h3>Example AI-generated report</h3>
+<blockquote class="sample"><p>November revenue declined by 30% compared with October, while profit decreased from ₹20 lakh to ₹4 lakh, representing an 80% reduction.</p><p>The West region accounted for 73.33% of the company's net revenue decline and recorded a loss of ₹2 lakh. This region should receive immediate management attention.</p><p>Overall target achievement decreased from 96.15% to 63.64%. Further investigation into regional sales volumes, customer retention, pricing and expense categories is recommended before determining the underlying causes.</p></blockquote>
+<p>This is an illustrative insight based on the calculated metrics, not an actual external LLM response.</p>
+<h2 id="s23-90"><span class="sec-num">23.90</span> Complete AI-powered MIS architecture</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                BUSINESS DATA SOURCES
+                         │
+       ┌─────────┬───────┼──────────┐
+       ↓         ↓       ↓          ↓
+      CSV       Excel   SQL        APIs
+       └─────────┴───────┼──────────┘
+                         ↓
+                  Data Extraction
+                         ↓
+                  Pandas Cleaning
+                         ↓
+                  Data Validation
+                         ↓
+                Data Transformation
+                         ↓
+                GroupBy / Aggregation
+                         ↓
+                 Verified Business KPIs
+                         ↓
+              Deterministic Alert Rules
+                         ↓
+                  AI Insight Generation
+                         ↓
+                  Report Generation
+                         ↓
+               ┌─────────┼─────────┐
+               ↓         ↓         ↓
+             Excel      PDF     Dashboard</code></pre>
+</figure>
+<p>This project would demonstrate a combination of Python development, automation, business analytics and AI integration.</p>
+<div class="ch-part" id="c23-pq"><span class="ch-part-label">Part Q</span> Practical Application — LLM Usage Dashboard</div>
+<aside class="callout tip" data-title="Connect to your experience"><p>Another particularly relevant example for your professional experience is analyzing LLM consumption across modules such as Ask, Interact and Draft.</p></aside>
+<h2 id="s23-91"><span class="sec-num">23.91</span> Example dataset</h2>
+<pre class="code" data-lang="python"><code>usage = pd.DataFrame({
+
+    "module": [
+
+        "Ask",
+
+        "Interact",
+
+        "Draft",
+
+        "Ask",
+
+        "Interact"
+    ],
+
+    "input_tokens": [
+
+        10000,
+
+        50000,
+
+        20000,
+
+        15000,
+
+        80000
+    ],
+
+    "output_tokens": [
+
+        2000,
+
+        5000,
+
+        4000,
+
+        3000,
+
+        8000
+    ]
+})</code></pre>
+<p>Calculate total tokens:</p>
+<pre class="code" data-lang="python"><code>usage["total_tokens"] = (
+
+    usage["input_tokens"]
+
+    + usage["output_tokens"]
+)</code></pre>
+<p>Aggregate:</p>
+<pre class="code" data-lang="python"><code>summary = usage.groupby("module").agg(
+
+    input_tokens=("input_tokens", "sum"),
+
+    output_tokens=("output_tokens", "sum"),
+
+    total_tokens=("total_tokens", "sum"),
+
+    request_count=("module", "size")
+)</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Module</th><th class="num">Input tokens</th><th class="num">Output tokens</th><th class="num">Total tokens</th><th class="num">Requests</th></tr></thead><tbody>
+<tr><td>Ask</td><td class="num">25000</td><td class="num">5000</td><td class="num">30000</td><td class="num">2</td></tr>
+<tr><td>Draft</td><td class="num">20000</td><td class="num">4000</td><td class="num">24000</td><td class="num">1</td></tr>
+<tr><td>Interact</td><td class="num">130000</td><td class="num">13000</td><td class="num">143000</td><td class="num">2</td></tr>
+</tbody></table></div>
+<p>Calculate contribution:</p>
+<pre class="code" data-lang="python"><code>summary["usage_share_pct"] = (
+
+    summary["total_tokens"]
+
+    / summary["total_tokens"].sum()
+
+    * 100
+)</code></pre>
+<div class="tbl"><table><thead><tr><th>Module</th><th class="num">Token consumption share</th></tr></thead><tbody>
+<tr><td>Ask</td><td class="num">15.23%</td></tr>
+<tr><td>Draft</td><td class="num">12.18%</td></tr>
+<tr><td>Interact</td><td class="num">72.59%</td></tr>
+</tbody></table></div>
+<aside class="callout tip" data-title="Connect to your experience"><p>This demonstrates how your existing token usage data could be transformed into administrative dashboard metrics.</p></aside>
+<h2 id="s23-92"><span class="sec-num">23.92</span> Calculate latency percentiles</h2>
+<pre class="code" data-lang="python"><code>latency = pd.Series([
+
+    120,
+
+    150,
+
+    200,
+
+    250,
+
+    1000
+])</code></pre>
+<pre class="code" data-lang="python"><code>latency.quantile([
+
+    0.50,
+
+    0.95,
+
+    0.99
+])</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Latency</th></tr></thead><tbody>
+<tr><td>P50</td><td class="num">200 ms</td></tr>
+<tr><td>P95</td><td class="num">850 ms</td></tr>
+<tr><td>P99</td><td class="num">970 ms</td></tr>
+</tbody></table></div>
+<p>These results use the usual linear interpolation method. Five observations are only an illustrative dataset and are insufficient for reliable production tail-latency estimation.</p>
+<p>For LLM monitoring, tracking latency percentiles is often more informative than looking only at average response time.</p>
+<div class="ch-part" id="c23-pr"><span class="ch-part-label">Part R</span> Practical Coding Interview Questions</div>
+<h2 id="s23-93"><span class="sec-num">23.93</span> Practical coding interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q23-c1" data-level="Coding"><summary><span class="q-num">Q1</span><span class="q-text">Find the second-highest distinct salary</span></summary><div class="ans"><pre class="code" data-lang="python"><code>salary = pd.Series([
+
+    50000,
+
+    80000,
+
+    70000,
+
+    80000,
+
+    60000
+])</code></pre>
+<p>Solution:</p>
+<pre class="code" data-lang="python"><code>result = (
+
+    salary
+
+    .dropna()
+
+    .drop_duplicates()
+
+    .nlargest(2)
+)
+
+second_highest = (
+
+    result.iloc[1]
+
+    if len(result) &gt;= 2
+
+    else None
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>70000</code></pre></div></details>
+<details class="qa" id="q23-c2" data-level="Coding"><summary><span class="q-num">Q2</span><span class="q-text">Find the highest-paid employee in each department</span></summary><div class="ans"><pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "name": [
+
+        "Amit", "Neha",
+
+        "Priya", "Rahul"
+    ],
+
+    "department": [
+
+        "IT", "IT", "HR", "HR"
+    ],
+
+    "salary": [
+
+        50000, 80000,
+
+        60000, 40000
+    ]
+})</code></pre>
+<p>Solution:</p>
+<pre class="code" data-lang="python"><code>result = df.loc[
+
+    df.groupby(
+        "department"
+    )["salary"].idxmax()
+]</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th>Department</th><th class="num">Salary</th></tr></thead><tbody>
+<tr><td>Priya</td><td>HR</td><td class="num">60000</td></tr>
+<tr><td>Neha</td><td>IT</td><td class="num">80000</td></tr>
+</tbody></table></div>
+<p><code>idxmax()</code> returns the label of the first maximum. If you need all tied employees:</p>
+<pre class="code" data-lang="python"><code>maximum = df.groupby(
+
+    "department"
+
+)["salary"].transform("max")
+
+result = df[
+    df["salary"] == maximum
+]</code></pre></div></details>
+<details class="qa" id="q23-c3" data-level="Coding"><summary><span class="q-num">Q3</span><span class="q-text">Find employees earning more than their department average</span></summary><div class="ans"><pre class="code" data-lang="python"><code>average = df.groupby(
+
+    "department"
+
+)["salary"].transform("mean")
+
+result = df[
+    df["salary"] &gt; average
+]</code></pre>
+<p>This is a classic use case for <code>transform()</code>.</p></div></details>
+<details class="qa" id="q23-c4" data-level="Coding"><summary><span class="q-num">Q4</span><span class="q-text">Find customers without transactions</span></summary><div class="ans"><pre class="code" data-lang="python"><code>result = customers.merge(
+
+    transactions[["customer_id"]]
+
+    .drop_duplicates(),
+
+    on="customer_id",
+
+    how="left",
+
+    indicator=True
+)</code></pre>
+<pre class="code" data-lang="python"><code>inactive_customers = result[
+
+    result["_merge"] == "left_only"
+]</code></pre>
+<p>This is conceptually similar to a SQL anti-join.</p></div></details>
+<details class="qa" id="q23-c5" data-level="Coding"><summary><span class="q-num">Q5</span><span class="q-text">Find the top three salespeople within each region</span></summary><div class="ans"><pre class="code" data-lang="python"><code>result = (
+
+    df.sort_values(
+
+        ["region", "revenue"],
+
+        ascending=[True, False]
+    )
+
+    .groupby("region")
+
+    .head(3)
+)</code></pre>
+<p>This assumes the DataFrame already contains one record per salesperson per region.</p>
+<p>If the input contains transactions, aggregate revenue by salesperson first.</p></div></details>
+<details class="qa" id="q23-c6" data-level="Coding"><summary><span class="q-num">Q6</span><span class="q-text">Rank employees by salary</span></summary><div class="ans"><pre class="code" data-lang="python"><code>df["rank"] = df["salary"].rank(
+
+    method="dense",
+
+    ascending=False
+)</code></pre>
+<p>For salaries:</p>
+<pre class="code" data-lang="text"><code>80000, 80000, 60000, 50000</code></pre>
+<p>Dense ranking produces:</p>
+<pre class="code" data-lang="text"><code>1, 1, 2, 3</code></pre>
+<p>Whereas minimum ranking produces:</p>
+<pre class="code" data-lang="text"><code>1, 1, 3, 4</code></pre>
+<p>This distinction is useful for dashboard leaderboards.</p></div></details>
+<details class="qa" id="q23-c7" data-level="Coding"><summary><span class="q-num">Q7</span><span class="q-text">Calculate percentage of total revenue</span></summary><div class="ans"><pre class="code" data-lang="python"><code>df["revenue_share"] = (
+
+    df["revenue"]
+
+    / df["revenue"].sum()
+
+    * 100
+)</code></pre>
+<p>For contribution within each region:</p>
+<pre class="code" data-lang="python"><code>region_total = df.groupby(
+
+    "region"
+
+)["revenue"].transform("sum")
+
+df["regional_share"] = (
+
+    df["revenue"]
+
+    / region_total.replace(0, np.nan)
+
+    * 100
+)</code></pre></div></details>
+<details class="qa" id="q23-c8" data-level="Coding"><summary><span class="q-num">Q8</span><span class="q-text">Identify duplicate invoice numbers</span></summary><div class="ans"><pre class="code" data-lang="python"><code>duplicates = df[
+
+    df.duplicated(
+
+        subset=["invoice_number"],
+
+        keep=False
+    )
+]</code></pre>
+<p>This is useful in financial audits.</p>
+<p>However, if invoice numbers are only unique within each vendor, the correct key may be:</p>
+<pre class="code" data-lang="python"><code>subset=[
+    "vendor_id",
+    "invoice_number"
+]</code></pre>
+<p>Business identifiers must be defined correctly before deduplication.</p></div></details>
+<details class="qa" id="q23-c9" data-level="Coding"><summary><span class="q-num">Q9</span><span class="q-text">Calculate a seven-day moving average of revenue</span></summary><div class="ans"><pre class="code" data-lang="python"><code>df = df.sort_values("date")
+
+df["moving_average"] = (
+
+    df["revenue"]
+
+    .rolling(window=7)
+
+    .mean()
+)</code></pre>
+<p>This calculates the average of the latest seven observations.</p>
+<p>For a calendar-based seven-day window:</p>
+<pre class="code" data-lang="python"><code>df = df.set_index("date").sort_index()
+
+df["moving_average"] = (
+
+    df["revenue"]
+
+    .rolling("7D")
+
+    .mean()
+)</code></pre></div></details>
+<details class="qa" id="q23-c10" data-level="Coding"><summary><span class="q-num">Q10</span><span class="q-text">Identify the latest record for every case</span></summary><div class="ans"><pre class="code" data-lang="python"><code>latest_cases = (
+
+    df.sort_values(
+
+        "updated_at",
+
+        ascending=False
+    )
+
+    .drop_duplicates(
+
+        subset=["case_id"],
+
+        keep="first"
+    )
+)</code></pre>
+<p>This is useful for case-tracking systems that maintain multiple historical updates for the same case.</p>
+<p>Production implementations should also define deterministic tie-breaking when timestamps are identical.</p></div></details>
+<div class="ch-part" id="c23-ps"><span class="ch-part-label">Part S</span> Tricky Output-Based Interview Questions</div>
+<h2 id="s23-94"><span class="sec-num">23.94</span> Tricky output-based questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q23-t1" data-level="Coding"><summary><span class="q-num">Q1</span><span class="q-text">Index alignment</span></summary><div class="ans"><pre class="code" data-lang="python"><code>a = pd.Series(
+
+    [10, 20],
+
+    index=["A", "B"]
+)
+
+b = pd.Series(
+
+    [100, 200],
+
+    index=["B", "C"]
+)
+
+print(a + b)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>A      NaN
+B    120.0
+C      NaN</code></pre>
+<p>Pandas aligns matching labels. Unmatched labels produce missing results.</p></div></details>
+<details class="qa" id="q23-t2" data-level="Coding"><summary><span class="q-num">Q2</span><span class="q-text">GroupBy count</span></summary><div class="ans"><pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "group": ["A", "A", "B"],
+
+    "value": [10, None, 30]
+})
+
+print(
+
+    df.groupby("group")["value"].count()
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>A    1
+B    1</code></pre>
+<p><code>count()</code> excludes missing values.</p></div></details>
+<details class="qa" id="q23-t3" data-level="Coding"><summary><span class="q-num">Q3</span><span class="q-text">Does <code>drop_duplicates()</code> modify the original DataFrame automatically?</span></summary><div class="ans"><pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "value": [1, 1, 2]
+})
+
+df.drop_duplicates()
+
+print(len(df))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>3</code></pre>
+<p>You must use the returned DataFrame or explicitly request supported in-place modification.</p>
+<pre class="code" data-lang="python"><code>df = df.drop_duplicates()</code></pre></div></details>
+<details class="qa" id="q23-t4" data-level="Coding"><summary><span class="q-num">Q4</span><span class="q-text">Series vs DataFrame</span></summary><div class="ans"><pre class="code" data-lang="python"><code>print(df["value"].ndim)
+
+print(df[["value"]].ndim)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>1
+2</code></pre></div></details>
+<details class="qa" id="q23-t5" data-level="Coding"><summary><span class="q-num">Q5</span><span class="q-text">NaN equality</span></summary><div class="ans"><pre class="code" data-lang="python"><code>print(np.nan == np.nan)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>False</code></pre>
+<p>Use:</p>
+<pre class="code" data-lang="python"><code>pd.isna(np.nan)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>True</code></pre></div></details>
+<details class="qa" id="q23-t6" data-level="Coding"><summary><span class="q-num">Q6</span><span class="q-text">Merge multiplication</span></summary><div class="ans"><p>Suppose the left DataFrame contains two rows with key <code>101</code> and the right DataFrame contains three rows with the same key.</p>
+<p>How many matching rows will an inner join produce?</p>
+<tex-block>2\times3=6</tex-block>
+<p>This is why many-to-many joins can unexpectedly inflate transaction totals.</p></div></details>
+<details class="qa" id="q23-t7" data-level="Coding"><summary><span class="q-num">Q7</span><span class="q-text">Is <code>apply()</code> always faster than a Python loop?</span></summary><div class="ans"><p>No.</p>
+<p>Custom Python functions passed to <code>apply()</code> may still execute through repeated Python-level calls.</p>
+<p>Built-in vectorized operations are generally preferable when the operation can be expressed using them.</p></div></details>
+<details class="qa" id="q23-t8" data-level="Coding"><summary><span class="q-num">Q8</span><span class="q-text">What happens to missing values during <code>sum()</code>?</span></summary><div class="ans"><pre class="code" data-lang="python"><code>s = pd.Series([
+
+    np.nan,
+
+    np.nan
+])
+
+print(s.sum())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>0.0</code></pre>
+<p>By default, Pandas can return zero for an all-missing Series.</p>
+<p>To require at least one valid observation:</p>
+<pre class="code" data-lang="python"><code>print(s.sum(min_count=1))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>nan</code></pre>
+<p>This distinction is extremely important in MIS reports because unavailable data should not necessarily be represented as zero.</p></div></details>
+<div class="ch-part" id="c23-pt"><span class="ch-part-label">Part T</span> Important Pandas Interview Questions and Answers</div>
+<h2 id="s23-95"><span class="sec-num">23.95</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q23-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is Pandas?</span></summary><div class="ans"><p>A Python library for structured data manipulation and analysis.</p></div></details>
+<details class="qa" id="q23-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is a Series?</span></summary><div class="ans"><p>A one-dimensional labeled collection.</p></div></details>
+<details class="qa" id="q23-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is a DataFrame?</span></summary><div class="ans"><p>A two-dimensional labeled tabular data structure.</p></div></details>
+<details class="qa" id="q23-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is an index?</span></summary><div class="ans"><p>Labels identifying or organizing rows.</p></div></details>
+<details class="qa" id="q23-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">Is a DataFrame index necessarily unique?</span></summary><div class="ans"><p>No. Duplicate index labels are possible.</p></div></details>
+<details class="qa" id="q23-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is index alignment?</span></summary><div class="ans"><p>Automatically matching labels during supported operations.</p></div></details>
+<details class="qa" id="q23-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is the difference between NumPy and Pandas?</span></summary><div class="ans"><p>NumPy focuses on numerical arrays; Pandas focuses on labeled structured datasets.</p></div></details>
+<details class="qa" id="q23-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is loc?</span></summary><div class="ans"><p>Label-based selection.</p></div></details>
+<details class="qa" id="q23-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is iloc?</span></summary><div class="ans"><p>Integer position-based selection.</p></div></details>
+<details class="qa" id="q23-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is at?</span></summary><div class="ans"><p>Label-based scalar access.</p></div></details>
+<details class="qa" id="q23-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is iat?</span></summary><div class="ans"><p>Position-based scalar access.</p></div></details>
+<details class="qa" id="q23-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is Boolean masking?</span></summary><div class="ans"><p>Selecting records using Boolean conditions.</p></div></details>
+<details class="qa" id="q23-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">How do you detect missing values?</span></summary><div class="ans"><p>Use <code>isna()</code> or related missing-data functions.</p></div></details>
+<details class="qa" id="q23-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is dropna()?</span></summary><div class="ans"><p>Remove records or columns according to missing-value conditions.</p></div></details>
+<details class="qa" id="q23-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is fillna()?</span></summary><div class="ans"><p>Replace missing values using a specified rule.</p></div></details>
+<details class="qa" id="q23-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is the difference between int64 and Int64?</span></summary><div class="ans"><p>Pandas <code>Int64</code> supports nullable integer values.</p></div></details>
+<details class="qa" id="q23-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">How do you detect duplicates?</span></summary><div class="ans"><p>Use <code>duplicated()</code> with appropriate business keys.</p></div></details>
+<details class="qa" id="q23-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is GroupBy?</span></summary><div class="ans"><p>Split data into groups, apply operations and combine results.</p></div></details>
+<details class="qa" id="q23-19" data-level="Intermediate"><summary><span class="q-num">Q19</span><span class="q-text">What is agg()?</span></summary><div class="ans"><p>Calculate group-level or other aggregate summaries.</p></div></details>
+<details class="qa" id="q23-20" data-level="Intermediate"><summary><span class="q-num">Q20</span><span class="q-text">What is transform()?</span></summary><div class="ans"><p>Perform transformations aligned with the original observations.</p></div></details>
+<details class="qa" id="q23-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">What is apply()?</span></summary><div class="ans"><p>Apply a callable to Series, rows, columns or groups according to the interface.</p></div></details>
+<details class="qa" id="q23-22" data-level="Intermediate"><summary><span class="q-num">Q22</span><span class="q-text">What is map()?</span></summary><div class="ans"><p>Map individual values through a callable or mapping.</p></div></details>
+<details class="qa" id="q23-23" data-level="Intermediate"><summary><span class="q-num">Q23</span><span class="q-text">What is vectorization?</span></summary><div class="ans"><p>Expressing operations over arrays or columns rather than explicit row loops.</p></div></details>
+<details class="qa" id="q23-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">What is the difference between count() and size()?</span></summary><div class="ans"><p>Count excludes missing values; size counts rows.</p></div></details>
+<details class="qa" id="q23-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">What is merge()?</span></summary><div class="ans"><p>Combine DataFrames using matching keys.</p></div></details>
+<details class="qa" id="q23-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">What is concat()?</span></summary><div class="ans"><p>Combine DataFrames along a selected axis.</p></div></details>
+<details class="qa" id="q23-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">What is a many-to-many merge?</span></summary><div class="ans"><p>A merge where duplicate matching keys may exist on both sides.</p></div></details>
+<details class="qa" id="q23-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">What is merge validation?</span></summary><div class="ans"><p>Verify expected key cardinality before or during a merge.</p></div></details>
+<details class="qa" id="q23-29" data-level="Intermediate"><summary><span class="q-num">Q29</span><span class="q-text">What is a pivot table?</span></summary><div class="ans"><p>An aggregated summary organized across row and column categories.</p></div></details>
+<details class="qa" id="q23-30" data-level="Intermediate"><summary><span class="q-num">Q30</span><span class="q-text">What is melt()?</span></summary><div class="ans"><p>Convert wide-format data into long-format data.</p></div></details>
+<details class="qa" id="q23-31" data-level="Intermediate"><summary><span class="q-num">Q31</span><span class="q-text">What is crosstab()?</span></summary><div class="ans"><p>Calculate cross-tabulated frequencies or summaries.</p></div></details>
+<details class="qa" id="q23-32" data-level="Intermediate"><summary><span class="q-num">Q32</span><span class="q-text">What is resampling?</span></summary><div class="ans"><p>Transform time-series data to a different time frequency.</p></div></details>
+<details class="qa" id="q23-33" data-level="Intermediate"><summary><span class="q-num">Q33</span><span class="q-text">What is a rolling window?</span></summary><div class="ans"><p>Calculate statistics over a moving subset of observations.</p></div></details>
+<details class="qa" id="q23-34" data-level="Intermediate"><summary><span class="q-num">Q34</span><span class="q-text">What is shift()?</span></summary><div class="ans"><p>Move values by a specified number of periods.</p></div></details>
+<details class="qa" id="q23-35" data-level="Intermediate"><summary><span class="q-num">Q35</span><span class="q-text">What is pct_change()?</span></summary><div class="ans"><p>Calculate fractional change between observations.</p></div></details>
+<details class="qa" id="q23-36" data-level="Intermediate"><summary><span class="q-num">Q36</span><span class="q-text">What is MultiIndex?</span></summary><div class="ans"><p>An index containing multiple hierarchical levels.</p></div></details>
+<details class="qa" id="q23-37" data-level="Intermediate"><summary><span class="q-num">Q37</span><span class="q-text">What is explode()?</span></summary><div class="ans"><p>Expand list-like column values into individual rows.</p></div></details>
+<details class="qa" id="q23-38" data-level="Intermediate"><summary><span class="q-num">Q38</span><span class="q-text">What is categorical dtype?</span></summary><div class="ans"><p>A representation using categories and associated codes.</p></div></details>
+<details class="qa" id="q23-39" data-level="Advanced"><summary><span class="q-num">Q39</span><span class="q-text">What is chained assignment?</span></summary><div class="ans"><p>Attempting modification through multiple indexing operations, which may not update the intended original object.</p></div></details>
+<details class="qa" id="q23-40" data-level="Advanced"><summary><span class="q-num">Q40</span><span class="q-text">What is Copy-on-Write?</span></summary><div class="ans"><p>A data-management approach that isolates modifications to objects sharing underlying data when necessary.</p></div></details>
+<details class="qa" id="q23-41" data-level="Advanced"><summary><span class="q-num">Q41</span><span class="q-text">Is inplace=True always faster?</span></summary><div class="ans"><p>No. It does not guarantee fewer allocations or improved performance.</p></div></details>
+<details class="qa" id="q23-42" data-level="Advanced"><summary><span class="q-num">Q42</span><span class="q-text">What is Parquet?</span></summary><div class="ans"><p>A binary column-oriented format designed for analytical storage and access.</p></div></details>
+<details class="qa" id="q23-43" data-level="Advanced"><summary><span class="q-num">Q43</span><span class="q-text">How do you process files larger than RAM?</span></summary><div class="ans"><p>Use chunking, column pruning, suitable out-of-core engines or database-side processing.</p></div></details>
+<details class="qa" id="q23-44" data-level="Advanced"><summary><span class="q-num">Q44</span><span class="q-text">Why is iterrows() often slow?</span></summary><div class="ans"><p>It creates row-oriented objects and introduces Python-level iteration overhead.</p></div></details>
+<details class="qa" id="q23-45" data-level="Advanced"><summary><span class="q-num">Q45</span><span class="q-text">How do you optimize Pandas memory usage?</span></summary><div class="ans"><p>Use suitable dtypes, selective loading, vectorization and bounded processing.</p></div></details>
+<details class="qa" id="q23-46" data-level="Advanced"><summary><span class="q-num">Q46</span><span class="q-text">What is DuckDB?</span></summary><div class="ans"><p>An analytical database engine suitable for SQL-based data analysis.</p></div></details>
+<details class="qa" id="q23-47" data-level="Advanced"><summary><span class="q-num">Q47</span><span class="q-text">What is Polars?</span></summary><div class="ans"><p>A DataFrame library supporting optimized columnar and parallel data processing.</p></div></details>
+<details class="qa" id="q23-48" data-level="Advanced"><summary><span class="q-num">Q48</span><span class="q-text">How do you calculate accurate overall profit margin?</span></summary><div class="ans"><p>Divide total profit by total revenue rather than automatically averaging individual margins.</p></div></details>
+<details class="qa" id="q23-49" data-level="Advanced"><summary><span class="q-num">Q49</span><span class="q-text">How do you prevent inflated totals after merging?</span></summary><div class="ans"><p>Validate key cardinality, check duplicate keys and reconcile totals.</p></div></details>
+<details class="qa" id="q23-50" data-level="Advanced"><summary><span class="q-num">Q50</span><span class="q-text">How can Pandas be integrated with AI?</span></summary><div class="ans"><p>Calculate and validate business metrics deterministically, then provide them to an LLM for interpretation.</p></div></details>
+<div class="ch-part" id="c23-pu"><span class="ch-part-label">Part U</span> Scenario-Based Interview Questions</div>
+<h2 id="s23-96"><span class="sec-num">23.96</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q23-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Your manager provides 20 GB of transaction data</span></summary><div class="ans"><p><strong>Interviewer:</strong></p>
+<blockquote><p>You have only 8 GB RAM. How would you analyze the data?</p></blockquote>
+<p><strong>Suggested answer:</strong></p>
+<p>I would first inspect the required columns and data types rather than attempting to load the entire dataset.</p>
+<p>For CSV or JSONL data, I would use chunk-based processing and incremental aggregation. For Parquet, I would use column pruning and appropriate filters.</p>
+<p>If the analysis requires large joins, complex aggregation or sorting, I would consider DuckDB or Polars instead of relying entirely on in-memory Pandas processing.</p></div></details>
+<details class="qa" id="q23-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your dashboard shows incorrect total revenue after merging datasets</span></summary><div class="ans"><p>I would inspect the join keys and determine whether the relationship is one-to-one, one-to-many or many-to-many.</p>
+<p>Duplicate keys may be multiplying transaction records.</p>
+<p>I would use merge validation, examine unmatched records and reconcile row counts and revenue totals before and after the merge.</p></div></details>
+<details class="qa" id="q23-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">You receive employee data from multiple systems</span></summary><div class="ans"><p>I would define a common schema, normalize identifiers, standardize column names and validate data types.</p>
+<p>I would establish appropriate uniqueness and missing-data rules, then combine the datasets using validated merges.</p>
+<p>Finally, I would reconcile the resulting employee counts and other business metrics with the source systems.</p></div></details>
+<details class="qa" id="q23-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Management wants a daily automated MIS report</span></summary><div class="ans"><p>I would create a scheduled ETL pipeline that extracts business information from databases, APIs or files.</p>
+<p>Pandas would handle appropriate data transformation and aggregation, while SQL would handle suitable database-side filtering.</p>
+<p>The application would calculate verified KPIs, generate structured insights using an LLM, export the report and deliver it through an approved notification mechanism.</p>
+<p>I would also introduce logging, failure alerts, retry policies and data freshness validation.</p></div></details>
+<details class="qa" id="q23-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Your Pandas script takes 30 minutes to execute</span></summary><div class="ans"><p>I would profile the script to identify the actual bottleneck.</p>
+<p>Potential causes include repeated row-wise <code>apply()</code>, unnecessary copies, repeated concatenation, inefficient joins and loading unnecessary columns.</p>
+<p>I would replace suitable operations with vectorized implementations, optimize dtypes and move large analytical operations into SQL, DuckDB or Polars where appropriate.</p></div></details>
+<details class="qa" id="q23-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Your dataset contains missing sales information</span></summary><div class="ans"><p>I would investigate why the information is missing before deciding how to handle it.</p>
+<p>If missing values indicate unsubmitted reports, I would preserve them as unavailable and identify incomplete reporting coverage.</p>
+<p>If the business explicitly defines missing values as zero, I would apply that policy consistently.</p>
+<p>I would avoid automatically imputing business-critical figures without appropriate justification.</p></div></details>
+<details class="qa" id="q23-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">An AI-generated business report contains incorrect financial figures</span></summary><div class="ans"><p>I would separate numerical computation from language generation.</p>
+<p>Python or SQL would calculate the financial metrics, and the LLM would receive validated structured values.</p>
+<p>I would additionally validate numerical claims in generated reports and use deterministic templates for critical financial figures where necessary.</p></div></details>
+<details class="qa" id="q23-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">You need to identify why revenue declined</span></summary><div class="ans"><p>I would compare revenue across time periods and decompose the changes by region, product, customer category or other relevant business dimensions.</p>
+<p>Pandas GroupBy, pivot tables and period-over-period comparisons would help identify the largest contributors.</p>
+<p>I would distinguish observed relationships from confirmed causes and recommend additional analysis where the available data is insufficient.</p></div></details>
+<details class="qa" id="q23-s9" data-level="Scenario-based"><summary><span class="q-num">S9</span><span class="q-text">You need to analyze millions of judicial metadata records</span></summary><div class="ans"><p>I would define a normalized schema and use selective Parquet reads or an analytical engine to reduce unnecessary memory consumption.</p>
+<p>I would validate unique identifiers, normalize court and party names, preserve source mappings and calculate grouped statistics.</p>
+<p>For large processing workloads, I would use partitioned or bounded execution rather than loading all records into Pandas simultaneously.</p></div></details>
+<div class="ch-part" id="c23-pv"><span class="ch-part-label">Part V</span> Connecting this chapter to real projects</div>
+<h2 id="s23-97"><span class="sec-num">23.97</span> Connecting this chapter to real projects</h2>
+<aside class="callout tip" data-title="Connect to your experience">
+<div class="tbl"><table><thead><tr><th>Project or feature</th><th>Applicable Pandas functionality</th></tr></thead><tbody>
+<tr><td>Judicial metadata ingestion</td><td>JSON normalization and schema transformation</td></tr>
+<tr><td>Supreme Court and High Court datasets</td><td>Parquet analysis</td></tr>
+<tr><td>Document deduplication</td><td>Duplicate detection and sorting</td></tr>
+<tr><td>Court and judge master data</td><td>Mapping and validated merges</td></tr>
+<tr><td>Source-to-canonical mapping</td><td>Data reconciliation</td></tr>
+<tr><td>Multiple judges and parties</td><td><code>explode()</code></td></tr>
+<tr><td>Interact tabular answers</td><td>DataFrame creation and pivoting</td></tr>
+<tr><td>LLM token usage dashboard</td><td>GroupBy and aggregation</td></tr>
+<tr><td>Hourly and daily API usage</td><td>Time-series resampling</td></tr>
+<tr><td>API response monitoring</td><td>Percentiles and rolling windows</td></tr>
+<tr><td>CLM risk dashboard</td><td>Conditional categorization</td></tr>
+<tr><td>Contract renewal management</td><td>Datetime calculations</td></tr>
+<tr><td>Case tracking</td><td>Latest-record selection</td></tr>
+<tr><td>Billing analytics</td><td>Financial aggregation</td></tr>
+<tr><td>OCR processing benchmarks</td><td>Grouped performance analysis</td></tr>
+<tr><td>OfflineLM benchmarking</td><td>Model performance comparisons</td></tr>
+<tr><td>AI-powered reporting project</td><td>Automated MIS generation</td></tr>
+</tbody></table></div>
+<h3>How to explain knowledge of Pandas during the interview</h3>
+<blockquote class="sample"><p>I understand Pandas as a Python library for transforming raw structured data into meaningful analytical datasets.</p><p>In AI-powered applications, it can be used to process API responses, normalize structured LLM outputs, validate records, perform aggregations and calculate performance metrics.</p><p>For large-scale document datasets, I would use suitable file formats such as Parquet, selective column loading and chunk-based or out-of-core processing.</p><p>For automated MIS reporting, I would use Pandas and SQL to calculate reliable business KPIs, then integrate an LLM to interpret those results and generate management-friendly insights.</p><p>I also understand the importance of validating joins, handling missing data correctly and optimizing numerical operations to ensure the resulting reports are accurate and efficient.</p></blockquote>
+<p>Use examples from your actual implementations where appropriate, and distinguish them from proposed uses of Pandas.</p>
+</aside>
+<div class="ch-part" id="c23-prev"><span class="ch-part-label">Review</span> Revision and priorities</div>
+<h2 id="s23-98"><span class="sec-num">23.98</span> Revision cheat sheet</h2>
+<h3>Essential Pandas operations</h3>
+<div class="tbl revision-block"><table><thead><tr><th>Operation</th><th>Syntax</th></tr></thead><tbody>
+<tr><td>Create DataFrame</td><td><code>pd.DataFrame(data)</code></td></tr>
+<tr><td>Read CSV</td><td><code>pd.read_csv()</code></td></tr>
+<tr><td>Read Excel</td><td><code>pd.read_excel()</code></td></tr>
+<tr><td>Read Parquet</td><td><code>pd.read_parquet()</code></td></tr>
+<tr><td>Read SQL</td><td><code>pd.read_sql_query()</code></td></tr>
+<tr><td>Flatten JSON</td><td><code>pd.json_normalize()</code></td></tr>
+<tr><td>Inspect data</td><td><code>df.info()</code></td></tr>
+<tr><td>Summary statistics</td><td><code>df.describe()</code></td></tr>
+<tr><td>Check shape</td><td><code>df.shape</code></td></tr>
+<tr><td>Select by label</td><td><code>df.loc[]</code></td></tr>
+<tr><td>Select by position</td><td><code>df.iloc[]</code></td></tr>
+<tr><td>Scalar label access</td><td><code>df.at[]</code></td></tr>
+<tr><td>Scalar position access</td><td><code>df.iat[]</code></td></tr>
+<tr><td>Filter records</td><td><code>df[condition]</code></td></tr>
+<tr><td>Detect missing values</td><td><code>df.isna()</code></td></tr>
+<tr><td>Remove missing values</td><td><code>df.dropna()</code></td></tr>
+<tr><td>Fill missing values</td><td><code>df.fillna()</code></td></tr>
+<tr><td>Detect duplicates</td><td><code>df.duplicated()</code></td></tr>
+<tr><td>Remove duplicates</td><td><code>df.drop_duplicates()</code></td></tr>
+<tr><td>Convert dtype</td><td><code>df.astype()</code></td></tr>
+<tr><td>Convert dates</td><td><code>pd.to_datetime()</code></td></tr>
+<tr><td>Value mapping</td><td><code>Series.map()</code></td></tr>
+<tr><td>Custom operations</td><td><code>df.apply()</code></td></tr>
+<tr><td>Group records</td><td><code>df.groupby()</code></td></tr>
+<tr><td>Aggregate</td><td><code>agg()</code></td></tr>
+<tr><td>Group-aligned calculation</td><td><code>transform()</code></td></tr>
+<tr><td>Merge datasets</td><td><code>pd.merge()</code></td></tr>
+<tr><td>Concatenate datasets</td><td><code>pd.concat()</code></td></tr>
+<tr><td>Pivot table</td><td><code>pd.pivot_table()</code></td></tr>
+<tr><td>Frequency table</td><td><code>pd.crosstab()</code></td></tr>
+<tr><td>Wide to long</td><td><code>df.melt()</code></td></tr>
+<tr><td>Expand nested lists</td><td><code>df.explode()</code></td></tr>
+<tr><td>Time aggregation</td><td><code>df.resample()</code></td></tr>
+<tr><td>Moving average</td><td><code>rolling().mean()</code></td></tr>
+<tr><td>Previous-period value</td><td><code>shift()</code></td></tr>
+<tr><td>Growth calculation</td><td><code>pct_change()</code></td></tr>
+<tr><td>Cumulative sum</td><td><code>cumsum()</code></td></tr>
+<tr><td>Ranking</td><td><code>rank()</code></td></tr>
+<tr><td>Largest values</td><td><code>nlargest()</code></td></tr>
+<tr><td>Memory inspection</td><td><code>memory_usage()</code></td></tr>
+<tr><td>Export Excel</td><td><code>df.to_excel()</code></td></tr>
+</tbody></table></div>
+<h2 id="s23-99"><span class="sec-num">23.99</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead><tbody>
+<tr><td>Series vs DataFrame</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Reading CSV, Excel, SQL and JSON</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>loc vs iloc</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Filtering and Boolean conditions</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Missing-value handling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Duplicate detection</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Data type conversion</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>GroupBy and aggregation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>agg vs transform vs apply</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>apply vs map vs vectorization</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Merge, join and concatenate</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>SQL-style joins</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Merge validation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Pivot tables</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Business KPI calculations</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Date and time processing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Time-series resampling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Growth and rolling calculations</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Memory optimization</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Chunk-based processing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Automated Excel reporting</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Pandas and LLM integration</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Parquet</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Polars and DuckDB</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>MultiIndex</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Melt, stack and unstack</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Categorical data types</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Copy-on-Write</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Advanced indexing internals</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<h3>Recommended practical exercises</h3>
+<div class="tbl"><table><thead><tr><th>Exercise</th><th>Skill demonstrated</th></tr></thead><tbody>
+<tr><td>Clean a messy employee Excel file</td><td>Data preparation</td></tr>
+<tr><td>Merge employee and productivity data</td><td>Data integration</td></tr>
+<tr><td>Calculate department-wise productivity</td><td>GroupBy</td></tr>
+<tr><td>Generate monthly revenue summaries</td><td>Business analytics</td></tr>
+<tr><td>Create regional pivot tables</td><td>Reporting</td></tr>
+<tr><td>Analyze month-over-month growth</td><td>Time-series analysis</td></tr>
+<tr><td>Calculate rolling API usage</td><td>Monitoring</td></tr>
+<tr><td>Process a large CSV in chunks</td><td>Memory optimization</td></tr>
+<tr><td>Analyze a judicial Parquet dataset</td><td>Large-scale analytics</td></tr>
+<tr><td>Build an automated Excel report</td><td>MIS automation</td></tr>
+<tr><td>Generate AI insights from verified KPIs</td><td>AI integration</td></tr>
+<tr><td>Prepare an interactive dashboard dataset</td><td>Business intelligence</td></tr>
+</tbody></table></div>
+<p>The code examples are educational and have not been independently executed here. The business datasets are illustrative, and the Excel-generation example is code for creating a report rather than an already generated file.</p>
+<h2 id="s23-100"><span class="sec-num">23.100</span> The most important takeaway</h2>
+<p>For the target role, remember this division of responsibilities:</p>
+<pre class="code" data-lang="text"><code>SQL
+    → Retrieve and aggregate database information
+
+NUMPY
+    → Efficient numerical computations
+
+PANDAS
+    → Clean, transform and analyze structured data
+
+LLM
+    → Interpret verified findings and generate insights
+
+PLOTLY
+    → Visualize business performance
+
+STREAMLIT
+    → Build interactive analytical dashboards
+
+SCHEDULER
+    → Automate recurring reporting workflows</code></pre>
+<p><strong>A strong AI Engineer should be able to transform raw business data into accurate, actionable insights—not merely send an Excel file to an LLM and ask it to generate a report.</strong></p>

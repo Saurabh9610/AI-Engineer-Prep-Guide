@@ -1,0 +1,310 @@
+[
+ {
+  "term": "background job",
+  "aliases": [],
+  "def": "Work executed independently of the immediate request lifecycle.",
+  "ref": "s31-1",
+  "cs": false
+ },
+ {
+  "term": "task queue",
+  "aliases": [],
+  "def": "A mechanism for holding and delivering work to consumers.",
+  "ref": "s31-4",
+  "cs": false
+ },
+ {
+  "term": "producer",
+  "aliases": [],
+  "def": "A component that submits messages or tasks.",
+  "ref": "s31-5",
+  "cs": false
+ },
+ {
+  "term": "consumer",
+  "aliases": [],
+  "def": "A component that receives and processes messages.",
+  "ref": "s31-44",
+  "cs": false
+ },
+ {
+  "term": "message broker",
+  "aliases": [],
+  "def": "Infrastructure that facilitates message delivery between components.",
+  "ref": "s31-32",
+  "cs": false
+ },
+ {
+  "term": "worker",
+  "aliases": [],
+  "def": "A process or execution component responsible for performing tasks.",
+  "ref": "s31-27",
+  "cs": false
+ },
+ {
+  "term": "Cron",
+  "aliases": [],
+  "def": "A time-based operating-system scheduling mechanism.",
+  "ref": "s31-8",
+  "cs": false
+ },
+ {
+  "term": "APScheduler",
+  "aliases": [],
+  "def": "A Python scheduling library for time-based function execution.",
+  "ref": "s31-13",
+  "cs": false
+ },
+ {
+  "term": "Celery",
+  "aliases": [],
+  "def": "A distributed Python task-processing framework.",
+  "ref": "s31-21",
+  "cs": false
+ },
+ {
+  "term": "Celery Beat",
+  "aliases": [],
+  "def": "A scheduler that submits periodic Celery tasks.",
+  "ref": "s31-28",
+  "cs": false
+ },
+ {
+  "term": "Celery chain",
+  "aliases": [],
+  "def": "Sequential task execution with compatible result passing.",
+  "ref": "s31-29",
+  "cs": false
+ },
+ {
+  "term": "Celery group",
+  "aliases": [],
+  "def": "A collection of independently executable tasks.",
+  "ref": "s31-30",
+  "cs": false
+ },
+ {
+  "term": "Celery chord",
+  "aliases": [],
+  "def": "Group execution followed by a callback.",
+  "ref": "s31-31",
+  "cs": false
+ },
+ {
+  "term": "result backend",
+  "aliases": [],
+  "def": "Infrastructure storing configured task results and execution states.",
+  "ref": "s31-5",
+  "cs": false
+ },
+ {
+  "term": "Redis Pub/Sub",
+  "aliases": [],
+  "def": "Live message broadcasting to connected subscribers.",
+  "ref": "s31-38",
+  "cs": false
+ },
+ {
+  "term": "Redis Streams",
+  "aliases": [],
+  "def": "A retained stream of entries supporting reading and consumer-group processing.",
+  "ref": "s31-39",
+  "cs": false
+ },
+ {
+  "term": "Redis consumer group",
+  "aliases": [],
+  "def": "A mechanism for coordinating message processing among consumers.",
+  "ref": "s31-107",
+  "cs": false
+ },
+ {
+  "term": "XACK",
+  "aliases": [],
+  "def": "Acknowledgement of a stream entry for a consumer group.",
+  "ref": "s31-41",
+  "cs": true
+ },
+ {
+  "term": "RabbitMQ",
+  "aliases": [],
+  "def": "A message broker supporting queues and flexible routing.",
+  "ref": "s31-34",
+  "cs": false
+ },
+ {
+  "term": "AWS SQS",
+  "aliases": [],
+  "def": "An AWS-managed message-queuing service.",
+  "ref": "s31-35",
+  "cs": false
+ },
+ {
+  "term": "Kafka",
+  "aliases": [],
+  "def": "A distributed event-streaming platform.",
+  "ref": "s31-36",
+  "cs": false
+ },
+ {
+  "term": "Kafka partition",
+  "aliases": [],
+  "def": "An ordered subdivision of a topic.",
+  "ref": "s31-107",
+  "cs": false
+ },
+ {
+  "term": "Kafka offset",
+  "aliases": [],
+  "def": "A position within a partition.",
+  "ref": "s31-107",
+  "cs": false
+ },
+ {
+  "term": "at-least-once delivery",
+  "aliases": [],
+  "def": "Delivery semantics that permit repeated message delivery to improve reliability.",
+  "ref": "s31-47",
+  "cs": false
+ },
+ {
+  "term": "idempotency",
+  "aliases": [],
+  "def": "Repeated logical operations do not produce unintended duplicate effects.",
+  "ref": "s31-49",
+  "cs": false
+ },
+ {
+  "term": "visibility timeout",
+  "aliases": [],
+  "def": "The interval during which an SQS message is temporarily hidden after retrieval.",
+  "ref": "s31-53",
+  "cs": false
+ },
+ {
+  "term": "DLQ",
+  "aliases": [],
+  "def": "A queue for messages that cannot be processed under the normal delivery policy.",
+  "ref": "s31-54",
+  "cs": true
+ },
+ {
+  "term": "redrive",
+  "aliases": [],
+  "def": "Returning eligible failed messages to processing.",
+  "ref": "s31-55",
+  "cs": false
+ },
+ {
+  "term": "distributed lock",
+  "aliases": [],
+  "def": "A coordination mechanism for shared resources across processes or machines.",
+  "ref": "s31-56",
+  "cs": false
+ },
+ {
+  "term": "lease",
+  "aliases": [],
+  "def": "Temporary ownership of a job or resource.",
+  "ref": "s31-58",
+  "cs": false
+ },
+ {
+  "term": "heartbeat",
+  "aliases": [],
+  "def": "A periodic signal indicating continued execution or worker activity.",
+  "ref": "s31-60",
+  "cs": false
+ },
+ {
+  "term": "fencing token",
+  "aliases": [],
+  "def": "An ownership version used to reject stale operations.",
+  "ref": "s31-61",
+  "cs": false
+ },
+ {
+  "term": "backpressure",
+  "aliases": [],
+  "def": "Controlling incoming work to protect downstream processing capacity.",
+  "ref": "s31-62",
+  "cs": false
+ },
+ {
+  "term": "prefetching",
+  "aliases": [],
+  "def": "Reserving work before its immediate execution.",
+  "ref": "s31-64",
+  "cs": false
+ },
+ {
+  "term": "horizontal scaling",
+  "aliases": [],
+  "def": "Increasing capacity by adding instances or workers.",
+  "ref": "s31-65",
+  "cs": false
+ },
+ {
+  "term": "cooperative cancellation",
+  "aliases": [],
+  "def": "Tasks observe cancellation requests and stop at appropriate execution points.",
+  "ref": "s31-76",
+  "cs": false
+ },
+ {
+  "term": "SKIP LOCKED",
+  "aliases": [],
+  "def": "A PostgreSQL mechanism allowing transactions to skip rows locked by competing operations.",
+  "ref": "s31-82",
+  "cs": false
+ },
+ {
+  "term": "transactional outbox",
+  "aliases": [],
+  "def": "Atomically persist business changes and outgoing messages for reliable publication.",
+  "ref": "s31-87",
+  "cs": false
+ },
+ {
+  "term": "queue lag",
+  "aliases": [],
+  "def": "A measure of outstanding consumption or processing delay.",
+  "ref": "s31-107",
+  "cs": false
+ },
+ {
+  "term": "Little's Law",
+  "aliases": [],
+  "def": "The relationship \\(L=\\lambda W\\) between average work, arrival rate and time.",
+  "ref": "s31-67",
+  "cs": false
+ },
+ {
+  "term": "task starvation",
+  "aliases": [],
+  "def": "Work waits indefinitely or excessively due to scheduling preferences.",
+  "ref": "s31-107",
+  "cs": false
+ },
+ {
+  "term": "graceful shutdown",
+  "aliases": [],
+  "def": "Safely stop accepting and executing work while preserving recovery and cleanup.",
+  "ref": "s31-63",
+  "cs": false
+ },
+ {
+  "term": "XPENDING",
+  "aliases": [],
+  "def": "Inspect outstanding deliveries.",
+  "ref": "s31-41",
+  "cs": false
+ },
+ {
+  "term": "SQS",
+  "aliases": [],
+  "def": "Managed AWS queue.",
+  "ref": "s31-35",
+  "cs": true
+ }
+]

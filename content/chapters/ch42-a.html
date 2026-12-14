@@ -1,0 +1,295 @@
+<p>In the previous topics, we learned how to calculate business KPIs, perform exploratory data analysis and create interactive visualizations using Plotly.</p>
+<p>Now we will learn how to combine all these capabilities into a complete web application using <strong>Streamlit</strong>.</p>
+<p>Streamlit is particularly useful for AI Engineers because it allows you to build analytical dashboards, LLM applications, RAG systems, AI agents and internal business tools using Python without writing a separate frontend.</p>
+<p>For your proposed AI Business Analyst portfolio project, Streamlit is a practical way to quickly build a functional application.</p>
+<div class="ch-part" id="c42-pa"><span class="ch-part-label">Part A</span> Streamlit Fundamentals</div>
+<h2 id="s42-1"><span class="sec-num">42.1</span> What is Streamlit?</h2>
+<p>Streamlit is an open-source Python framework for developing interactive data applications and AI-powered web applications.</p>
+<p>Suppose you have written a Python script that:</p>
+<ul><li>Reads business information from Excel.</li><li>Calculates revenue and profit.</li><li>Detects unusual transactions.</li><li>Generates Plotly charts.</li><li>Uses an LLM to explain business findings.</li></ul>
+<p>Without Streamlit, you might need to create a FastAPI backend, a React frontend and several APIs connecting them.</p>
+<p>With Streamlit, you can build a functional user interface directly in Python.</p>
+<p><strong>Traditional application</strong></p>
+<p>React / Next.js</p>
+<p>REST API</p>
+<p>FastAPI / Django</p>
+<p>Python analytics</p>
+<p><strong>Streamlit application</strong></p>
+<p>Streamlit UI</p>
+<p>Python analytics</p>
+<p>Develop the interface and analytical logic using Python.</p>
+<p>Streamlit reduces frontend development effort, although complex SaaS applications may still benefit from independently designed frontend and backend services.</p>
+<h2 id="s42-2"><span class="sec-num">42.2</span> What can you build with Streamlit?</h2>
+<div class="tbl"><table><thead><tr><th>Application</th><th>Example</th></tr></thead><tbody><tr><td>Business dashboards</td><td>Revenue, expenses and profitability</td></tr><tr><td>MIS applications</td><td>Automated management reporting</td></tr><tr><td>AI chatbot</td><td>Conversational LLM interface</td></tr><tr><td>RAG application</td><td>Chat with uploaded legal documents</td></tr><tr><td>AI agent interface</td><td>Natural-language business analysis</td></tr><tr><td>ML application</td><td>Customer churn prediction</td></tr><tr><td>Document processing</td><td>PDF extraction and OCR</td></tr><tr><td>Model evaluation</td><td>Compare extraction accuracy</td></tr><tr><td>Data profiling</td><td>Automated Excel and CSV analysis</td></tr><tr><td>Operational monitoring</td><td>Judicial ingestion progress</td></tr><tr><td>Financial analytics</td><td>Subscription and billing reports</td></tr><tr><td>Model benchmarking</td><td>Compare inference speed and memory usage</td></tr></tbody></table></div>
+<h2 id="s42-3"><span class="sec-num">42.3</span> Streamlit vs Dash vs traditional frontend</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Streamlit</th><th>Dash</th><th>Next.js</th></tr></thead><tbody><tr><td>Primary language</td><td>Python</td><td>Python</td><td>TypeScript/JavaScript</td></tr><tr><td>Execution model</td><td>Script reruns</td><td>Callbacks</td><td>React rendering</td></tr><tr><td>Development speed</td><td>Very fast</td><td>Fast</td><td>Depends on complexity</td></tr><tr><td>UI customization</td><td>Moderate</td><td>Good</td><td>Extensive</td></tr><tr><td>Data science applications</td><td>Excellent</td><td>Excellent</td><td>Requires integration</td></tr><tr><td>AI prototypes</td><td>Excellent</td><td>Good</td><td>Excellent with backend</td></tr><tr><td>Complex SaaS workflows</td><td>Less suitable</td><td>Possible</td><td>Highly suitable</td></tr><tr><td>Frontend knowledge</td><td>Minimal</td><td>Minimal to moderate</td><td>Required</td></tr></tbody></table></div>
+<p>Streamlit is especially useful for prototypes, internal applications and demonstrating AI engineering capabilities.</p>
+<div class="ch-part" id="c42-pb"><span class="ch-part-label">Part B</span> Installation and First Application</div>
+<h2 id="s42-4"><span class="sec-num">42.4</span> Install Streamlit</h2>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install streamlit pandas numpy plotly</code></pre>
+<p>Create a file named <code>app.py</code>.</p>
+<pre class="code" data-lang="python"><code>import streamlit as st
+st.title("AI Business Analyst")
+st.write(
+    "Welcome to the business analytics dashboard.")
+st.metric(
+    label="Monthly Revenue",
+    value="₹35,00,000",
+    delta="-30%")</code></pre>
+<p>Run the application:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>streamlit run app.py</code></pre>
+<p>The development server normally opens the application at:</p>
+<pre class="code" data-lang="text"><code>http://localhost:8501</code></pre>
+<h2 id="s42-5"><span class="sec-num">42.5</span> Basic Streamlit application configuration</h2>
+<pre class="code" data-lang="python"><code>import streamlit as st
+st.set_page_config(
+    page_title="AI Business Analyst",
+    page_icon="📊",
+    layout="wide",
+    initial_sidebar_state="expanded")
+st.title("Executive MIS Dashboard")
+st.caption(
+    "Business performance and AI-powered analytics")</code></pre>
+<div class="tbl"><table><thead><tr><th>Configuration</th><th>Purpose</th></tr></thead><tbody><tr><td><code>page_title</code></td><td>Browser tab title</td></tr><tr><td><code>page_icon</code></td><td>Browser tab icon</td></tr><tr><td><code>layout="wide"</code></td><td>Use a wider page layout</td></tr><tr><td><code>initial_sidebar_state</code></td><td>Initial sidebar visibility</td></tr></tbody></table></div>
+<h2 id="s42-6"><span class="sec-num">42.6</span> Basic display functions</h2>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Purpose</th></tr></thead><tbody><tr><td><code>st.title()</code></td><td>Main application heading</td></tr><tr><td><code>st.header()</code></td><td>Section heading</td></tr><tr><td><code>st.subheader()</code></td><td>Smaller heading</td></tr><tr><td><code>st.write()</code></td><td>Display different Python objects</td></tr><tr><td><code>st.markdown()</code></td><td>Render Markdown</td></tr><tr><td><code>st.text()</code></td><td>Display plain text</td></tr><tr><td><code>st.caption()</code></td><td>Supporting information</td></tr><tr><td><code>st.code()</code></td><td>Formatted source code</td></tr><tr><td><code>st.json()</code></td><td>Structured JSON</td></tr><tr><td><code>st.latex()</code></td><td>Mathematical expressions</td></tr><tr><td><code>st.divider()</code></td><td>Separate sections</td></tr><tr><td><code>st.metric()</code></td><td>KPI indicator</td></tr></tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="text"><code>st.header("Monthly Performance")st.metric(    "Revenue",    "₹35 lakh",    "-30%")st.success("Data validation completed")st.warning("West region is below target")st.error("300 documents failed processing")st.info("Last updated: 10:30 AM")</code></pre>
+<div class="ch-part" id="c42-pc"><span class="ch-part-label">Part C</span> Streamlit Architecture and Execution Model</div>
+<h2 id="s42-7"><span class="sec-num">42.7</span> How does Streamlit work internally?</h2>
+<p>Although developers write Python code, Streamlit applications run through a client-server architecture.</p>
+<p><strong>Browser — Streamlit frontend</strong></p>
+<p>Widgets, charts, tables and user interactions</p>
+<p>WebSocket communication</p>
+<p><strong>Streamlit Python server</strong></p>
+<p>Script execution, session state and caching</p>
+<p>Databases</p>
+<p>AI models</p>
+<p>External APIs</p>
+<p>When a user changes a widget, the browser communicates the updated value to the Python server. Streamlit normally reruns the application script and sends updated interface elements back to the browser.</p>
+<h2 id="s42-8"><span class="sec-num">42.8</span> What is the Streamlit rerun mechanism?</h2>
+<p>This is probably the most important Streamlit interview concept.</p>
+<p>Unlike traditional web applications, Streamlit normally executes your Python script from top to bottom whenever a user interacts with a widget. Forms, fragments and certain widget configurations can modify this behaviour. </p>
+<p>Consider this example:</p>
+<pre class="code" data-lang="python"><code>import streamlit as st
+print("Script execution started")
+name = st.text_input("Enter your name")
+st.write(f"Hello {name}")
+age = st.slider("Age", 18, 60)</code></pre>
+<p>Whenever the user changes the name or age, the script normally executes again.</p>
+<figure class="fig"><ol class="flow"><li><strong>Initial execution</strong><br>Python script runs from top to bottom</li><li><strong>User changes widget</strong><br>For example, selects a different region</li><li><strong>Frontend sends updated widget value</strong><br>Server receives the interaction</li><li><strong>Script reruns</strong><br>Python variables and analytical calculations execute again</li><li><strong>Interface updates</strong><br>Dashboard displays the new results</li></ol></figure>
+<h2 id="s42-9"><span class="sec-num">42.9</span> Why can reruns become a problem?</h2>
+<p>Consider the following implementation:</p>
+<pre class="code" data-lang="python"><code>import streamlit as st
+import pandas as pd
+df = pd.read_csv("business_data.csv")
+region = st.selectbox(
+    "Region",
+    ["West", "South", "North"])
+st.dataframe(
+    df[df["region"] == region])</code></pre>
+<p>Every time the region changes, the CSV file may be loaded again.</p>
+<p>For a small file, this is acceptable. For a 3 GB judicial dataset, an expensive SQL query or an LLM request, repeatedly executing the operation would be inefficient.</p>
+<p>Streamlit addresses this through caching, session state, forms and fragments.</p>
+<div class="ch-part" id="c42-pd"><span class="ch-part-label">Part D</span> Streamlit Widgets</div>
+<h2 id="s42-10"><span class="sec-num">42.10</span> Important input widgets</h2>
+<div class="tbl"><table><thead><tr><th>Widget</th><th>Purpose</th></tr></thead><tbody><tr><td><code>st.button()</code></td><td>Trigger an action</td></tr><tr><td><code>st.text_input()</code></td><td>Single-line text</td></tr><tr><td><code>st.text_area()</code></td><td>Multiline text</td></tr><tr><td><code>st.number_input()</code></td><td>Numerical input</td></tr><tr><td><code>st.selectbox()</code></td><td>Single selection</td></tr><tr><td><code>st.multiselect()</code></td><td>Multiple selections</td></tr><tr><td><code>st.radio()</code></td><td>Choose one option</td></tr><tr><td><code>st.checkbox()</code></td><td>Boolean selection</td></tr><tr><td><code>st.toggle()</code></td><td>Enable or disable a setting</td></tr><tr><td><code>st.slider()</code></td><td>Numerical range</td></tr><tr><td><code>st.date_input()</code></td><td>Date or date-range selection</td></tr><tr><td><code>st.file_uploader()</code></td><td>Upload files</td></tr><tr><td><code>st.download_button()</code></td><td>Download generated output</td></tr><tr><td><code>st.chat_input()</code></td><td>Enter a conversational question</td></tr><tr><td><code>st.color_picker()</code></td><td>Choose a color</td></tr></tbody></table></div>
+<h2 id="s42-11"><span class="sec-num">42.11</span> Dropdown filtering</h2>
+<pre class="code" data-lang="python"><code>region = st.selectbox(
+    "Select region",
+    ["All", "West", "South", "North"])
+if region == "All":
+    filtered = df
+else:
+    filtered = df[df["region"] == region]
+st.dataframe(filtered)</code></pre>
+<h2 id="s42-12"><span class="sec-num">42.12</span> Multiple filters</h2>
+<pre class="code" data-lang="python"><code>regions = st.multiselect(
+    "Select regions",
+    options=["West", "South", "North"],
+    default=["West", "South", "North"])
+minimum_revenue = st.slider(
+    "Minimum revenue",
+    min_value=0,
+    max_value=3000000,
+    step=100000)
+filtered = df[
+    df["region"].isin(regions)
+    &amp; (df["revenue"] &gt;= minimum_revenue)]</code></pre>
+<p>Multiple filters should be applied consistently across KPI cards, charts, tables and downloadable reports.</p>
+<h2 id="s42-13"><span class="sec-num">42.13</span> Widget demonstration</h2>
+<h3>Business dashboard filters</h3>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Revenue</th><th class="num">Profit</th></tr></thead><tbody><tr><td>West</td><td class="num">₹14L</td><td class="num">-2L</td></tr><tr><td>South</td><td class="num">₹12L</td><td class="num">3L</td></tr><tr><td>North</td><td class="num">₹9L</td><td class="num">3L</td></tr></tbody></table></div>
+<p>Illustrative equivalent of Streamlit multiselect and slider widgets.</p>
+<div class="ch-part" id="c42-pe"><span class="ch-part-label">Part E</span> Session State</div>
+<h2 id="s42-14"><span class="sec-num">42.14</span> Why do we need session state?</h2>
+<p>Ordinary Python variables are recreated during full-script reruns.</p>
+<p>Consider this incorrect counter:</p>
+<pre class="code" data-lang="python"><code>import streamlit as st
+count = 0
+if st.button("Increment"):
+    count += 1
+st.write(count)</code></pre>
+<p>Clicking the button repeatedly will not produce a continuously increasing counter because <code>count</code> is initialized to zero during every rerun.</p>
+<h2 id="s42-15"><span class="sec-num">42.15</span> What is <code>st.session_state</code>?</h2>
+<p>Session State preserves values across reruns within an individual user session.</p>
+<p>Correct implementation:</p>
+<pre class="code" data-lang="python"><code>import streamlit as st
+if "count" not in st.session_state:
+    st.session_state.count = 0
+if st.button("Increment"):
+    st.session_state.count += 1
+st.write(st.session_state.count)</code></pre>
+<p>Session state counter demonstration</p>
+<p>− Decrement+ IncrementReset</p>
+<p>The application retains the counter value across interactions.</p>
+<h2 id="s42-16"><span class="sec-num">42.16</span> Store conversational history</h2>
+<p>Session State is particularly useful when building LLM chat applications.</p>
+<pre class="code" data-lang="python"><code>if "messages" not in st.session_state:
+    st.session_state.messages = []
+st.session_state.messages.append({
+    "role": "user",
+    "content": "Analyze November revenue"})</code></pre>
+<p>Possible session-state values include:</p>
+<div class="tbl"><table><thead><tr><th>State</th><th>Example</th></tr></thead><tbody><tr><td>Chat history</td><td>Previous user and assistant messages</td></tr><tr><td>Dashboard filters</td><td>Selected month and region</td></tr><tr><td>Uploaded dataset</td><td>Validated Pandas DataFrame</td></tr><tr><td>AI analysis result</td><td>Previously generated summary</td></tr><tr><td>Job identifier</td><td>Background document-processing session ID</td></tr><tr><td>Workflow state</td><td>Current processing stage</td></tr></tbody></table></div>
+<h2 id="s42-17"><span class="sec-num">42.17</span> Widget keys</h2>
+<p>Widgets can have explicit keys that help identify and access their values.</p>
+<pre class="code" data-lang="text"><code>st.selectbox(    "Region",    ["West", "South", "North"],    key="selected_region")st.write(    st.session_state.selected_region)</code></pre>
+<p>Keys should be unique within the relevant application context.</p>
+<h2 id="s42-18"><span class="sec-num">42.18</span> Session State vs database vs Redis</h2>
+<div class="tbl"><table><thead><tr><th>Session State</th><th>PostgreSQL</th><th>Redis</th></tr></thead><tbody><tr><td>Session-specific UI state</td><td>Durable application records</td><td>Shared cache or transient state</td></tr><tr><td>Suitable for active filters</td><td>Suitable for chat history</td><td>Suitable for job progress</td></tr><tr><td>Lost when session is reset</td><td>Persists across reconnects</td><td>Persistence depends on configuration</td></tr><tr><td>Convenient for prototypes</td><td>Necessary for durable business data</td><td>Useful across services and workers</td></tr></tbody></table></div>
+<p>Streamlit Session State is associated with the application's WebSocket session. It should not be treated as permanent storage. </p>
+<p>For an Interact-style document application, durable conversation records should remain in PostgreSQL rather than only in Streamlit Session State.</p>
+<div class="ch-part" id="c42-pf"><span class="ch-part-label">Part F</span> Streamlit Caching</div>
+<h2 id="s42-19"><span class="sec-num">42.19</span> What is caching?</h2>
+<p>Caching stores the result of an expensive operation so that repeated requests can reuse the previously computed result.</p>
+<p>Consider a dataset that takes five seconds to load.</p>
+<p>Without caching, 20 separate widget interactions could spend approximately 100 seconds repeatedly loading the same dataset.</p>
+<p>With a valid cache entry, most of that loading time can be avoided.</p>
+<p>Streamlit provides two principal caching decorators:</p>
+<div class="tbl"><table><thead><tr><th>Decorator</th><th>Purpose</th></tr></thead><tbody><tr><td><code>@st.cache_data</code></td><td>Cache data and computation results</td></tr><tr><td><code>@st.cache_resource</code></td><td>Reuse resource objects</td></tr></tbody></table></div>
+<h2 id="s42-20"><span class="sec-num">42.20</span> <code>st.cache_data</code></h2>
+<p>Use this decorator for operations that return reusable data, such as database query results, DataFrames or computed statistics.</p>
+<pre class="code" data-lang="python"><code>@st.cache_data(ttl=300)
+def load_data():
+    return pd.read_csv(
+        "business_data.csv"
+    )
+df = load_data()</code></pre>
+<p>Here, <code>ttl=300</code> specifies a cache lifetime of five minutes.</p>
+<p>Example analytical function:</p>
+<pre class="code" data-lang="python"><code>@st.cache_data
+def calculate_monthly_revenue(df):
+    return (
+        df.groupby("month")["revenue"]
+        .sum()
+        .reset_index()
+    )</code></pre>
+<p>When the function receives compatible cached arguments, Streamlit can reuse the result instead of recalculating it.</p>
+<h2 id="s42-21"><span class="sec-num">42.21</span> <code>st.cache_resource</code></h2>
+<p>Use this decorator for expensive resource initialization.</p>
+<p>For example, loading a local embedding model:</p>
+<pre class="code" data-lang="python"><code>from sentence_transformers import (
+    SentenceTransformer)
+@st.cache_resource
+def load_embedding_model():
+    return SentenceTransformer(
+        "all-MiniLM-L6-v2"
+    )
+model = load_embedding_model()</code></pre>
+<p>Without resource caching, the application might repeatedly initialize the model during reruns.</p>
+<p>Other suitable resources include database engines, connection pools and appropriately thread-safe model clients.</p>
+<h2 id="s42-22"><span class="sec-num">42.22</span> <code>st.cache_data</code> vs <code>st.cache_resource</code></h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th><code>cache_data</code></th><th><code>cache_resource</code></th></tr></thead><tbody><tr><td>Intended purpose</td><td>Computed data</td><td>Resource instances</td></tr><tr><td>Returned value</td><td>Copy of cached data</td><td>Cached resource instance</td></tr><tr><td>DataFrames</td><td>Yes</td><td>Usually unnecessary</td></tr><tr><td>Database engine</td><td>No</td><td>Yes</td></tr><tr><td>ML model</td><td>Usually no</td><td>Yes</td></tr><tr><td>Mutation behaviour</td><td>Caller receives a separate data copy</td><td>Mutation may affect other callers</td></tr><tr><td>Thread safety</td><td>Data copies reduce shared mutation</td><td>Global resources must be thread-safe</td></tr></tbody></table></div>
+<p>By default, caches can be shared across user sessions. Current Streamlit versions also support session-scoped caching. Global resources must be safe for concurrent access. </p>
+<h2 id="s42-23"><span class="sec-num">42.23</span> Cache invalidation</h2>
+<pre class="code" data-lang="text"><code>load_data.clear()</code></pre>
+<p>Clear all data-cache entries:</p>
+<pre class="code" data-lang="text"><code>st.cache_data.clear()</code></pre>
+<p>Useful cache parameters:</p>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th>Purpose</th></tr></thead><tbody><tr><td><code>ttl</code></td><td>Cache expiration interval</td></tr><tr><td><code>max_entries</code></td><td>Limit retained entries</td></tr><tr><td><code>show_spinner</code></td><td>Display loading feedback</td></tr><tr><td><code>scope</code></td><td>Global or session-specific caching in supported versions</td></tr></tbody></table></div>
+<p>For file-based data, remember that caching a function using only a fixed file path may not automatically recognize that the file contents have changed. Include a file version, content hash or modification timestamp where necessary.</p>
+<h2 id="s42-24"><span class="sec-num">42.24</span> Multi-tenant caching security</h2>
+<p>This is extremely important for enterprise AI applications.</p>
+<p>An unsafe design would cache an organization's analytical results without including the organization or permission context in the cache identity.</p>
+<p>A better pattern:</p>
+<pre class="code" data-lang="python"><code>@st.cache_data(ttl=60, max_entries=500)
+def get_usage_summary(
+    organization_id,
+    permission_version,
+    start_date,
+    end_date):
+    return query_authorized_usage(
+        organization_id=organization_id,
+        start_date=start_date,
+        end_date=end_date
+    )</code></pre>
+<p><code>query_authorized_usage()</code> represents an authenticated, permission-enforcing backend service.</p>
+<p>Authorization should be checked before accessing cached results, and the cache identity must reflect all relevant access restrictions, not just the organization ID.</p>
+<p>Caching is a performance mechanism, not an authorization mechanism.</p>
+<div class="ch-part" id="c42-pg"><span class="ch-part-label">Part G</span> Layout Management</div>
+<h2 id="s42-25"><span class="sec-num">42.25</span> Sidebar</h2>
+<p>Sidebars are useful for dashboard navigation, global filters and application settings.</p>
+<pre class="code" data-lang="python"><code>with st.sidebar:
+    st.header("Dashboard Filters")
+    month = st.selectbox(
+        "Month",
+        ["October", "November"]
+    )
+    region = st.selectbox(
+        "Region",
+        ["All", "West", "South", "North"]
+    )
+    st.divider()
+    st.button("Refresh Data")</code></pre>
+<p>A typical business dashboard keeps filters in the sidebar and analytical results in the main content area.</p>
+<h2 id="s42-26"><span class="sec-num">42.26</span> Columns</h2>
+<p>Columns allow you to arrange multiple elements horizontally.</p>
+<pre class="code" data-lang="python"><code>col1, col2, col3, col4 = st.columns(4)
+col1.metric(
+    "Revenue",
+    "₹35L",
+    "-30%")
+col2.metric(
+    "Expenses",
+    "₹31L",
+    "+3.33%",
+    delta_color="inverse")
+col3.metric(
+    "Profit",
+    "₹4L",
+    "-80%")
+col4.metric(
+    "Profit Margin",
+    "11.43%",
+    "-28.57 pp")</code></pre>
+<p>Revenue</p>
+<p>↓ 30%</p>
+<p>Expenses</p>
+<p>↑ 3.33%</p>
+<p>Profit</p>
+<p>↓ 80%</p>
+<p>Profit margin</p>
+<p>↓ 28.57 pp</p>
+<p>Notice the use of <code>delta_color="inverse"</code> for expenses. Increasing expenses may be unfavorable, whereas increasing revenue is generally favorable.</p>
+<h2 id="s42-27"><span class="sec-num">42.27</span> Tabs</h2>
+<p>Tabs organize related sections within a single dashboard.</p>
+<pre class="code" data-lang="python"><code>overview, financial, operations, ai = st.tabs([
+    "Overview",
+    "Financial Analysis",
+    "Operations",
+    "AI Insights"])
+with overview:
+    st.header("Executive Summary")
+with financial:
+    st.header("Revenue and Profit")
+with operations:
+    st.header("Processing Statistics")
+with ai:
+    st.header("AI-generated Insights")</code></pre>
+<p>Do not assume that placing expensive operations inside an inactive tab automatically prevents their execution. Standard tab content is generally computed during the script run unless you implement conditional execution.</p>
+<h2 id="s42-28"><span class="sec-num">42.28</span> Expanders</h2>
+<p>Expanders are useful for optional details, technical information and explanations.</p>
+<pre class="code" data-lang="text"><code>with st.expander("View KPI calculation"):    st.latex(        r"ProfitMargin = \frac{Profit}{Revenue}\times100"    )    st.write(        "Profit margin is calculated from "        "aggregated revenue and profit."    )</code></pre>
+<p>Applications include displaying source citations, analytical methodology, SQL queries, AI tool execution details and calculation explanations.</p>
+

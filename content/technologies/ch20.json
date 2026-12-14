@@ -1,0 +1,42 @@
+[
+ {
+  "name": "itertools",
+  "desc": "Standard-library module of efficient iterator building blocks.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "functools",
+  "desc": "Standard-library module with wraps, lru_cache and other higher-order function tools.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "contextlib",
+  "desc": "Standard-library module providing context-manager utilities.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "asyncio",
+  "desc": "Standard-library framework for asynchronous I/O and coroutines.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework; StreamingResponse supports streamed LLM output.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Server-Sent Events",
+  "desc": "HTTP streaming mechanism for one-way server-to-client events.",
+  "cat": "Protocol"
+ },
+ {
+  "name": "Redis Streams",
+  "desc": "Append-only log data structure in Redis for incremental event processing.",
+  "cat": "Database"
+ },
+ {
+  "name": "Anthropic SDK",
+  "desc": "Python client for the Anthropic Claude API.",
+  "cat": "LLM provider"
+ }
+]

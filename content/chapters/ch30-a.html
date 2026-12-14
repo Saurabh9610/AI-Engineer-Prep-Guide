@@ -1,0 +1,829 @@
+<aside class="callout tip" data-title="Target role"><p>This is one of the most relevant topics for an AI Engineer interview, especially in legal technology work involving PDF judgments, scanned documents, OCR, rental agreements, bank statements, document chunking, AWS S3, Bedrock Knowledge Bases and structured LLM extraction.</p></aside>
+<p>This chapter covers everything from basic Python file handling to designing an <strong>Intelligent Document Processing (IDP) pipeline</strong>.</p>
+
+<div class="ch-part" id="c30-pa"><span class="ch-part-label">Part A</span> Python File Handling</div>
+
+<h2 id="s30-1"><span class="sec-num">30.1</span> What is file handling?</h2>
+<p>File handling allows a Python application to read, write, modify and process information stored in files.</p>
+<figure class="fig">
+<ol class="flow"><li>Input File</li><li>Read</li><li>Parse</li><li>Transform</li><li>Validate</li><li>Store / Analyze</li></ol>
+</figure>
+<p>Common business document formats include:</p>
+<div class="tbl"><table><thead><tr><th>Format</th><th>Typical use</th></tr></thead>
+<tbody>
+<tr><td>TXT</td><td>Plain text and extracted document content</td></tr>
+<tr><td>CSV</td><td>Transaction records</td></tr>
+<tr><td>JSON</td><td>API responses and LLM outputs</td></tr>
+<tr><td>JSONL</td><td>Large-scale record processing</td></tr>
+<tr><td>XML</td><td>Enterprise data exchange</td></tr>
+<tr><td>YAML</td><td>Configuration and agent skills</td></tr>
+<tr><td>PDF</td><td>Legal judgments, contracts and invoices</td></tr>
+<tr><td>DOCX</td><td>Editable Word documents</td></tr>
+<tr><td>XLSX</td><td>Business reports and financial data</td></tr>
+<tr><td>Parquet</td><td>Large analytical datasets</td></tr>
+</tbody></table></div>
+<h2 id="s30-2"><span class="sec-num">30.2</span> Python file opening modes</h2>
+<pre class="code" data-lang="python"><code>with open("document.txt", "r", encoding="utf-8") as file:
+    content = file.read()</code></pre>
+<div class="tbl"><table><thead><tr><th>Mode</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>r</code></td><td>Read existing file</td></tr>
+<tr><td><code>w</code></td><td>Write, replacing existing content</td></tr>
+<tr><td><code>a</code></td><td>Append content</td></tr>
+<tr><td><code>x</code></td><td>Create a new file, failing if it exists</td></tr>
+<tr><td><code>rb</code></td><td>Read binary content</td></tr>
+<tr><td><code>wb</code></td><td>Write binary content</td></tr>
+<tr><td><code>r+</code></td><td>Read and write existing file</td></tr>
+<tr><td><code>w+</code></td><td>Read and write, truncating existing content</td></tr>
+</tbody></table></div>
+<p>Using <code>with</code> ensures the file is closed when execution leaves the context, including when an exception occurs.</p>
+<h2 id="s30-3"><span class="sec-num">30.3</span> Text files vs binary files</h2>
+<h3>Text files</h3>
+<p>Python decodes stored bytes into strings.</p>
+<pre class="code" data-lang="python"><code>with open("document.txt", "r", encoding="utf-8") as file:
+    text = file.read()
+
+print(type(text))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>&lt;class 'str'&gt;</code></pre>
+<h3>Binary files</h3>
+<p>Python returns raw bytes without text decoding.</p>
+<pre class="code" data-lang="python"><code>with open("judgment.pdf", "rb") as file:
+    content = file.read()
+
+print(type(content))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>&lt;class 'bytes'&gt;</code></pre>
+<p>PDFs, images, ZIP archives and Word documents should generally be opened in binary mode when handling their raw contents.</p>
+<h2 id="s30-4"><span class="sec-num">30.4</span> <code>read()</code> vs <code>readline()</code> vs <code>readlines()</code></h2>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td><code>read()</code></td><td>Reads the complete remaining file or a specified amount</td></tr>
+<tr><td><code>readline()</code></td><td>Reads the next line</td></tr>
+<tr><td><code>readlines()</code></td><td>Returns remaining lines as a list</td></tr>
+<tr><td><code>for line in file</code></td><td>Iterates through lines incrementally</td></tr>
+</tbody></table></div>
+<h3>Memory-efficient processing</h3>
+<p>Instead of:</p>
+<pre class="code" data-lang="python"><code>with open("large_file.txt") as file:
+    lines = file.readlines()
+
+for line in lines:
+    process(line)</code></pre>
+<p>Use:</p>
+<pre class="code" data-lang="python"><code>with open("large_file.txt", encoding="utf-8") as file:
+    for line in file:
+        process(line)</code></pre>
+<p>The second approach avoids keeping every line in memory simultaneously, although individual lines can still be large.</p>
+<p>This is particularly important when processing gigabytes of extracted judicial text.</p>
+<h2 id="s30-5"><span class="sec-num">30.5</span> <code>seek()</code> and <code>tell()</code></h2>
+<p><code>tell()</code> returns the current file position.</p>
+<p><code>seek()</code> changes the file position.</p>
+<pre class="code" data-lang="python"><code>with open("document.txt", "rb") as file:
+
+    print(file.read(5))
+
+    print(file.tell())
+
+    file.seek(0)
+
+    print(file.read(5))</code></pre>
+<p>For binary files, positions represent byte offsets. Text-mode positions have additional encoding-related restrictions.</p>
+<p>These operations are useful for file format detection, incremental reading and selected random-access operations.</p>
+
+<div class="ch-part" id="c30-pb"><span class="ch-part-label">Part B</span> Encoding and Unicode</div>
+
+<h2 id="s30-6"><span class="sec-num">30.6</span> What is character encoding?</h2>
+<p>Computers store bytes, not human-readable characters directly.</p>
+<p>Character encoding defines how characters are represented using bytes.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Human Text
+    ↓ Encoding
+Bytes
+    ↓ Decoding
+Human Text</code></pre>
+</figure>
+<div class="tbl"><table><thead><tr><th>Encoding</th><th>Characteristics</th></tr></thead>
+<tbody>
+<tr><td>ASCII</td><td>Basic 128-character set</td></tr>
+<tr><td>UTF-8</td><td>Variable-length Unicode encoding</td></tr>
+<tr><td>UTF-16</td><td>Unicode encoding using 16-bit code units</td></tr>
+<tr><td>UTF-32</td><td>Unicode encoding using 32-bit code units</td></tr>
+<tr><td>Latin-1</td><td>Single-byte character encoding</td></tr>
+<tr><td>Windows-1252</td><td>Common legacy Windows encoding</td></tr>
+</tbody></table></div>
+<p>UTF-8 is generally a suitable default for modern text-processing applications.</p>
+<h2 id="s30-7"><span class="sec-num">30.7</span> Unicode vs UTF-8</h2>
+<p>Unicode defines characters and their code points.</p>
+<p>UTF-8 defines how those code points are represented as bytes.</p>
+<pre class="code" data-lang="python"><code>text = "न्यायालय"
+
+encoded = text.encode("utf-8")
+
+decoded = encoded.decode("utf-8")
+
+print(decoded)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>न्यायालय</code></pre>
+<p>This is important for Indian judicial documents containing Hindi, Marathi, Tamil, Bengali and other languages.</p>
+<h2 id="s30-8"><span class="sec-num">30.8</span> UnicodeDecodeError</h2>
+<p>Suppose Python attempts to decode a legacy-encoded file as UTF-8.</p>
+<pre class="code" data-lang="python"><code>with open("legacy.txt", encoding="utf-8") as file:
+    content = file.read()</code></pre>
+<p>It may raise:</p>
+<pre class="code" data-lang="text"><code>UnicodeDecodeError</code></pre>
+<p>Possible approaches include using known source encoding metadata, detecting byte-order marks and evaluating encoding-detection libraries.</p>
+<p>Avoid automatically using:</p>
+<pre class="code" data-lang="python"><code>errors="ignore"</code></pre>
+<p>for legal or financial documents because it can silently discard important characters.</p>
+<p>Using <code>errors="replace"</code> preserves an indication that decoding failed, but the affected text must still be treated as uncertain.</p>
+
+<div class="ch-part" id="c30-pc"><span class="ch-part-label">Part C</span> CSV Processing</div>
+
+<h2 id="s30-9"><span class="sec-num">30.9</span> What is CSV?</h2>
+<p>CSV stands for <strong>Comma-Separated Values</strong>.</p>
+<p>It is a plain-text format used to represent tabular information.</p>
+<pre class="code" data-lang="text"><code>transaction_id,region,revenue,expenses
+TX001,West,250000,150000
+TX002,South,150000,90000
+TX003,North,100000,60000</code></pre>
+<p>CSV files are widely used for exporting database records, transaction information, employee records and business metrics.</p>
+<h2 id="s30-10"><span class="sec-num">30.10</span> Reading CSV using Python's built-in module</h2>
+<pre class="code" data-lang="python"><code>import csv
+
+with open(
+    "transactions.csv",
+    encoding="utf-8",
+    newline=""
+) as file:
+
+    reader = csv.DictReader(file)
+
+    for row in reader:
+        print(row)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="python"><code>{
+    "transaction_id": "TX001",
+    "region": "West",
+    "revenue": "250000",
+    "expenses": "150000"
+}</code></pre>
+<p>Notice that the numerical fields are returned as strings. You need to convert and validate them before calculating metrics.</p>
+<h3>CSV module vs Pandas</h3>
+<div class="tbl"><table><thead><tr><th>Python CSV module</th><th>Pandas</th></tr></thead>
+<tbody>
+<tr><td>Built into Python</td><td>External library</td></tr>
+<tr><td>Lightweight</td><td>Extensive analytical functionality</td></tr>
+<tr><td>Suitable for sequential processing</td><td>Suitable for transformations and aggregations</td></tr>
+<tr><td>Manual type conversion</td><td>Supports type inference and explicit dtypes</td></tr>
+<tr><td>Low memory for incremental workloads</td><td>May require substantial memory</td></tr>
+</tbody></table></div>
+<h2 id="s30-11"><span class="sec-num">30.11</span> Why not use <code>split(",")</code>?</h2>
+<p>Consider:</p>
+<pre class="code" data-lang="text"><code>101,"Sharma, Rajesh",50000</code></pre>
+<p>Using:</p>
+<pre class="code" data-lang="python"><code>line.split(",")</code></pre>
+<p>incorrectly divides the name into separate fields.</p>
+<p>A proper CSV parser understands quoted fields, delimiters, escaped characters and multiline values.</p>
+<pre class="code" data-lang="python"><code>import csv
+
+row = next(csv.reader([
+    '101,"Sharma, Rajesh",50000'
+]))
+
+print(row)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="python"><code>['101', 'Sharma, Rajesh', '50000']</code></pre>
+<h2 id="s30-12"><span class="sec-num">30.12</span> Process a 20 GB CSV with limited RAM</h2>
+<p>Use Pandas chunk-based reading.</p>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+total_revenue = 0
+total_expenses = 0
+
+for chunk in pd.read_csv(
+    "transactions.csv",
+    usecols=["revenue", "expenses"],
+    chunksize=100_000
+):
+
+    total_revenue += chunk["revenue"].sum()
+
+    total_expenses += chunk["expenses"].sum()
+
+print({
+    "revenue": total_revenue,
+    "expenses": total_expenses,
+    "profit": total_revenue - total_expenses
+})</code></pre>
+<figure class="fig">
+<ol class="flow"><li>20 GB CSV</li><li>100,000 Rows</li><li>Calculate Partial Results</li><li>Discard Processed Chunk</li><li>Read Next Chunk</li><li>Combine Results</li></ol>
+</figure>
+<h3>Important interview question</h3>
+<p>Can every calculation be performed independently on chunks?</p>
+<p>No.</p>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Chunk-processing suitability</th></tr></thead>
+<tbody>
+<tr><td>SUM</td><td>Easy to combine</td></tr>
+<tr><td>COUNT</td><td>Easy to combine</td></tr>
+<tr><td>MIN and MAX</td><td>Easy to combine</td></tr>
+<tr><td>Mean</td><td>Combine total sum and total count</td></tr>
+<tr><td>Median</td><td>Requires additional techniques</td></tr>
+<tr><td>Exact global sorting</td><td>May require external sorting</td></tr>
+<tr><td>Global deduplication</td><td>Requires persistent state or partitioning</td></tr>
+<tr><td>Group-by</td><td>Requires merging intermediate aggregates</td></tr>
+</tbody></table></div>
+<p>For large financial datasets, use suitable exact numerical representations rather than assuming floating-point calculations are sufficiently precise.</p>
+
+<div class="ch-part" id="c30-pd"><span class="ch-part-label">Part D</span> JSON and JSONL Processing</div>
+
+<h2 id="s30-13"><span class="sec-num">30.13</span> What is JSON?</h2>
+<p>JSON stands for <strong>JavaScript Object Notation</strong>.</p>
+<p>It is a text-based format for representing structured information.</p>
+<pre class="code" data-lang="json"><code>{
+  "document_id": "DOC101",
+  "court": "Supreme Court",
+  "judges": [
+    "Justice A",
+    "Justice B"
+  ],
+  "year": 2025,
+  "is_scanned": false,
+  "disposal_date": null
+}</code></pre>
+<p>JSON is extensively used in API communication, LLM structured outputs, application configuration and database metadata.</p>
+<h3>Python and JSON type mapping</h3>
+<div class="tbl"><table><thead><tr><th>Python</th><th>JSON</th></tr></thead>
+<tbody>
+<tr><td><code>dict</code></td><td>Object</td></tr>
+<tr><td><code>list</code></td><td>Array</td></tr>
+<tr><td><code>str</code></td><td>String</td></tr>
+<tr><td><code>int</code>, <code>float</code></td><td>Number</td></tr>
+<tr><td><code>True</code></td><td><code>true</code></td></tr>
+<tr><td><code>False</code></td><td><code>false</code></td></tr>
+<tr><td><code>None</code></td><td><code>null</code></td></tr>
+</tbody></table></div>
+<h2 id="s30-14"><span class="sec-num">30.14</span> <code>json.load()</code> vs <code>json.loads()</code></h2>
+<pre class="code" data-lang="python"><code>import json
+
+with open("metadata.json", encoding="utf-8") as file:
+    data = json.load(file)</code></pre>
+<p><code>json.load()</code> reads JSON from a file-like object.</p>
+<pre class="code" data-lang="python"><code>raw = '{"document_id": "DOC101"}'
+
+data = json.loads(raw)</code></pre>
+<p><code>json.loads()</code> parses a JSON string, bytes or bytearray.</p>
+<p>Similarly:</p>
+<pre class="code" data-lang="python"><code>json.dump(data, file)</code></pre>
+<p>writes JSON to a file-like object.</p>
+<pre class="code" data-lang="python"><code>json.dumps(data)</code></pre>
+<p>returns a JSON-formatted string.</p>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>load()</code></td><td>File to Python object</td></tr>
+<tr><td><code>loads()</code></td><td>JSON string or bytes to Python object</td></tr>
+<tr><td><code>dump()</code></td><td>Python object to JSON file</td></tr>
+<tr><td><code>dumps()</code></td><td>Python object to JSON string</td></tr>
+</tbody></table></div>
+<h2 id="s30-15"><span class="sec-num">30.15</span> Serialization and deserialization</h2>
+<p>Serialization converts application data into a representation suitable for storage or transfer.</p>
+<p>Deserialization reconstructs application data from that representation.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Python Object
+      ↓ Serialization
+JSON / MessagePack / Protobuf
+      ↓ Deserialization
+Python Object</code></pre>
+</figure>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>data = {
+    "session_id": "SESSION101",
+    "status": "completed"
+}
+
+serialized = json.dumps(data)
+
+deserialized = json.loads(serialized)</code></pre>
+<h3>Common serialization formats</h3>
+<div class="tbl"><table><thead><tr><th>Format</th><th>Characteristics</th></tr></thead>
+<tbody>
+<tr><td>JSON</td><td>Human-readable and widely supported</td></tr>
+<tr><td>XML</td><td>Hierarchical markup</td></tr>
+<tr><td>MessagePack</td><td>Compact binary serialization</td></tr>
+<tr><td>Protocol Buffers</td><td>Schema-based binary serialization</td></tr>
+<tr><td>Pickle</td><td>Python-specific object serialization</td></tr>
+</tbody></table></div>
+<p><strong>Never deserialize untrusted Pickle files.</strong> Pickle deserialization can execute arbitrary code.</p>
+<h2 id="s30-16"><span class="sec-num">30.16</span> Handling datetime, Decimal and UUID</h2>
+<p>Not every Python object can be directly serialized into JSON.</p>
+<pre class="code" data-lang="python"><code>from datetime import datetime
+
+data = {
+    "created_at": datetime.now()
+}
+
+json.dumps(data)</code></pre>
+<p>This raises a <code>TypeError</code>.</p>
+<p>A simple solution:</p>
+<pre class="code" data-lang="python"><code>serialized = json.dumps(
+    data,
+    default=str
+)</code></pre>
+<p>However, converting every unsupported value to a string can hide data-type problems.</p>
+<p>For structured APIs, Pydantic provides explicit model-based serialization.</p>
+<pre class="code" data-lang="python"><code>from datetime import datetime
+from uuid import UUID
+from pydantic import BaseModel
+
+
+class ProcessingJob(BaseModel):
+    job_id: UUID
+    created_at: datetime
+    status: str
+
+
+payload = job.model_dump(mode="json")</code></pre>
+<p>Here, <code>job</code> represents an instance of <code>ProcessingJob</code>.</p>
+<p>This is particularly relevant when storing a document-analysis session UUIDs, timestamps, responses and usage records.</p>
+<h2 id="s30-17"><span class="sec-num">30.17</span> What is JSONL?</h2>
+<p>JSONL stands for <strong>JSON Lines</strong>.</p>
+<p>Each line contains a separate JSON value, usually an object.</p>
+<h3>Ordinary JSON</h3>
+<pre class="code" data-lang="json"><code>[
+  {"document_id": "DOC101"},
+  {"document_id": "DOC102"},
+  {"document_id": "DOC103"}
+]</code></pre>
+<h3>JSONL</h3>
+<pre class="code" data-lang="json"><code>{"document_id":"DOC101"}
+{"document_id":"DOC102"}
+{"document_id":"DOC103"}</code></pre>
+<p>JSONL is particularly useful for batch inference, large-scale document extraction, event logs and incremental ingestion.</p>
+<h2 id="s30-18"><span class="sec-num">30.18</span> Process JSONL incrementally</h2>
+<pre class="code" data-lang="python"><code>import json
+
+
+def read_jsonl(path):
+
+    with open(path, encoding="utf-8") as file:
+
+        for line_number, line in enumerate(file, start=1):
+
+            if not line.strip():
+                continue
+
+            try:
+                yield json.loads(line)
+
+            except json.JSONDecodeError as exc:
+
+                raise ValueError(
+                    f"Invalid JSON at line {line_number}"
+                ) from exc</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>for record in read_jsonl("judgments.jsonl"):
+    process_record(record)</code></pre>
+<p>The generator avoids loading the complete dataset into memory.</p>
+<h2 id="s30-19"><span class="sec-num">30.19</span> JSON vs JSONL vs Parquet</h2>
+<div class="tbl"><table><thead><tr><th>JSON</th><th>JSONL</th><th>Parquet</th></tr></thead>
+<tbody>
+<tr><td>One structured JSON document</td><td>Independent JSON values per line</td><td>Column-oriented binary dataset</td></tr>
+<tr><td>Human-readable</td><td>Human-readable</td><td>Requires compatible software</td></tr>
+<tr><td>Useful for API payloads</td><td>Useful for incremental records</td><td>Useful for analytical queries</td></tr>
+<tr><td>Large arrays may require streaming parsers</td><td>Easy line-based processing</td><td>Efficient column selection and compression</td></tr>
+<tr><td>Suitable for nested metadata</td><td>Suitable for batch extraction outputs</td><td>Suitable for millions of analytical records</td></tr>
+</tbody></table></div>
+<p>For a judicial extraction pipeline, a reasonable combination would be JSON for individual document metadata, JSONL for batch processing and Parquet for consolidated analytical datasets.</p>
+<h2 id="s30-20"><span class="sec-num">30.20</span> Handling malformed LLM JSON</h2>
+<p>Suppose an LLM returns:</p>
+<pre class="code" data-lang="output"><code>{
+  "court": "Supreme Court",
+  "year": 2025,
+}</code></pre>
+<p>The trailing comma makes the JSON invalid.</p>
+<pre class="code" data-lang="python"><code>try:
+    result = json.loads(raw_output)
+
+except json.JSONDecodeError as exc:
+    print(f"Parsing failed: {exc}")</code></pre>
+<p>A production pipeline should distinguish different failure types.</p>
+<div class="tbl"><table><thead><tr><th>Failure type</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Syntax failure</td><td>Missing comma or invalid quotation</td></tr>
+<tr><td>Schema failure</td><td><code>year</code> contains an unexpected object</td></tr>
+<tr><td>Semantic failure</td><td>Petitioner and respondent are reversed</td></tr>
+<tr><td>Completeness failure</td><td>Required court identifier is missing</td></tr>
+<tr><td>Grounding failure</td><td>Extracted date does not appear in the document</td></tr>
+</tbody></table></div>
+<p>A proposed JSON repair workflow can follow:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Raw LLM Output
+      ↓
+JSON Parsing
+      │
+      ├── Success → Schema Validation
+      │
+      └── Failure
+              ↓
+        Safe Structural Repair
+              ↓
+        Parse Again
+              ↓
+        Constrained AI Repair
+        or Source Re-extraction
+              ↓
+        Schema + Evidence Validation</code></pre>
+</figure>
+<p>A JSON repair operation should not invent missing legal facts.</p>
+<p><strong>Valid JSON, valid schema and factually correct information are three different things.</strong></p>
+
+<div class="ch-part" id="c30-pe"><span class="ch-part-label">Part E</span> XML, YAML and Configuration Processing</div>
+
+<h2 id="s30-21"><span class="sec-num">30.21</span> What is XML?</h2>
+<p>XML stands for <strong>Extensible Markup Language</strong>.</p>
+<p>It represents hierarchical structured information.</p>
+<pre class="code" data-lang="text"><code>&lt;judgment&gt;
+    &lt;case_number&gt;CA 123/2025&lt;/case_number&gt;
+    &lt;court&gt;Supreme Court&lt;/court&gt;
+    &lt;year&gt;2025&lt;/year&gt;
+&lt;/judgment&gt;</code></pre>
+<p>Python provides XML parsing capabilities:</p>
+<pre class="code" data-lang="python"><code>import xml.etree.ElementTree as ET
+
+root = ET.fromstring(xml_content)
+
+case_number = root.findtext("case_number")
+
+print(case_number)</code></pre>
+<p>XML is commonly encountered in enterprise integrations, SOAP services, government data exchange and document formats.</p>
+<p>When processing untrusted XML, use appropriately hardened parsers, resource limits and protections against malicious entity expansion and external-resource access.</p>
+<h2 id="s30-22"><span class="sec-num">30.22</span> What is YAML?</h2>
+<p>YAML is a human-readable data serialization format commonly used for configuration.</p>
+<pre class="code" data-lang="yaml"><code>pipeline:
+  name: judicial_extraction
+  concurrency: 5
+  retry_attempts: 3
+
+model:
+  provider: bedrock
+  temperature: 0</code></pre>
+<p>Read using PyYAML:</p>
+<pre class="code" data-lang="python"><code>import yaml
+
+with open("config.yaml", encoding="utf-8") as file:
+    config = yaml.safe_load(file)
+
+print(config["pipeline"]["concurrency"])</code></pre>
+<p>Use safe parsing methods for untrusted YAML and validate the resulting configuration.</p>
+<p>YAML is also relevant to agent skill definitions, CI/CD workflows, Docker Compose and knowledge-format configurations.</p>
+
+<div class="ch-part" id="c30-pf"><span class="ch-part-label">Part F</span> PDF Fundamentals</div>
+
+<h2 id="s30-23"><span class="sec-num">30.23</span> What is a PDF?</h2>
+<p>PDF stands for <strong>Portable Document Format</strong>.</p>
+<p>It is designed to preserve the visual representation of a document across devices and compatible applications.</p>
+<p>A PDF is not necessarily a collection of ordinary paragraphs.</p>
+<p>It may contain positioned text, fonts, images, vector graphics, annotations, form fields and other objects.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>PDF Document
+│
+├── Document Catalog
+├── Page Tree
+├── Page Objects
+│   ├── Text Content
+│   ├── Images
+│   ├── Fonts
+│   └── Graphics
+├── Metadata
+├── Annotations
+└── Cross-reference Information</code></pre>
+</figure>
+<p>This explains why extracting text from a PDF is more complicated than reading a TXT file.</p>
+<h2 id="s30-24"><span class="sec-num">30.24</span> Types of PDF documents</h2>
+<div class="tbl"><table><thead><tr><th>PDF type</th><th>Description</th><th>Extraction approach</th></tr></thead>
+<tbody>
+<tr><td>Text-based PDF</td><td>Contains machine-readable text</td><td>Direct extraction</td></tr>
+<tr><td>Scanned PDF</td><td>Contains page images</td><td>OCR</td></tr>
+<tr><td>Hybrid PDF</td><td>Contains both text and images</td><td>Page-level extraction and OCR</td></tr>
+<tr><td>OCR-layer PDF</td><td>Scanned images with searchable text layer</td><td>Extract and assess existing text</td></tr>
+<tr><td>Form-based PDF</td><td>Contains interactive form fields</td><td>Form extraction and text processing</td></tr>
+<tr><td>Encrypted PDF</td><td>Protected through encryption</td><td>Authorized decryption</td></tr>
+</tbody></table></div>
+<p>Your document-processing pipeline should detect document characteristics rather than applying OCR to every uploaded PDF.</p>
+<h2 id="s30-25"><span class="sec-num">30.25</span> Why does extracted PDF text sometimes appear in the wrong order?</h2>
+<p>Imagine a legal judgment containing two columns:</p>
+<pre class="code" data-lang="text"><code>Column 1                 Column 2
+
+Paragraph A              Paragraph C
+Paragraph B              Paragraph D</code></pre>
+<p>The intended reading order might be:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>A → B → C → D</code></pre>
+</figure>
+<p>But a basic extractor might produce:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>A → C → B → D</code></pre>
+</figure>
+<p>This happens because PDFs often describe where text should appear on a page rather than explicitly defining the logical reading order.</p>
+<p>Other complications include tables, headers, footnotes, rotated text, superscripts and multiple text blocks.</p>
+<p>Layout-aware extraction is important for preserving meaning.</p>
+
+<div class="ch-part" id="c30-pg"><span class="ch-part-label">Part G</span> Python PDF Processing Libraries</div>
+
+<h2 id="s30-26"><span class="sec-num">30.26</span> Important PDF libraries</h2>
+<div class="tbl"><table><thead><tr><th>Library</th><th>Primary purpose</th></tr></thead>
+<tbody>
+<tr><td>PyMuPDF</td><td>Text extraction, rendering and PDF manipulation</td></tr>
+<tr><td>pdfplumber</td><td>Detailed text and table extraction</td></tr>
+<tr><td>pypdf</td><td>PDF splitting, merging and manipulation</td></tr>
+<tr><td>ReportLab</td><td>Programmatic PDF creation</td></tr>
+<tr><td>Tesseract</td><td>Image-based text recognition</td></tr>
+<tr><td>OCRmyPDF</td><td>Adding searchable OCR layers</td></tr>
+<tr><td>Docling</td><td>Document conversion and structured extraction</td></tr>
+<tr><td>Unstructured</td><td>Document partitioning and extraction</td></tr>
+<tr><td>AWS Textract</td><td>Managed OCR and structured document analysis</td></tr>
+</tbody></table></div>
+<h3>Which library should you choose?</h3>
+<div class="tbl"><table><thead><tr><th>Requirement</th><th>Suitable starting point</th></tr></thead>
+<tbody>
+<tr><td>Extract text from a digital judgment</td><td>PyMuPDF</td></tr>
+<tr><td>Extract tables from a bank statement</td><td>pdfplumber</td></tr>
+<tr><td>Merge or split PDF documents</td><td>pypdf</td></tr>
+<tr><td>Generate a PDF MIS report</td><td>ReportLab</td></tr>
+<tr><td>Extract scanned document text locally</td><td>Tesseract</td></tr>
+<tr><td>Preserve searchable scanned PDFs</td><td>OCRmyPDF</td></tr>
+<tr><td>Recover complex document structure</td><td>Layout-aware parser</td></tr>
+<tr><td>Extract invoice forms and tables in AWS</td><td>Textract</td></tr>
+</tbody></table></div>
+<p>There is no universally best PDF extraction library. Benchmark extraction quality, processing time, licensing, memory usage and layout preservation using representative documents.</p>
+<h2 id="s30-27"><span class="sec-num">30.27</span> Extract PDF text using PyMuPDF</h2>
+<p>Installation:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install pymupdf</code></pre>
+<pre class="code" data-lang="python"><code>import pymupdf
+
+
+def extract_pdf_text(path):
+
+    with pymupdf.open(path) as document:
+
+        for page_number, page in enumerate(
+            document,
+            start=1
+        ):
+
+            yield {
+                "page": page_number,
+                "text": page.get_text(
+                    "text",
+                    sort=True
+                )
+            }</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>for page in extract_pdf_text("judgment.pdf"):
+
+    print(page["page"])
+
+    print(page["text"])</code></pre>
+<h3>Why use a generator?</h3>
+<p>Suppose the document contains 800 pages.</p>
+<p>Instead of retaining all 800 pages in a single Python list, you can process, store or analyze pages incrementally.</p>
+<p><code>sort=True</code> can improve ordinary reading order, but it does not guarantee correct interpretation of every complex layout.</p>
+<h2 id="s30-28"><span class="sec-num">30.28</span> Extract text blocks and coordinates</h2>
+<pre class="code" data-lang="python"><code>import pymupdf
+
+with pymupdf.open("judgment.pdf") as document:
+
+    page = document[0]
+
+    blocks = page.get_text("blocks")
+
+    for block in blocks:
+
+        x0, y0, x1, y1 = block[:4]
+
+        text = block[4]
+
+        print({
+            "bounding_box": [x0, y0, x1, y1],
+            "content": text
+        })</code></pre>
+<p>A bounding box describes the spatial position of an element.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Page
+┌──────────────────────────────┐
+│ Header                       │
+│                              │
+│  ┌────────────────────────┐  │
+│  │ Text Block 1           │  │
+│  └────────────────────────┘  │
+│                              │
+│  ┌────────────────────────┐  │
+│  │ Text Block 2           │  │
+│  └────────────────────────┘  │
+│                              │
+│ Footer                       │
+└──────────────────────────────┘</code></pre>
+</figure>
+<p>Coordinates can support citation highlighting, table reconstruction, reading-order detection and document viewers that navigate directly to supporting evidence.</p>
+<p>This would be useful for improving citation precision in a document-analysis feature.</p>
+<h2 id="s30-29"><span class="sec-num">30.29</span> Extract document metadata</h2>
+<pre class="code" data-lang="python"><code>with pymupdf.open("judgment.pdf") as document:
+
+    print(document.metadata)
+
+    print(document.page_count)</code></pre>
+<p>Possible metadata includes title, author, creator, creation date, modification date and page count.</p>
+<p>Embedded metadata should not automatically be treated as authoritative. It may be missing, inaccurate or modified.</p>
+<h2 id="s30-30"><span class="sec-num">30.30</span> Extract tables using pdfplumber</h2>
+<p>Installation:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install pdfplumber</code></pre>
+<pre class="code" data-lang="python"><code>import pdfplumber
+
+with pdfplumber.open("bank_statement.pdf") as pdf:
+
+    for page_number, page in enumerate(
+        pdf.pages,
+        start=1
+    ):
+
+        tables = page.extract_tables()
+
+        for table in tables:
+
+            print("Page:", page_number)
+
+            for row in table:
+                print(row)</code></pre>
+<p>Suppose a bank statement contains:</p>
+<div class="tbl"><table><thead><tr><th>Date</th><th>Description</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
+<tbody>
+<tr><td>01-11-2026</td><td>Opening balance</td><td class="num">—</td><td class="num">—</td><td class="num">50,000</td></tr>
+<tr><td>02-11-2026</td><td>Salary</td><td class="num">—</td><td class="num">40,000</td><td class="num">90,000</td></tr>
+<tr><td>03-11-2026</td><td>Rent</td><td class="num">15,000</td><td class="num">—</td><td class="num">75,000</td></tr>
+</tbody></table></div>
+<p>The parser attempts to reconstruct the table as rows and columns.</p>
+<p>PDF tables are often visually positioned text rather than actual spreadsheet objects. Extraction can therefore require source-specific settings.</p>
+<h2 id="s30-31"><span class="sec-num">30.31</span> Common table extraction problems</h2>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Multiline cells</td><td>Transaction description spans three lines</td></tr>
+<tr><td>Merged cells</td><td>One header covers several columns</td></tr>
+<tr><td>Missing borders</td><td>Columns are separated only by whitespace</td></tr>
+<tr><td>Repeated headers</td><td>Every page repeats the table header</td></tr>
+<tr><td>Cross-page rows</td><td>A transaction begins on one page and ends on another</td></tr>
+<tr><td>Incorrect column alignment</td><td>Debit appears in the credit column</td></tr>
+<tr><td>OCR errors</td><td><code>1000</code> extracted as <code>1OOO</code></td></tr>
+<tr><td>Negative-value formatting</td><td>Parentheses represent deductions</td></tr>
+</tbody></table></div>
+<p>For an 800-page bank statement analysis use case, preserving transaction order and verifying balances is especially important.</p>
+<p>A useful deterministic check is:</p>
+<tex-block>Closing\ Balance = Opening\ Balance + Credits - Debits</tex-block>
+<p>This assumes the statement uses the corresponding debit and credit conventions.</p>
+<h2 id="s30-32"><span class="sec-num">30.32</span> PDF merging and splitting using pypdf</h2>
+<p>Installation:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install pypdf</code></pre>
+<h3>Merge multiple PDFs</h3>
+<pre class="code" data-lang="python"><code>from pypdf import PdfWriter
+
+writer = PdfWriter()
+
+writer.append("part1.pdf")
+writer.append("part2.pdf")
+
+with open("combined.pdf", "wb") as file:
+    writer.write(file)</code></pre>
+<h3>Extract selected pages</h3>
+<pre class="code" data-lang="python"><code>from pypdf import PdfReader, PdfWriter
+
+reader = PdfReader("judgment.pdf")
+
+writer = PdfWriter()
+
+for page_number in range(min(5, len(reader.pages))):
+
+    writer.add_page(
+        reader.pages[page_number]
+    )
+
+with open("first_five_pages.pdf", "wb") as file:
+    writer.write(file)</code></pre>
+<p>This is useful for document previews, report assembly, selective document analysis and creating evidence bundles.</p>
+
+<div class="ch-part" id="c30-ph"><span class="ch-part-label">Part H</span> Optical Character Recognition (OCR)</div>
+
+<h2 id="s30-33"><span class="sec-num">30.33</span> What is OCR?</h2>
+<p>OCR stands for <strong>Optical Character Recognition</strong>.</p>
+<p>It converts text appearing in images into machine-readable characters.</p>
+<figure class="fig">
+<ol class="flow"><li>Scanned Judgment</li><li>Page Image</li><li>Image Preprocessing</li><li>Text Detection</li><li>Character / Word Recognition</li><li>Extracted Text</li></ol>
+</figure>
+<h3>Layman's example</h3>
+<p>A court scans a printed judgment and saves it as a PDF.</p>
+<p>You can visually read:</p>
+<pre class="code" data-lang="text"><code>The appeal is dismissed.</code></pre>
+<p>But the PDF may contain only a picture of those words.</p>
+<p>OCR converts the picture into actual text that Python, search engines and LLMs can process.</p>
+<h2 id="s30-34"><span class="sec-num">30.34</span> OCR vs direct text extraction vs vision LLM</h2>
+<div class="tbl"><table><thead><tr><th>Direct text extraction</th><th>OCR</th><th>Vision LLM</th></tr></thead>
+<tbody>
+<tr><td>Reads existing text objects</td><td>Recognizes characters in images</td><td>Interprets visual and textual information</td></tr>
+<tr><td>Usually computationally cheaper</td><td>Requires image processing</td><td>Requires model inference</td></tr>
+<tr><td>Suitable for digital PDFs</td><td>Suitable for scanned pages</td><td>Suitable for semantic visual tasks</td></tr>
+<tr><td>Does not inherently understand meaning</td><td>Primarily recognizes text</td><td>Can interpret structure and meaning</td></tr>
+<tr><td>Preserves available encoded characters</td><td>Can introduce recognition errors</td><td>Can hallucinate or omit content</td></tr>
+</tbody></table></div>
+<p>A strong document-processing system chooses the appropriate method for each page.</p>
+<h2 id="s30-35"><span class="sec-num">30.35</span> How does an OCR system work?</h2>
+<p>Traditional and modern OCR systems differ internally, but a simplified architecture is:</p>
+<figure class="fig">
+<ol class="flow"><li>Input Image</li><li>Preprocessing</li><li>Text Region Detection</li><li>Line / Word Segmentation</li><li>Feature Extraction</li><li>Text Recognition</li><li>Language-Aware Postprocessing</li><li>Text + Coordinates + Confidence</li></ol>
+</figure>
+<p>Important model concepts include CNN-based feature extraction, recurrent sequence recognition, CTC decoding, transformer-based recognition and layout analysis.</p>
+<h2 id="s30-36"><span class="sec-num">30.36</span> OCR image preprocessing</h2>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Grayscale conversion</td><td>Reduce unnecessary color information</td></tr>
+<tr><td>Binarization</td><td>Separate foreground text from background</td></tr>
+<tr><td>Deskewing</td><td>Correct tilted scans</td></tr>
+<tr><td>Rotation correction</td><td>Fix page orientation</td></tr>
+<tr><td>Denoising</td><td>Reduce visual noise</td></tr>
+<tr><td>Contrast enhancement</td><td>Improve text visibility</td></tr>
+<tr><td>Perspective correction</td><td>Correct distorted photographed pages</td></tr>
+<tr><td>Cropping</td><td>Remove irrelevant page regions</td></tr>
+<tr><td>Resolution adjustment</td><td>Improve recognition of small text</td></tr>
+</tbody></table></div>
+<p>Not every preprocessing operation improves every document. Excessive denoising or thresholding can remove punctuation, decimal points and thin characters.</p>
+<h2 id="s30-37"><span class="sec-num">30.37</span> What is DPI?</h2>
+<p>DPI stands for <strong>Dots Per Inch</strong>.</p>
+<p>For PDF rendering and OCR, it is commonly used to describe image resolution.</p>
+<p>Higher resolution can improve recognition of small characters, but also increases processing cost.</p>
+<p>For an A4 page, approximately:</p>
+<div class="tbl"><table><thead><tr><th>Resolution</th><th>Image dimensions</th><th class="num">Pixel count</th></tr></thead>
+<tbody>
+<tr><td>150 DPI</td><td>1240 × 1754</td><td class="num">2.18 million</td></tr>
+<tr><td>300 DPI</td><td>2480 × 3508</td><td class="num">8.70 million</td></tr>
+<tr><td>600 DPI</td><td>4961 × 7016</td><td class="num">34.81 million</td></tr>
+</tbody></table></div>
+<p>Doubling the resolution in each dimension creates approximately four times as many pixels.</p>
+<p>For a large scanned document, rendering every page at extremely high resolution can significantly increase memory consumption and processing time.</p>
+<h2 id="s30-38"><span class="sec-num">30.38</span> Tesseract OCR</h2>
+<p>Tesseract is an open-source OCR engine supporting multiple languages.</p>
+<p>Python applications commonly integrate it through <code>pytesseract</code>.</p>
+<p>On Ubuntu:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>sudo apt install tesseract-ocr
+
+pip install pytesseract pillow pymupdf</code></pre>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>from PIL import Image
+import pytesseract
+
+image = Image.open("scanned_page.png")
+
+text = pytesseract.image_to_string(
+    image,
+    lang="eng"
+)
+
+print(text)</code></pre>
+<h3>Multilingual OCR</h3>
+<p>For English and Hindi, install the relevant language data and use:</p>
+<pre class="code" data-lang="python"><code>text = pytesseract.image_to_string(
+    image,
+    lang="eng+hin"
+)</code></pre>
+<p>Selecting appropriate languages is important for Indian court documents.</p>
+<h2 id="s30-39"><span class="sec-num">30.39</span> Convert PDF pages into images for OCR</h2>
+<pre class="code" data-lang="python"><code>import pymupdf
+import pytesseract
+
+from PIL import Image
+from io import BytesIO
+
+
+def extract_scanned_pdf(path):
+
+    with pymupdf.open(path) as document:
+
+        for page_number, page in enumerate(
+            document,
+            start=1
+        ):
+
+            pixmap = page.get_pixmap(dpi=300)
+
+            with Image.open(
+                BytesIO(pixmap.tobytes("png"))
+            ) as image:
+
+                text = pytesseract.image_to_string(
+                    image,
+                    lang="eng"
+                )
+
+            yield {
+                "page": page_number,
+                "text": text,
+                "method": "ocr"
+            }</code></pre>
+<p>Processing page by page limits the number of rendered page images retained simultaneously.</p>
+<p>For high-throughput production processing, you can benchmark alternative image conversion methods and control OCR process concurrency.</p>

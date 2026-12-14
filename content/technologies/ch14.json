@@ -1,0 +1,182 @@
+[
+ {
+  "name": "Redis",
+  "desc": "In-memory data store used as a cache, message broker and stream store.",
+  "cat": "Data store"
+ },
+ {
+  "name": "Redis Streams",
+  "desc": "Append-only log data structure in Redis for event processing.",
+  "cat": "Message broker"
+ },
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework for building APIs.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Django",
+  "desc": "Python web framework.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "PostgreSQL",
+  "desc": "Open-source relational database.",
+  "cat": "Database"
+ },
+ {
+  "name": "SQLite",
+  "desc": "Embedded file-based SQL database.",
+  "cat": "Database"
+ },
+ {
+  "name": "Pandas",
+  "desc": "Python library for tabular data manipulation and analysis.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Streamlit",
+  "desc": "Python framework for data apps.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Docker",
+  "desc": "Container platform for packaging and running applications.",
+  "cat": "Infrastructure"
+ },
+ {
+  "name": "GitHub Actions",
+  "desc": "CI/CD and automation service built into GitHub.",
+  "cat": "CI/CD"
+ },
+ {
+  "name": "GitHub Copilot",
+  "desc": "AI coding assistant from GitHub.",
+  "cat": "AI coding tool"
+ },
+ {
+  "name": "Cursor",
+  "desc": "AI-first code editor.",
+  "cat": "AI coding tool"
+ },
+ {
+  "name": "Claude Code",
+  "desc": "Anthropic agentic coding tool.",
+  "cat": "AI coding tool"
+ },
+ {
+  "name": "Codex",
+  "desc": "OpenAI coding agent.",
+  "cat": "AI coding tool"
+ },
+ {
+  "name": "Tree-sitter",
+  "desc": "Incremental parsing library that builds syntax trees.",
+  "cat": "Developer tooling"
+ },
+ {
+  "name": "Language Server Protocol",
+  "desc": "Protocol between code editors and language analysis servers.",
+  "cat": "Protocol"
+ },
+ {
+  "name": "Ruff",
+  "desc": "Fast Python linter and formatter.",
+  "cat": "Developer tooling"
+ },
+ {
+  "name": "pytest",
+  "desc": "Python testing framework.",
+  "cat": "Testing"
+ },
+ {
+  "name": "Bandit",
+  "desc": "Static security analyzer for Python code.",
+  "cat": "Security"
+ },
+ {
+  "name": "mypy",
+  "desc": "Static type checker for Python.",
+  "cat": "Developer tooling"
+ },
+ {
+  "name": "Git",
+  "desc": "Distributed version control system.",
+  "cat": "Developer tooling"
+ },
+ {
+  "name": "AGENTS.md",
+  "desc": "Repository guidance file read by coding agents.",
+  "cat": "Convention"
+ },
+ {
+  "name": "CLAUDE.md",
+  "desc": "Repository instruction file read by Claude Code.",
+  "cat": "Convention"
+ },
+ {
+  "name": "RAGAS",
+  "desc": "Evaluation framework for RAG pipelines.",
+  "cat": "Evaluation"
+ },
+ {
+  "name": "DeepEval",
+  "desc": "Python framework for unit-testing LLM applications.",
+  "cat": "Evaluation"
+ },
+ {
+  "name": "BERTScore",
+  "desc": "Embedding-based text similarity metric.",
+  "cat": "Evaluation"
+ },
+ {
+  "name": "ROUGE",
+  "desc": "Overlap-based metric for evaluating summaries.",
+  "cat": "Evaluation"
+ },
+ {
+  "name": "BLEU",
+  "desc": "N-gram precision metric used for machine translation.",
+  "cat": "Evaluation"
+ },
+ {
+  "name": "Amazon Bedrock",
+  "desc": "AWS managed service for foundation models.",
+  "cat": "Cloud AI service"
+ },
+ {
+  "name": "Amazon Bedrock Guardrails",
+  "desc": "AWS configurable safeguards for generative AI applications.",
+  "cat": "Guardrails"
+ },
+ {
+  "name": "Anthropic Claude",
+  "desc": "Family of large language models from Anthropic.",
+  "cat": "LLM"
+ },
+ {
+  "name": "OpenAI",
+  "desc": "AI company providing GPT models and APIs.",
+  "cat": "LLM provider"
+ },
+ {
+  "name": "Rust",
+  "desc": "Systems programming language.",
+  "cat": "Language"
+ },
+ {
+  "name": "Model Context Protocol",
+  "desc": "Open protocol for connecting AI applications to tools, resources and prompts.",
+  "cat": "Protocol"
+ },
+ {
+  "name": "Microsoft Excel",
+  "desc": "Spreadsheet application widely used for business reporting.",
+  "cat": "Business tool"
+ },
+ {
+  "name": "httpx",
+  "desc": "Python HTTP client with async support.",
+  "cat": "Python library"
+ }
+]

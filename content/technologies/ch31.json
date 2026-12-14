@@ -1,0 +1,152 @@
+[
+ {
+  "name": "Apache Airflow",
+  "desc": "Platform for defining, scheduling and monitoring workflows as DAGs.",
+  "cat": "Orchestration"
+ },
+ {
+  "name": "Apache Kafka",
+  "desc": "Distributed event streaming platform.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "RabbitMQ",
+  "desc": "Message broker implementing AMQP.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "Amazon SQS",
+  "desc": "AWS-managed message queuing service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Redis",
+  "desc": "In-memory data store used for caching, queues and streams.",
+  "cat": "Datastore"
+ },
+ {
+  "name": "Redis Streams",
+  "desc": "Redis append-only log data type with consumer groups.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "Amazon S3",
+  "desc": "AWS object storage service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon ECS",
+  "desc": "AWS container orchestration service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon EventBridge",
+  "desc": "AWS event bus and scheduler service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "AWS Step Functions",
+  "desc": "AWS workflow orchestration service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon CloudWatch",
+  "desc": "AWS monitoring and logging service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon Textract",
+  "desc": "AWS service for extracting text, tables and forms from documents.",
+  "cat": "OCR / documents"
+ },
+ {
+  "name": "Amazon Bedrock",
+  "desc": "AWS service providing access to foundation models.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "OpenSearch",
+  "desc": "Distributed search and analytics engine.",
+  "cat": "Search"
+ },
+ {
+  "name": "PostgreSQL",
+  "desc": "Open-source relational database.",
+  "cat": "Database"
+ },
+ {
+  "name": "pandas",
+  "desc": "Python data analysis library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework for building APIs.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Django",
+  "desc": "Python web framework.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Pydantic",
+  "desc": "Python data validation library based on type hints.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Tesseract",
+  "desc": "Open-source OCR engine.",
+  "cat": "OCR / documents"
+ },
+ {
+  "name": "Tenacity",
+  "desc": "Python retry library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Celery",
+  "desc": "Distributed task queue for Python.",
+  "cat": "Task queue"
+ },
+ {
+  "name": "Flower",
+  "desc": "Monitoring tool for Celery.",
+  "cat": "Task queue"
+ },
+ {
+  "name": "APScheduler",
+  "desc": "In-process job scheduling library for Python.",
+  "cat": "Scheduling"
+ },
+ {
+  "name": "Prometheus",
+  "desc": "Metrics collection and monitoring system.",
+  "cat": "Observability"
+ },
+ {
+  "name": "Grafana",
+  "desc": "Dashboard and visualization platform.",
+  "cat": "Observability"
+ },
+ {
+  "name": "OpenTelemetry",
+  "desc": "Observability framework for traces, metrics and logs.",
+  "cat": "Observability"
+ },
+ {
+  "name": "Jaeger",
+  "desc": "Distributed tracing system.",
+  "cat": "Observability"
+ },
+ {
+  "name": "Sentry",
+  "desc": "Error tracking platform.",
+  "cat": "Observability"
+ },
+ {
+  "name": "Anthropic Claude",
+  "desc": "Large language model family from Anthropic.",
+  "cat": "LLM"
+ }
+]

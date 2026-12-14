@@ -1,0 +1,755 @@
+<aside class="callout tip" data-title="Target role"><p>This chapter moves towards the <strong>data analysis and business intelligence portion of Python development</strong>. This is particularly important because the target role involves data analysis, automated reporting, dashboard development and business performance monitoring.</p></aside>
+<p>NumPy is also fundamental to understanding how embeddings, vector similarity, neural networks and LLM computations work internally.</p>
+<p>In this chapter, we will cover NumPy from fundamentals to advanced interview concepts, with practical examples from AI engineering and business analytics.</p>
+<div class="ch-part" id="c22-pa"><span class="ch-part-label">Part A</span> NumPy Fundamentals</div>
+<h2 id="s22-1"><span class="sec-num">22.1</span> What is NumPy?</h2>
+<p>NumPy stands for <strong>Numerical Python</strong>. It is a Python library designed for efficient numerical computing and multidimensional array operations.</p>
+<p>It provides functionality for mathematical calculations, statistical analysis, linear algebra, matrix operations, random number generation and large-scale numerical data processing.</p>
+<h3>Installation</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install numpy</code></pre>
+<h3>Import</h3>
+<pre class="code" data-lang="python"><code>import numpy as np</code></pre>
+<h3>Basic example</h3>
+<pre class="code" data-lang="python"><code>import numpy as np
+
+numbers = np.array([10, 20, 30, 40])
+
+print(numbers)
+print(numbers * 2)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[10 20 30 40]
+[20 40 60 80]</code></pre>
+<p>Every element is multiplied by two without writing an explicit Python loop.</p>
+<h2 id="s22-2"><span class="sec-num">22.2</span> Why do we need NumPy?</h2>
+<p>Consider two lists containing monthly revenue and expenses.</p>
+<pre class="code" data-lang="python"><code>revenue = [100000, 150000, 200000]
+
+expenses = [70000, 90000, 120000]</code></pre>
+<h3>Traditional Python approach</h3>
+<pre class="code" data-lang="python"><code>profit = []
+
+for i in range(len(revenue)):
+
+    profit.append(
+        revenue[i] - expenses[i]
+    )
+
+print(profit)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[30000, 60000, 80000]</code></pre>
+<h3>NumPy approach</h3>
+<pre class="code" data-lang="python"><code>import numpy as np
+
+revenue = np.array([100000, 150000, 200000])
+
+expenses = np.array([70000, 90000, 120000])
+
+profit = revenue - expenses
+
+print(profit)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[30000 60000 80000]</code></pre>
+<p>NumPy performs the operation efficiently across the entire array.</p>
+<p>This is called <strong>vectorization</strong>.</p>
+<h2 id="s22-3"><span class="sec-num">22.3</span> Python list vs NumPy array</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Python list</th><th>NumPy array</th></tr></thead><tbody>
+<tr><td>Data type</td><td>Can contain mixed types</td><td>Normally homogeneous dtype</td></tr>
+<tr><td>Memory storage</td><td>Array of object references in CPython</td><td>Usually compact numerical buffer</td></tr>
+<tr><td>Numerical performance</td><td>Python-level operation overhead</td><td>Optimized native operations</td></tr>
+<tr><td>Mathematical operations</td><td>Often require loops</td><td>Vectorized operations</td></tr>
+<tr><td>Multidimensional support</td><td>Nested lists</td><td>Native multidimensional arrays</td></tr>
+<tr><td>Broadcasting</td><td>Not directly supported</td><td>Supported</td></tr>
+<tr><td>Flexibility</td><td>High</td><td>Optimized for structured numerical data</td></tr>
+<tr><td>Typical usage</td><td>General programming</td><td>Scientific computing and analytics</td></tr>
+</tbody></table></div>
+<h3>Important difference</h3>
+<pre class="code" data-lang="python"><code>numbers = [1, 2, 3]
+
+print(numbers * 2)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1, 2, 3, 1, 2, 3]</code></pre>
+<p>With NumPy:</p>
+<pre class="code" data-lang="python"><code>numbers = np.array([1, 2, 3])
+
+print(numbers * 2)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[2 4 6]</code></pre>
+<p>Python repeats the list, while NumPy performs element-wise multiplication.</p>
+<h2 id="s22-4"><span class="sec-num">22.4</span> Why is NumPy faster than Python lists?</h2>
+<p>There are four major reasons.</p>
+<div class="tbl"><table><thead><tr><th>Reason</th><th>Explanation</th></tr></thead><tbody>
+<tr><td>Homogeneous data</td><td>Numerical elements generally share a fixed representation</td></tr>
+<tr><td>Compact memory layout</td><td>Values can be stored directly in numerical buffers</td></tr>
+<tr><td>Native implementation</td><td>Many operations execute in optimized C or other native code</td></tr>
+<tr><td>Vectorization</td><td>Avoids repeated Python interpreter overhead for each element</td></tr>
+</tbody></table></div>
+<p>NumPy can also take advantage of SIMD instructions and optimized numerical libraries for supported operations.</p>
+<h3>Python list memory representation</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>List
+ │
+ ├── Reference → Python integer object 10
+ ├── Reference → Python integer object 20
+ └── Reference → Python integer object 30</code></pre>
+</figure>
+<h3>NumPy numerical array</h3>
+<pre class="code" data-lang="text"><code>Numerical Buffer
+
+[10][20][30]</code></pre>
+<p>NumPy does not need a separate ordinary Python integer object for every element in a standard integer array.</p>
+<p>However, NumPy arrays with <code>dtype=object</code> behave differently and may lose many of these performance benefits.</p>
+<h2 id="s22-5"><span class="sec-num">22.5</span> What is SIMD?</h2>
+<p>SIMD stands for <strong>Single Instruction, Multiple Data</strong>.</p>
+<p>It allows compatible processors to perform the same operation on multiple numerical values using a single vector instruction.</p>
+<h3>Traditional execution</h3>
+<pre class="code" data-lang="text"><code>10 + 5 = 15
+20 + 5 = 25
+30 + 5 = 35
+40 + 5 = 45</code></pre>
+<h3>Conceptual SIMD execution</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>[10, 20, 30, 40]
+         +
+[ 5,  5,  5,  5]
+         ↓
+[15, 25, 35, 45]</code></pre>
+</figure>
+<p>Optimized NumPy operations may use SIMD when supported by the hardware, dtype and implementation.</p>
+<p><strong>Vectorization does not necessarily mean multithreading or GPU execution.</strong></p>
+<div class="ch-part" id="c22-pb"><span class="ch-part-label">Part B</span> NumPy Arrays and Dimensions</div>
+<h2 id="s22-6"><span class="sec-num">22.6</span> What is an ndarray?</h2>
+<p><code>ndarray</code> stands for <strong>N-dimensional array</strong>.</p>
+<p>It is NumPy's primary data structure.</p>
+<pre class="code" data-lang="python"><code>arr = np.array([10, 20, 30])
+
+print(type(arr))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>&lt;class 'numpy.ndarray'&gt;</code></pre>
+<p>An ndarray contains a numerical data buffer or a reference to one, along with metadata describing how to interpret it.</p>
+<p>Important metadata includes shape, dtype, dimensions and strides.</p>
+<h2 id="s22-7"><span class="sec-num">22.7</span> Zero-dimensional, one-dimensional and multidimensional arrays</h2>
+<h3>Zero-dimensional array — Scalar</h3>
+<pre class="code" data-lang="python"><code>arr = np.array(10)
+
+print(arr.ndim)
+print(arr.shape)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>0
+()</code></pre>
+<h3>One-dimensional array — Vector</h3>
+<pre class="code" data-lang="python"><code>arr = np.array([10, 20, 30])
+
+print(arr.ndim)
+print(arr.shape)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>1
+(3,)</code></pre>
+<h3>Two-dimensional array — Matrix</h3>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    [10, 20, 30],
+    [40, 50, 60]
+])
+
+print(arr.ndim)
+print(arr.shape)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>2
+(2, 3)</code></pre>
+<p>Two rows and three columns.</p>
+<h3>Three-dimensional array</h3>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    [
+        [1, 2],
+        [3, 4]
+    ],
+    [
+        [5, 6],
+        [7, 8]
+    ]
+])
+
+print(arr.ndim)
+print(arr.shape)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>3
+(2, 2, 2)</code></pre>
+<p>You can think of this as two matrices stacked together.</p>
+<h2 id="s22-8"><span class="sec-num">22.8</span> Real-world examples of array dimensions</h2>
+<div class="tbl"><table><thead><tr><th>Data</th><th>Possible shape</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Monthly revenue</td><td><code>(12,)</code></td><td>Revenue for 12 months</td></tr>
+<tr><td>Regional monthly sales</td><td><code>(5, 12)</code></td><td>Five regions and 12 months</td></tr>
+<tr><td>Document embeddings</td><td><code>(1000, 768)</code></td><td>1,000 vectors with 768 dimensions</td></tr>
+<tr><td>RGB image</td><td><code>(1080, 1920, 3)</code></td><td>Height, width and color channels</td></tr>
+<tr><td>Image batch</td><td><code>(32, 224, 224, 3)</code></td><td>32 RGB images</td></tr>
+<tr><td>LLM hidden states</td><td><code>(8, 512, 4096)</code></td><td>Batch, sequence length and hidden dimensions</td></tr>
+<tr><td>Attention weights</td><td><code>(8, 32, 512, 512)</code></td><td>Batch, attention heads and token relationships</td></tr>
+</tbody></table></div>
+<p>The exact dimension ordering depends on the application and framework.</p>
+<h2 id="s22-9"><span class="sec-num">22.9</span> Important NumPy array attributes</h2>
+<pre class="code" data-lang="python"><code>arr = np.array(
+    [
+        [10, 20, 30],
+        [40, 50, 60]
+    ],
+    dtype=np.int32
+)
+
+print(arr.ndim)
+print(arr.shape)
+print(arr.size)
+print(arr.dtype)
+print(arr.itemsize)
+print(arr.nbytes)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>2
+(2, 3)
+6
+int32
+4
+24</code></pre>
+<div class="tbl"><table><thead><tr><th>Attribute</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>ndim</code></td><td>Number of dimensions</td></tr>
+<tr><td><code>shape</code></td><td>Length of each dimension</td></tr>
+<tr><td><code>size</code></td><td>Total number of elements</td></tr>
+<tr><td><code>dtype</code></td><td>Data representation</td></tr>
+<tr><td><code>itemsize</code></td><td>Bytes per element</td></tr>
+<tr><td><code>nbytes</code></td><td>Logical bytes occupied by array elements</td></tr>
+<tr><td><code>strides</code></td><td>Byte offsets for moving along dimensions</td></tr>
+</tbody></table></div>
+<p>Memory formula:</p>
+<tex-block>Array\ Data\ Bytes = Number\ of\ Elements \times Itemsize</tex-block>
+<p>The <code>nbytes</code> attribute does not include all Python object metadata or necessarily represent uniquely allocated memory when arrays share buffers.</p>
+<div class="ch-part" id="c22-pc"><span class="ch-part-label">Part C</span> Creating NumPy Arrays</div>
+<h2 id="s22-10"><span class="sec-num">22.10</span> Different methods to create arrays</h2>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>np.array()</code></td><td>Create array from supplied values</td></tr>
+<tr><td><code>np.zeros()</code></td><td>Initialize with zeros</td></tr>
+<tr><td><code>np.ones()</code></td><td>Initialize with ones</td></tr>
+<tr><td><code>np.full()</code></td><td>Initialize with a specified value</td></tr>
+<tr><td><code>np.empty()</code></td><td>Allocate without ordinary numerical initialization</td></tr>
+<tr><td><code>np.arange()</code></td><td>Generate regularly spaced values</td></tr>
+<tr><td><code>np.linspace()</code></td><td>Generate a specified number of evenly spaced values</td></tr>
+<tr><td><code>np.eye()</code></td><td>Create a matrix with ones on a selected diagonal</td></tr>
+<tr><td><code>np.identity()</code></td><td>Create a square identity matrix</td></tr>
+<tr><td><code>np.asarray()</code></td><td>Convert input to an array, avoiding copies where possible</td></tr>
+</tbody></table></div>
+<h3>Zeros</h3>
+<pre class="code" data-lang="python"><code>np.zeros((2, 3), dtype=int)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[0 0 0]
+ [0 0 0]]</code></pre>
+<h3>Ones</h3>
+<pre class="code" data-lang="python"><code>np.ones((2, 3), dtype=int)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[1 1 1]
+ [1 1 1]]</code></pre>
+<h3>Full</h3>
+<pre class="code" data-lang="python"><code>np.full((2, 3), 100)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[100 100 100]
+ [100 100 100]]</code></pre>
+<h3>Identity matrix</h3>
+<pre class="code" data-lang="python"><code>np.eye(3, dtype=int)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[1 0 0]
+ [0 1 0]
+ [0 0 1]]</code></pre>
+<h2 id="s22-11"><span class="sec-num">22.11</span> <code>arange()</code> vs <code>linspace()</code></h2>
+<h3><code>arange()</code></h3>
+<pre class="code" data-lang="python"><code>np.arange(0, 10, 2)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[0 2 4 6 8]</code></pre>
+<p>Syntax:</p>
+<pre class="code" data-lang="python"><code>np.arange(start, stop, step)</code></pre>
+<p>The stop value is normally excluded.</p>
+<h3><code>linspace()</code></h3>
+<pre class="code" data-lang="python"><code>np.linspace(0, 10, 5)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[ 0.   2.5  5.   7.5 10. ]</code></pre>
+<p>Syntax:</p>
+<pre class="code" data-lang="python"><code>np.linspace(start, stop, num)</code></pre>
+<div class="tbl"><table><thead><tr><th><code>arange()</code></th><th><code>linspace()</code></th></tr></thead><tbody>
+<tr><td>Specify step size</td><td>Specify number of values</td></tr>
+<tr><td>Normally excludes endpoint</td><td>Includes endpoint by default</td></tr>
+<tr><td>Suitable for integer sequences</td><td>Suitable for evenly spaced numerical samples</td></tr>
+<tr><td>Floating-point steps may introduce surprises</td><td>More convenient when exact sample count matters</td></tr>
+</tbody></table></div>
+<h2 id="s22-12"><span class="sec-num">22.12</span> What is <code>np.empty()</code>?</h2>
+<pre class="code" data-lang="python"><code>arr = np.empty((2, 3))</code></pre>
+<p>For ordinary numerical dtypes, NumPy allocates memory without initializing each element to a meaningful value.</p>
+<p>The array may contain arbitrary existing numerical representations.</p>
+<p>Do not assume it contains zeros or use its values before initializing them.</p>
+<pre class="code" data-lang="python"><code>arr.fill(0)</code></pre>
+<p><code>np.empty()</code> can be useful when creating large arrays whose elements will immediately be overwritten.</p>
+<div class="ch-part" id="c22-pd"><span class="ch-part-label">Part D</span> Data Types and Numerical Precision</div>
+<h2 id="s22-13"><span class="sec-num">22.13</span> What is dtype?</h2>
+<p>The dtype specifies how the array's elements are represented in memory.</p>
+<div class="tbl"><table><thead><tr><th>dtype</th><th class="num">Bytes per element</th><th>Typical usage</th></tr></thead><tbody>
+<tr><td><code>int8</code></td><td class="num">1</td><td>Small signed integers</td></tr>
+<tr><td><code>uint8</code></td><td class="num">1</td><td>Image pixel values</td></tr>
+<tr><td><code>int16</code></td><td class="num">2</td><td>Compact integer storage</td></tr>
+<tr><td><code>int32</code></td><td class="num">4</td><td>Integer calculations</td></tr>
+<tr><td><code>int64</code></td><td class="num">8</td><td>Larger integer values</td></tr>
+<tr><td><code>float16</code></td><td class="num">2</td><td>Reduced-precision numerical storage</td></tr>
+<tr><td><code>float32</code></td><td class="num">4</td><td>Embeddings and machine learning</td></tr>
+<tr><td><code>float64</code></td><td class="num">8</td><td>Higher-precision numerical computing</td></tr>
+<tr><td><code>bool</code></td><td class="num">1</td><td>Boolean masks</td></tr>
+</tbody></table></div>
+<h3>Specify a dtype explicitly</h3>
+<pre class="code" data-lang="python"><code>arr = np.array(
+    [10, 20, 30],
+    dtype=np.float32
+)
+
+print(arr.dtype)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>float32</code></pre>
+<h3>Convert data types</h3>
+<pre class="code" data-lang="python"><code>arr = np.array([1.5, 2.8, 3.9])
+
+converted = arr.astype(np.int32)
+
+print(converted)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1 2 3]</code></pre>
+<p>Conversion to integer truncates these finite values toward zero. It does not round them to the nearest integer.</p>
+<h2 id="s22-14"><span class="sec-num">22.14</span> NumPy memory estimation</h2>
+<p>Suppose a legal document retrieval system contains one million embedding vectors, each having 768 dimensions.</p>
+<tex-block>Elements = 1{,}000{,}000 \times 768</tex-block>
+<tex-block>=768{,}000{,}000</tex-block>
+<div class="tbl"><table><thead><tr><th>dtype</th><th class="num">Raw vector storage</th></tr></thead><tbody>
+<tr><td>Float64</td><td class="num">6.144 GB</td></tr>
+<tr><td>Float32</td><td class="num">3.072 GB</td></tr>
+<tr><td>Float16</td><td class="num">1.536 GB</td></tr>
+<tr><td>Int8</td><td class="num">768 MB</td></tr>
+</tbody></table></div>
+<p>These figures use decimal storage units and exclude vector index metadata, document references and runtime overhead.</p>
+<p>Using a smaller dtype can reduce memory significantly, but numerical precision and retrieval accuracy must be evaluated.</p>
+<p>This is directly related to the embedding storage requirements of large-scale RAG systems.</p>
+<h2 id="s22-15"><span class="sec-num">22.15</span> Integer overflow</h2>
+<p>Unlike ordinary Python integers, NumPy integer types have fixed representable ranges.</p>
+<p>For example:</p>
+<pre class="code" data-lang="python"><code>print(np.iinfo(np.int8))</code></pre>
+<p>The signed <code>int8</code> range is:</p>
+<pre class="code" data-lang="text"><code>-128 to 127</code></pre>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>arr = np.array([127], dtype=np.int8)
+
+print(arr + np.int8(1))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[-128]</code></pre>
+<p>The numerical result overflows the representable range.</p>
+<h3>Interview point</h3>
+<p>Python's built-in integers support arbitrary precision subject to available memory, whereas NumPy's fixed-width integer types may overflow.</p>
+<p>Choose appropriate dtypes for transaction totals, document counts and financial aggregations.</p>
+<h2 id="s22-16"><span class="sec-num">22.16</span> Floating-point precision</h2>
+<pre class="code" data-lang="python"><code>a = np.array([0.1 + 0.2])
+
+b = np.array([0.3])
+
+print(a == b)
+
+print(np.isclose(a, b))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[False]
+[ True]</code></pre>
+<p>Floating-point values cannot exactly represent many decimal fractions.</p>
+<p>Use:</p>
+<pre class="code" data-lang="python"><code>np.isclose(a, b)</code></pre>
+<p>For element-wise approximate comparison, or:</p>
+<pre class="code" data-lang="python"><code>np.allclose(a, b)</code></pre>
+<p>For approximate comparison of entire arrays.</p>
+<p>Specify suitable absolute and relative tolerances for your business requirements.</p>
+<p>For monetary calculations requiring exact decimal representation, consider integer minor units or <code>Decimal</code> rather than ordinary floating-point arithmetic.</p>
+<div class="ch-part" id="c22-pe"><span class="ch-part-label">Part E</span> Indexing, Slicing and Filtering</div>
+<h2 id="s22-17"><span class="sec-num">22.17</span> Array indexing</h2>
+<h3>One-dimensional indexing</h3>
+<pre class="code" data-lang="python"><code>arr = np.array([10, 20, 30, 40, 50])
+
+print(arr[0])
+print(arr[-1])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>10
+50</code></pre>
+<h3>Two-dimensional indexing</h3>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    [10, 20, 30],
+    [40, 50, 60],
+    [70, 80, 90]
+])
+
+print(arr[1, 2])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>60</code></pre>
+<p>Syntax:</p>
+<pre class="code" data-lang="python"><code>arr[row_index, column_index]</code></pre>
+<h3>Select an entire row</h3>
+<pre class="code" data-lang="python"><code>print(arr[1, :])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[40 50 60]</code></pre>
+<h3>Select an entire column</h3>
+<pre class="code" data-lang="python"><code>print(arr[:, 1])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[20 50 80]</code></pre>
+<h2 id="s22-18"><span class="sec-num">22.18</span> Array slicing</h2>
+<pre class="code" data-lang="python"><code>arr = np.array([10, 20, 30, 40, 50])
+
+print(arr[1:4])
+print(arr[::2])
+print(arr[::-1])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[20 30 40]
+[10 30 50]
+[50 40 30 20 10]</code></pre>
+<h3>Two-dimensional slicing</h3>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    [10, 20, 30],
+    [40, 50, 60],
+    [70, 80, 90]
+])
+
+print(arr[:2, 1:])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[20 30]
+ [50 60]]</code></pre>
+<p>The expression selects the first two rows and columns starting from index one.</p>
+<h2 id="s22-19"><span class="sec-num">22.19</span> Boolean masking</h2>
+<p>Boolean masking allows you to select elements satisfying a condition.</p>
+<pre class="code" data-lang="python"><code>revenue = np.array([
+    100000,
+    250000,
+    80000,
+    300000
+])
+
+mask = revenue &gt; 150000
+
+print(mask)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[False  True False  True]</code></pre>
+<p>Apply the mask:</p>
+<pre class="code" data-lang="python"><code>print(revenue[mask])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[250000 300000]</code></pre>
+<p>Or directly:</p>
+<pre class="code" data-lang="python"><code>revenue[revenue &gt; 150000]</code></pre>
+<h3>Practical business example</h3>
+<p>Identify loss-making months.</p>
+<pre class="code" data-lang="python"><code>profit = np.array([
+    30000,
+    -10000,
+    50000,
+    -5000
+])
+
+losses = profit[profit &lt; 0]
+
+print(losses)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[-10000  -5000]</code></pre>
+<p>Boolean masking is heavily used in Pandas, machine learning preprocessing and business analytics.</p>
+<h2 id="s22-20"><span class="sec-num">22.20</span> Multiple conditions</h2>
+<pre class="code" data-lang="python"><code>revenue = np.array([
+    50000,
+    100000,
+    150000,
+    200000,
+    250000
+])
+
+result = revenue[
+    (revenue &gt;= 100000)
+    &amp; (revenue &lt;= 200000)
+]
+
+print(result)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[100000 150000 200000]</code></pre>
+<div class="tbl"><table><thead><tr><th>Operator</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>&amp;</code></td><td>Element-wise AND</td></tr>
+<tr><td><code>|</code></td><td>Element-wise OR</td></tr>
+<tr><td><code>~</code></td><td>Element-wise NOT</td></tr>
+<tr><td><code>^</code></td><td>Element-wise XOR</td></tr>
+</tbody></table></div>
+<h3>Common mistake</h3>
+<pre class="code" data-lang="python"><code>revenue &gt; 100000 and revenue &lt; 200000</code></pre>
+<p>For an array containing multiple elements, this generally raises a <code>ValueError</code> because the truth value of the array is ambiguous.</p>
+<p>Use element-wise operators with appropriate parentheses instead.</p>
+<h2 id="s22-21"><span class="sec-num">22.21</span> Fancy indexing</h2>
+<p>Fancy indexing, also called advanced integer indexing, allows you to select elements using an array or list of indices.</p>
+<pre class="code" data-lang="python"><code>arr = np.array([10, 20, 30, 40, 50])
+
+print(arr[[0, 2, 4]])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[10 30 50]</code></pre>
+<h3>AI application</h3>
+<p>Suppose you have calculated similarity scores for five documents.</p>
+<pre class="code" data-lang="python"><code>scores = np.array([
+    0.45,
+    0.92,
+    0.71,
+    0.95,
+    0.32
+])
+
+top_indices = np.argsort(scores)[-3:][::-1]
+
+print(top_indices)
+print(scores[top_indices])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[3 1 2]
+[0.95 0.92 0.71]</code></pre>
+<p>This retrieves the indices and scores of the three highest-ranked documents.</p>
+<p>It demonstrates the basic principle behind similarity-based ranking in RAG applications.</p>
+<div class="ch-part" id="c22-pf"><span class="ch-part-label">Part F</span> Vectorization and Broadcasting</div>
+<h2 id="s22-22"><span class="sec-num">22.22</span> What is vectorization?</h2>
+<p>Vectorization means expressing operations over entire arrays rather than executing explicit Python loops for each element.</p>
+<h3>Non-vectorized approach</h3>
+<pre class="code" data-lang="python"><code>numbers = [1, 2, 3, 4]
+
+result = []
+
+for number in numbers:
+    result.append(number ** 2)</code></pre>
+<h3>Vectorized approach</h3>
+<pre class="code" data-lang="python"><code>numbers = np.array([1, 2, 3, 4])
+
+result = numbers ** 2</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[ 1  4  9 16]</code></pre>
+<h3>Business application</h3>
+<pre class="code" data-lang="python"><code>revenue = np.array([100000, 150000, 200000])
+
+expenses = np.array([70000, 90000, 120000])
+
+profit = revenue - expenses
+
+margin = profit / revenue * 100
+
+print(profit)
+print(margin)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[30000 60000 80000]
+[30. 40. 40.]</code></pre>
+<h2 id="s22-23"><span class="sec-num">22.23</span> What are universal functions?</h2>
+<p>Universal functions, commonly called <strong>ufuncs</strong>, perform element-wise operations on arrays while supporting features such as broadcasting and dtype handling.</p>
+<div class="tbl"><table><thead><tr><th>Ufunc</th><th>Operation</th></tr></thead><tbody>
+<tr><td><code>np.add()</code></td><td>Addition</td></tr>
+<tr><td><code>np.subtract()</code></td><td>Subtraction</td></tr>
+<tr><td><code>np.multiply()</code></td><td>Multiplication</td></tr>
+<tr><td><code>np.divide()</code></td><td>Division</td></tr>
+<tr><td><code>np.sqrt()</code></td><td>Square root</td></tr>
+<tr><td><code>np.exp()</code></td><td>Exponential</td></tr>
+<tr><td><code>np.log()</code></td><td>Natural logarithm</td></tr>
+<tr><td><code>np.maximum()</code></td><td>Element-wise maximum</td></tr>
+<tr><td><code>np.minimum()</code></td><td>Element-wise minimum</td></tr>
+<tr><td><code>np.abs()</code></td><td>Absolute value</td></tr>
+</tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>arr = np.array([4, 9, 16, 25])
+
+print(np.sqrt(arr))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[2. 3. 4. 5.]</code></pre>
+<h2 id="s22-24"><span class="sec-num">22.24</span> What is broadcasting?</h2>
+<p>Broadcasting allows NumPy to perform compatible operations between arrays of different shapes.</p>
+<h3>Example 1: Scalar and array</h3>
+<pre class="code" data-lang="python"><code>arr = np.array([10, 20, 30])
+
+print(arr + 5)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[15 25 35]</code></pre>
+<p>Conceptually:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>[10, 20, 30]
+       +
+[ 5,  5,  5]
+       ↓
+[15, 25, 35]</code></pre>
+</figure>
+<p>NumPy does not need to physically create a complete repeated array for the scalar.</p>
+<h2 id="s22-25"><span class="sec-num">22.25</span> Broadcasting a vector across a matrix</h2>
+<pre class="code" data-lang="python"><code>a = np.array([
+    [10, 20, 30],
+    [40, 50, 60]
+])
+
+b = np.array([1, 2, 3])
+
+print(a + b)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[11 22 33]
+ [41 52 63]]</code></pre>
+<p>Shapes:</p>
+<pre class="code" data-lang="text"><code>A: (2, 3)
+B:    (3,)
+-----------
+Result: (2, 3)</code></pre>
+<p>The vector is applied across both rows.</p>
+<h2 id="s22-26"><span class="sec-num">22.26</span> Broadcasting rules</h2>
+<p>NumPy compares dimensions starting from the rightmost dimension.</p>
+<p>Two dimensions are compatible when they are equal or one of them has size one. Missing leading dimensions are treated as size one.</p>
+<h3>Examples</h3>
+<div class="tbl"><table><thead><tr><th>Shape A</th><th>Shape B</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>(3, 4)</code></td><td><code>(4,)</code></td><td><code>(3, 4)</code></td></tr>
+<tr><td><code>(3, 4)</code></td><td><code>(3, 1)</code></td><td><code>(3, 4)</code></td></tr>
+<tr><td><code>(3, 1)</code></td><td><code>(1, 4)</code></td><td><code>(3, 4)</code></td></tr>
+<tr><td><code>(2, 3, 4)</code></td><td><code>(4,)</code></td><td><code>(2, 3, 4)</code></td></tr>
+<tr><td><code>(2, 3)</code></td><td><code>(2,)</code></td><td>Incompatible</td></tr>
+<tr><td><code>(4, 5)</code></td><td><code>(3, 5)</code></td><td>Incompatible</td></tr>
+</tbody></table></div>
+<h3>Interview question</h3>
+<p>What happens here?</p>
+<pre class="code" data-lang="python"><code>a = np.array([
+    [1, 2, 3],
+    [4, 5, 6]
+])
+
+b = np.array([10, 20])
+
+print(a + b)</code></pre>
+<p>Result:</p>
+<pre class="code" data-lang="output"><code>ValueError</code></pre>
+<p>Shapes <code>(2, 3)</code> and <code>(2,)</code> are incompatible because the trailing dimensions are three and two.</p>
+<h3>Correct implementation</h3>
+<pre class="code" data-lang="python"><code>b = b.reshape(2, 1)
+
+print(a + b)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[11 12 13]
+ [24 25 26]]</code></pre>
+<h2 id="s22-27"><span class="sec-num">22.27</span> Broadcasting in machine learning</h2>
+<p>Suppose you have a dataset containing three employees and two numerical features.</p>
+<pre class="code" data-lang="python"><code>features = np.array([
+    [20, 30000],
+    [30, 50000],
+    [40, 70000]
+])</code></pre>
+<p>Calculate column-wise means:</p>
+<pre class="code" data-lang="python"><code>means = features.mean(axis=0)
+
+print(means)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[3.e+01 5.e+04]</code></pre>
+<p>Subtract the mean:</p>
+<pre class="code" data-lang="python"><code>centered = features - means
+
+print(centered)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[   -10. -20000.]
+ [     0.      0.]
+ [    10.  20000.]]</code></pre>
+<p>Broadcasting allows the same feature means to be subtracted from every observation.</p>
+<p>This is a fundamental operation in feature preprocessing, standardization and neural network computation.</p>
+<div class="ch-part" id="c22-pg"><span class="ch-part-label">Part G</span> Axis 0 vs Axis 1</div>
+<h2 id="s22-28"><span class="sec-num">22.28</span> What does axis mean?</h2>
+<p>This is one of the most frequently asked NumPy interview questions.</p>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>sales = np.array([
+    [10, 20, 30],
+    [40, 50, 60],
+    [70, 80, 90]
+])</code></pre>
+<h3><code>axis=0</code></h3>
+<p>Reduce the first dimension, aggregating down the rows and producing one result per column.</p>
+<pre class="code" data-lang="python"><code>print(sales.sum(axis=0))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[120 150 180]</code></pre>
+<p>Calculation:</p>
+<pre class="code" data-lang="text"><code>10 + 40 + 70 = 120
+20 + 50 + 80 = 150
+30 + 60 + 90 = 180</code></pre>
+<h3><code>axis=1</code></h3>
+<p>Reduce the second dimension, aggregating across columns and producing one result per row.</p>
+<pre class="code" data-lang="python"><code>print(sales.sum(axis=1))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[ 60 150 240]</code></pre>
+<h3>No axis</h3>
+<pre class="code" data-lang="python"><code>print(sales.sum())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>450</code></pre>
+<h3>Remember</h3>
+<div class="tbl"><table><thead><tr><th>Axis</th><th>Dimension reduced</th><th>Result for a 2D matrix</th></tr></thead><tbody>
+<tr><td><code>axis=0</code></td><td>Rows</td><td>One result per column</td></tr>
+<tr><td><code>axis=1</code></td><td>Columns</td><td>One result per row</td></tr>
+<tr><td><code>axis=None</code></td><td>All dimensions</td><td>Single aggregated value</td></tr>
+</tbody></table></div>
+<h2 id="s22-29"><span class="sec-num">22.29</span> Practical MIS example</h2>
+<p>Suppose a company has three regions and four months of revenue, expressed in lakhs.</p>
+<pre class="code" data-lang="python"><code>revenue = np.array([
+    [10, 12, 15, 18],  # West
+    [8,  9,  11, 13],  # South
+    [5,  7,  8,  10]   # North
+])</code></pre>
+<p>Total revenue per month:</p>
+<pre class="code" data-lang="python"><code>print(revenue.sum(axis=0))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[23 28 34 41]</code></pre>
+<p>Total revenue per region:</p>
+<pre class="code" data-lang="python"><code>print(revenue.sum(axis=1))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[55 41 30]</code></pre>
+<p>Company-wide total revenue:</p>
+<pre class="code" data-lang="python"><code>print(revenue.sum())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>126</code></pre>
+<p>You can use these aggregated values to create dashboard KPI cards and revenue charts.</p>
+<h2 id="s22-30"><span class="sec-num">22.30</span> What is <code>keepdims=True</code>?</h2>
+<p>Normally, aggregation removes the reduced dimension.</p>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    [1, 2, 3],
+    [4, 5, 6]
+])
+
+result = arr.sum(axis=1)
+
+print(result.shape)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>(2,)</code></pre>
+<p>Using <code>keepdims=True</code>:</p>
+<pre class="code" data-lang="python"><code>result = arr.sum(
+    axis=1,
+    keepdims=True
+)
+
+print(result)
+print(result.shape)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[ 6]
+ [15]]
+
+(2, 1)</code></pre>
+<p>This preserves a size-one dimension, making subsequent broadcasting convenient.</p>
+<p>It is particularly useful for normalization, softmax and other machine learning operations.</p>
+<div class="ch-part" id="c22-ph"><span class="ch-part-label">Part H</span> Reshaping and Manipulating Arrays</div>
+<h2 id="s22-31"><span class="sec-num">22.31</span> What is reshaping?</h2>
+<p>Reshaping changes the dimensions of an array without changing its logical number of elements.</p>
+<pre class="code" data-lang="python"><code>arr = np.arange(1, 7)
+
+result = arr.reshape(2, 3)
+
+print(result)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[1 2 3]
+ [4 5 6]]</code></pre>
+<p>Six elements can be reshaped into:</p>
+<pre class="code" data-lang="text"><code>(6,)
+(1, 6)
+(2, 3)
+(3, 2)
+(6, 1)</code></pre>
+<p>They cannot be reshaped into <code>(4, 4)</code> because that requires 16 elements.</p>
+<h2 id="s22-32"><span class="sec-num">22.32</span> What does <code>-1</code> mean in reshape?</h2>
+<pre class="code" data-lang="python"><code>arr = np.arange(12)
+
+result = arr.reshape(3, -1)
+
+print(result.shape)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>(3, 4)</code></pre>
+<p>NumPy automatically calculates the missing dimension.</p>
+<p>Another example:</p>
+<pre class="code" data-lang="python"><code>arr.reshape(-1, 2)</code></pre>
+<p>Resulting shape:</p>
+<pre class="code" data-lang="text"><code>(6, 2)</code></pre>
+<p>Only one dimension may be inferred using <code>-1</code>.</p>

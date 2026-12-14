@@ -1,0 +1,1004 @@
+<p>This is one of the most important practical topics for an AI Engineer interview, because it forms the foundation of AI agents, business process automation, database interaction, automated reporting and intelligent application development.</p>
+
+<p>You should understand how to make an LLM <strong>communicate with software</strong> instead of simply generating text.</p>
+
+<div class="ch-part" id="c5-pa"><span class="ch-part-label">Part A</span> Structured Output</div>
+
+<h2 id="s5-1"><span class="sec-num">5.1</span> What is structured output?</h2>
+
+<p>By default, an LLM generates natural language. While humans can easily understand natural language, software applications require predictable, machine-readable information.</p>
+
+<p>Suppose you ask an LLM:</p>
+
+<pre class="code" data-lang="text" data-file="prompt.txt"><code>Extract the employee's name, department and salary.
+
+Rahul works in the Finance department and earns
+₹50,000 per month.</code></pre>
+
+<div class="compare">
+  <div class="card bad">
+    <h4>Unstructured output</h4>
+    <pre class="code" data-lang="text"><code>The employee's name is Rahul. He works in the
+Finance department and earns ₹50,000 per month.</code></pre>
+    <p>Your Python application would need additional processing to extract these values.</p>
+  </div>
+  <div class="card good">
+    <h4>Structured output</h4>
+    <pre class="code" data-lang="json"><code>{
+  "employee_name": "Rahul",
+  "department": "Finance",
+  "monthly_salary": 50000,
+  "currency": "INR"
+}</code></pre>
+    <p>Now Python can directly access the required fields.</p>
+  </div>
+</div>
+
+<pre class="code" data-lang="python"><code>import json
+
+data = json.loads(llm_response)
+
+print(data["employee_name"])
+print(data["monthly_salary"])</code></pre>
+
+<aside class="callout key">
+<p>Structured output converts an LLM from a text-generating assistant into a component that can participate in software workflows.</p>
+</aside>
+
+<h2 id="s5-2"><span class="sec-num">5.2</span> Where are structured outputs used?</h2>
+
+<div class="tbl"><table>
+<thead><tr><th>Business application</th><th>Structured information</th></tr></thead>
+<tbody>
+<tr><td>Invoice processing</td><td>Invoice number, amount, GST, date</td></tr>
+<tr><td>Customer support</td><td>Category, priority, assigned department</td></tr>
+<tr><td>Contract analysis</td><td>Parties, obligations, dates, risks</td></tr>
+<tr><td>Automated reporting</td><td>KPIs, observations, recommendations</td></tr>
+<tr><td>Recruitment automation</td><td>Candidate skills, experience, qualifications</td></tr>
+<tr><td>Email automation</td><td>Sender, intent, urgency, action required</td></tr>
+<tr><td>Business dashboards</td><td>Metrics, trends, anomalies</td></tr>
+<tr><td>AI agents</td><td>Tool names, arguments, execution status</td></tr>
+<tr><td>Document classification</td><td>Document type, category, extracted metadata</td></tr>
+<tr><td>Workflow automation</td><td>Next action, approval status, routing information</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s5-3"><span class="sec-num">5.3</span> Different approaches to structured output</h2>
+
+<p>There are several ways to generate structured information using an LLM.</p>
+
+<h3>Approach 1: Prompt-based JSON generation</h3>
+
+<p>Simply instruct the LLM to return JSON.</p>
+
+<pre class="code" data-lang="text" data-file="prompt.txt"><code>Extract invoice details.
+
+Return only valid JSON containing:
+- invoice_number
+- invoice_date
+- total_amount
+- currency
+
+Do not include explanations or Markdown.</code></pre>
+
+<p>Possible response:</p>
+
+<pre class="code" data-lang="json"><code>{
+  "invoice_number": "INV-101",
+  "invoice_date": "2026-12-01",
+  "total_amount": 15000,
+  "currency": "INR"
+}</code></pre>
+
+<p>The problem is that the LLM might:</p>
+
+<ul>
+  <li>Return invalid JSON.</li>
+  <li>Include Markdown code fences.</li>
+  <li>Omit required fields.</li>
+  <li>Generate unexpected fields.</li>
+  <li>Return incorrect data types.</li>
+  <li>Add explanatory text.</li>
+</ul>
+
+<aside class="callout warn">
+<p>Prompt instructions alone cannot guarantee schema compliance.</p>
+</aside>
+
+<h3>Approach 2: JSON Mode</h3>
+
+<p>JSON Mode, where supported by the model provider, constrains the model to generate syntactically valid JSON under normal successful completion.</p>
+
+<p>However, valid JSON does not necessarily mean correct structure.</p>
+
+<p>Suppose your expected output is:</p>
+
+<pre class="code" data-lang="json"><code>{
+  "employee_name": "Rahul",
+  "salary": 50000
+}</code></pre>
+
+<p>The LLM could return:</p>
+
+<pre class="code" data-lang="json"><code>{
+  "name": "Rahul",
+  "salary": "Fifty thousand"
+}</code></pre>
+
+<p>This is valid JSON but does not match your application's expected structure.</p>
+
+<h3>Approach 3: Schema-constrained structured output</h3>
+
+<p>Schema-constrained structured output restricts the generated response according to a defined schema.</p>
+
+<p>For example:</p>
+
+<pre class="code" data-lang="json" data-file="employee.schema.json"><code>{
+  "type": "object",
+  "properties": {
+    "employee_name": {
+      "type": "string"
+    },
+    "salary": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "employee_name",
+    "salary"
+  ],
+  "additionalProperties": false
+}</code></pre>
+
+<p>A supporting model or runtime constrains generation according to the schema.</p>
+
+<p>This is generally more reliable for production applications, although refusals, incomplete generations and unsupported schema features still require handling.</p>
+
+<h3>Approach 4: Function or tool calling</h3>
+
+<p>You can define a function with structured arguments and allow the LLM to generate arguments for that function.</p>
+
+<pre class="code" data-lang="text"><code>extract_employee(
+    employee_name="Rahul",
+    salary=50000
+)</code></pre>
+
+<p>This is particularly useful when the extracted information must trigger an action or be passed to an external system.</p>
+
+<h3>Comparison</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Feature</th><th>Prompt-based JSON</th><th>JSON Mode</th><th>Structured Output</th><th>Function Calling</th></tr></thead>
+<tbody>
+<tr><td>Valid JSON enforced</td><td>No</td><td>Generally yes</td><td>Generally yes</td><td>Depends on implementation</td></tr>
+<tr><td>Schema enforcement</td><td>No</td><td>No</td><td>Yes, for supported schemas</td><td>Strict mode where supported</td></tr>
+<tr><td>Predictable data types</td><td>No</td><td>No</td><td>Yes</td><td>With schema enforcement</td></tr>
+<tr><td>External action support</td><td>No</td><td>No</td><td>Not inherently</td><td>Yes, through application execution</td></tr>
+<tr><td>Best use</td><td>Prototypes</td><td>Flexible JSON</td><td>Data extraction</td><td>Tool-enabled applications</td></tr>
+<tr><td>Production reliability</td><td>Lower</td><td>Medium</td><td>High for formatting</td><td>High with appropriate validation</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout tip">
+<p>Structured output guarantees supported <strong>structural</strong> constraints, not factual correctness.</p>
+</aside>
+
+<div class="ch-part" id="c5-pb"><span class="ch-part-label">Part B</span> JSON Schema</div>
+
+<h2 id="s5-4"><span class="sec-num">5.4</span> What is JSON Schema?</h2>
+
+<aside class="callout key">
+<p><strong>JSON Schema</strong> is a standard for describing and validating the structure of JSON data.</p>
+</aside>
+
+<p>It defines:</p>
+
+<ul>
+  <li>Available fields</li>
+  <li>Required fields</li>
+  <li>Data types</li>
+  <li>Allowed values</li>
+  <li>Numerical constraints</li>
+  <li>Nested objects</li>
+  <li>Arrays</li>
+  <li>Whether additional properties are allowed</li>
+</ul>
+
+<aside class="callout simple">
+<p>Think of JSON Schema as a <strong>contract</strong> between your application and the LLM.</p>
+</aside>
+
+<h2 id="s5-5"><span class="sec-num">5.5</span> JSON Schema example</h2>
+
+<p>Suppose you want the LLM to classify a customer complaint.</p>
+
+<pre class="code" data-lang="json" data-file="complaint.schema.json"><code>{
+  "type": "object",
+  "properties": {
+    "category": {
+      "type": "string",
+      "enum": [
+        "payment",
+        "technical",
+        "delivery",
+        "refund",
+        "other"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "requires_human_review": {
+      "type": "boolean"
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "category",
+    "priority",
+    "requires_human_review",
+    "summary"
+  ],
+  "additionalProperties": false
+}</code></pre>
+
+<div class="compare">
+  <div class="card good">
+    <h4>Valid output</h4>
+    <pre class="code" data-lang="json"><code>{
+  "category": "payment",
+  "priority": "high",
+  "requires_human_review": true,
+  "summary": "Customer was charged twice."
+}</code></pre>
+  </div>
+  <div class="card bad">
+    <h4>Invalid output</h4>
+    <pre class="code" data-lang="json"><code>{
+  "category": "billing",
+  "priority": "urgent",
+  "requires_human_review": "yes"
+}</code></pre>
+  </div>
+</div>
+
+<p>The second response fails because the category and priority are not permitted values, the boolean has an incorrect type, and the summary is missing.</p>
+
+<h2 id="s5-6"><span class="sec-num">5.6</span> Important JSON Schema properties</h2>
+
+<div class="tbl"><table>
+<thead><tr><th>Property</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>type</code></td><td>Defines the data type</td></tr>
+<tr><td><code>properties</code></td><td>Defines object fields</td></tr>
+<tr><td><code>required</code></td><td>Specifies mandatory fields</td></tr>
+<tr><td><code>enum</code></td><td>Restricts allowed values</td></tr>
+<tr><td><code>minimum</code></td><td>Defines minimum numerical value</td></tr>
+<tr><td><code>maximum</code></td><td>Defines maximum numerical value</td></tr>
+<tr><td><code>minLength</code></td><td>Minimum string length</td></tr>
+<tr><td><code>maxLength</code></td><td>Maximum string length</td></tr>
+<tr><td><code>pattern</code></td><td>Defines a regular expression constraint</td></tr>
+<tr><td><code>items</code></td><td>Defines the schema of array elements</td></tr>
+<tr><td><code>minItems</code></td><td>Minimum number of array elements</td></tr>
+<tr><td><code>additionalProperties</code></td><td>Controls unexpected fields</td></tr>
+<tr><td><code>description</code></td><td>Describes the meaning of a field</td></tr>
+<tr><td><code>anyOf</code></td><td>Allows any matching schema</td></tr>
+<tr><td><code>oneOf</code></td><td>Requires exactly one matching schema</td></tr>
+<tr><td><code>allOf</code></td><td>Requires all specified schemas to match</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout warn">
+<p>Not every LLM provider supports every JSON Schema keyword for constrained generation. Backend validation should enforce the complete business contract.</p>
+</aside>
+
+<div class="ch-part" id="c5-pc"><span class="ch-part-label">Part C</span> Pydantic</div>
+
+<h2 id="s5-7"><span class="sec-num">5.7</span> What is Pydantic?</h2>
+
+<aside class="callout key">
+<p><strong>Pydantic</strong> is a Python library for data validation, serialization and schema generation using Python type annotations.</p>
+</aside>
+
+<p>It is particularly useful for:</p>
+
+<ul>
+  <li>FastAPI request and response validation.</li>
+  <li>LLM structured outputs.</li>
+  <li>Agent tool argument validation.</li>
+  <li>Configuration management.</li>
+  <li>Business data validation.</li>
+  <li>API integrations.</li>
+</ul>
+
+<aside class="callout tip" data-title="Connect to your experience">
+<p>Since you already work with FastAPI, you can reuse the same Pydantic concepts for developing AI-powered applications.</p>
+</aside>
+
+<h2 id="s5-8"><span class="sec-num">5.8</span> Basic Pydantic implementation</h2>
+
+<pre class="code" data-lang="python" data-file="employee.py"><code>from pydantic import BaseModel
+
+
+class Employee(BaseModel):
+
+    name: str
+    department: str
+    salary: float
+
+
+employee = Employee(
+    name="Rahul",
+    department="Finance",
+    salary=50000
+)
+
+print(employee.name)
+print(employee.salary)</code></pre>
+
+<pre class="code" data-lang="output"><code>Rahul
+50000.0</code></pre>
+
+<h3>Validate an LLM response</h3>
+
+<pre class="code" data-lang="python"><code>llm_response = """
+{
+    "name": "Rahul",
+    "department": "Finance",
+    "salary": 50000
+}
+"""
+
+employee = Employee.model_validate_json(
+    llm_response
+)</code></pre>
+
+<p>If the response does not satisfy the model's validation requirements, Pydantic raises a validation error.</p>
+
+<h2 id="s5-9"><span class="sec-num">5.9</span> Strict validation</h2>
+
+<p>Pydantic can perform type coercion by default.</p>
+
+<p>For example:</p>
+
+<pre class="code" data-lang="python"><code>employee = Employee(
+    name="Rahul",
+    department="Finance",
+    salary="50000"
+)</code></pre>
+
+<p>The numeric string may be converted into a float.</p>
+
+<p>For applications where incorrect types should be rejected, enable strict validation.</p>
+
+<pre class="code" data-lang="python" data-file="employee.py"><code>from pydantic import BaseModel, ConfigDict
+
+
+class Employee(BaseModel):
+
+    model_config = ConfigDict(
+        strict=True,
+        extra="forbid"
+    )
+
+    name: str
+    department: str
+    salary: float</code></pre>
+
+<div class="tbl"><table>
+<thead><tr><th>Configuration</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>strict=True</code></td><td>Restricts automatic type coercion</td></tr>
+<tr><td><code>extra="forbid"</code></td><td>Rejects unexpected fields</td></tr>
+<tr><td><code>extra="ignore"</code></td><td>Ignores unexpected fields</td></tr>
+<tr><td><code>extra="allow"</code></td><td>Allows additional fields</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout note" data-title="Editor's note">
+<p>In Pydantic v2, <code>extra="ignore"</code> is the default. Strict mode still accepts an integer for a <code>float</code> field (<code>50000</code> becomes <code>50000.0</code>), because that conversion is lossless. It rejects the string <code>"50000"</code>.</p>
+</aside>
+
+<h2 id="s5-10"><span class="sec-num">5.10</span> Field constraints</h2>
+
+<p>You can define business-specific restrictions using <code>Field</code>.</p>
+
+<pre class="code" data-lang="python" data-file="metrics.py"><code>from pydantic import BaseModel, Field
+from typing import Literal
+
+
+class BusinessMetric(BaseModel):
+
+    department: str = Field(
+        min_length=1,
+        max_length=100
+    )
+
+    revenue: float = Field(ge=0)
+
+    target: float = Field(gt=0)
+
+    performance: Literal[
+        "low",
+        "medium",
+        "high"
+    ]</code></pre>
+
+<p>Examples of constraints:</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Constraint</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>gt=0</code></td><td>Greater than zero</td></tr>
+<tr><td><code>ge=0</code></td><td>Greater than or equal to zero</td></tr>
+<tr><td><code>lt=100</code></td><td>Less than 100</td></tr>
+<tr><td><code>le=100</code></td><td>Less than or equal to 100</td></tr>
+<tr><td><code>min_length=1</code></td><td>Cannot be empty</td></tr>
+<tr><td><code>Literal</code></td><td>Only specified values are permitted</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s5-11"><span class="sec-num">5.11</span> Nested Pydantic models</h2>
+
+<p>Real-world business reports generally contain complex nested structures.</p>
+
+<pre class="code" data-lang="python" data-file="report_schema.py"><code>from pydantic import BaseModel, Field
+from typing import Literal
+
+
+class Risk(BaseModel):
+
+    description: str
+
+    severity: Literal[
+        "low",
+        "medium",
+        "high"
+    ]
+
+    recommendation: str
+
+
+class DepartmentPerformance(BaseModel):
+
+    department: str
+
+    revenue: float
+
+    target_achievement: float = Field(ge=0)
+
+
+class ManagementReport(BaseModel):
+
+    executive_summary: str
+
+    departments: list[DepartmentPerformance]
+
+    risks: list[Risk]
+
+    recommendations: list[str]</code></pre>
+
+<p>Expected LLM output:</p>
+
+<pre class="code" data-lang="json"><code>{
+  "executive_summary": "Sales performance is below target.",
+  "departments": [
+    {
+      "department": "Sales",
+      "revenue": 5000000,
+      "target_achievement": 83.33
+    }
+  ],
+  "risks": [
+    {
+      "description": "Revenue target was missed.",
+      "severity": "high",
+      "recommendation": "Investigate regional sales performance."
+    }
+  ],
+  "recommendations": [
+    "Review sales conversion metrics."
+  ]
+}</code></pre>
+
+<p>Such structured responses can directly populate dashboard components.</p>
+
+<h2 id="s5-12"><span class="sec-num">5.12</span> Optional vs required fields</h2>
+
+<p>This is particularly important for document extraction.</p>
+
+<pre class="code" data-lang="python"><code>class Invoice(BaseModel):
+
+    invoice_number: str | None
+
+    purchase_order_number: str | None = None
+
+    total_amount: float</code></pre>
+
+<div class="tbl"><table>
+<thead><tr><th>Definition</th><th>Behavior</th></tr></thead>
+<tbody>
+<tr><td><code>invoice_number: str</code></td><td>Required and cannot be null</td></tr>
+<tr><td><code>invoice_number: str | None</code></td><td>Required but can be null</td></tr>
+<tr><td><code>invoice_number: str | None = None</code></td><td>Can be omitted or null</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout pro">
+<p>For document extraction, I would generally require the model to return every requested field, with <code>null</code> for information that is genuinely unavailable.</p>
+<p>This makes downstream processing more predictable.</p>
+</aside>
+
+<h2 id="s5-13"><span class="sec-num">5.13</span> Generating JSON Schema automatically</h2>
+
+<p>You do not need to manually write the complete JSON Schema.</p>
+
+<pre class="code" data-lang="python"><code>import json
+
+schema = ManagementReport.model_json_schema()
+
+print(
+    json.dumps(schema, indent=2)
+)</code></pre>
+
+<p>Pydantic automatically generates a JSON Schema from the Python model.</p>
+
+<p>The schema may need to be adapted to the subset supported by your selected LLM provider.</p>
+
+<h3>Useful Pydantic methods</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Method</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>model_validate()</code></td><td>Validate a Python object</td></tr>
+<tr><td><code>model_validate_json()</code></td><td>Validate JSON text</td></tr>
+<tr><td><code>model_dump()</code></td><td>Convert model to dictionary</td></tr>
+<tr><td><code>model_dump_json()</code></td><td>Serialize model to JSON</td></tr>
+<tr><td><code>model_json_schema()</code></td><td>Generate JSON Schema</td></tr>
+<tr><td><code>model_copy()</code></td><td>Create a model copy</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s5-14"><span class="sec-num">5.14</span> Schema validation vs business validation</h2>
+
+<p>Suppose an LLM returns:</p>
+
+<pre class="code" data-lang="json"><code>{
+  "revenue": 1000000,
+  "expenses": 700000,
+  "profit": 900000
+}</code></pre>
+
+<p>All three fields contain valid numerical values.</p>
+
+<p>However:</p>
+
+<pre class="code" data-lang="text"><code>Revenue - Expenses = 300000</code></pre>
+
+<p>The reported profit is incorrect.</p>
+
+<p>Schema validation alone cannot identify this inconsistency unless additional validation rules are defined.</p>
+
+<h3>Business validation using Pydantic</h3>
+
+<pre class="code" data-lang="python" data-file="financial_report.py"><code>from decimal import Decimal
+from pydantic import BaseModel, model_validator
+
+
+class FinancialReport(BaseModel):
+
+    revenue: Decimal
+    expenses: Decimal
+    profit: Decimal
+
+    @model_validator(mode="after")
+    def validate_profit(self):
+
+        expected_profit = (
+            self.revenue - self.expenses
+        )
+
+        if self.profit != expected_profit:
+            raise ValueError(
+                "Profit does not match revenue minus expenses"
+            )
+
+        return self</code></pre>
+
+<h3>Validation layers</h3>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>LLM Response</li>
+    <li>JSON Parsing</li>
+    <li>Schema Validation</li>
+    <li>Business Rule Validation</li>
+    <li>Source Data Verification</li>
+    <li>Authorization Checks</li>
+    <li>Accept Output</li>
+  </ol>
+  <figcaption>Layers of validation applied to an LLM response before it is accepted</figcaption>
+</figure>
+
+<aside class="callout remember">
+<p>For business-critical reporting, it is even better to calculate financial metrics in Python rather than asking the model to generate them in the first place.</p>
+</aside>
+
+<div class="ch-part" id="c5-pd"><span class="ch-part-label">Part D</span> Constrained Decoding</div>
+
+<h2 id="s5-15"><span class="sec-num">5.15</span> What is constrained decoding?</h2>
+
+<p>In ordinary generation, an LLM selects tokens from its vocabulary according to probabilities and decoding settings.</p>
+
+<aside class="callout key">
+<p><strong>Constrained decoding</strong> restricts which tokens the model is permitted to generate based on a predefined format, grammar or schema.</p>
+</aside>
+
+<p>Suppose the allowed categories are:</p>
+
+<pre class="code" data-lang="text"><code>payment
+technical
+refund
+delivery</code></pre>
+
+<p>Without constraints, the model may generate:</p>
+
+<pre class="code" data-lang="text"><code>billing</code></pre>
+
+<p>With an appropriate enumeration constraint, the generation system restricts the output to supported values.</p>
+
+<h3>Internal mechanism</h3>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>Model Generates Token Probabilities</li>
+    <li>Grammar / Schema Constraint</li>
+    <li>Mask Invalid Candidate Tokens</li>
+    <li>Select Valid Token</li>
+    <li>Repeat</li>
+    <li>Schema-Compliant Output</li>
+  </ol>
+  <figcaption>How constrained decoding masks invalid tokens at every generation step</figcaption>
+</figure>
+
+<h3>Simplified probability example</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Candidate</th><th class="num">Original probability</th><th>Allowed?</th></tr></thead>
+<tbody>
+<tr><td>payment</td><td class="num">40%</td><td>Yes</td></tr>
+<tr><td>billing</td><td class="num">30%</td><td>No</td></tr>
+<tr><td>technical</td><td class="num">20%</td><td>Yes</td></tr>
+<tr><td>other</td><td class="num">10%</td><td>No</td></tr>
+</tbody>
+</table></div>
+
+<p>The invalid options are masked, and the valid probabilities are normalized before sampling.</p>
+
+<p>This example treats categories as single choices for simplicity. Actual constrained decoding operates on tokens and grammar states.</p>
+
+<h3>Advantages and limitations</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Advantages</th><th>Limitations</th></tr></thead>
+<tbody>
+<tr><td>More predictable output structure</td><td>Does not guarantee factual accuracy</td></tr>
+<tr><td>Fewer JSON parsing errors</td><td>Schema support varies</td></tr>
+<tr><td>Reduced formatting-related retries</td><td>Complex grammars can add overhead</td></tr>
+<tr><td>Easier application integration</td><td>Can still generate incorrect field values</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout tip" data-title="Connect to your experience">
+<p>Constrained decoding is also relevant to local LLM applications like <strong>OfflineLM</strong>, where grammar-constrained generation can help convert locally generated text into reliable machine-readable outputs.</p>
+</aside>
+
+<div class="ch-part" id="c5-pe"><span class="ch-part-label">Part E</span> Function Calling and Tool Calling</div>
+
+<h2 id="s5-16"><span class="sec-num">5.16</span> What is function calling?</h2>
+
+<aside class="callout key">
+<p><strong>Function calling</strong> is a mechanism that allows an LLM to request the execution of functions defined by your application.</p>
+</aside>
+
+<p>A normal LLM cannot independently access your PostgreSQL database, send an email, generate an Excel report or execute your Python functions.</p>
+
+<p>However, you can provide descriptions of available functions to the model. The model determines which function is required and generates the corresponding arguments.</p>
+
+<p>Your application then executes the function and returns the result to the model.</p>
+
+<figure class="fig">
+  <div class="compare">
+    <div class="card bad">
+      <h4>Without function calling</h4>
+      <pre class="code" data-lang="text"><code>User: What was our revenue yesterday?
+
+LLM: I do not have access to your company's
+     latest revenue information.</code></pre>
+    </div>
+    <div class="card good">
+      <h4>With function calling</h4>
+      <ol class="flow">
+        <li>User: What was our revenue yesterday?</li>
+        <li>LLM selects get_revenue()</li>
+        <li>Python executes database query</li>
+        <li>Database returns ₹5,00,000</li>
+        <li>Result is returned to LLM</li>
+        <li>LLM: Yesterday's revenue was ₹5 lakh.</li>
+      </ol>
+    </div>
+  </div>
+  <figcaption>The same question answered without and with function calling</figcaption>
+</figure>
+
+<h3>Most important concept</h3>
+
+<aside class="callout remember">
+<p><strong>The LLM does not directly execute your Python function.</strong></p>
+<p>It generates a structured request describing which function should be executed and with what arguments. Your application controls execution for client-side tools. Some providers also offer server-side tools that execute on their own infrastructure.</p>
+<p><a class="src" href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview" target="_blank" rel="noopener">Source: Claude Platform docs</a></p>
+</aside>
+
+<h2 id="s5-17"><span class="sec-num">5.17</span> Function calling vs tool calling</h2>
+
+<p>These terms are often used interchangeably, but tool calling is a broader concept.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Function calling</th><th>Tool calling</th></tr></thead>
+<tbody>
+<tr><td>Invokes a defined software function</td><td>Invokes an available capability</td></tr>
+<tr><td>Python function</td><td>Python function</td></tr>
+<tr><td>Database query function</td><td>Database access</td></tr>
+<tr><td>API wrapper</td><td>External API</td></tr>
+<tr><td>Custom business logic</td><td>Web search</td></tr>
+<tr><td>Report generation function</td><td>Code execution</td></tr>
+<tr><td>Generally application-defined</td><td>Can be application-defined or provider-hosted</td></tr>
+</tbody>
+</table></div>
+
+<p>Examples of tools available to an enterprise AI agent:</p>
+
+<figure class="fig">
+  <ol class="flow">
+    <li class="group"><span class="group-title">AI Agent</span>
+      <ul class="chips">
+        <li>Search Documents</li>
+        <li>Query Database</li>
+        <li>Read Excel</li>
+        <li>Execute Python</li>
+        <li>Generate Report</li>
+        <li>Create Chart</li>
+        <li>Send Email</li>
+        <li>Call REST API</li>
+        <li>Create Support Ticket</li>
+      </ul>
+    </li>
+  </ol>
+  <figcaption>Tools that an enterprise AI agent might be given</figcaption>
+</figure>
+
+<p>An AI agent becomes significantly more capable when it has access to appropriate tools.</p>
+
+<h2 id="s5-18"><span class="sec-num">5.18</span> Components of a tool definition</h2>
+
+<p>Every function exposed to an LLM typically contains the following information:</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Component</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Name</td><td>Identifies the function</td></tr>
+<tr><td>Description</td><td>Explains when and why to use it</td></tr>
+<tr><td>Input schema</td><td>Defines acceptable arguments</td></tr>
+<tr><td>Required parameters</td><td>Defines mandatory arguments</td></tr>
+<tr><td>Parameter descriptions</td><td>Explains the meaning of each argument</td></tr>
+<tr><td>Execution handler</td><td>Implements the actual operation</td></tr>
+<tr><td>Output contract</td><td>Defines what the application returns</td></tr>
+</tbody>
+</table></div>
+
+<h3>Example tool definition</h3>
+
+<pre class="code" data-lang="json" data-file="get_monthly_sales.tool.json"><code>{
+  "name": "get_monthly_sales",
+  "description": "Retrieve verified monthly sales metrics for a specified region.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "month": {
+        "type": "string",
+        "description": "Month in YYYY-MM format"
+      },
+      "region": {
+        "type": "string",
+        "enum": [
+          "north",
+          "south",
+          "east",
+          "west",
+          "all"
+        ]
+      }
+    },
+    "required": [
+      "month",
+      "region"
+    ],
+    "additionalProperties": false
+  }
+}</code></pre>
+
+<p>The model receives this definition, not necessarily the underlying Python implementation.</p>
+
+<p>Suppose the user asks:</p>
+
+<blockquote><p>What were the November 2026 sales in the western region?</p></blockquote>
+
+<p>The model can generate:</p>
+
+<pre class="code" data-lang="json"><code>{
+  "name": "get_monthly_sales",
+  "arguments": {
+    "month": "2026-11",
+    "region": "west"
+  }
+}</code></pre>
+
+<p>The backend executes:</p>
+
+<pre class="code" data-lang="python"><code>get_monthly_sales(
+    month="2026-11",
+    region="west"
+)</code></pre>
+
+<div class="ch-part" id="c5-pf"><span class="ch-part-label">Part F</span> Complete Function Calling Lifecycle</div>
+
+<h2 id="s5-19"><span class="sec-num">5.19</span> How does function calling work internally?</h2>
+
+<figure class="fig">
+<svg viewBox="0 0 640 672" role="img" aria-labelledby="f5-life-title" style="width:100%;height:auto;max-width:600px;display:block;margin:0 auto;font-family:inherit">
+  <title id="f5-life-title">Function-calling lifecycle. The user request goes to the LLM together with the tool definitions. The LLM decides whether a tool is required. If not, it gives the final answer. If yes, it generates a tool call; the application validates the arguments, checks authorization, executes the tool and returns the tool result to the LLM, which then continues or finishes.</title>
+  <defs>
+    <marker id="f5-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" style="fill:var(--muted,#64748b)"/>
+    </marker>
+  </defs>
+
+  <!-- 1. User request -->
+  <rect x="200" y="10" width="240" height="38" rx="8" style="fill:var(--bg,#ffffff);stroke:var(--border,#cbd5e1);stroke-width:1.5"/>
+  <text x="320" y="29" style="fill:var(--text,#1f2937);font-size:14px;text-anchor:middle;dominant-baseline:central">User Request</text>
+  <line x1="320" y1="48" x2="320" y2="69" marker-end="url(#f5-arrow)" style="stroke:var(--muted,#64748b);stroke-width:1.6"/>
+
+  <!-- 2. LLM + tool definitions -->
+  <rect x="200" y="70" width="240" height="38" rx="8" style="fill:color-mix(in srgb,var(--teal,#0f766e) 12%,var(--bg,#ffffff));stroke:var(--teal,#0f766e);stroke-width:1.5"/>
+  <text x="320" y="89" style="fill:var(--text,#1f2937);font-size:14px;text-anchor:middle;dominant-baseline:central">LLM + Tool Definitions</text>
+  <line x1="320" y1="108" x2="320" y2="127" marker-end="url(#f5-arrow)" style="stroke:var(--muted,#64748b);stroke-width:1.6"/>
+
+  <!-- 3. Decision -->
+  <polygon points="320,128 430,168 320,208 210,168" style="fill:color-mix(in srgb,var(--teal,#0f766e) 12%,var(--bg,#ffffff));stroke:var(--teal,#0f766e);stroke-width:1.5"/>
+  <text x="320" y="168" style="fill:var(--text,#1f2937);font-size:13.5px;text-anchor:middle;dominant-baseline:central">Is a tool required?</text>
+
+  <!-- No branch -->
+  <line x1="210" y1="168" x2="172" y2="168" marker-end="url(#f5-arrow)" style="stroke:var(--muted,#64748b);stroke-width:1.6"/>
+  <text x="191" y="157" style="fill:var(--muted,#64748b);font-size:12.5px;font-weight:600;text-anchor:middle">No</text>
+  <rect x="20" y="149" width="150" height="38" rx="8" style="fill:color-mix(in srgb,var(--green,#15803d) 14%,var(--bg,#ffffff));stroke:var(--green,#15803d);stroke-width:1.5"/>
+  <text x="95" y="168" style="fill:var(--text,#1f2937);font-size:14px;text-anchor:middle;dominant-baseline:central">Final Answer</text>
+
+  <!-- Yes branch -->
+  <line x1="320" y1="208" x2="320" y2="231" marker-end="url(#f5-arrow)" style="stroke:var(--muted,#64748b);stroke-width:1.6"/>
+  <text x="332" y="222" style="fill:var(--muted,#64748b);font-size:12.5px;font-weight:600">Yes</text>
+
+  <!-- 4. Generate tool call (model) -->
+  <rect x="200" y="232" width="240" height="38" rx="8" style="fill:color-mix(in srgb,var(--teal,#0f766e) 12%,var(--bg,#ffffff));stroke:var(--teal,#0f766e);stroke-width:1.5"/>
+  <text x="320" y="251" style="fill:var(--text,#1f2937);font-size:14px;text-anchor:middle;dominant-baseline:central">Generate Tool Call</text>
+  <line x1="320" y1="270" x2="320" y2="289" marker-end="url(#f5-arrow)" style="stroke:var(--muted,#64748b);stroke-width:1.6"/>
+
+  <!-- 5. Validate arguments (application) -->
+  <rect x="200" y="290" width="240" height="38" rx="8" style="fill:color-mix(in srgb,var(--amber,#b45309) 12%,var(--bg,#ffffff));stroke:var(--amber,#b45309);stroke-width:1.5"/>
+  <text x="320" y="309" style="fill:var(--text,#1f2937);font-size:14px;text-anchor:middle;dominant-baseline:central">Validate Arguments</text>
+  <line x1="320" y1="328" x2="320" y2="347" marker-end="url(#f5-arrow)" style="stroke:var(--muted,#64748b);stroke-width:1.6"/>
+
+  <!-- 6. Check authorization -->
+  <rect x="200" y="348" width="240" height="38" rx="8" style="fill:color-mix(in srgb,var(--amber,#b45309) 12%,var(--bg,#ffffff));stroke:var(--amber,#b45309);stroke-width:1.5"/>
+  <text x="320" y="367" style="fill:var(--text,#1f2937);font-size:14px;text-anchor:middle;dominant-baseline:central">Check Authorization</text>
+  <line x1="320" y1="386" x2="320" y2="405" marker-end="url(#f5-arrow)" style="stroke:var(--muted,#64748b);stroke-width:1.6"/>
+
+  <!-- 7. Execute tool -->
+  <rect x="200" y="406" width="240" height="38" rx="8" style="fill:color-mix(in srgb,var(--amber,#b45309) 12%,var(--bg,#ffffff));stroke:var(--amber,#b45309);stroke-width:1.5"/>
+  <text x="320" y="425" style="fill:var(--text,#1f2937);font-size:14px;text-anchor:middle;dominant-baseline:central">Execute Tool</text>
+  <line x1="320" y1="444" x2="320" y2="463" marker-end="url(#f5-arrow)" style="stroke:var(--muted,#64748b);stroke-width:1.6"/>
+
+  <!-- 8. Tool result -->
+  <rect x="200" y="464" width="240" height="38" rx="8" style="fill:color-mix(in srgb,var(--amber,#b45309) 12%,var(--bg,#ffffff));stroke:var(--amber,#b45309);stroke-width:1.5"/>
+  <text x="320" y="483" style="fill:var(--text,#1f2937);font-size:14px;text-anchor:middle;dominant-baseline:central">Tool Result</text>
+  <line x1="320" y1="502" x2="320" y2="521" marker-end="url(#f5-arrow)" style="stroke:var(--muted,#64748b);stroke-width:1.6"/>
+
+  <!-- 9. Return to LLM -->
+  <rect x="200" y="522" width="240" height="38" rx="8" style="fill:color-mix(in srgb,var(--amber,#b45309) 12%,var(--bg,#ffffff));stroke:var(--amber,#b45309);stroke-width:1.5"/>
+  <text x="320" y="541" style="fill:var(--text,#1f2937);font-size:14px;text-anchor:middle;dominant-baseline:central">Return to LLM</text>
+  <line x1="320" y1="560" x2="320" y2="579" marker-end="url(#f5-arrow)" style="stroke:var(--muted,#64748b);stroke-width:1.6"/>
+
+  <!-- 10. Continue or finish (model) -->
+  <rect x="200" y="580" width="240" height="38" rx="19" style="fill:color-mix(in srgb,var(--teal,#0f766e) 12%,var(--bg,#ffffff));stroke:var(--teal,#0f766e);stroke-width:1.5"/>
+  <text x="320" y="599" style="fill:var(--text,#1f2937);font-size:14px;text-anchor:middle;dominant-baseline:central">Continue or Finish</text>
+
+  <!-- continue loop back to the LLM -->
+  <path d="M440 599 H580 V89 H442" marker-end="url(#f5-arrow)" style="fill:none;stroke:var(--muted,#64748b);stroke-width:1.6;stroke-dasharray:5 4"/>
+  <text x="510" y="589" style="fill:var(--muted,#64748b);font-size:12.5px;font-weight:600;text-anchor:middle">continue</text>
+
+  <!-- finish path to the final answer -->
+  <path d="M200 599 H95 V189" marker-end="url(#f5-arrow)" style="fill:none;stroke:var(--muted,#64748b);stroke-width:1.6;stroke-dasharray:5 4"/>
+  <text x="148" y="589" style="fill:var(--muted,#64748b);font-size:12.5px;font-weight:600;text-anchor:middle">finish</text>
+
+  <!-- legend -->
+  <rect x="120" y="642" width="16" height="16" rx="3" style="fill:color-mix(in srgb,var(--teal,#0f766e) 12%,var(--bg,#ffffff));stroke:var(--teal,#0f766e);stroke-width:1.5"/>
+  <text x="144" y="650" style="fill:var(--muted,#64748b);font-size:12.5px;dominant-baseline:central">Model decides / generates</text>
+  <rect x="345" y="642" width="16" height="16" rx="3" style="fill:color-mix(in srgb,var(--amber,#b45309) 12%,var(--bg,#ffffff));stroke:var(--amber,#b45309);stroke-width:1.5"/>
+  <text x="369" y="650" style="fill:var(--muted,#64748b);font-size:12.5px;dominant-baseline:central">Application validates / executes</text>
+</svg>
+<figcaption>The function-calling lifecycle: the model chooses the tool; the application validates, authorizes and executes it</figcaption>
+</figure>
+
+<h3>Detailed example</h3>
+
+<h4>Step 1: User request</h4>
+
+<pre class="code" data-lang="text"><code>Compare November sales with October sales.</code></pre>
+
+<h4>Step 2: LLM selects tools</h4>
+
+<pre class="code" data-lang="json"><code>[
+  {
+    "name": "get_monthly_sales",
+    "arguments": {
+      "month": "2026-10",
+      "region": "all"
+    }
+  },
+  {
+    "name": "get_monthly_sales",
+    "arguments": {
+      "month": "2026-11",
+      "region": "all"
+    }
+  }
+]</code></pre>
+
+<h4>Step 3: Application executes the tools</h4>
+
+<pre class="code" data-lang="python"><code>october_sales = get_monthly_sales(
+    "2026-10", "all"
+)
+
+november_sales = get_monthly_sales(
+    "2026-11", "all"
+)</code></pre>
+
+<h4>Step 4: Tool results</h4>
+
+<pre class="code" data-lang="json"><code>{
+  "october_sales": 4000000,
+  "november_sales": 5000000
+}</code></pre>
+
+<h4>Step 5: Calculate growth using Python</h4>
+
+<pre class="code" data-lang="python"><code>growth = (
+    (november_sales - october_sales)
+    / october_sales
+) * 100</code></pre>
+
+<h4>Step 6: LLM generates the final response</h4>
+
+<pre class="code" data-lang="text"><code>November sales increased by 25% compared
+with October, rising from ₹40 lakh to ₹50 lakh.</code></pre>
+
+<aside class="callout key">
+<p>This is how an LLM can interact with real-time business information without requiring that information to be part of its training data.</p>
+</aside>

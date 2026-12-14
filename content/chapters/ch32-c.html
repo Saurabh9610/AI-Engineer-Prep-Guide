@@ -1,0 +1,417 @@
+<h2 id="s32-45"><span class="sec-num">32.45</span> Understanding availability</h2>
+<h3>Availability and downtime calculator</h3>
+<p>Assuming a 30-day month and continuous service availability measurement.</p>
+<p>Actual SLOs may be based on successful requests rather than elapsed downtime.</p>
+<h2 id="s32-46"><span class="sec-num">32.46</span> MTTR and MTBF</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>MTTR</td><td>Mean time to repair or recover, depending on definition</td></tr><tr><td>MTBF</td><td>Mean time between failures</td></tr><tr><td>MTTD</td><td>Mean time to detect a failure</td></tr><tr><td>RTO</td><td>Recovery time objective</td></tr><tr><td>RPO</td><td>Recovery point objective</td></tr></tbody></table></div>
+<p>Example:</p>
+<p>A document-processing service experiences three incidents requiring 10, 20 and 30 minutes to recover.</p>
+<tex-block>MTTR=\frac{10+20+30}{3}=20\text{ minutes}</tex-block>
+<p>Reducing recovery time is often just as important as reducing failure frequency.</p>
+<div class="ch-part" id="c32-ph"><span class="ch-part-label">Part H</span> LLM-Specific Error Handling</div>
+<h2 id="s32-47"><span class="sec-num">32.47</span> Common failures in AI applications</h2>
+<p>Unlike ordinary API integrations, LLM applications may encounter failures even when the provider returns a successful HTTP response.</p>
+<div class="tbl"><table><thead><tr><th>Failure</th><th>Recommended handling</th></tr></thead><tbody><tr><td>Connection timeout</td><td>Bounded retry</td></tr><tr><td>HTTP 429</td><td>Respect provider rate limits</td></tr><tr><td>Provider overload</td><td>Backoff and circuit breaker</td></tr><tr><td>Invalid API key</td><td>Fail without repeated retries</td></tr><tr><td>Context window exceeded</td><td>Reduce or restructure input</td></tr><tr><td>Output truncated</td><td>Adjust output budget or extraction strategy</td></tr><tr><td>Invalid JSON</td><td>Parse, repair or regenerate</td></tr><tr><td>Schema validation failure</td><td>Controlled regeneration or review</td></tr><tr><td>Hallucinated information</td><td>Evidence validation</td></tr><tr><td>Incorrect tool call</td><td>Validate tool name and arguments</td></tr><tr><td>Retrieval failure</td><td>Distinguish empty results from infrastructure failures</td></tr><tr><td>Streaming interruption</td><td>Preserve partial output and execution state</td></tr><tr><td>User cancellation</td><td>Stop eligible processing and clean up</td></tr><tr><td>Token quota exceeded</td><td>Reject or defer according to business policy</td></tr></tbody></table></div>
+<h2 id="s32-48"><span class="sec-num">32.48</span> Retry vs regenerate vs repair</h2>
+<p>These are three different recovery strategies.</p>
+<h3>Retry</h3>
+<p>Repeat an operation after a transient execution failure.</p>
+<pre class="code" data-lang="text"><code>Network Timeout → Retry Provider Request</code></pre>
+<h3>Regenerate</h3>
+<p>Request a new model output because the previous output was unsuitable.</p>
+<pre class="code" data-lang="text"><code>Invalid Extraction → Request New Structured Output</code></pre>
+<h3>Repair</h3>
+<p>Correct recoverable structural problems without unnecessarily repeating full inference.</p>
+<pre class="code" data-lang="text"><code>Malformed JSON → Structural Repair → Validate</code></pre>
+<p>For your Nemotron judicial extraction pipeline, a JSON parsing error does not always require reprocessing the complete original document.</p>
+<p>But if the extracted legal facts are incorrect, merely repairing JSON syntax is insufficient.</p>
+<h2 id="s32-49"><span class="sec-num">32.49</span> Structured LLM output validation</h2>
+<pre class="code" data-lang="python"><code>from datetime import date
+from pydantic import BaseModel, ValidationError
+class JudgmentMetadata(BaseModel):
+    court: str
+    case_number: str
+    judgment_date: date | None
+    petitioner: list[str]
+    respondent: list[str]</code></pre>
+<pre class="code" data-lang="python"><code>def validate_llm_output(raw_output):
+    try:
+        return JudgmentMetadata.model_validate_json(
+            raw_output
+        )
+    except ValidationError as exc:
+        raise InvalidLLMResponseError(
+            "Judgment metadata failed validation"
+        ) from exc</code></pre>
+<p>Successful schema validation does not establish factual correctness.</p>
+<p>For example:</p>
+<pre class="code" data-lang="json"><code>{
+  "court": "Supreme Court",
+  "case_number": "CA 123/2025",
+  "judgment_date": "2025-01-10",
+  "petitioner": ["Party B"],
+  "respondent": ["Party A"]
+}</code></pre>
+<p>This could be valid JSON and satisfy the schema while incorrectly reversing the parties.</p>
+<p>A complete pipeline needs multiple layers.</p>
+<pre class="code" data-lang="text"><code>LLM Output
+     ↓
+JSON Parsing
+     ↓
+Schema Validation
+     ↓
+Business Rule Validation
+     ↓
+Source Evidence Verification
+     ↓
+Persist Validated Result</code></pre>
+<h2 id="s32-50"><span class="sec-num">32.50</span> Handling LLM streaming failures</h2>
+<p>Suppose Claude generates 2,000 tokens and the streaming connection fails after 1,500 tokens.</p>
+<p>Incorrect approach:</p>
+<pre class="code" data-lang="text"><code>Save partial answer as completed</code></pre>
+<p>Better approach:</p>
+<pre class="code" data-lang="json"><code>{
+  "session_id": "SESSION101",
+  "status": "failed",
+  "partial_response_available": true,
+  "error_code": "STREAM_INTERRUPTED",
+  "retryable": true
+}</code></pre>
+<p>You should preserve partial output where appropriate, record the interruption, reconcile token usage and avoid presenting incomplete responses as completed answers.</p>
+<p>Automatically restarting the stream and appending the new response may produce duplicated or inconsistent text.</p>
+<h2 id="s32-51"><span class="sec-num">32.51</span> Handling cancellation correctly</h2>
+<pre class="code" data-lang="python"><code>import asyncio
+async def stream_analysis():
+    try:
+        async for token in llm_stream():
+            yield token
+    except asyncio.CancelledError:
+        logger.info("Analysis task cancelled")
+        raise
+    except Exception:
+        logger.exception("Analysis stream failed")
+        raise
+    finally:
+        await cleanup_resources()</code></pre>
+<p><code>llm_stream()</code> and <code>cleanup_resources()</code> represent your provider integration and resource management implementations.</p>
+<p>For your <code>RUNNING_INTERACT_TASKS</code> registry, cleanup should remove completed or cancelled task references to avoid retaining unnecessary objects.</p>
+<p>In a distributed deployment, also persist cancellation state outside the individual process.</p>
+<h2 id="s32-52"><span class="sec-num">32.52</span> Error handling after streaming has started</h2>
+<p>This is a particularly useful FastAPI interview question.</p>
+<p><strong>Can you return HTTP 500 after the streaming response has already started?</strong></p>
+<p>Generally, once the HTTP status and response headers have been sent, you cannot replace them with a new HTTP error response.</p>
+<p>Instead, communicate an application-level error event.</p>
+<pre class="code" data-lang="text"><code>event: error
+data: {"code":"LLM_STREAM_FAILED","retryable":true}</code></pre>
+<p>The frontend can then display an error and offer an appropriate recovery action.</p>
+<p>Persist the corresponding execution status independently so it remains available after a page refresh.</p>
+<div class="ch-part" id="c32-pi"><span class="ch-part-label">Part I</span> Practical Project — Fault-Tolerant LLM Integration Framework</div>
+<h2 id="s32-53"><span class="sec-num">32.53</span> Problem statement</h2>
+<p>Build a reusable LLM service that supports multiple providers and includes request timeouts, controlled retries, structured output validation, logging, usage tracking, cancellation and controlled fallback.</p>
+<h3>Architecture</h3>
+<p>FastAPI / Django Application</p>
+<p>Request Validation and Authorization</p>
+<p>Quota Check and Rate Limiter</p>
+<p>Timeout, Retry and Circuit Breaker</p>
+<p><strong>Primary provider</strong></p>
+<p>Claude</p>
+<p><strong>Approved fallback</strong></p>
+<p>Bedrock model</p>
+<p>Schema and Evidence Validation</p>
+<p>Result Persistence</p>
+<p>Usage and Telemetry</p>
+<p>Proposed architecture. Authorization, cancellation and observability apply throughout execution.</p>
+<h2 id="s32-54"><span class="sec-num">32.54</span> Project folder structure</h2>
+<pre class="code" data-lang="text"><code>llm_service/
+│
+├── main.py
+├── config.py
+├── exceptions.py
+│
+├── providers/
+│   ├── base.py
+│   ├── anthropic_provider.py
+│   ├── bedrock_provider.py
+│   └── local_provider.py
+│
+├── resilience/
+│   ├── retry.py
+│   ├── timeout.py
+│   ├── circuit_breaker.py
+│   └── rate_limiter.py
+│
+├── services/
+│   ├── llm_service.py
+│   ├── validation.py
+│   └── usage_tracking.py
+│
+├── observability/
+│   ├── logger.py
+│   ├── metrics.py
+│   └── tracing.py
+│
+└── tests/
+    ├── test_retry.py
+    ├── test_validation.py
+    └── test_provider_failure.py</code></pre>
+<h2 id="s32-55"><span class="sec-num">32.55</span> Step 1: Define application exceptions</h2>
+<pre class="code" data-lang="python"><code>class LLMError(Exception):
+    pass
+class RetryableLLMError(LLMError):
+    pass
+class PermanentLLMError(LLMError):
+    pass
+class InvalidLLMOutputError(LLMError):
+    pass
+class ProviderUnavailableError(
+    RetryableLLMError):
+    pass
+class ProviderAuthenticationError(
+    PermanentLLMError):
+    pass
+class ContextLimitExceededError(
+    PermanentLLMError):
+    pass</code></pre>
+<p>Provider adapters translate SDK-specific exceptions into these common application categories.</p>
+<p>This prevents your business logic from becoming tightly coupled to one LLM provider.</p>
+<h2 id="s32-56"><span class="sec-num">32.56</span> Step 2: Define a common provider interface</h2>
+<pre class="code" data-lang="python"><code>from typing import Protocol
+class LLMProvider(Protocol):
+    async def generate(
+        self,
+        prompt: str
+    ) -&gt; str:
+        ...</code></pre>
+<p>Every supported provider implements this interface.</p>
+<h2 id="s32-57"><span class="sec-num">32.57</span> Step 3: Implement a retryable LLM service</h2>
+<pre class="code" data-lang="python"><code>import asyncio
+import logging
+from tenacity import (
+    retry,
+    stop_after_attempt,
+    wait_random_exponential,
+    retry_if_exception_type,
+    before_sleep_log)
+logger = logging.getLogger(__name__)
+class LLMService:
+    def __init__(self, provider):
+        self.provider = provider
+    @retry(
+        stop=stop_after_attempt(3),
+        wait=wait_random_exponential(
+            multiplier=1,
+            max=10
+        ),
+        retry=retry_if_exception_type(
+            RetryableLLMError
+        ),
+        before_sleep=b
+efore_sleep_log(
+            logger,
+            logging.WARNING</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>This implementation provides three maximum attempts, randomized exponential backoff, a 30-second per-attempt deadline and a separate 60-second overall deadline.</p>
+<p>Retrying timed-out inference may incur duplicate provider costs. A real implementation should account for provider retry behaviour and request semantics.</p>
+<h2 id="s32-58"><span class="sec-num">32.58</span> Step 4: Implement a simulated failing provider</h2>
+<pre class="code" data-lang="python"><code>class MockProvider:
+    def __init__(self):
+        self.attempts = 0
+    async def generate(self, prompt):
+        self.attempts += 1
+        if self.attempts &lt; 3:
+            raise ProviderUnavailableError(
+                "Temporary provider failure"
+            )
+        return '{"status": "completed"}'</code></pre>
+<p>Execute:</p>
+<pre class="code" data-lang="python"><code>async def main():
+    provider = MockProvider()
+    service = LLMService(provider)
+    result = await service.generate(
+        "Analyze the document"
+    )
+    print(result)
+asyncio.run(main())</code></pre>
+<p>Expected behaviour:</p>
+<pre class="code" data-lang="text"><code>Attempt 1 → Provider unavailable
+
+Attempt 2 → Provider unavailable
+
+Attempt 3 → Success
+
+{"status": "completed"}</code></pre>
+<p>The provider is simulated. No actual LLM API is called.</p>
+<h2 id="s32-59"><span class="sec-num">32.59</span> Step 5: Global FastAPI exception handler</h2>
+<p>Instead of repeating error formatting in every endpoint, centralize it.</p>
+<pre class="code" data-lang="python"><code>from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+app = FastAPI()
+@app.exception_handler(ProviderUnavailableError)
+async def handle_provider_error(
+    request: Request,
+    exc: ProviderUnavailableError):
+    logger.error(
+        "LLM provider unavailable"
+    )
+    return JSONResponse(
+        status_code=503,
+        content={
+            "code": "LLM_PROVIDER_UNAVAILABLE",
+            "message": (
+                "AI analysis is temporarily unavailable."
+            ),
+            "retryable": True
+        }
+    )</code></pre>
+<p>The user receives a safe and understandable response rather than the internal exception traceback.</p>
+<p>A production application should include request correlation IDs, safe diagnostic logging and other error mappings.</p>
+<h2 id="s32-60"><span class="sec-num">32.60</span> Step 6: Test retry behaviour</h2>
+<pre class="code" data-lang="python"><code>import pytest
+@pytest.mark.asyncio
+async def test_provider_recovers():
+    provider = MockProvider()
+    service = LLMService(provider)
+    result = await service.generate(
+        "Analyze document"
+    )
+    assert provider.attempts == 3
+    assert result == '{"status": "completed"}'</code></pre>
+<p>Also test permanent failures.</p>
+<pre class="code" data-lang="python"><code>class InvalidCredentialsProvider:
+    def __init__(self):
+        self.attempts = 0
+    async def generate(self, prompt):
+        self.attempts += 1
+        raise ProviderAuthenticationError(
+            "Invalid credentials"
+        )</code></pre>
+<pre class="code" data-lang="python"><code>@pytest.mark.asyncio
+async def test_permanent_failure_not_retried():
+    provider = InvalidCredentialsProvider()
+    service = LLMService(provider)
+    with pytest.raises(
+        ProviderAuthenticationError
+    ):
+        await service.generate("Test")
+    assert provider.attempts == 1</code></pre>
+<p>These tests verify that temporary failures are retried while permanent failures are not.</p>
+<p>In ordinary unit tests, you can replace retry waiting with a no-wait strategy to keep the test suite fast.</p>
+<p>The framework above implements the core retry and timeout functionality. Circuit breaking, persistent usage tracking, provider fallback and distributed rate limiting are proposed extensions, not implemented components of this example.</p>
+<div class="ch-part" id="c32-pj"><span class="ch-part-label">Part J</span> Chaos Engineering and Failure Testing</div>
+<h2 id="s32-61"><span class="sec-num">32.61</span> What is chaos engineering?</h2>
+<p>Chaos engineering is the practice of introducing controlled failures to evaluate system resilience.</p>
+<p>Instead of discovering during a real outage that your application cannot recover, deliberately test failure scenarios in an authorized and controlled environment.</p>
+<div class="tbl"><table><thead><tr><th>Experiment</th><th>Expected system behaviour</th></tr></thead><tbody><tr><td>LLM provider returns HTTP 503</td><td>Bounded retry and circuit breaker</td></tr><tr><td>Redis becomes unavailable</td><td>Controlled degradation or recovery</td></tr><tr><td>Worker process terminates</td><td>Recover unfinished durable jobs</td></tr><tr><td>PostgreSQL connection fails</td><td>Report temporary service failure</td></tr><tr><td>Duplicate queue message arrives</td><td>Idempotent handling</td></tr><tr><td>OCR process hangs</td><td>Execution timeout and cleanup</td></tr><tr><td>Invalid LLM JSON arrives</td><td>Repair or validation failure</td></tr><tr><td>Browser disconnects</td><td>Apply session continuation policy</td></tr><tr><td>User cancels processing</td><td>Stop eligible operations</td></tr><tr><td>Database write fails after inference</td><td>Recover using available persisted results</td></tr></tbody></table></div>
+<h2 id="s32-62"><span class="sec-num">32.62</span> What is fault injection?</h2>
+<p>Fault injection deliberately introduces a particular error into a component.</p>
+<pre class="code" data-lang="python"><code>from unittest.mock import AsyncMock
+provider = AsyncMock()
+provider.generate.side_effect = [
+    ProviderUnavailableError(
+        "Simulated outage"
+    ),
+    '{"status": "completed"}']</code></pre>
+<p>The first provider invocation fails, and the second succeeds.</p>
+<p>This helps verify recovery logic without calling external services.</p>
+<div class="ch-part" id="c32-pk"><span class="ch-part-label">Part K</span> Scenario-Based Interview Questions</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q32-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Claude frequently returns HTTP 429</span></summary><div class="ans"><p>I would first inspect the provider's request and token quota behaviour. I would implement a distributed rate limiter, bounded concurrency and appropriate deferred retries with backoff and jitter.</p><p>I would also respect provider-supplied retry instructions and avoid allowing every worker to independently retry without shared coordination.</p></div></details>
+<details class="qa" id="q32-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your LLM returns malformed JSON</span></summary><div class="ans"><p>I would distinguish JSON syntax errors from schema and semantic errors.</p><p>Recoverable structural issues could be repaired before validation. Missing or incorrect facts would require source-based regeneration or review.</p><p>I would preserve the original output and failure category for investigation.</p></div></details>
+<details class="qa" id="q32-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Your application works locally but fails in production</span></summary><div class="ans"><p>I would inspect structured logs, environment configuration, dependency versions, resource usage and network connectivity.</p><p>I would use correlation IDs and distributed traces to identify the exact failing component rather than assuming the problem is in the application code.</p></div></details>
+<details class="qa" id="q32-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Your scraper crashes after processing 80% of the dataset</span></summary><div class="ans"><p>I would use persistent checkpoints and durable job states so completed work does not need to be repeated.</p><p>Unfinished operations would be recovered through bounded retries and idempotent processing.</p><p>Permanent failures would be quarantined or moved to a dead-letter workflow.</p></div></details>
+<details class="qa" id="q32-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Your LLM provider is unavailable for 20 minutes</span></summary><div class="ans"><p>I would use a circuit breaker to prevent repeated failing requests.</p><p>Where an approved fallback model exists, I could route eligible workloads to it.</p><p>Otherwise, the application would return a controlled temporary failure or defer appropriate background jobs.</p></div></details>
+<details class="qa" id="q32-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Your AI dashboard fails because the LLM is unavailable</span></summary><div class="ans"><p>I would separate deterministic business calculations from AI interpretation.</p><p>SQL, Pandas, KPI displays and charts should remain available independently.</p><p>Only the AI-generated explanation would be temporarily disabled.</p></div></details>
+<details class="qa" id="q32-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">Your API returns 200 but the analysis is incorrect</span></summary><div class="ans"><p>I would investigate application-level validation, not merely HTTP status.</p><p>For document extraction, I would introduce schema validation, business-rule checks and source evidence verification.</p><p>For analytical calculations, I would compare results against deterministic reference calculations.</p></div></details>
+<details class="qa" id="q32-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">Your API becomes slow after introducing retries</span></summary><div class="ans"><p>I would inspect retry frequency, maximum attempts, SDK-level retries and total request deadlines.</p><p>Nested retry mechanisms can multiply request counts significantly.</p><p>I would coordinate retry budgets across layers and introduce circuit breaking for persistent failures.</p></div></details>
+<details class="qa" id="q32-s9" data-level="Scenario-based"><summary><span class="q-num">S9</span><span class="q-text">How do you debug an error across Django, FastAPI and Redis?</span></summary><div class="ans"><p>I would propagate correlation and tracing identifiers across service calls, queue messages and worker execution.</p><p>Structured logs and distributed traces would allow me to reconstruct the request lifecycle and identify the failing stage.</p></div></details>
+<details class="qa" id="q32-s10" data-level="Scenario-based"><summary><span class="q-num">S10</span><span class="q-text">How would you handle an interrupted LLM streaming response?</span></summary><div class="ans"><p>I would preserve partial output where appropriate, emit an application-level error event if the connection remains usable and persist the final execution status.</p><p>I would reconcile available usage information and ensure that retrying does not silently duplicate previously generated content.</p></div></details>
+<div class="ch-part" id="c32-pl"><span class="ch-part-label">Part L</span> Important Interview Questions and Answers</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q32-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is an exception?</span></summary><div class="ans"><p>An event that interrupts normal program execution.</p></div></details>
+<details class="qa" id="q32-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is <code>finally</code>?</span></summary><div class="ans"><p>A block used for cleanup when leaving a try construct under ordinary execution.</p></div></details>
+<details class="qa" id="q32-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is a custom exception?</span></summary><div class="ans"><p>An application-specific exception class.</p></div></details>
+<details class="qa" id="q32-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is exception propagation?</span></summary><div class="ans"><p>An exception moving through calling functions until handled.</p></div></details>
+<details class="qa" id="q32-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is exception chaining?</span></summary><div class="ans"><p>Preserving the original exception when translating it into another exception.</p></div></details>
+<details class="qa" id="q32-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is EAFP?</span></summary><div class="ans"><p>Attempting an operation and handling applicable failures.</p></div></details>
+<details class="qa" id="q32-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is LBYL?</span></summary><div class="ans"><p>Checking relevant conditions before performing an operation.</p></div></details>
+<details class="qa" id="q32-8" data-level="Intermediate"><summary><span class="q-num">Q8</span><span class="q-text">Why avoid bare except?</span></summary><div class="ans"><p>It can catch interrupts, cancellation and other exceptions unintentionally.</p></div></details>
+<details class="qa" id="q32-9" data-level="Intermediate"><summary><span class="q-num">Q9</span><span class="q-text">Logging vs print?</span></summary><div class="ans"><p>Logging provides severity levels, configurable destinations and diagnostic context.</p></div></details>
+<details class="qa" id="q32-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is structured logging?</span></summary><div class="ans"><p>Recording events using consistent machine-readable fields.</p></div></details>
+<details class="qa" id="q32-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is log rotation?</span></summary><div class="ans"><p>Managing log-file growth through rotation and retention.</p></div></details>
+<details class="qa" id="q32-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is a correlation ID?</span></summary><div class="ans"><p>An identifier connecting related operations.</p></div></details>
+<details class="qa" id="q32-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is distributed tracing?</span></summary><div class="ans"><p>Tracking execution across multiple application components.</p></div></details>
+<details class="qa" id="q32-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is observability?</span></summary><div class="ans"><p>Understanding internal system behaviour using external signals.</p></div></details>
+<details class="qa" id="q32-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is OpenTelemetry?</span></summary><div class="ans"><p>A vendor-neutral telemetry instrumentation and collection framework.</p></div></details>
+<details class="qa" id="q32-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is a transient error?</span></summary><div class="ans"><p>A temporary failure that may resolve without intervention.</p></div></details>
+<details class="qa" id="q32-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is a retry?</span></summary><div class="ans"><p>Another attempt after an eligible failure.</p></div></details>
+<details class="qa" id="q32-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is exponential backoff?</span></summary><div class="ans"><p>Increasing retry delays exponentially.</p></div></details>
+<details class="qa" id="q32-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is jitter?</span></summary><div class="ans"><p>Random variation in retry timing.</p></div></details>
+<details class="qa" id="q32-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is Tenacity?</span></summary><div class="ans"><p>A Python retry-policy library.</p></div></details>
+<details class="qa" id="q32-21" data-level="Beginner"><summary><span class="q-num">Q21</span><span class="q-text">What is a retry storm?</span></summary><div class="ans"><p>Excessive synchronized retry traffic that worsens an outage.</p></div></details>
+<details class="qa" id="q32-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is a timeout?</span></summary><div class="ans"><p>A configured limit on waiting or execution.</p></div></details>
+<details class="qa" id="q32-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is a circuit breaker?</span></summary><div class="ans"><p>A mechanism preventing repeated ordinary calls to an unhealthy dependency.</p></div></details>
+<details class="qa" id="q32-24" data-level="Beginner"><summary><span class="q-num">Q24</span><span class="q-text">What is a bulkhead?</span></summary><div class="ans"><p>Resource isolation between workloads.</p></div></details>
+<details class="qa" id="q32-25" data-level="Beginner"><summary><span class="q-num">Q25</span><span class="q-text">What is fallback?</span></summary><div class="ans"><p>An acceptable alternative when the primary operation fails.</p></div></details>
+<details class="qa" id="q32-26" data-level="Beginner"><summary><span class="q-num">Q26</span><span class="q-text">What is graceful degradation?</span></summary><div class="ans"><p>Preserving useful functionality during partial system failure.</p></div></details>
+<details class="qa" id="q32-27" data-level="Beginner"><summary><span class="q-num">Q27</span><span class="q-text">What is fault tolerance?</span></summary><div class="ans"><p>Continuing required operation despite specified failures.</p></div></details>
+<details class="qa" id="q32-28" data-level="Beginner"><summary><span class="q-num">Q28</span><span class="q-text">What is resilience?</span></summary><div class="ans"><p>The ability to withstand and recover from failures.</p></div></details>
+<details class="qa" id="q32-29" data-level="Beginner"><summary><span class="q-num">Q29</span><span class="q-text">What is an SLI?</span></summary><div class="ans"><p>A measured service-level indicator.</p></div></details>
+<details class="qa" id="q32-30" data-level="Beginner"><summary><span class="q-num">Q30</span><span class="q-text">What is an SLO?</span></summary><div class="ans"><p>A target for service-level performance.</p></div></details>
+<details class="qa" id="q32-31" data-level="Beginner"><summary><span class="q-num">Q31</span><span class="q-text">What is an SLA?</span></summary><div class="ans"><p>A contractual service-level agreement.</p></div></details>
+<details class="qa" id="q32-32" data-level="Beginner"><summary><span class="q-num">Q32</span><span class="q-text">What is MTTR?</span></summary><div class="ans"><p>Average time required to repair or recover.</p></div></details>
+<details class="qa" id="q32-33" data-level="Beginner"><summary><span class="q-num">Q33</span><span class="q-text">What is chaos engineering?</span></summary><div class="ans"><p>Controlled failure experimentation to evaluate resilience.</p></div></details>
+<details class="qa" id="q32-34" data-level="Beginner"><summary><span class="q-num">Q34</span><span class="q-text">What is fault injection?</span></summary><div class="ans"><p>Deliberately introducing a failure for testing.</p></div></details>
+<details class="qa" id="q32-35" data-level="Intermediate"><summary><span class="q-num">Q35</span><span class="q-text">Should every exception be retried?</span></summary><div class="ans"><p>No. Retry only eligible failures with appropriate operation semantics.</p></div></details>
+<details class="qa" id="q32-36" data-level="Intermediate"><summary><span class="q-num">Q36</span><span class="q-text">Does HTTP 200 guarantee correct LLM output?</span></summary><div class="ans"><p>No. Schema, semantic and evidence validation are also necessary.</p></div></details>
+<details class="qa" id="q32-37" data-level="Intermediate"><summary><span class="q-num">Q37</span><span class="q-text">Does cancelling an LLM request guarantee zero cost?</span></summary><div class="ans"><p>No. Already-started provider processing may still incur charges.</p></div></details>
+<details class="qa" id="q32-38" data-level="Scenario-based"><summary><span class="q-num">Q38</span><span class="q-text">How do you prevent cascading failures?</span></summary><div class="ans"><p>Use timeouts, circuit breakers, bulkheads and backpressure.</p></div></details>
+<div class="ch-part" id="c32-pm"><span class="ch-part-label">Part M</span> Relating This Topic to Your Professional Experience</div>
+<div class="tbl"><table><thead><tr><th>Your project or feature</th><th>Relevant reliability concept</th></tr></thead><tbody><tr><td><code>safe_bedrock_retrieve()</code></td><td>Bounded retries and backoff</td></tr><tr><td>Anthropic Claude integration</td><td>Provider exception handling</td></tr><tr><td>Interact streaming</td><td>Partial response recovery</td></tr><tr><td><code>RUNNING_INTERACT_TASKS</code></td><td>Cancellation and resource cleanup</td></tr><tr><td><code>stopped_reason</code></td><td>Failure classification</td></tr><tr><td>Batch audit logs</td><td>Persistent execution diagnostics</td></tr><tr><td>Nemotron JSON repair</td><td>Structured output recovery</td></tr><tr><td>Judicial scraping</td><td>Network failure handling</td></tr><tr><td>SQS processing architecture</td><td>Dead-letter queues and retries</td></tr><tr><td>OCR extraction</td><td>Timeout management</td></tr><tr><td>SQLAlchemy MissingGreenlet issue</td><td>Async database error diagnosis</td></tr><tr><td>LLM usage dashboard</td><td>Observability and metrics</td></tr><tr><td>Billing and quotas</td><td>Atomic operations and idempotency</td></tr><tr><td>Redis Streams</td><td>Recoverable event delivery</td></tr><tr><td>OfflineLM</td><td>Model-loading failure and memory management</td></tr></tbody></table></div>
+<h3>Interview-ready explanation</h3>
+<blockquote class="sample"><p>In my current role, I work with AI-powered document-processing applications involving multiple external services, including Anthropic Claude, AWS Bedrock, PostgreSQL and Redis.</p><p>I understand the importance of distinguishing temporary infrastructure failures from permanent validation and configuration errors.</p><p>For reliable AI integrations, I use or would introduce appropriate exception handling, bounded retries, exponential backoff, timeouts, persistent execution state and structured output validation.</p><p>I also consider distributed cancellation, logging, idempotency and observability to ensure long-running AI workloads remain recoverable.</p><p>My objective is to build applications that not only generate accurate responses under normal conditions but also handle failures predictably.</p></blockquote>
+<p>When using this answer, distinguish mechanisms you have implemented from improvements you would introduce.</p>
+<h2 id="s32-rev"><span class="sec-num">★</span> Revision Cheat Sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Problem</th><th>Solution</th></tr></thead><tbody><tr><td>Invalid user input</td><td>Validation and fail-fast</td></tr><tr><td>Unexpected exception</td><td>Log traceback and handle appropriately</td></tr><tr><td>Temporary network error</td><td>Retry</td></tr><tr><td>Repeated immediate retries</td><td>Exponential backoff</td></tr><tr><td>Synchronized retries</td><td>Jitter</td></tr><tr><td>Slow dependency</td><td>Timeout</td></tr><tr><td>Persistent provider failure</td><td>Circuit breaker</td></tr><tr><td>One workload exhausts resources</td><td>Bulkhead</td></tr><tr><td>Primary service unavailable</td><td>Approved fallback</td></tr><tr><td>Partial service failure</td><td>Graceful degradation</td></tr><tr><td>Duplicate task execution</td><td>Idempotency</td></tr><tr><td>Worker crash</td><td>Durable job recovery</td></tr><tr><td>Invalid LLM JSON</td><td>Repair or regeneration</td></tr><tr><td>Incorrect extracted facts</td><td>Evidence validation</td></tr><tr><td>Difficult production debugging</td><td>Structured logging</td></tr><tr><td>Cross-service failures</td><td>Distributed tracing</td></tr><tr><td>Excessive log storage</td><td>Log rotation</td></tr><tr><td>Unverified recovery mechanisms</td><td>Fault injection</td></tr><tr><td>Sensitive information in logs</td><td>Redaction and data minimization</td></tr></tbody></table></div>
+<h2 id="s32-prio"><span class="sec-num">★</span> What to prioritize for the interview</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead><tbody><tr><td>Python exception handling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>Custom exceptions</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>Logging and log levels</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>Structured logging</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>Transient vs permanent failures</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>Retry mechanisms</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>Exponential backoff and jitter</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>Tenacity</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>Timeout management</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>Circuit breaker</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>LLM error classification</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>JSON parsing and validation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>Streaming failure handling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>Distributed cancellation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>Fallback strategies</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>Graceful degradation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr><tr><td>Observability</td><td><span class="prio" data-p="High">High</span></td></tr><tr><td>Distributed tracing</td><td><span class="prio" data-p="High">High</span></td></tr><tr><td>OpenTelemetry</td><td><span class="prio" data-p="High">High</span></td></tr><tr><td>Bulkhead pattern</td><td><span class="prio" data-p="High">High</span></td></tr><tr><td>SLI, SLO and SLA</td><td><span class="prio" data-p="High">High</span></td></tr><tr><td>Chaos engineering</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr><tr><td>MTTR and MTBF</td><td><span class="prio" data-p="Medium">Medium</span></td></tr></tbody></table></div>
+<p>The code examples are educational and have not been independently executed here. Timeout values, retry limits, simulated failures and architecture choices are illustrative and should be tested against actual application requirements.</p>
+<h3>The most important takeaway</h3>
+<pre class="code" data-lang="text"><code>VALIDATION
+    → Prevent invalid operations
+
+EXCEPTION HANDLING
+    → Classify and manage failures
+
+LOGGING
+    → Record what happened
+
+METRICS
+    → Measure system behaviour
+
+TRACING
+    → Identify where failures occur
+
+TIMEOUTS
+    → Bound waiting
+
+RETRIES
+    → Recover transient failures
+
+BACKOFF + JITTER
+    → Prevent retry storms
+
+CIRCUIT BREAKER
+    → Protect unhealthy dependencies
+
+BULKHEAD
+    → Isolate workloads
+
+FALLBACK
+    → Provide acceptable alternatives
+
+IDEMPOTENCY
+    → Prevent duplicate effects
+
+FAULT TOLERANCE
+    → Maintain reliable service</code></pre>
+<p><strong>A strong AI Engineer does not assume that LLMs, APIs, databases and workers will always function correctly. They design the application with the expectation that failures will occur.</strong></p>

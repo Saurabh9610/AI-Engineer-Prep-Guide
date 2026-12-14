@@ -1,0 +1,1019 @@
+<h2 id="s18-26"><span class="sec-num">18.26</span> Tuple</h2>
+<p>A tuple is an ordered, immutable collection.</p>
+<pre class="code" data-lang="python"><code>coordinates = (10, 20)
+
+print(coordinates[0])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>10</code></pre>
+<h3>List vs tuple</h3>
+<div class="tbl"><table><thead><tr><th>List</th><th>Tuple</th></tr></thead><tbody>
+<tr><td>Mutable</td><td>Immutable</td></tr>
+<tr><td>Dynamic size</td><td>Fixed number of references</td></tr>
+<tr><td>Usually greater memory overhead</td><td>Often smaller memory overhead</td></tr>
+<tr><td>Suitable for changing collections</td><td>Suitable for fixed records</td></tr>
+<tr><td>Not hashable</td><td>Hashable if all elements are hashable</td></tr>
+</tbody></table></div>
+<h3>Single-element tuple</h3>
+<pre class="code" data-lang="python"><code>a = (10)
+
+b = (10,)
+
+print(type(a))
+print(type(b))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>&lt;class 'int'&gt;
+&lt;class 'tuple'&gt;</code></pre>
+<p>The comma creates the single-element tuple, not merely the parentheses.</p>
+<h2 id="s18-27"><span class="sec-num">18.27</span> Set</h2>
+<p>A set is an unordered collection of unique, hashable elements.</p>
+<pre class="code" data-lang="python"><code>numbers = {10, 20, 10, 30}
+
+print(numbers)</code></pre>
+<p>The resulting set contains:</p>
+<pre class="code" data-lang="text"><code>{10, 20, 30}</code></pre>
+<p>The displayed order should not be relied upon.</p>
+<h3>Set operations</h3>
+<pre class="code" data-lang="python"><code>a = {1, 2, 3, 4}
+
+b = {3, 4, 5, 6}
+
+print(a | b)  # Union
+
+print(a &amp; b)  # Intersection
+
+print(a - b)  # Difference
+
+print(a ^ b)  # Symmetric difference</code></pre>
+<p>Results:</p>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Result</th></tr></thead><tbody>
+<tr><td>Union</td><td><code>{1, 2, 3, 4, 5, 6}</code></td></tr>
+<tr><td>Intersection</td><td><code>{3, 4}</code></td></tr>
+<tr><td>Difference</td><td><code>{1, 2}</code></td></tr>
+<tr><td>Symmetric difference</td><td><code>{1, 2, 5, 6}</code></td></tr>
+</tbody></table></div>
+<h3>Set vs list membership</h3>
+<pre class="code" data-lang="python"><code>numbers_list = list(range(1000000))
+
+numbers_set = set(numbers_list)
+
+print(999999 in numbers_list)
+
+print(999999 in numbers_set)</code></pre>
+<p>Both return <code>True</code>.</p>
+<p>However, the expected average lookup complexity differs:</p>
+<div class="tbl"><table><thead><tr><th>Collection</th><th>Membership lookup</th></tr></thead><tbody>
+<tr><td>List</td><td>O(n)</td></tr>
+<tr><td>Set</td><td>O(1) average case</td></tr>
+</tbody></table></div>
+<p>This is why sets are particularly useful for duplicate detection and repeated membership checks.</p>
+<h2 id="s18-28"><span class="sec-num">18.28</span> Frozenset</h2>
+<p>A <code>frozenset</code> is an immutable set.</p>
+<pre class="code" data-lang="python"><code>permissions = frozenset([
+    "read",
+    "write"
+])</code></pre>
+<p>Unlike a normal set, a frozenset is hashable and can be used as a dictionary key.</p>
+<pre class="code" data-lang="python"><code>cache = {
+    frozenset(["read", "write"]): "editor"
+}</code></pre>
+<p>An ordinary set cannot be used as a dictionary key.</p>
+<h2 id="s18-29"><span class="sec-num">18.29</span> Dictionary</h2>
+<p>A dictionary stores key-value mappings.</p>
+<pre class="code" data-lang="python"><code>employee = {
+
+    "name": "Amit",
+
+    "department": "Engineering",
+
+    "salary": 50000
+}
+
+print(employee["department"])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Engineering</code></pre>
+<h3>Dictionary operations</h3>
+<pre class="code" data-lang="python"><code>employee["salary"] = 60000
+
+employee["city"] = "Mumbai"
+
+employee.pop("city")
+
+print(employee.keys())
+
+print(employee.values())
+
+print(employee.items())</code></pre>
+<h3>Dictionary ordering</h3>
+<p>Python dictionaries preserve insertion order as a language guarantee from Python 3.7 onward.</p>
+<pre class="code" data-lang="python"><code>data = {
+    "b": 2,
+    "a": 1,
+    "c": 3
+}
+
+print(list(data))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>['b', 'a', 'c']</code></pre>
+<p>Insertion order does not mean dictionary keys are automatically sorted.</p>
+<div class="ch-part" id="c18-pg"><span class="ch-part-label">Part G</span> Hashing and Dictionary Internals</div>
+<h2 id="s18-30"><span class="sec-num">18.30</span> What is hashing?</h2>
+<p>Hashing converts a value into an integer hash used by structures such as dictionaries and sets.</p>
+<pre class="code" data-lang="python"><code>print(hash("revenue"))
+
+print(hash(100))
+
+print(hash((1, 2)))</code></pre>
+<p>A hash helps the dictionary determine where to search for a key.</p>
+<h3>Important properties</h3>
+<p>Equal hashable objects must have equal hashes.</p>
+<p>Different objects can have the same hash.</p>
+<p>An object's hash must remain stable during its lifetime while it is being used as a dictionary key.</p>
+<h2 id="s18-31"><span class="sec-num">18.31</span> What is a hashable object?</h2>
+<p>A hashable object has a stable hash and compatible equality semantics.</p>
+<div class="tbl"><table><thead><tr><th>Object</th><th>Hashable?</th></tr></thead><tbody>
+<tr><td>Integer</td><td class="ok">Yes</td></tr>
+<tr><td>String</td><td class="ok">Yes</td></tr>
+<tr><td>Float</td><td class="ok">Yes</td></tr>
+<tr><td>Tuple containing integers</td><td class="ok">Yes</td></tr>
+<tr><td>Tuple containing a list</td><td class="no">No</td></tr>
+<tr><td>List</td><td class="no">No</td></tr>
+<tr><td>Dictionary</td><td class="no">No</td></tr>
+<tr><td>Set</td><td class="no">No</td></tr>
+<tr><td>Frozenset</td><td class="ok">Yes</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<pre class="code" data-lang="python"><code>data = {}
+
+data[[1, 2]] = "value"</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>TypeError: unhashable type: 'list'</code></pre>
+<p>Correct alternative:</p>
+<pre class="code" data-lang="python"><code>data[(1, 2)] = "value"</code></pre>
+<p>Immutability and hashability are closely related but are not identical concepts. Custom mutable objects can be hashable when their hash and equality semantics are appropriately defined.</p>
+<h2 id="s18-32"><span class="sec-num">18.32</span> How does a dictionary work internally?</h2>
+<p>A dictionary uses a hash-table-based structure.</p>
+<p>Suppose:</p>
+<pre class="code" data-lang="python"><code>data = {
+    "name": "Amit",
+    "age": 25
+}</code></pre>
+<p>Conceptual insertion:</p>
+<figure class="fig">
+<ol class="flow"><li>Key: "name"</li><li>Calculate hash("name")</li><li>Determine Candidate Slot</li><li>Store Key-Value Entry</li></ol>
+</figure>
+<p>Lookup:</p>
+<figure class="fig">
+<ol class="flow"><li>data["name"]</li><li>Calculate Hash</li><li>Locate Candidate Entry</li><li>Check Key Equality</li><li>Return "Amit"</li></ol>
+</figure>
+<p>Modern CPython dictionaries use compact storage structures that also preserve insertion order.</p>
+<p>The exact implementation is more sophisticated than a simple array of key-value pairs.</p>
+<h2 id="s18-33"><span class="sec-num">18.33</span> What is a hash collision?</h2>
+<p>A hash collision occurs when different keys produce the same hash value.</p>
+<pre class="code" data-lang="text"><code>Key A → Hash 101
+Key B → Hash 101</code></pre>
+<p>The dictionary must distinguish the keys even though their hashes match.</p>
+<p>CPython dictionaries use an open-addressing probing strategy to resolve collisions.</p>
+<h3>Why are dictionary lookups usually O(1)?</h3>
+<p>The hash table usually narrows the lookup to a small number of candidate positions without scanning every stored key.</p>
+<p>In pathological collision scenarios, lookup complexity can degrade toward O(n).</p>
+<div class="tbl"><table><thead><tr><th>Dictionary operation</th><th>Average complexity</th></tr></thead><tbody>
+<tr><td>Lookup</td><td>O(1)</td></tr>
+<tr><td>Insert</td><td>O(1) amortized</td></tr>
+<tr><td>Update</td><td>O(1)</td></tr>
+<tr><td>Delete</td><td>O(1)</td></tr>
+<tr><td>Iteration</td><td>O(n)</td></tr>
+</tbody></table></div>
+<h2 id="s18-34"><span class="sec-num">18.34</span> Tricky dictionary question</h2>
+<pre class="code" data-lang="python"><code>data = {
+
+    1: "integer",
+
+    True: "boolean",
+
+    1.0: "float"
+}
+
+print(data)
+
+print(len(data))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>{1: 'float'}
+1</code></pre>
+<h3>Why?</h3>
+<pre class="code" data-lang="python"><code>1 == True == 1.0</code></pre>
+<p>This evaluates to <code>True</code>.</p>
+<p>These values also have compatible hashes.</p>
+<p>The later assignments therefore update the existing dictionary entry instead of creating three separate entries.</p>
+<h2 id="s18-35"><span class="sec-num">18.35</span> Python hashing vs SHA-256</h2>
+<div class="tbl"><table><thead><tr><th><code>hash()</code></th><th>SHA-256</th></tr></thead><tbody>
+<tr><td>Used for dictionaries and sets</td><td>Cryptographic hashing</td></tr>
+<tr><td>Designed for efficient lookup</td><td>Designed for cryptographic properties</td></tr>
+<tr><td>Certain hashes vary between processes</td><td>Deterministic for identical input bytes</td></tr>
+<tr><td>Not suitable for persistent document fingerprints</td><td>Suitable for content fingerprinting</td></tr>
+<tr><td>Produces implementation-dependent integers</td><td>Produces a 256-bit digest</td></tr>
+</tbody></table></div>
+<h3>Important for document deduplication work</h3>
+<p>Do not use:</p>
+<pre class="code" data-lang="python"><code>document_id = hash(document_text)</code></pre>
+<p>as a persistent cross-process document fingerprint.</p>
+<p>Instead:</p>
+<pre class="code" data-lang="python"><code>import hashlib
+
+document_hash = hashlib.sha256(
+
+    document_text.encode("utf-8")
+
+).hexdigest()</code></pre>
+<p>For file-level deduplication, hash the original file bytes. For normalized text deduplication, hash the appropriately normalized text.</p>
+<p>These represent different definitions of duplicate content.</p>
+<div class="ch-part" id="c18-ph"><span class="ch-part-label">Part H</span> Specialized Python Collections</div>
+<h2 id="s18-36"><span class="sec-num">18.36</span> <code>collections.Counter</code></h2>
+<p>Counts occurrences of hashable objects.</p>
+<pre class="code" data-lang="python"><code>from collections import Counter
+
+regions = [
+
+    "West",
+
+    "South",
+
+    "West",
+
+    "North",
+
+    "South",
+
+    "West"
+]
+
+counts = Counter(regions)
+
+print(counts)
+
+print(counts.most_common(2))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Counter({'West': 3, 'South': 2, 'North': 1})
+
+[('West', 3), ('South', 2)]</code></pre>
+<p>Useful for counting document categories, API errors, customer complaints and transaction frequencies.</p>
+<h2 id="s18-37"><span class="sec-num">18.37</span> <code>defaultdict</code></h2>
+<p>A <code>defaultdict</code> automatically creates a default value when a missing key is accessed through indexing.</p>
+<h3>Without defaultdict</h3>
+<pre class="code" data-lang="python"><code>groups = {}
+
+for region, revenue in records:
+
+    if region not in groups:
+
+        groups[region] = []
+
+    groups[region].append(revenue)</code></pre>
+<h3>With defaultdict</h3>
+<pre class="code" data-lang="python"><code>from collections import defaultdict
+
+groups = defaultdict(list)
+
+for region, revenue in records:
+
+    groups[region].append(revenue)</code></pre>
+<p>Useful for grouping documents, transactions and results by category.</p>
+<h2 id="s18-38"><span class="sec-num">18.38</span> <code>deque</code></h2>
+<p>A deque is a double-ended queue supporting efficient insertion and removal at both ends.</p>
+<pre class="code" data-lang="python"><code>from collections import deque
+
+queue = deque()
+
+queue.append("Task 1")
+
+queue.append("Task 2")
+
+queue.appendleft("Urgent Task")
+
+print(queue.popleft())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Urgent Task</code></pre>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>List</th><th>Deque</th></tr></thead><tbody>
+<tr><td>Append at end</td><td>Amortized O(1)</td><td>O(1)</td></tr>
+<tr><td>Remove from end</td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td>Append at beginning</td><td>O(n)</td><td>O(1)</td></tr>
+<tr><td>Remove from beginning</td><td>O(n)</td><td>O(1)</td></tr>
+<tr><td>Random indexing</td><td>O(1)</td><td>O(n) away from ends</td></tr>
+</tbody></table></div>
+<h3>Practical bounded memory example</h3>
+<pre class="code" data-lang="python"><code>recent_messages = deque(
+    maxlen=100
+)</code></pre>
+<p>When more than 100 messages are appended, older entries are discarded automatically.</p>
+<p>This can be useful for maintaining bounded recent-event history.</p>
+<div class="ch-part" id="c18-pi"><span class="ch-part-label">Part I</span> Time and Space Complexity</div>
+<h2 id="s18-39"><span class="sec-num">18.39</span> What is Big O notation?</h2>
+<p>Big O describes how an algorithm's resource requirements grow as its input size increases.</p>
+<h3>Common complexities</h3>
+<div class="tbl"><table><thead><tr><th>Complexity</th><th>Name</th><th>Example</th></tr></thead><tbody>
+<tr><td>O(1)</td><td>Constant</td><td>List indexing</td></tr>
+<tr><td>O(log n)</td><td>Logarithmic</td><td>Binary search</td></tr>
+<tr><td>O(n)</td><td>Linear</td><td>Scan all documents</td></tr>
+<tr><td>O(n log n)</td><td>Linearithmic</td><td>Efficient comparison sorting</td></tr>
+<tr><td>O(n²)</td><td>Quadratic</td><td>Compare every pair</td></tr>
+<tr><td>O(2ⁿ)</td><td>Exponential</td><td>Enumerate all subsets</td></tr>
+</tbody></table></div>
+<h3>Comparison for 1,000 elements</h3>
+<div class="tbl"><table><thead><tr><th>Complexity</th><th class="num">Approximate growth expression</th></tr></thead><tbody>
+<tr><td>O(1)</td><td class="num">1</td></tr>
+<tr><td>O(log₂ n)</td><td class="num">10</td></tr>
+<tr><td>O(n)</td><td class="num">1,000</td></tr>
+<tr><td>O(n log₂ n)</td><td class="num">10,000</td></tr>
+<tr><td>O(n²)</td><td class="num">1,000,000</td></tr>
+</tbody></table></div>
+<p>These numbers illustrate growth rates, not exact CPU operation counts.</p>
+<h2 id="s18-40"><span class="sec-num">18.40</span> Practical optimization: Find duplicate documents</h2>
+<h3>Inefficient approach</h3>
+<pre class="code" data-lang="python"><code>def find_duplicates(ids):
+
+    duplicates = set()
+
+    for i in range(len(ids)):
+
+        for j in range(i + 1, len(ids)):
+
+            if ids[i] == ids[j]:
+
+                duplicates.add(ids[i])
+
+    return duplicates</code></pre>
+<p>Time complexity:</p>
+<tex-block>O(n^2)</tex-block>
+<h3>Optimized approach</h3>
+<pre class="code" data-lang="python"><code>def find_duplicates(ids):
+
+    seen = set()
+
+    duplicates = set()
+
+    for document_id in ids:
+
+        if document_id in seen:
+
+            duplicates.add(document_id)
+
+        else:
+
+            seen.add(document_id)
+
+    return duplicates</code></pre>
+<p>Expected average time complexity:</p>
+<tex-block>O(n)</tex-block>
+<p>Additional space complexity:</p>
+<tex-block>O(n)</tex-block>
+<p>For a judicial ingestion pipeline containing millions of records, choosing the correct algorithm can produce a much greater performance improvement than simply adding more workers.</p>
+<div class="ch-part" id="c18-pj"><span class="ch-part-label">Part J</span> Strings in Python</div>
+<h2 id="s18-41"><span class="sec-num">18.41</span> Strings are immutable</h2>
+<pre class="code" data-lang="python"><code>text = "Python"
+
+text[0] = "J"</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>TypeError</code></pre>
+<p>Instead:</p>
+<pre class="code" data-lang="python"><code>text = "J" + text[1:]
+
+print(text)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Jython</code></pre>
+<h2 id="s18-42"><span class="sec-num">18.42</span> String concatenation vs <code>join()</code></h2>
+<h3>Repeated concatenation</h3>
+<pre class="code" data-lang="python"><code>result = ""
+
+for text in documents:
+
+    result += text</code></pre>
+<p>Repeated concatenation can create unnecessary intermediate strings and copying. Some CPython cases are optimized, but that behavior should not be relied upon universally.</p>
+<h3>Better approach</h3>
+<pre class="code" data-lang="python"><code>result = "".join(documents)</code></pre>
+<p>For combining large numbers of document chunks, <code>join()</code> is generally a more predictable approach.</p>
+<h3>Useful string operations</h3>
+<pre class="code" data-lang="python"><code>text = "  Artificial Intelligence  "
+
+print(text.strip())
+
+print(text.lower())
+
+print(text.upper())
+
+print(text.replace("Artificial", "Applied"))
+
+print(text.split())</code></pre>
+<p>For Unicode-aware case-insensitive matching, consider:</p>
+<pre class="code" data-lang="python"><code>text.casefold()</code></pre>
+<h2 id="s18-43"><span class="sec-num">18.43</span> What is string interning?</h2>
+<p>String interning allows identical strings to share a canonical object in certain circumstances.</p>
+<pre class="code" data-lang="python"><code>import sys
+
+a = sys.intern(
+    "".join(["doc", "ument"])
+)
+
+b = sys.intern("document")
+
+print(a is b)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>True</code></pre>
+<p>Interning can reduce some duplication and optimize certain string comparisons.</p>
+<p>However, Python does not guarantee that every pair of equal strings automatically shares the same identity.</p>
+<p>Always use <code>==</code> for string value comparison.</p>
+<h2 id="s18-44"><span class="sec-num">18.44</span> Small integer caching</h2>
+<p>CPython commonly reuses integer objects within a small integer range, traditionally from -5 to 256.</p>
+<pre class="code" data-lang="python"><code>a = 100
+
+b = 100
+
+print(a is b)</code></pre>
+<p>This commonly returns <code>True</code> in CPython.</p>
+<p>For larger integers, identity behavior can depend on constant reuse and the execution environment.</p>
+<p><strong>Do not memorize the identity result for large integer literals as a universal Python guarantee.</strong></p>
+<p>Use:</p>
+<pre class="code" data-lang="python"><code>a == b</code></pre>
+<p>when comparing numerical values.</p>
+<div class="ch-part" id="c18-pk"><span class="ch-part-label">Part K</span> Functions and Argument Passing</div>
+<h2 id="s18-45"><span class="sec-num">18.45</span> Functions are first-class objects</h2>
+<p>Python functions can be assigned, passed and returned like other objects.</p>
+<pre class="code" data-lang="python"><code>def add(a, b):
+
+    return a + b
+
+
+operation = add
+
+print(operation(10, 20))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>30</code></pre>
+<h3>Passing a function as an argument</h3>
+<pre class="code" data-lang="python"><code>def execute(operation, a, b):
+
+    return operation(a, b)
+
+
+print(
+    execute(add, 10, 20)
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>30</code></pre>
+<p>This principle is used extensively in callbacks, decorators, tool registries and AI agent systems.</p>
+<h2 id="s18-46"><span class="sec-num">18.46</span> Is Python pass-by-value or pass-by-reference?</h2>
+<p>Python is commonly described as using <strong>call-by-sharing</strong> or <strong>pass-by-object-reference</strong>.</p>
+<p>A function parameter becomes a local name referring to the supplied object.</p>
+<h3>Mutable object example</h3>
+<pre class="code" data-lang="python"><code>def modify(numbers):
+
+    numbers.append(4)
+
+
+data = [1, 2, 3]
+
+modify(data)
+
+print(data)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1, 2, 3, 4]</code></pre>
+<p>The function modifies the shared list object.</p>
+<h3>Reassignment example</h3>
+<pre class="code" data-lang="python"><code>def modify(numbers):
+
+    numbers = [100, 200]
+
+
+data = [1, 2, 3]
+
+modify(data)
+
+print(data)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1, 2, 3]</code></pre>
+<p>Reassigning the local parameter does not rebind the caller's variable.</p>
+<h3>Interview answer</h3>
+<p>Python passes object references through assignment semantics. Mutating a shared mutable object can affect the caller, but reassigning a function's local parameter does not change the caller's name binding.</p>
+<h2 id="s18-47"><span class="sec-num">18.47</span> Mutable default argument problem</h2>
+<p>This is one of the most important Python interview questions.</p>
+<pre class="code" data-lang="python"><code>def append_item(item, items=[]):
+
+    items.append(item)
+
+    return items
+
+
+print(append_item(1))
+
+print(append_item(2))
+
+print(append_item(3))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1]
+[1, 2]
+[1, 2, 3]</code></pre>
+<h3>Why does this happen?</h3>
+<p>Default arguments are evaluated when the function is defined, not separately during every invocation.</p>
+<p>Therefore, the same list is reused.</p>
+<h3>Correct implementation</h3>
+<pre class="code" data-lang="python"><code>def append_item(item, items=None):
+
+    if items is None:
+
+        items = []
+
+    items.append(item)
+
+    return items</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1]
+[2]
+[3]</code></pre>
+<h3>Real-world relevance</h3>
+<p>This problem can cause conversation history, request configuration or document-processing results to accidentally persist across requests.</p>
+<p>In a multi-tenant application, unintended shared mutable state can create serious data-isolation problems.</p>
+<h2 id="s18-48"><span class="sec-num">18.48</span> <code>*args</code> and <code>**kwargs</code></h2>
+<h3><code>*args</code></h3>
+<p>Collects additional positional arguments into a tuple.</p>
+<pre class="code" data-lang="python"><code>def calculate_total(*args):
+
+    return sum(args)
+
+
+print(
+    calculate_total(10, 20, 30)
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>60</code></pre>
+<h3><code>**kwargs</code></h3>
+<p>Collects additional keyword arguments into a dictionary.</p>
+<pre class="code" data-lang="python"><code>def employee_details(**kwargs):
+
+    print(kwargs)
+
+
+employee_details(
+
+    name="Amit",
+
+    department="Engineering",
+
+    salary=50000
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="python"><code>{
+    "name": "Amit",
+    "department": "Engineering",
+    "salary": 50000
+}</code></pre>
+<h3>Argument unpacking</h3>
+<pre class="code" data-lang="python"><code>def add(a, b):
+
+    return a + b
+
+
+values = [10, 20]
+
+print(add(*values))</code></pre>
+<pre class="code" data-lang="python"><code>values = {
+    "a": 10,
+    "b": 20
+}
+
+print(add(**values))</code></pre>
+<p>Both return <code>30</code>.</p>
+<h2 id="s18-49"><span class="sec-num">18.49</span> Positional-only and keyword-only arguments</h2>
+<pre class="code" data-lang="python"><code>def generate_report(
+    organization_id,
+    /,
+    report_type,
+    *,
+    include_insights=True
+):
+
+    return {
+        "organization_id": organization_id,
+        "report_type": report_type,
+        "include_insights": include_insights
+    }</code></pre>
+<div class="tbl"><table><thead><tr><th>Syntax</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Before <code>/</code></td><td>Positional-only parameters</td></tr>
+<tr><td>Between <code>/</code> and <code>*</code></td><td>Positional or keyword parameters</td></tr>
+<tr><td>After <code>*</code></td><td>Keyword-only parameters</td></tr>
+</tbody></table></div>
+<p>Valid:</p>
+<pre class="code" data-lang="python"><code>generate_report(
+
+    101,
+
+    "monthly",
+
+    include_insights=False
+)</code></pre>
+<p>Keyword-only parameters are useful for making complex application configuration more explicit and readable.</p>
+<div class="ch-part" id="c18-pl"><span class="ch-part-label">Part L</span> Scope and Closures</div>
+<h2 id="s18-50"><span class="sec-num">18.50</span> What is the LEGB rule?</h2>
+<p>Python generally resolves names in the following order:</p>
+<pre class="code" data-lang="text"><code>L → Local
+
+E → Enclosing
+
+G → Global
+
+B → Built-in</code></pre>
+<h3>Example</h3>
+<pre class="code" data-lang="python"><code>x = "global"
+
+
+def outer():
+
+    x = "enclosing"
+
+    def inner():
+
+        x = "local"
+
+        print(x)
+
+    inner()
+
+
+outer()</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>local</code></pre>
+<p>If the local assignment is removed, the enclosing value is used.</p>
+<h2 id="s18-51"><span class="sec-num">18.51</span> Global keyword</h2>
+<pre class="code" data-lang="python"><code>count = 0
+
+
+def increment():
+
+    global count
+
+    count += 1
+
+
+increment()
+
+print(count)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>1</code></pre>
+<p><code>global</code> allows a function to rebind a module-level name.</p>
+<p>Avoid unnecessary mutable global state in production applications, especially when concurrent requests are involved.</p>
+<h2 id="s18-52"><span class="sec-num">18.52</span> Nonlocal keyword</h2>
+<pre class="code" data-lang="python"><code>def outer():
+
+    count = 0
+
+    def increment():
+
+        nonlocal count
+
+        count += 1
+
+        return count
+
+    return increment
+
+
+counter = outer()
+
+print(counter())
+
+print(counter())
+
+print(counter())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>1
+2
+3</code></pre>
+<p><code>nonlocal</code> allows rebinding a name in an enclosing function scope.</p>
+<h2 id="s18-53"><span class="sec-num">18.53</span> What is a closure?</h2>
+<p>A closure is a function that retains access to variables from its enclosing lexical scope, even after the enclosing function has returned.</p>
+<pre class="code" data-lang="python"><code>def multiplier(factor):
+
+    def multiply(value):
+
+        return value * factor
+
+    return multiply
+
+
+double = multiplier(2)
+
+triple = multiplier(3)
+
+print(double(10))
+
+print(triple(10))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>20
+30</code></pre>
+<p>Closures are useful in decorators, configurable callbacks and function factories.</p>
+<h3>AI engineering example</h3>
+<pre class="code" data-lang="python"><code>def create_model_runner(model_name):
+
+    def run(prompt):
+
+        return call_llm(
+            model=model_name,
+            prompt=prompt
+        )
+
+    return run</code></pre>
+<p>Different configured model runners can be created while sharing the same underlying implementation.</p>
+<h2 id="s18-54"><span class="sec-num">18.54</span> Late binding closure problem</h2>
+<p>Predict the output:</p>
+<pre class="code" data-lang="python"><code>functions = []
+
+for i in range(3):
+
+    functions.append(
+        lambda: i
+    )
+
+print([
+    fn() for fn in functions
+])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[2, 2, 2]</code></pre>
+<p>The functions access the same name when they are executed, after the loop has completed.</p>
+<h3>Correct implementation</h3>
+<pre class="code" data-lang="python"><code>functions = []
+
+for i in range(3):
+
+    functions.append(
+        lambda i=i: i
+    )
+
+print([
+    fn() for fn in functions
+])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[0, 1, 2]</code></pre>
+<p>This captures the current value through the function's default argument.</p>
+<p>It is a particularly useful concept when creating callbacks in loops.</p>
+<div class="ch-part" id="c18-pm"><span class="ch-part-label">Part M</span> Functional Programming</div>
+<h2 id="s18-55"><span class="sec-num">18.55</span> Lambda functions</h2>
+<p>A lambda is an anonymous function defined using a single expression.</p>
+<pre class="code" data-lang="python"><code>square = lambda x: x ** 2
+
+print(square(5))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>25</code></pre>
+<p>Equivalent:</p>
+<pre class="code" data-lang="python"><code>def square(x):
+
+    return x ** 2</code></pre>
+<h3>Practical sorting example</h3>
+<pre class="code" data-lang="python"><code>employees = [
+
+    {"name": "Amit", "salary": 50000},
+
+    {"name": "Neha", "salary": 80000},
+
+    {"name": "Priya", "salary": 60000}
+]
+
+result = sorted(
+
+    employees,
+
+    key=lambda employee: employee["salary"],
+
+    reverse=True
+)</code></pre>
+<p>Employees are sorted by salary in descending order.</p>
+<h2 id="s18-56"><span class="sec-num">18.56</span> <code>map()</code></h2>
+<p>Applies a function to each element of an iterable.</p>
+<pre class="code" data-lang="python"><code>numbers = [1, 2, 3, 4]
+
+result = map(
+
+    lambda x: x ** 2,
+
+    numbers
+)
+
+print(list(result))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1, 4, 9, 16]</code></pre>
+<p>In Python 3, <code>map()</code> returns an iterator rather than immediately constructing a list.</p>
+<h2 id="s18-57"><span class="sec-num">18.57</span> <code>filter()</code></h2>
+<p>Retains elements satisfying a condition.</p>
+<pre class="code" data-lang="python"><code>numbers = [1, 2, 3, 4, 5, 6]
+
+result = filter(
+
+    lambda x: x % 2 == 0,
+
+    numbers
+)
+
+print(list(result))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[2, 4, 6]</code></pre>
+<h2 id="s18-58"><span class="sec-num">18.58</span> <code>reduce()</code></h2>
+<p>Combines elements cumulatively into a single result.</p>
+<pre class="code" data-lang="python"><code>from functools import reduce
+
+numbers = [1, 2, 3, 4]
+
+result = reduce(
+
+    lambda a, b: a * b,
+
+    numbers
+)
+
+print(result)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>24</code></pre>
+<p>Execution:</p>
+<pre class="code" data-lang="text"><code>1 × 2 = 2
+
+2 × 3 = 6
+
+6 × 4 = 24</code></pre>
+<p>For common operations, prefer readable built-in alternatives such as <code>sum()</code>, <code>min()</code>, <code>max()</code> or <code>math.prod()</code>.</p>
+<div class="ch-part" id="c18-pn"><span class="ch-part-label">Part N</span> Comprehensions</div>
+<h2 id="s18-59"><span class="sec-num">18.59</span> List comprehension</h2>
+<p>Traditional approach:</p>
+<pre class="code" data-lang="python"><code>squares = []
+
+for number in range(5):
+
+    squares.append(
+        number ** 2
+    )</code></pre>
+<p>List comprehension:</p>
+<pre class="code" data-lang="python"><code>squares = [
+
+    number ** 2
+
+    for number in range(5)
+]</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[0, 1, 4, 9, 16]</code></pre>
+<h3>With filtering</h3>
+<pre class="code" data-lang="python"><code>even_squares = [
+
+    number ** 2
+
+    for number in range(10)
+
+    if number % 2 == 0
+]</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[0, 4, 16, 36, 64]</code></pre>
+<h2 id="s18-60"><span class="sec-num">18.60</span> Dictionary and set comprehensions</h2>
+<h3>Dictionary comprehension</h3>
+<pre class="code" data-lang="python"><code>squares = {
+
+    number: number ** 2
+
+    for number in range(5)
+}</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="python"><code>{
+    0: 0,
+    1: 1,
+    2: 4,
+    3: 9,
+    4: 16
+}</code></pre>
+<h3>Set comprehension</h3>
+<pre class="code" data-lang="python"><code>values = [1, 2, 2, 3, 3]
+
+unique_squares = {
+
+    value ** 2
+
+    for value in values
+}</code></pre>
+<p>Result:</p>
+<pre class="code" data-lang="output"><code>{1, 4, 9}</code></pre>
+<h2 id="s18-61"><span class="sec-num">18.61</span> List comprehension vs generator expression</h2>
+<pre class="code" data-lang="python"><code>numbers = [
+    x ** 2
+    for x in range(1000000)
+]</code></pre>
+<p>The list materializes all one million results.</p>
+<pre class="code" data-lang="python"><code>numbers = (
+    x ** 2
+    for x in range(1000000)
+)</code></pre>
+<p>The generator expression produces results lazily.</p>
+<div class="tbl"><table><thead><tr><th>List comprehension</th><th>Generator expression</th></tr></thead><tbody>
+<tr><td>Immediately creates a list</td><td>Produces values on demand</td></tr>
+<tr><td>Higher memory consumption</td><td>Generally lower memory consumption</td></tr>
+<tr><td>Supports indexing</td><td>Does not support ordinary indexing</td></tr>
+<tr><td>Reusable collection</td><td>Normally consumed once</td></tr>
+</tbody></table></div>
+<p>For processing millions of documents, lazy iteration can significantly reduce memory consumption.</p>
+<p>We will study generators in detail in <a class="xref" href="#ch20">Chapter 20</a>.</p>
+<div class="ch-part" id="c18-po"><span class="ch-part-label">Part O</span> Important Built-in Functions</div>
+<h2 id="s18-62"><span class="sec-num">18.62</span> <code>zip()</code></h2>
+<p>Combines elements from multiple iterables.</p>
+<pre class="code" data-lang="python"><code>names = ["Amit", "Neha", "Priya"]
+
+scores = [80, 90, 85]
+
+print(
+    list(zip(names, scores))
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[('Amit', 80), ('Neha', 90), ('Priya', 85)]</code></pre>
+<p>By default, <code>zip()</code> stops when the shortest iterable is exhausted.</p>
+<p>In modern Python, use:</p>
+<pre class="code" data-lang="python"><code>zip(names, scores, strict=True)</code></pre>
+<p>when unequal lengths should raise an error.</p>
+<p>This is particularly useful when combining LLM-generated answers with their corresponding question identifiers.</p>
+<h2 id="s18-63"><span class="sec-num">18.63</span> <code>enumerate()</code></h2>
+<p>Returns an index along with each value.</p>
+<pre class="code" data-lang="python"><code>documents = [
+    "Agreement A",
+    "Agreement B",
+    "Agreement C"
+]
+
+for index, document in enumerate(
+    documents,
+    start=1
+):
+
+    print(index, document)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>1 Agreement A
+2 Agreement B
+3 Agreement C</code></pre>
+<p>Prefer <code>enumerate()</code> over manually maintaining counters in ordinary iteration.</p>
+<h2 id="s18-64"><span class="sec-num">18.64</span> <code>any()</code> and <code>all()</code></h2>
+<pre class="code" data-lang="python"><code>values = [True, True, False]
+
+print(any(values))
+
+print(all(values))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>True
+False</code></pre>
+<h3>Practical example</h3>
+<pre class="code" data-lang="python"><code>required_fields = [
+
+    invoice_number,
+
+    vendor_name,
+
+    invoice_date
+]
+
+if all(
+    value is not None
+    for value in required_fields
+):
+
+    print("Required fields available")</code></pre>
+<p>Interesting edge cases:</p>
+<pre class="code" data-lang="python"><code>print(any([]))
+
+print(all([]))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>False
+True</code></pre>
+<p>Both functions support short-circuit evaluation.</p>
+<h2 id="s18-65"><span class="sec-num">18.65</span> <code>sorted()</code> vs <code>sort()</code></h2>
+<pre class="code" data-lang="python"><code>numbers = [3, 1, 2]
+
+result = sorted(numbers)
+
+print(numbers)
+
+print(result)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[3, 1, 2]
+[1, 2, 3]</code></pre>
+<p>Using <code>sort()</code>:</p>
+<pre class="code" data-lang="python"><code>numbers.sort()
+
+print(numbers)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1, 2, 3]</code></pre>
+<div class="tbl"><table><thead><tr><th><code>sorted()</code></th><th><code>list.sort()</code></th></tr></thead><tbody>
+<tr><td>Returns a new list</td><td>Modifies the existing list</td></tr>
+<tr><td>Accepts an iterable</td><td>List method</td></tr>
+<tr><td>Original collection unchanged</td><td>Original list reordered</td></tr>
+<tr><td>Returns sorted list</td><td>Returns <code>None</code></td></tr>
+</tbody></table></div>
+<p>Python sorting is stable, meaning elements with equal sorting keys retain their original relative order.</p>
+<div class="ch-part" id="c18-pp"><span class="ch-part-label">Part P</span> Global Interpreter Lock (GIL)</div>
+<h2 id="s18-66"><span class="sec-num">18.66</span> What is the GIL?</h2>
+<p>GIL stands for <strong>Global Interpreter Lock</strong>.</p>
+<p>In conventional GIL-enabled CPython, it generally permits only one thread at a time to execute Python bytecode within an interpreter.</p>
+<h3>Layman's example</h3>
+<p>Imagine four employees sharing one calculator.</p>
+<p>All employees can perform other activities independently, but only one can use the calculator at a particular moment.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Thread A ──┐
+Thread B ──┤
+Thread C ──┼── GIL ── Python Bytecode Execution
+Thread D ──┘</code></pre>
+</figure>
+<p>The GIL simplifies protection of various interpreter internals, including aspects of object management.</p>

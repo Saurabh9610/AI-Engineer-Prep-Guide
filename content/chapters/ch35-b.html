@@ -1,0 +1,117 @@
+<h2 id="s35-18"><span class="sec-num">35.18</span> Multiple-source MIS architecture</h2>
+<p>ERP</p>
+<p>CRM</p>
+<p>HRMS</p>
+<p>Excel files</p>
+<p>REST APIs</p>
+<p>Databases</p>
+<figure class="fig"><ol class="flow"><li><strong>ETL / ELT pipeline</strong><br>Extract, clean and integrate information</li><li><strong>Centralized data storage</strong><br>PostgreSQL / Data warehouse / Data lake</li><li><strong>Analytics and KPI layer</strong><br>SQL / Python / Pandas</li><li><strong>AI interpretation layer</strong><br>Insights, anomaly explanation and natural-language queries</li></ol></figure>
+<p>Dashboards</p>
+<p>MIS reports</p>
+<p>Notifications</p>
+<p>This architecture combines the Python, ETL, API, database and AI concepts we studied throughout the previous phases.</p>
+<div class="ch-part" id="c35-pf"><span class="ch-part-label">Part F</span> Types of MIS Reports</div>
+<h2 id="s35-19"><span class="sec-num">35.19</span> Periodic reports</h2>
+<p>Periodic reports are generated according to a defined schedule.</p>
+<div class="tbl"><table><thead><tr><th>Frequency</th><th>Example</th></tr></thead><tbody><tr><td>Hourly</td><td>LLM usage report</td></tr><tr><td>Daily</td><td>Document-processing status</td></tr><tr><td>Weekly</td><td>Customer support performance</td></tr><tr><td>Monthly</td><td>Revenue and profitability report</td></tr><tr><td>Quarterly</td><td>Departmental performance</td></tr><tr><td>Yearly</td><td>Annual business performance</td></tr></tbody></table></div>
+<p>Your existing LLM usage dashboard requirements involving hourly, daily, monthly and yearly statistics are examples of periodic MIS.</p>
+<h2 id="s35-20"><span class="sec-num">35.20</span> Summary reports</h2>
+<p>Summary reports present aggregated information without displaying every underlying transaction.</p>
+<p>Suppose a company has one million sales records.</p>
+<p>Management may only need:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th>Revenue</th><th>Profit</th></tr></thead><tbody><tr><td>West</td><td>₹14 lakh</td><td>-₹2 lakh</td></tr><tr><td>South</td><td>₹12 lakh</td><td>₹3 lakh</td></tr><tr><td>North</td><td>₹9 lakh</td><td>₹3 lakh</td></tr><tr><td><strong>Total</strong></td><td><strong>₹35 lakh</strong></td><td><strong>₹4 lakh</strong></td></tr></tbody></table></div>
+<h2 id="s35-21"><span class="sec-num">35.21</span> Detailed reports</h2>
+<p>Detailed reports contain individual underlying records.</p>
+<div class="tbl"><table><thead><tr><th>Transaction ID</th><th>Region</th><th class="num">Revenue</th></tr></thead><tbody><tr><td>TX001</td><td>West</td><td class="num">₹25,000</td></tr><tr><td>TX002</td><td>West</td><td class="num">₹35,000</td></tr><tr><td>TX003</td><td>South</td><td class="num">₹15,000</td></tr><tr><td>TX004</td><td>North</td><td class="num">₹45,000</td></tr></tbody></table></div>
+<p>These reports are useful for auditing and investigating discrepancies.</p>
+<h2 id="s35-22"><span class="sec-num">35.22</span> Exception reports</h2>
+<p>Exception reports highlight records that violate defined conditions.</p>
+<p>Instead of displaying every contract in a Contract Lifecycle Management system, an exception report might show only contracts that have expired, exceeded approval deadlines or contain unresolved high-risk findings.</p>
+<div class="tbl"><table><thead><tr><th>Contract</th><th>Issue</th><th>Severity</th></tr></thead><tbody><tr><td>CNT101</td><td>Renewal overdue</td><td>High</td></tr><tr><td>CNT102</td><td>Approval pending beyond deadline</td><td>Medium</td></tr><tr><td>CNT103</td><td>Unresolved high-risk clause</td><td>High</td></tr></tbody></table></div>
+<p>Exception reporting helps management focus on problems requiring attention.</p>
+<h2 id="s35-23"><span class="sec-num">35.23</span> Comparative reports</h2>
+<p>Comparative reports evaluate differences between periods, departments, products or targets.</p>
+<p>Examples include:</p>
+<div class="tbl"><table><thead><tr><th>Comparison</th><th>Meaning</th></tr></thead><tbody><tr><td>MoM</td><td>Month-over-month</td></tr><tr><td>YoY</td><td>Year-over-year</td></tr><tr><td>QoQ</td><td>Quarter-over-quarter</td></tr><tr><td>WoW</td><td>Week-over-week</td></tr><tr><td>Actual vs target</td><td>Performance against goals</td></tr><tr><td>Actual vs budget</td><td>Performance against financial plans</td></tr><tr><td>Department vs department</td><td>Relative departmental performance</td></tr></tbody></table></div>
+<h2 id="s35-24"><span class="sec-num">35.24</span> Ad hoc reports</h2>
+<p>Ad hoc reports are generated in response to a specific question rather than a fixed schedule.</p>
+<p>Example:</p>
+<blockquote><p>Show the total token consumption of organizations that used Interact more than 50 times during November.</p></blockquote>
+<p>An AI-powered MIS system could translate this question into an approved analytical operation or a validated SQL query.</p>
+<h2 id="s35-25"><span class="sec-num">35.25</span> Snapshot vs real-time reports</h2>
+<div class="tbl"><table><thead><tr><th>Snapshot report</th><th>Real-time dashboard</th></tr></thead><tbody><tr><td>Represents data at a defined time</td><td>Updates as information becomes available</td></tr><tr><td>Suitable for official reporting</td><td>Suitable for operational monitoring</td></tr><tr><td>Easier to reproduce historical results</td><td>Values may continuously change</td></tr><tr><td>Example: Closed monthly financial report</td><td>Example: Active processing jobs</td></tr></tbody></table></div>
+<p>A reliable MIS should display its reporting period and data-freshness information.</p>
+<div class="ch-part" id="c35-pg"><span class="ch-part-label">Part G</span> Important Business Reporting Terminology</div>
+<h2 id="s35-26"><span class="sec-num">35.26</span> Metric vs KPI vs target</h2>
+<p>These terms are often confused in interviews.</p>
+<div class="tbl"><table><thead><tr><th>Term</th><th>Meaning</th><th>Example</th></tr></thead><tbody><tr><td>Metric</td><td>Any measurable value</td><td>Number of processed documents</td></tr><tr><td>KPI</td><td>Metric tied to an important objective</td><td>Document-processing success rate</td></tr><tr><td>Target</td><td>Desired performance value</td><td>98% success rate</td></tr><tr><td>Actual</td><td>Measured performance</td><td>96.59% success rate</td></tr><tr><td>Variance</td><td>Difference between actual and expected value</td><td>-1.41 percentage points</td></tr><tr><td>Benchmark</td><td>Reference used for comparison</td><td>Previous quarter's success rate</td></tr></tbody></table></div>
+<p><strong>Every KPI is a metric, but not every metric is a KPI.</strong></p>
+<h2 id="s35-27"><span class="sec-num">35.27</span> Leading vs lagging indicators</h2>
+<div class="tbl"><table><thead><tr><th>Leading indicator</th><th>Lagging indicator</th></tr></thead><tbody><tr><td>Provides information about potential future outcomes</td><td>Measures outcomes that have already occurred</td></tr><tr><td>Helps detect developing issues</td><td>Helps evaluate completed performance</td></tr><tr><td>Qualified sales leads</td><td>Revenue earned</td></tr><tr><td>Pending support tickets</td><td>Customer satisfaction score</td></tr><tr><td>Growing processing queue</td><td>Missed delivery deadlines</td></tr></tbody></table></div>
+<p>A leading indicator is not a guarantee of a future outcome. It is useful when its relationship with that outcome is supported by evidence.</p>
+<h2 id="s35-28"><span class="sec-num">35.28</span> Actual vs target vs variance</h2>
+<p>Suppose the company's sales target is ₹55 lakh, but actual sales are ₹35 lakh.</p>
+<p>Absolute variance:</p>
+<tex-block>35-55=-20\text{ lakh}</tex-block>
+<p>Percentage variance:</p>
+<tex-block>\frac{35-55}{55}\times100=-36.36\%</tex-block>
+<p>Target achievement:</p>
+<tex-block>\frac{35}{55}\times100=63.64\%</tex-block>
+<h3>Interactive target and variance calculator</h3>
+<h3>Below target</h3>
+<p>Whether a positive variance is favorable depends on the metric.</p>
+<p>Higher revenue is generally favorable, whereas higher expenses relative to budget may be unfavorable.</p>
+<h2 id="s35-29"><span class="sec-num">35.29</span> RAG status in business reporting</h2>
+<p>In management reporting, RAG stands for <strong>Red, Amber and Green</strong>.</p>
+<p>Do not confuse it with Retrieval-Augmented Generation.</p>
+<p>Suppose a company defines the following target-achievement thresholds:</p>
+<div class="tbl"><table><thead><tr><th>Status</th><th>Achievement</th></tr></thead><tbody><tr><td>Green</td><td>100% or above</td></tr><tr><td>Amber</td><td>75% to below 100%</td></tr><tr><td>Red</td><td>Below 75%</td></tr></tbody></table></div>
+<p>Example:</p>
+<p><strong>West</strong></p>
+<p>50%</p>
+<p>Significantly below target</p>
+<p><strong>South</strong></p>
+<p>70.59%</p>
+<p>Significantly below target</p>
+<p><strong>North</strong></p>
+<p>90%</p>
+<p>Requires attention</p>
+<p>These thresholds are illustrative. Actual thresholds should be defined by business stakeholders.</p>
+<div class="ch-part" id="c35-ph"><span class="ch-part-label">Part H</span> MIS Reports vs Dashboards vs Scorecards</div>
+<h2 id="s35-30"><span class="sec-num">35.30</span> Important differences</h2>
+<div class="tbl"><table><thead><tr><th>Report</th><th>Dashboard</th><th>Scorecard</th></tr></thead><tbody><tr><td>Presents structured information</td><td>Visually monitors information</td><td>Tracks progress against objectives</td></tr><tr><td>Often periodic</td><td>Often interactive</td><td>Focuses on KPI targets</td></tr><tr><td>Can contain detailed tables</td><td>Uses charts and KPI cards</td><td>Uses actuals, targets and statuses</td></tr><tr><td>Excel or PDF is common</td><td>Web application is common</td><td>Management performance tool</td></tr></tbody></table></div>
+<h2 id="s35-31"><span class="sec-num">35.31</span> What is drill-down?</h2>
+<p>Drill-down allows users to move from summarized information to more detailed information.</p>
+<pre class="code" data-lang="text"><code>Company Revenue
+      ↓
+Regional Revenue
+      ↓
+Branch Revenue
+      ↓
+Employee Revenue
+      ↓
+Individual Transactions</code></pre>
+<p>A manager may click on a region with declining revenue and investigate the underlying branches and transactions.</p>
+<h2 id="s35-32"><span class="sec-num">35.32</span> What is roll-up?</h2>
+<p>Roll-up aggregates detailed information into a higher-level summary.</p>
+<pre class="code" data-lang="text"><code>Daily Sales
+      ↓
+Weekly Sales
+      ↓
+Monthly Sales
+      ↓
+Quarterly Sales
+      ↓
+Annual Sales</code></pre>
+<p>When aggregating ratios, calculate them from their appropriate underlying totals rather than blindly averaging percentages.</p>
+<h2 id="s35-33"><span class="sec-num">35.33</span> What is slice and dice?</h2>
+<p>Slice and dice refers to analyzing information across selected dimensions.</p>
+<p>Suppose your judicial dataset contains document counts by court, year, bench and case type.</p>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Example</th></tr></thead><tbody><tr><td>Slice</td><td>View Supreme Court documents only</td></tr><tr><td>Dice</td><td>View civil cases from selected courts between 2020 and 2025</td></tr><tr><td>Drill-down</td><td>Court → Bench → Case</td></tr><tr><td>Roll-up</td><td>Daily judgments → Monthly judgments</td></tr></tbody></table></div>
+<p>These concepts are closely related to Business Intelligence and OLAP, which we will study in <a class="xref" href="#ch36">Chapter 36</a>.</p>
+<div class="ch-part" id="c35-pi"><span class="ch-part-label">Part I</span> Practical MIS Dashboard</div>
+<h2 id="s35-34"><span class="sec-num">35.34</span> Understand a business performance report</h2>
+<p>Consider the following illustrative company dataset.</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th>Region</th><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Target</th></tr></thead><tbody><tr><td>October</td><td>West</td><td class="num">25L</td><td class="num">15L</td><td class="num">26L</td></tr><tr><td>October</td><td>South</td><td class="num">15L</td><td class="num">9L</td><td class="num">16L</td></tr><tr><td>October</td><td>North</td><td class="num">10L</td><td class="num">6L</td><td class="num">10L</td></tr><tr><td>November</td><td>West</td><td class="num">14L</td><td class="num">16L</td><td class="num">28L</td></tr><tr><td>November</td><td>South</td><td class="num">12L</td><td class="num">9L</td><td class="num">17L</td></tr><tr><td>November</td><td>North</td><td class="num">9L</td><td class="num">6L</td><td class="num">10L</td></tr></tbody></table></div>
+<p>The company wants management to monitor performance by month and region.</p>
+

@@ -1,0 +1,9 @@
+[
+  {"name": "Pydantic", "desc": "Python data validation library. It validates LLM JSON output against typed models (model_validate_json).", "cat": "Python libraries"},
+  {"name": "Pandas", "desc": "Python data analysis library, used to clean data and calculate verified KPIs before prompting.", "cat": "Python libraries"},
+  {"name": "JSON Schema", "desc": "Standard vocabulary for describing and validating the structure of JSON documents.", "cat": "Data formats"},
+  {"name": "PostgreSQL", "desc": "Open-source relational database, used as a business data source.", "cat": "Databases"},
+  {"name": "Streamlit", "desc": "Python framework for building interactive data dashboards.", "cat": "Dashboards"},
+  {"name": "Excel", "desc": "Spreadsheet format, used both as a data source and as a report output.", "cat": "Data formats"},
+  {"name": "REST APIs", "desc": "HTTP-based APIs, used as a source of business data.", "cat": "Integration"}
+]

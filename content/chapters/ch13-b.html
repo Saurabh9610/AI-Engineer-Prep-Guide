@@ -1,0 +1,1114 @@
+<div class="ch-part" id="c13-ph"><span class="ch-part-label">Part H</span> Automated PDF Report Generation</div>
+
+<h2 id="s13-25"><span class="sec-num">13.25</span> Python libraries for PDF reporting</h2>
+<div class="tbl"><table><thead><tr><th>Library</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>ReportLab</td><td>Programmatic PDF creation</td></tr>
+<tr><td>WeasyPrint</td><td>Convert HTML and CSS into PDF</td></tr>
+<tr><td>Playwright</td><td>Render web pages into PDFs using a browser</td></tr>
+<tr><td>FPDF2</td><td>Lightweight PDF generation</td></tr>
+<tr><td>PyMuPDF</td><td>PDF inspection, extraction and manipulation</td></tr>
+</tbody></table></div>
+<h3>Which library should you choose?</h3>
+<div class="tbl"><table><thead><tr><th>Requirement</th><th>Suitable choice</th></tr></thead><tbody>
+<tr><td>Direct programmatic PDF creation</td><td>ReportLab</td></tr>
+<tr><td>Professional HTML/CSS report templates</td><td>WeasyPrint</td></tr>
+<tr><td>Print an existing dashboard page</td><td>Playwright</td></tr>
+<tr><td>Simple PDF documents</td><td>FPDF2</td></tr>
+<tr><td>Read and inspect existing PDFs</td><td>PyMuPDF</td></tr>
+</tbody></table></div>
+<h2 id="s13-26"><span class="sec-num">13.26</span> Generate a PDF using ReportLab</h2>
+<p>Install:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install reportlab</code></pre>
+<p>Implementation:</p>
+<pre class="code" data-lang="python"><code>from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle
+)
+
+from reportlab.lib.styles import (
+    getSampleStyleSheet
+)
+
+from reportlab.lib import colors
+
+from reportlab.lib.pagesizes import A4
+
+
+document = SimpleDocTemplate(
+    "monthly_mis.pdf",
+    pagesize=A4
+)
+
+styles = getSampleStyleSheet()
+
+elements = []
+
+elements.append(
+
+    Paragraph(
+        "Monthly Business Performance Report",
+        styles["Title"]
+    )
+)
+
+elements.append(
+    Spacer(1, 15)
+)
+
+elements.append(
+
+    Paragraph(
+        "Reporting Period: November 2026",
+        styles["Normal"]
+    )
+)
+
+elements.append(
+    Spacer(1, 15)
+)
+
+elements.append(
+
+    Paragraph(
+        "Executive Summary",
+        styles["Heading2"]
+    )
+)
+
+elements.append(
+
+    Paragraph(
+        "November revenue declined by 30% "
+        "compared with October.",
+        styles["BodyText"]
+    )
+)
+
+data = [
+
+    ["Metric", "October", "November"],
+
+    ["Revenue", "INR 50 lakh", "INR 35 lakh"],
+
+    ["Expenses", "INR 30 lakh", "INR 31 lakh"],
+
+    ["Profit", "INR 20 lakh", "INR 4 lakh"]
+]
+
+table = Table(data)
+
+table.setStyle(
+
+    TableStyle([
+
+        (
+            "BACKGROUND",
+            (0, 0),
+            (-1, 0),
+            colors.HexColor("#17365D")
+        ),
+
+        (
+            "TEXTCOLOR",
+            (0, 0),
+            (-1, 0),
+            colors.white
+        ),
+
+        (
+            "GRID",
+            (0, 0),
+            (-1, -1),
+            0.5,
+            colors.grey
+        ),
+
+        (
+            "BOTTOMPADDING",
+            (0, 0),
+            (-1, -1),
+            8
+        )
+    ])
+)
+
+elements.append(
+    Spacer(1, 15)
+)
+
+elements.append(table)
+
+document.build(elements)</code></pre>
+<p>This creates a basic PDF containing a title, reporting period, executive summary and financial table.</p>
+<p>For production reports, you can add page numbers, headers, footers, embedded charts, company branding and appropriate Unicode fonts.</p>
+<h2 id="s13-27"><span class="sec-num">13.27</span> Generate PDF from HTML using WeasyPrint</h2>
+<p>When reports require complex professional layouts, HTML templates can simplify development.</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install weasyprint</code></pre>
+<pre class="code" data-lang="python"><code>from weasyprint import HTML
+
+HTML(
+    filename="report.html"
+).write_pdf(
+    "monthly_mis.pdf"
+)</code></pre>
+<h3>Architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>Business Data</li><li>Jinja2 Template</li><li>HTML + CSS</li><li>WeasyPrint</li><li>PDF Report</li></ol>
+<figcaption>Architecture</figcaption>
+</figure>
+<p>The rendering environment may require additional operating-system dependencies.</p>
+<p>If HTML includes untrusted content or externally referenced resources, restrict network and filesystem access appropriately.</p>
+<h2 id="s13-28"><span class="sec-num">13.28</span> Excel vs PDF vs Dashboard</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Excel</th><th>PDF</th><th>Dashboard</th></tr></thead><tbody>
+<tr><td>Editable</td><td class="ok">Yes</td><td>Generally limited</td><td>Depends on application</td></tr>
+<tr><td>Interactive filtering</td><td>Supported</td><td>Limited</td><td>Excellent</td></tr>
+<tr><td>Formulas</td><td class="ok">Yes</td><td>No live calculation</td><td>Backend-driven</td></tr>
+<tr><td>Data exploration</td><td>Strong</td><td>Limited</td><td>Strong</td></tr>
+<tr><td>Fixed presentation</td><td>Moderate</td><td>Excellent</td><td>Variable</td></tr>
+<tr><td>Sharing with management</td><td class="ok">Yes</td><td>Excellent</td><td class="ok">Yes</td></tr>
+<tr><td>Real-time updates</td><td>Through integrations</td><td class="no">No</td><td>Supported</td></tr>
+<tr><td>Historical archive</td><td class="ok">Yes</td><td>Excellent</td><td>Requires persisted snapshots</td></tr>
+</tbody></table></div>
+<p>A business reporting engine can support all three output formats using a shared dataset and metric calculation layer.</p>
+<div class="ch-part" id="c13-pi"><span class="ch-part-label">Part I</span> AI-Generated Executive Summaries</div>
+
+<h2 id="s13-29"><span class="sec-num">13.29</span> What is an executive summary?</h2>
+<p>An executive summary is a concise overview of the most important findings in a report.</p>
+<p>Senior management may not have time to inspect a 30-page report. The executive summary should communicate the essential information quickly.</p>
+<h3>Poor executive summary</h3>
+<blockquote><p>The company experienced various changes in revenue and expenses. Some departments performed well, while others require improvement.</p></blockquote>
+<p>This is too vague.</p>
+<h3>Better executive summary</h3>
+<blockquote><p>November revenue decreased by 30% to ₹35 lakh, while operating expenses increased by 3.33%. Profit declined by 80%, reducing the profit margin from 40% to 11.43%. The West region contributed two-thirds of the overall revenue decline. Management should prioritize investigation of western regional sales, order volume and expense categories.</p></blockquote>
+<p>The second version identifies the business outcome, provides measurable evidence and directs attention toward a specific investigation.</p>
+<h2 id="s13-30"><span class="sec-num">13.30</span> AI reporting prompt design</h2>
+<p>A useful reporting prompt should define the expected audience, reporting period, supplied data, business definitions, output structure and limitations.</p>
+<pre class="code" data-lang="python"><code>SYSTEM_PROMPT = """
+You are a senior enterprise business reporting analyst.
+
+Generate management reports using verified
+business information supplied by the application.
+
+Rules:
+
+1. Do not invent financial figures.
+2. Do not modify verified numerical values.
+3. Mention the reporting and comparison periods.
+4. Distinguish percentage changes from
+   percentage-point changes.
+5. Distinguish observations from possible causes.
+6. Do not fabricate historical trends.
+7. Highlight materially missing information.
+8. Make recommendations specific and actionable.
+
+Required output:
+
+- Executive summary
+- Key findings
+- Risks and exceptions
+- Recommended actions
+- Data limitations
+"""</code></pre>
+<p>The application then supplies a compact analytical dataset rather than thousands of raw transactions.</p>
+<pre class="code" data-lang="json"><code>{
+  "reporting_period": "2026-11",
+  "comparison_period": "2026-10",
+  "currency": "INR",
+  "metrics": {
+    "revenue": 3500000,
+    "revenue_growth_pct": -30,
+    "expenses": 3100000,
+    "expenses_growth_pct": 3.33,
+    "profit": 400000,
+    "profit_growth_pct": -80,
+    "profit_margin_pct": 11.43
+  }
+}</code></pre>
+<p>This reduces token consumption and improves numerical traceability.</p>
+<h2 id="s13-31"><span class="sec-num">13.31</span> Structured report generation using Pydantic</h2>
+<p>Instead of requesting an arbitrary block of text, define the report structure explicitly.</p>
+<pre class="code" data-lang="python"><code>from typing import Literal
+
+from pydantic import BaseModel
+
+
+class Finding(BaseModel):
+
+    title: str
+
+    observation: str
+
+    metric_ids: list[str]
+
+    severity: Literal[
+        "low",
+        "medium",
+        "high"
+    ]
+
+
+class Recommendation(BaseModel):
+
+    action: str
+
+    justification: str
+
+    responsible_department: str | None
+
+
+class ManagementReport(BaseModel):
+
+    executive_summary: str
+
+    key_findings: list[Finding]
+
+    recommendations: list[Recommendation]
+
+    missing_information: list[str]</code></pre>
+<p>Example response:</p>
+<pre class="code" data-lang="json"><code>{
+  "executive_summary": "November performance declined significantly compared with October.",
+  "key_findings": [
+    {
+      "title": "Profitability decline",
+      "observation": "Profit declined by 80%.",
+      "metric_ids": [
+        "profit_october",
+        "profit_november",
+        "profit_growth"
+      ],
+      "severity": "high"
+    }
+  ],
+  "recommendations": [
+    {
+      "action": "Investigate the decline in western regional revenue.",
+      "justification": "West contributed 66.67% of the total revenue decline.",
+      "responsible_department": "Sales"
+    }
+  ],
+  "missing_information": [
+    "Product-level sales history",
+    "Customer acquisition metrics"
+  ]
+}</code></pre>
+<p>This structured report can populate Excel worksheets, PDF sections and dashboard cards without requiring additional text parsing.</p>
+<p>Severity classifications should be checked against configured business thresholds.</p>
+<div class="ch-part" id="c13-pj"><span class="ch-part-label">Part J</span> Report Validation and Hallucination Prevention</div>
+
+<h2 id="s13-32"><span class="sec-num">13.32</span> Why report validation is critical</h2>
+<p>An inaccurate chatbot answer is problematic. An inaccurate financial report distributed to senior management can have much greater consequences.</p>
+<p>Possible failures include:</p>
+<div class="tbl"><table><thead><tr><th>Failure</th><th>Example</th></tr></thead><tbody>
+<tr><td>Numerical hallucination</td><td>Report states revenue was ₹45 lakh instead of ₹35 lakh</td></tr>
+<tr><td>Incorrect comparison</td><td>November compared with the wrong month</td></tr>
+<tr><td>Incorrect currency</td><td>INR amounts described as USD</td></tr>
+<tr><td>Unsupported explanation</td><td>Sales decline attributed to a marketing failure without evidence</td></tr>
+<tr><td>Missing information</td><td>Incomplete department data treated as complete</td></tr>
+<tr><td>Incorrect severity</td><td>Minor deviation classified as critical</td></tr>
+<tr><td>Contradictory conclusions</td><td>Executive summary contradicts KPI table</td></tr>
+<tr><td>Stale data</td><td>Old figures presented as current</td></tr>
+</tbody></table></div>
+<h2 id="s13-33"><span class="sec-num">13.33</span> Multi-layer report validation</h2>
+<figure class="fig">
+<ol class="flow"><li>Source Data Validation</li><li>Schema Validation</li><li>Business Rule Validation</li><li>Numerical Calculation Validation</li><li>AI Claim Validation</li><li>Report Completeness Check</li><li>Artifact Generation</li><li>Approval / Publication</li></ol>
+</figure>
+<h3>Example validation function</h3>
+<pre class="code" data-lang="python"><code>from decimal import Decimal
+
+
+def validate_financial_metrics(metrics):
+
+    revenue = Decimal(
+        str(metrics["revenue"])
+    )
+
+    expenses = Decimal(
+        str(metrics["expenses"])
+    )
+
+    reported_profit = Decimal(
+        str(metrics["profit"])
+    )
+
+    expected_profit = revenue - expenses
+
+    if reported_profit != expected_profit:
+
+        raise ValueError(
+            "Reported profit does not match "
+            "verified financial calculations."
+        )
+
+    return True</code></pre>
+<h2 id="s13-34"><span class="sec-num">13.34</span> Metric-reference-based report generation</h2>
+<p>A safer reporting technique is to require AI-generated findings to reference metric IDs.</p>
+<h3>Verified metric registry</h3>
+<pre class="code" data-lang="python"><code>metrics = {
+
+    "revenue_november": {
+        "value": 3500000,
+        "currency": "INR"
+    },
+
+    "revenue_growth": {
+        "value": -30,
+        "unit": "%"
+    },
+
+    "profit_growth": {
+        "value": -80,
+        "unit": "%"
+    }
+}</code></pre>
+<p>AI-generated finding:</p>
+<pre class="code" data-lang="json"><code>{
+  "title": "Revenue decline",
+  "metric_ids": [
+    "revenue_november",
+    "revenue_growth"
+  ]
+}</code></pre>
+<p>Backend validation:</p>
+<pre class="code" data-lang="python"><code>def validate_metric_references(
+    finding,
+    metric_registry
+):
+
+    unknown_metrics = [
+
+        metric_id
+
+        for metric_id in finding["metric_ids"]
+
+        if metric_id not in metric_registry
+    ]
+
+    if unknown_metrics:
+
+        raise ValueError(
+            f"Unknown metrics: {unknown_metrics}"
+        )</code></pre>
+<p>This ensures the AI references existing metrics.</p>
+<p>However, valid metric IDs alone do not prove that the associated narrative is correct.</p>
+<p>For stronger guarantees, render numerical statements directly from verified metric values and allow the LLM to generate interpretation separately.</p>
+<h3>Example</h3>
+<pre class="code" data-lang="python"><code>revenue = metrics[
+    "revenue_november"
+]["value"]
+
+growth = metrics[
+    "revenue_growth"
+]["value"]
+
+statement = (
+    f"November revenue was INR {revenue:,.0f}, "
+    f"representing a {abs(growth):.2f}% "
+    f"{'decline' if growth &lt; 0 else 'increase'} "
+    "compared with the previous period."
+)</code></pre>
+<p>This prevents the model from accidentally changing the displayed revenue or growth rate.</p>
+<h2 id="s13-35"><span class="sec-num">13.35</span> What is data lineage?</h2>
+<p>Data lineage describes where information originates, how it is transformed and how it reaches the final report.</p>
+<figure class="fig">
+<ol class="flow"><li>ERP Sales Transactions</li><li>Raw Sales Table</li><li>Validated Sales Table</li><li>Monthly Revenue Aggregation</li><li>Revenue KPI</li><li>Management Report</li></ol>
+</figure>
+<h3>Example lineage record</h3>
+<pre class="code" data-lang="json"><code>{
+  "metric_id": "november_revenue",
+  "value": 3500000,
+  "source": "erp_sales_transactions",
+  "reporting_period": "2026-11",
+  "aggregation": "SUM",
+  "transformation_version": "v2.1",
+  "generated_at": "2026-12-01T09:00:00+05:30"
+}</code></pre>
+<p>Data lineage allows analysts to investigate discrepancies, reproduce calculations and verify where reported information originated.</p>
+<p>It serves a similar evidence-traceability purpose to the citations in document-based RAG applications.</p>
+<div class="ch-part" id="c13-pk"><span class="ch-part-label">Part K</span> Report Scheduling, Distribution and Monitoring</div>
+
+<h2 id="s13-36"><span class="sec-num">13.36</span> Scheduled reporting workflow</h2>
+<figure class="fig">
+<ol class="flow"><li>Celery Beat / Cron</li><li>Determine Reporting Period</li><li>Check Source Data Availability</li><li>Create Report Execution Record</li><li>Run ETL Pipeline</li><li>Calculate KPIs</li><li>Generate AI Insights</li><li>Validate Report</li><li>Generate Excel and PDF</li><li>Store Report</li><li>Approval if Required</li><li>Send Notification</li></ol>
+</figure>
+<p>The scheduler should trigger a report only when the required data is available or explicitly mark the report as provisional.</p>
+<p>For example, generating a monthly financial report before the previous month's accounts are finalized could produce misleading results.</p>
+<h2 id="s13-37"><span class="sec-num">13.37</span> Automatically calculate the previous month</h2>
+<pre class="code" data-lang="python"><code>from datetime import (
+    datetime,
+    timedelta
+)
+
+from zoneinfo import ZoneInfo
+
+
+def previous_month_range():
+
+    today = datetime.now(
+        ZoneInfo("Asia/Kolkata")
+    ).date()
+
+    current_month_start = today.replace(
+        day=1
+    )
+
+    previous_month_end = (
+        current_month_start
+        - timedelta(days=1)
+    )
+
+    previous_month_start = (
+        previous_month_end.replace(day=1)
+    )
+
+    return {
+
+        "start_date": previous_month_start,
+
+        "end_date_exclusive": (
+            current_month_start
+        )
+    }</code></pre>
+<p>Using an inclusive start date and exclusive end date is often convenient for database queries.</p>
+<pre class="code" data-lang="sql"><code>SELECT SUM(revenue)
+FROM sales
+WHERE sale_date &gt;= :start_date
+  AND sale_date &lt; :end_date;</code></pre>
+<p>The placeholders are illustrative and should be bound through the database driver or ORM.</p>
+<h2 id="s13-38"><span class="sec-num">13.38</span> Report distribution using email</h2>
+<p>Python provides built-in email libraries.</p>
+<pre class="code" data-lang="python"><code>from email.message import EmailMessage
+
+from pathlib import Path
+
+
+def prepare_report_email(
+    sender,
+    recipient,
+    report_path
+):
+
+    message = EmailMessage()
+
+    message["Subject"] = (
+        "Monthly Business Performance Report"
+    )
+
+    message["From"] = sender
+
+    message["To"] = recipient
+
+    message.set_content(
+        "Please find the approved monthly "
+        "business performance report attached."
+    )
+
+    path = Path(report_path)
+
+    message.add_attachment(
+
+        path.read_bytes(),
+
+        maintype="application",
+
+        subtype=(
+            "vnd.openxmlformats-officedocument"
+            ".spreadsheetml.sheet"
+        ),
+
+        filename=path.name
+    )
+
+    return message</code></pre>
+<p>The function prepares an Excel report email but does not send it.</p>
+<p>Delivery can subsequently use an authorized SMTP service, Microsoft Graph, Gmail API or another email provider.</p>
+<h3>Production considerations</h3>
+<div class="tbl"><table><thead><tr><th>Requirement</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Recipient validation</td><td>Prevent sending confidential reports to unauthorized users</td></tr>
+<tr><td>Approval status</td><td>Ensure required review is completed</td></tr>
+<tr><td>Attachment size limit</td><td>Avoid delivery failures</td></tr>
+<tr><td>Idempotency</td><td>Prevent duplicate notifications</td></tr>
+<tr><td>Delivery logs</td><td>Track distribution</td></tr>
+<tr><td>Secure storage</td><td>Protect generated reports</td></tr>
+<tr><td>Expiring download links</td><td>Provide controlled access to large reports</td></tr>
+<tr><td>Retry policies</td><td>Handle temporary service failures</td></tr>
+</tbody></table></div>
+<p>For confidential enterprise reports, authenticated download links may be preferable to distributing attachments that remain in recipients' inboxes.</p>
+<h2 id="s13-39"><span class="sec-num">13.39</span> Exception reporting</h2>
+<p>An exception report is generated when business performance crosses a configured threshold.</p>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>def detect_report_exceptions(metrics):
+
+    exceptions = []
+
+    if metrics["revenue_growth_pct"] &lt; -10:
+
+        exceptions.append({
+            "metric": "revenue_growth",
+            "severity": "high",
+            "message": (
+                "Revenue declined by more "
+                "than 10%."
+            )
+        })
+
+    if metrics["profit_margin_pct"] &lt; 15:
+
+        exceptions.append({
+            "metric": "profit_margin",
+            "severity": "high",
+            "message": (
+                "Profit margin is below 15%."
+            )
+        })
+
+    return exceptions</code></pre>
+<p>Workflow:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Calculate Daily Metrics
+          ↓
+Check Business Thresholds
+          ↓
+Exception Detected?
+      /          \
+     No           Yes
+     ↓             ↓
+ Store Data    Investigation Agent
+                   ↓
+               Exception Report
+                   ↓
+               Manager Alert</code></pre>
+</figure>
+<p>To avoid sending repeated alerts, production monitoring should include deduplication, cooldown periods, escalation rules and resolution tracking.</p>
+<div class="ch-part" id="c13-pl"><span class="ch-part-label">Part L</span> Practical Project — AI-Powered Automated Reporting Engine</div>
+
+<p>This project is particularly relevant as a second portfolio project alongside OfflineLM.</p>
+<p>The application could allow an organization to upload business data, create dashboards, generate reports using natural-language instructions and schedule recurring report delivery.</p>
+<h2 id="s13-40"><span class="sec-num">13.40</span> Project features</h2>
+<div class="tbl"><table><thead><tr><th>Module</th><th>Features</th></tr></thead><tbody>
+<tr><td>Data Sources</td><td>CSV, Excel, PostgreSQL and API integrations</td></tr>
+<tr><td>Data Processing</td><td>Data cleaning, validation and normalization</td></tr>
+<tr><td>KPI Engine</td><td>Configurable business metrics and formulas</td></tr>
+<tr><td>Dashboard</td><td>Interactive business visualizations</td></tr>
+<tr><td>AI Analyst</td><td>Natural-language questions and investigations</td></tr>
+<tr><td>Report Builder</td><td>Custom report sections and templates</td></tr>
+<tr><td>AI Insights</td><td>Executive summaries and recommendations</td></tr>
+<tr><td>Report Export</td><td>Excel, PDF and HTML</td></tr>
+<tr><td>Scheduling</td><td>Daily, weekly and monthly reports</td></tr>
+<tr><td>Exception Monitoring</td><td>Threshold-based alerts</td></tr>
+<tr><td>Approval</td><td>Management review before distribution</td></tr>
+<tr><td>Report History</td><td>Previous reports and versions</td></tr>
+<tr><td>Audit</td><td>Source lineage and execution logs</td></tr>
+<tr><td>Administration</td><td>User roles and permissions</td></tr>
+</tbody></table></div>
+<h2 id="s13-41"><span class="sec-num">13.41</span> Recommended technology stack</h2>
+<div class="tbl"><table><thead><tr><th>Layer</th><th>Technology</th></tr></thead><tbody>
+<tr><td>Frontend</td><td>Streamlit or Next.js</td></tr>
+<tr><td>Backend</td><td>FastAPI</td></tr>
+<tr><td>Database</td><td>PostgreSQL</td></tr>
+<tr><td>Data processing</td><td>Pandas, Polars, DuckDB</td></tr>
+<tr><td>AI model</td><td>Claude, GPT or local LLM</td></tr>
+<tr><td>Agent framework</td><td>LangGraph where necessary</td></tr>
+<tr><td>Structured outputs</td><td>Pydantic</td></tr>
+<tr><td>Charts</td><td>Plotly</td></tr>
+<tr><td>Excel reports</td><td>openpyxl or XlsxWriter</td></tr>
+<tr><td>PDF reports</td><td>ReportLab or WeasyPrint</td></tr>
+<tr><td>Templates</td><td>Jinja2</td></tr>
+<tr><td>Scheduling</td><td>Celery Beat</td></tr>
+<tr><td>Background execution</td><td>Celery workers</td></tr>
+<tr><td>Message broker</td><td>Redis</td></tr>
+<tr><td>Artifact storage</td><td>Local storage or S3</td></tr>
+<tr><td>Progress updates</td><td>SSE or WebSockets</td></tr>
+<tr><td>Testing</td><td>Pytest</td></tr>
+<tr><td>Deployment</td><td>Docker</td></tr>
+</tbody></table></div>
+<aside class="callout tip" data-title="Connect to your experience"><p>With a backend background, FastAPI, PostgreSQL, Redis and asynchronous LLM integrations would be familiar foundations. The newer areas to emphasize would be business analytics, report composition, Excel formatting and interactive dashboards.</p></aside>
+<h2 id="s13-42"><span class="sec-num">13.42</span> End-to-end reporting implementation</h2>
+<p>Let's implement the core reporting engine in Python.</p>
+<h3>Step 1: Prepare business data</h3>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+df = pd.DataFrame({
+
+    "month": [
+        "2026-10",
+        "2026-10",
+        "2026-10",
+        "2026-11",
+        "2026-11",
+        "2026-11"
+    ],
+
+    "region": [
+        "West", "South", "North",
+        "West", "South", "North"
+    ],
+
+    "revenue": [
+        2000000,
+        1800000,
+        1200000,
+        1000000,
+        1500000,
+        1000000
+    ],
+
+    "expenses": [
+        1100000,
+        1000000,
+        900000,
+        1000000,
+        1200000,
+        900000
+    ],
+
+    "orders": [
+        1000, 900, 600,
+        500, 750, 500
+    ]
+})</code></pre>
+<h3>Step 2: Calculate verified KPIs</h3>
+<pre class="code" data-lang="python"><code>def calculate_kpis(df, month):
+
+    records = df[
+        df["month"] == month
+    ]
+
+    if records.empty:
+
+        raise ValueError(
+            f"No data available for {month}"
+        )
+
+    revenue = int(
+        records["revenue"].sum()
+    )
+
+    expenses = int(
+        records["expenses"].sum()
+    )
+
+    orders = int(
+        records["orders"].sum()
+    )
+
+    profit = revenue - expenses
+
+    return {
+
+        "month": month,
+
+        "revenue": revenue,
+
+        "expenses": expenses,
+
+        "profit": profit,
+
+        "profit_margin": (
+            round(profit / revenue * 100, 2)
+            if revenue else None
+        ),
+
+        "orders": orders,
+
+        "average_order_value": (
+            round(revenue / orders, 2)
+            if orders else None
+        )
+    }</code></pre>
+<h3>Step 3: Generate comparison data</h3>
+<pre class="code" data-lang="python"><code>def percentage_change(current, previous):
+
+    if previous &lt;= 0:
+        return None
+
+    return round(
+
+        (current - previous)
+        / previous
+        * 100,
+
+        2
+    )</code></pre>
+<pre class="code" data-lang="python"><code>def generate_comparison(
+    current,
+    previous
+):
+
+    rows = []
+
+    for metric in [
+        "revenue",
+        "expenses",
+        "profit",
+        "orders"
+    ]:
+
+        rows.append({
+
+            "metric": metric,
+
+            "previous": previous[metric],
+
+            "current": current[metric],
+
+            "change_pct": percentage_change(
+                current[metric],
+                previous[metric]
+            )
+        })
+
+    return pd.DataFrame(rows)</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>current = calculate_kpis(
+    df,
+    "2026-11"
+)
+
+previous = calculate_kpis(
+    df,
+    "2026-10"
+)
+
+comparison = generate_comparison(
+    current,
+    previous
+)</code></pre>
+<p>Expected output:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Previous</th><th class="num">Current</th><th class="num">Change</th></tr></thead><tbody>
+<tr><td>Revenue</td><td class="num">₹50 lakh</td><td class="num">₹35 lakh</td><td class="num">-30%</td></tr>
+<tr><td>Expenses</td><td class="num">₹30 lakh</td><td class="num">₹31 lakh</td><td class="num">+3.33%</td></tr>
+<tr><td>Profit</td><td class="num">₹20 lakh</td><td class="num">₹4 lakh</td><td class="num">-80%</td></tr>
+<tr><td>Orders</td><td class="num">2,500</td><td class="num">1,750</td><td class="num">-30%</td></tr>
+</tbody></table></div>
+<h3>Step 4: Generate regional performance</h3>
+<pre class="code" data-lang="python"><code>def regional_analysis(df, month):
+
+    records = df[
+        df["month"] == month
+    ]
+
+    result = (
+
+        records.groupby(
+            "region",
+            as_index=False
+        )
+
+        .agg(
+
+            revenue=("revenue", "sum"),
+
+            expenses=("expenses", "sum"),
+
+            orders=("orders", "sum")
+        )
+    )
+
+    result["profit"] = (
+        result["revenue"]
+        - result["expenses"]
+    )
+
+    result["profit_margin"] = (
+
+        result["profit"]
+
+        / result["revenue"].where(
+            result["revenue"] != 0
+        )
+
+        * 100
+    ).round(2)
+
+    return result</code></pre>
+<h3>Step 5: Generate AI insights</h3>
+<p>If you work with Anthropic Claude, consider the following implementation.</p>
+<pre class="code" data-lang="python"><code>import os
+import json
+
+from anthropic import Anthropic
+
+
+client = Anthropic()
+
+
+def generate_report_insights(
+    current,
+    previous,
+    comparison,
+    regional
+):
+
+    report_data = {
+
+        "current_period": current,
+
+        "previous_period": previous,
+
+        "comparisons": json.loads(
+            comparison.to_json(
+                orient="records"
+            )
+        ),
+
+        "regional_performance": json.loads(
+            regional.to_json(
+                orient="records"
+            )
+        )
+    }
+
+    response = client.messages.create(
+
+        model=os.environ["ANTHROPIC_MODEL"],
+
+        max_tokens=2000,
+
+        system="""
+        You are a management reporting analyst.
+
+        Generate evidence-based business insights
+        from supplied verified metrics.
+
+        Do not invent facts or figures.
+
+        Distinguish observed changes from
+        possible underlying explanations.
+
+        Include an executive summary, key findings,
+        risks, recommendations and missing information.
+        """,
+
+        messages=[
+            {
+                "role": "user",
+
+                "content": json.dumps(
+                    report_data,
+                    indent=2,
+                    allow_nan=False
+                )
+            }
+        ]
+    )
+
+    return "".join(
+
+        block.text
+
+        for block in response.content
+
+        if block.type == "text"
+    )</code></pre>
+<p>For production, use structured output and validate the returned report against the previously discussed schema and metric registry.</p>
+<h3>Step 6: Export the Excel report</h3>
+<pre class="code" data-lang="python"><code>def export_excel(
+
+    df,
+
+    current,
+
+    comparison,
+
+    regional,
+
+    insights,
+
+    output_path
+):
+
+    summary = pd.DataFrame(
+        [current]
+    )
+
+    insight_df = pd.DataFrame({
+
+        "AI Insights": [insights]
+    })
+
+    with pd.ExcelWriter(
+
+        output_path,
+
+        engine="xlsxwriter"
+
+    ) as writer:
+
+        summary.to_excel(
+
+            writer,
+
+            sheet_name="KPI Summary",
+
+            index=False
+        )
+
+        comparison.to_excel(
+
+            writer,
+
+            sheet_name="Monthly Comparison",
+
+            index=False
+        )
+
+        regional.to_excel(
+
+            writer,
+
+            sheet_name="Regional Analysis",
+
+            index=False
+        )
+
+        insight_df.to_excel(
+
+            writer,
+
+            sheet_name="AI Insights",
+
+            index=False
+        )
+
+        df.to_excel(
+
+            writer,
+
+            sheet_name="Source Data",
+
+            index=False
+        )</code></pre>
+<p>For externally supplied text, also account for spreadsheet formula injection so untrusted content is not interpreted as executable spreadsheet formulas.</p>
+<h3>Step 7: Assemble the reporting workflow</h3>
+<pre class="code" data-lang="python"><code>def generate_monthly_report(
+    df,
+    current_month,
+    previous_month
+):
+
+    current = calculate_kpis(
+        df,
+        current_month
+    )
+
+    previous = calculate_kpis(
+        df,
+        previous_month
+    )
+
+    comparison = generate_comparison(
+        current,
+        previous
+    )
+
+    regional = regional_analysis(
+        df,
+        current_month
+    )
+
+    insights = generate_report_insights(
+        current,
+        previous,
+        comparison,
+        regional
+    )
+
+    output_path = (
+        f"MIS_Report_{current_month}.xlsx"
+    )
+
+    export_excel(
+
+        df,
+
+        current,
+
+        comparison,
+
+        regional,
+
+        insights,
+
+        output_path
+    )
+
+    return {
+
+        "status": "generated",
+
+        "report_path": output_path,
+
+        "reporting_period": current_month,
+
+        "metrics": current
+    }</code></pre>
+<p>Execute:</p>
+<pre class="code" data-lang="python"><code>result = generate_monthly_report(
+
+    df,
+
+    current_month="2026-11",
+
+    previous_month="2026-10"
+)
+
+print(result)</code></pre>
+<h3>Expected final output</h3>
+<pre class="code" data-lang="json"><code>{
+  "status": "generated",
+  "report_path": "MIS_Report_2026-11.xlsx",
+  "reporting_period": "2026-11",
+  "metrics": {
+    "month": "2026-11",
+    "revenue": 3500000,
+    "expenses": 3100000,
+    "profit": 400000,
+    "profit_margin": 11.43,
+    "orders": 1750,
+    "average_order_value": 2000.0
+  }
+}</code></pre>
+<p>This is an educational implementation using simulated data. The snippets have not been executed against a live LLM API here. A production implementation would require additional input validation, structured report outputs, authorization, report versioning and operational monitoring.</p>
+<div class="ch-part" id="c13-pm"><span class="ch-part-label">Part M</span> Advanced Reporting Concepts</div>
+
+<h2 id="s13-43"><span class="sec-num">13.43</span> Snapshot reporting</h2>
+<p>Suppose management generated a November financial report on December 1.</p>
+<p>On December 5, the finance department corrected several transactions.</p>
+<p>If management opens the original November report again, should its numbers automatically change?</p>
+<p>Not necessarily.</p>
+<p>A snapshot preserves the data and results used when the report was generated.</p>
+<figure class="fig">
+<ol class="flow"><li>Live Business Database</li><li>Capture Reporting Snapshot</li><li>Calculate Metrics</li><li>Generate Report Version 1</li><li>Store Snapshot and Report</li></ol>
+</figure>
+<h3>Snapshot vs live report</h3>
+<div class="tbl"><table><thead><tr><th>Snapshot report</th><th>Live report</th></tr></thead><tbody>
+<tr><td>Preserves a historical state</td><td>Retrieves current information</td></tr>
+<tr><td>Suitable for auditing</td><td>Suitable for live monitoring</td></tr>
+<tr><td>Reproducible historical results</td><td>Values can change</td></tr>
+<tr><td>Example: Approved monthly financial report</td><td>Example: Today's sales dashboard</td></tr>
+</tbody></table></div>
+<p>For business-critical reporting, maintain an appropriate historical snapshot or reproducible source version.</p>
+<h2 id="s13-44"><span class="sec-num">13.44</span> Report versioning</h2>
+<p>Reports may need to be revised after publication.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>November MIS Report
+       │
+       ├── Version 1: Initial report
+       ├── Version 2: Finance correction
+       └── Version 3: Final approved report</code></pre>
+</figure>
+<h3>Example report metadata</h3>
+<pre class="code" data-lang="json"><code>{
+  "report_id": "report_101",
+  "report_type": "monthly_mis",
+  "reporting_period": "2026-11",
+  "version": 3,
+  "status": "approved",
+  "source_snapshot_id": "snapshot_301",
+  "previous_version": 2
+}</code></pre>
+<p>Store report versions separately instead of silently overwriting approved financial reports.</p>

@@ -1,0 +1,299 @@
+<p>This topic is extremely important for building <strong>production-grade AI applications</strong>.</p>
+<p>Writing code that works when everything goes correctly is relatively easy. The real engineering challenge is building systems that remain reliable when APIs time out, LLMs return invalid JSON, databases become unavailable, workers crash or users cancel operations.</p>
+<p>This is particularly relevant to your experience with Claude, AWS Bedrock, FastAPI, judicial scraping and document-processing pipelines.</p>
+<div class="ch-part" id="c32-pa"><span class="ch-part-label">Part A</span> Exception Handling in Python</div>
+<h2 id="s32-1"><span class="sec-num">32.1</span> What is an exception?</h2>
+<p>An exception is an event that interrupts the normal execution of a program.</p>
+<pre class="code" data-lang="python"><code>a = 10b = 0result = a / bprint(result)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="text"><code>ZeroDivisionError: division by zero</code></pre>
+<p>Without exception handling, execution of the current code path stops.</p>
+<h2 id="s32-2"><span class="sec-num">32.2</span> Types of programming errors</h2>
+<div class="tbl"><table><thead><tr><th>Error type</th><th>Meaning</th><th>Example</th></tr></thead><tbody><tr><td>Syntax error</td><td>Invalid programming syntax</td><td>Missing colon</td></tr><tr><td>Runtime error</td><td>Error occurring during execution</td><td>Division by zero</td></tr><tr><td>Logical error</td><td>Program executes but produces incorrect results</td><td>Incorrect profit formula</td></tr><tr><td>Semantic error</td><td>Output violates intended meaning</td><td>LLM reverses petitioner and respondent</td></tr><tr><td>Infrastructure error</td><td>External resource fails</td><td>Database connection unavailable</td></tr></tbody></table></div>
+<p>Logical and semantic errors are particularly dangerous because the application may complete successfully while producing incorrect information.</p>
+<h2 id="s32-3"><span class="sec-num">32.3</span> Python exception hierarchy</h2>
+<p>Simplified Python exception hierarchy, showing selected exception classes.</p>
+<p>Most ordinary application exceptions inherit from <code>Exception</code>.</p>
+<p><code>BaseException</code> additionally includes exceptions such as <code>KeyboardInterrupt</code>, <code>SystemExit</code> and <code>asyncio.CancelledError</code>.</p>
+<p>This is one reason you should not ordinarily catch <code>BaseException</code>.</p>
+<h2 id="s32-4"><span class="sec-num">32.4</span> Common Python exceptions</h2>
+<div class="tbl"><table><thead><tr><th>Exception</th><th>When it occurs</th></tr></thead><tbody><tr><td><code>ValueError</code></td><td>Correct type but invalid value</td></tr><tr><td><code>TypeError</code></td><td>Incompatible object type</td></tr><tr><td><code>KeyError</code></td><td>Dictionary key does not exist</td></tr><tr><td><code>IndexError</code></td><td>Invalid sequence index</td></tr><tr><td><code>AttributeError</code></td><td>Attribute does not exist</td></tr><tr><td><code>FileNotFoundError</code></td><td>Requested file does not exist</td></tr><tr><td><code>PermissionError</code></td><td>Insufficient resource permissions</td></tr><tr><td><code>ZeroDivisionError</code></td><td>Division by zero</td></tr><tr><td><code>ImportError</code></td><td>Import operation fails</td></tr><tr><td><code>ModuleNotFoundError</code></td><td>Python module cannot be located</td></tr><tr><td><code>NameError</code></td><td>Name is undefined</td></tr><tr><td><code>TimeoutError</code></td><td>Operation exceeds an applicable timeout</td></tr><tr><td><code>ConnectionError</code></td><td>Certain connection failures</td></tr><tr><td><code>MemoryError</code></td><td>Memory allocation fails</td></tr><tr><td><code>RuntimeError</code></td><td>Runtime failure not covered by a more specific exception</td></tr><tr><td><code>JSONDecodeError</code></td><td>Invalid JSON content</td></tr><tr><td><code>ValidationError</code></td><td>Data fails validation in libraries such as Pydantic</td></tr></tbody></table></div>
+<h2 id="s32-5"><span class="sec-num">32.5</span> Try, except, else and finally</h2>
+<pre class="code" data-lang="python"><code>try:
+    number = int("100")
+    result = 1000 / number
+except ValueError:
+    print("Invalid number")
+except ZeroDivisionError:
+    print("Cannot divide by zero")
+else:
+    print("Result:", result)
+finally:
+    print("Execution finished")</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="text"><code>Result: 10.0
+Execution finished</code></pre>
+<div class="tbl"><table><thead><tr><th>Block</th><th>Execution behaviour</th></tr></thead><tbody><tr><td><code>try</code></td><td>Contains operations that may raise exceptions</td></tr><tr><td><code>except</code></td><td>Handles matching exceptions</td></tr><tr><td><code>else</code></td><td>Runs if the try block completes normally</td></tr><tr><td><code>finally</code></td><td>Runs when leaving the construct under ordinary execution</td></tr></tbody></table></div>
+<p><code>finally</code> is commonly used for releasing resources, closing connections and cleaning up temporary state.</p>
+<p>It is not guaranteed to execute after abrupt process termination or machine failure.</p>
+<h2 id="s32-6"><span class="sec-num">32.6</span> Catching multiple exceptions</h2>
+<pre class="code" data-lang="python"><code>try:
+    result = int(value)
+except (ValueError, TypeError) as exc:
+    print(f"Invalid input: {exc}")</code></pre>
+<p>This is useful when multiple exception types require the same handling strategy.</p>
+<h2 id="s32-7"><span class="sec-num">32.7</span> Exception ordering</h2>
+<p>Incorrect:</p>
+<pre class="code" data-lang="python"><code>try:
+    value = int("abc")
+except Exception:
+    print("General error")
+except ValueError:
+    print("Invalid value")</code></pre>
+<p>The general <code>Exception</code> handler catches the <code>ValueError</code> first.</p>
+<p>Correct:</p>
+<pre class="code" data-lang="python"><code>try:
+    value = int("abc")
+except ValueError:
+    print("Invalid value")
+except Exception:
+    print("Unexpected error")</code></pre>
+<p>Always place more specific exception handlers before more general ones.</p>
+<h2 id="s32-8"><span class="sec-num">32.8</span> Bare except vs Exception</h2>
+<h3>Avoid</h3>
+<pre class="code" data-lang="text"><code>try:    process_document()except:    pass</code></pre>
+<p>This can hide programming errors, interrupts and cancellation signals.</p>
+<h3>Better</h3>
+<pre class="code" data-lang="text"><code>try:    process_document()except FileNotFoundError:    logger.warning("Document not found")except Exception:    logger.exception("Unexpected processing failure")    raise</code></pre>
+<p>Catching an exception should serve a purpose: recovery, translation, cleanup, logging or controlled termination.</p>
+<p>Silently swallowing unexpected exceptions makes production debugging extremely difficult.</p>
+<div class="ch-part" id="c32-pb"><span class="ch-part-label">Part B</span> Custom Exceptions and Error Propagation</div>
+<h2 id="s32-9"><span class="sec-num">32.9</span> What is a custom exception?</h2>
+<p>Custom exceptions represent application-specific failure conditions.</p>
+<p>Suppose your document-processing application encounters the following problems:</p>
+<div class="tbl"><table><thead><tr><th>Failure</th><th>Custom exception</th></tr></thead><tbody><tr><td>PDF cannot be parsed</td><td><code>DocumentParsingError</code></td></tr><tr><td>LLM provider unavailable</td><td><code>LLMProviderError</code></td></tr><tr><td>LLM output is malformed</td><td><code>InvalidLLMResponseError</code></td></tr><tr><td>User quota exhausted</td><td><code>TokenQuotaExceededError</code></td></tr><tr><td>Unsupported file type</td><td><code>UnsupportedDocumentError</code></td></tr><tr><td>Job cancelled</td><td><code>JobCancelledError</code></td></tr></tbody></table></div>
+<p>Implementation:</p>
+<pre class="code" data-lang="python"><code>class DocumentProcessingError(Exception):
+    pass
+class DocumentParsingError(DocumentProcessingError):
+    pass
+class InvalidLLMResponseError(DocumentProcessingError):
+    pass
+class UnsupportedDocumentError(DocumentProcessingError):
+    pass</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>def validate_file(filename):
+    if not filename.lower().endswith(".pdf"):
+        raise UnsupportedDocumentError(
+            "Only PDF documents are supported"
+        )</code></pre>
+<p>This creates meaningful error categories instead of representing every failure as a generic exception.</p>
+<h2 id="s32-10"><span class="sec-num">32.10</span> What is exception propagation?</h2>
+<p>An exception moves up the call stack until an appropriate handler is found.</p>
+<pre class="code" data-lang="text"><code>FastAPI Endpoint
+       ↓
+Document Service
+       ↓
+LLM Client
+       ↓
+Network Timeout
+       ↑
+Exception propagates
+       ↑
+Application Error Handler</code></pre>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>def provider():
+    raise TimeoutError("Provider timed out")
+def service():
+    return provider()
+def endpoint():
+    try:
+        return service()
+    except TimeoutError:
+        return {"status": "failed"}</code></pre>
+<p>The <code>service()</code> function does not need to catch an exception if it cannot handle it meaningfully.</p>
+<h2 id="s32-11"><span class="sec-num">32.11</span> Exception chaining</h2>
+<p>Exception chaining preserves the original cause while translating a low-level error into an application-specific exception.</p>
+<pre class="code" data-lang="python"><code>import json
+class InvalidLLMResponseError(Exception):
+    pass
+def parse_llm_response(response):
+    try:
+        return json.loads(response)
+    except json.JSONDecodeError as exc:
+        raise InvalidLLMResponseError(
+            "LLM returned invalid JSON"
+        ) from exc</code></pre>
+<p>This preserves both:</p>
+<pre class="code" data-lang="text"><code>Original cause: JSONDecodeError
+
+Application error: InvalidLLMResponseError</code></pre>
+<p>It is useful when creating reusable LLM provider adapters.</p>
+<h2 id="s32-12"><span class="sec-num">32.12</span> <code>raise</code> vs <code>raise exc</code></h2>
+<pre class="code" data-lang="text"><code>try:    process_document()except Exception:    logger.exception("Processing failed")    raise</code></pre>
+<p>A bare <code>raise</code> re-raises the current exception without unnecessarily introducing a new raise location into the traceback.</p>
+<p>Using <code>raise exc</code> can add the current raise location to the traceback.</p>
+<h2 id="s32-13"><span class="sec-num">32.13</span> EAFP vs LBYL</h2>
+<p>EAFP stands for <strong>Easier to Ask Forgiveness than Permission</strong>.</p>
+<pre class="code" data-lang="text"><code>try:    value = metadata["court"]except KeyError:    value = None</code></pre>
+<p>LBYL stands for <strong>Look Before You Leap</strong>.</p>
+<pre class="code" data-lang="text"><code>if "court" in metadata:    value = metadata["court"]else:    value = None</code></pre>
+<div class="tbl"><table><thead><tr><th>EAFP</th><th>LBYL</th></tr></thead><tbody><tr><td>Attempt operation and handle failure</td><td>Check conditions before operation</td></tr><tr><td>Common Python programming style</td><td>Useful for explicit business validation</td></tr><tr><td>Can avoid some check-then-act races</td><td>Conditions may change after checking</td></tr></tbody></table></div>
+<p>Neither approach is universally superior.</p>
+<p>For database quota allocation, for example, a separate balance check followed by an update is insufficient without atomic concurrency protection.</p>
+<div class="ch-part" id="c32-pc"><span class="ch-part-label">Part C</span> Python Logging</div>
+<h2 id="s32-14"><span class="sec-num">32.14</span> What is logging?</h2>
+<p>Logging is the process of recording application events during execution.</p>
+<p>Suppose your judicial extraction pipeline processes 100,000 documents overnight.</p>
+<p>The following morning, 2,000 documents have failed.</p>
+<p>Without logs, you may not know whether the failures occurred during downloading, OCR, LLM inference, JSON parsing or database persistence.</p>
+<p>With structured logs, you can identify the affected documents and the exact processing stage.</p>
+<h2 id="s32-15"><span class="sec-num">32.15</span> Print vs logging</h2>
+<div class="tbl"><table><thead><tr><th><code>print()</code></th><th><code>logging</code></th></tr></thead><tbody><tr><td>Simple console output</td><td>Configurable diagnostic system</td></tr><tr><td>No built-in severity levels</td><td>Multiple severity levels</td></tr><tr><td>Limited output management</td><td>Supports multiple handlers</td></tr><tr><td>Manual timestamp formatting</td><td>Configurable timestamps</td></tr><tr><td>Difficult to filter</td><td>Supports filtering</td></tr><tr><td>Suitable for quick debugging</td><td>Suitable for production applications</td></tr></tbody></table></div>
+<h2 id="s32-16"><span class="sec-num">32.16</span> Python logging levels</h2>
+<p>CRITICAL</p>
+<p>Level 50</p>
+<p>Severe application or infrastructure failure</p>
+<p>ERROR</p>
+<p>Level 40</p>
+<p>An operation failed</p>
+<p>WARNING</p>
+<p>Level 30</p>
+<p>Unexpected condition or recoverable problem</p>
+<p>INFO</p>
+<p>Level 20</p>
+<p>Normal application lifecycle event</p>
+<p>DEBUG</p>
+<p>Level 10</p>
+<p>Detailed diagnostic information</p>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>import logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(message)s")
+logger = logging.getLogger(__name__)
+logger.debug("Preparing request")
+logger.info("Document processing started")
+logger.warning("Provider rate limit reached")
+logger.error("Document extraction failed")
+logger.critical("Processing service unavailable")</code></pre>
+<p>With the logger configured at <code>INFO</code>, the DEBUG message is normally filtered out.</p>
+<h2 id="s32-17"><span class="sec-num">32.17</span> When should you use each log level?</h2>
+<div class="tbl"><table><thead><tr><th>Event</th><th>Appropriate level</th></tr></thead><tbody><tr><td>Document processing started</td><td>INFO</td></tr><tr><td>Chunk count calculated</td><td>DEBUG</td></tr><tr><td>Temporary HTTP 429 received</td><td>WARNING</td></tr><tr><td>Retry attempts exhausted</td><td>ERROR</td></tr><tr><td>Database unavailable across the service</td><td>CRITICAL</td></tr><tr><td>Batch completed</td><td>INFO</td></tr><tr><td>Cache hit</td><td>DEBUG</td></tr><tr><td>Invalid document skipped</td><td>WARNING</td></tr><tr><td>Unexpected programming exception</td><td>ERROR</td></tr></tbody></table></div>
+<p>Log severity should reflect operational impact rather than simply the exception type.</p>
+<h2 id="s32-18"><span class="sec-num">32.18</span> <code>logger.error()</code> vs <code>logger.exception()</code></h2>
+<pre class="code" data-lang="python"><code>try:
+    result = 100 / 0
+except ZeroDivisionError as exc:
+    logger.error("Calculation failed: %s", exc)</code></pre>
+<p>This records an error message.</p>
+<p>Alternatively:</p>
+<pre class="code" data-lang="python"><code>try:
+    result = 100 / 0
+except ZeroDivisionError:
+    logger.exception("Calculation failed")</code></pre>
+<p><code>logger.exception()</code> records the message together with the current exception traceback.</p>
+<p>It is especially useful inside exception handlers.</p>
+<h2 id="s32-19"><span class="sec-num">32.19</span> Python logging architecture</h2>
+<pre class="code" data-lang="text"><code>Application
+    ↓
+Logger
+    ↓
+Filter
+    ↓
+Handler
+    ↓
+Formatter
+    ↓
+Console / File / Monitoring Service</code></pre>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Responsibility</th></tr></thead><tbody><tr><td>Logger</td><td>Receives application log records</td></tr><tr><td>Handler</td><td>Determines the output destination</td></tr><tr><td>Formatter</td><td>Controls log representation</td></tr><tr><td>Filter</td><td>Controls which records are processed</td></tr><tr><td>Log level</td><td>Controls minimum severity</td></tr></tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>import logging
+logger = logging.getLogger("document_processor")
+logger.setLevel(logging.INFO)
+handler = logging.FileHandler("application.log")
+formatter = logging.Formatter(
+    "%(asctime)s | %(levelname)s | %(message)s")
+handler.setFormatter(formatter)
+logger.addHandler(handler)
+logger.propagate = Falselogger.info("Processing started")</code></pre>
+<p>In production, configure handlers centrally during application startup rather than repeatedly adding them for every request.</p>
+<h2 id="s32-20"><span class="sec-num">32.20</span> Log rotation</h2>
+<p>Suppose your scraper generates 500 MB of logs every day.</p>
+<p>After 30 days:</p>
+<tex-block>500 \times 30 = 15000\text{ MB}</tex-block>
+<p>Approximately 15 GB of logs.</p>
+<p>Without retention or rotation, logs may eventually exhaust available disk space.</p>
+<p>Python provides rotating file handlers.</p>
+<pre class="code" data-lang="python"><code>from logging.handlers import RotatingFileHandler
+handler = RotatingFileHandler(
+    "application.log",
+    maxBytes=10 * 1024 * 1024,
+    backupCount=5)
+logger.addHandler(handler)</code></pre>
+<p>This rotates logs around a configured 10 MiB size and retains up to five backup files.</p>
+<h3>Size-based vs time-based rotation</h3>
+<div class="tbl"><table><thead><tr><th>Handler</th><th>Rotation strategy</th></tr></thead><tbody><tr><td><code>RotatingFileHandler</code></td><td>Based on file size</td></tr><tr><td><code>TimedRotatingFileHandler</code></td><td>Based on time intervals</td></tr></tbody></table></div>
+<p>For multiprocess applications, ordinary file rotation can cause coordination problems. Containerized services commonly write logs to standard output and delegate collection and retention to infrastructure such as CloudWatch.</p>
+<div class="ch-part" id="c32-pd"><span class="ch-part-label">Part D</span> Structured Logging and Observability</div>
+<h2 id="s32-21"><span class="sec-num">32.21</span> What is structured logging?</h2>
+<p>Traditional logging produces human-readable messages.</p>
+<pre class="code" data-lang="text"><code>Document DOC101 processing failed at OCR stage.</code></pre>
+<p>Structured logging produces records with consistent, machine-readable fields.</p>
+<pre class="code" data-lang="json"><code>{
+  "timestamp": "2026-12-12T10:00:00Z",
+  "level": "ERROR",
+  "service": "document_processor",
+  "document_id": "DOC101",
+  "job_id": "JOB501",
+  "stage": "ocr",
+  "error_type": "TimeoutError",
+  "duration_ms": 30000
+}</code></pre>
+<p>You can query structured logs to answer questions such as:</p>
+<ul><li>Which processing stage has the highest failure rate?</li><li>Which model provider is producing the most timeouts?</li><li>Which documents failed repeatedly?</li><li>How much time does each processing stage require?</li></ul>
+<h2 id="s32-22"><span class="sec-num">32.22</span> Implement JSON logging</h2>
+<pre class="code" data-lang="python"><code>import logging
+import json
+from datetime import datetime, timezone
+class JSONFormatter(logging.Formatter):
+    def format(self, record):
+        payload = {
+            "timestamp": datetime.fromtimestamp(
+                record.created,
+                timezone.utc
+            ).isoformat(),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+            "session_id": getattr(
+                record,
+                "session_id",
+                None
+            )
+        }
+        if record.exc_info:
+            p
+a
+y
+l
+o
+a
+d["exception"] = (
+                self.formatException(
+                    record.exc_info
+                )</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>handler = logging.StreamHandler()
+handler.setFormatter(JSONFormatter())
+logger = logging.getLogger("interact")
+logger.setLevel(logging.INFO)
+logger.addHandler(handler)
+logger.propagate = Falselogger.info(
+    "LLM request started",
+    extra={
+        "session_id": "SESSION101"
+    })</code></pre>
+<p>Structured logs are particularly useful for distributed AI systems containing Django, FastAPI, Redis and multiple processing workers.</p>
+

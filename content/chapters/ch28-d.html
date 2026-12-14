@@ -1,0 +1,862 @@
+<h2 id="s28-119"><span class="sec-num">28.119</span> Semantic layer</h2>
+<p>A semantic layer defines consistent business metrics.</p>
+<p>For example:</p>
+<pre class="code" data-lang="yaml"><code>metrics:
+
+  revenue:
+    expression: SUM(net_revenue)
+
+  profit:
+    expression: SUM(net_revenue - expenses)
+
+  profit_margin:
+    expression: &gt;
+      SUM(net_revenue - expenses)
+      / NULLIF(SUM(net_revenue), 0)
+      * 100</code></pre>
+<p>Rather than letting the LLM invent a different formula every time, the application provides approved metric definitions.</p>
+<p>This is particularly important for an AI-powered business analytics and automated MIS reporting project.</p>
+
+<div class="ch-part" id="c28-pv"><span class="ch-part-label">Part V</span> Practical Project — SQL-Powered Business Analytics</div>
+
+<h2 id="s28-120"><span class="sec-num">28.120</span> Problem statement</h2>
+<p>Create a reporting database that can calculate company performance, monthly growth, regional profitability, target achievement and operational alerts.</p>
+<h3>Create the table</h3>
+<p>All monetary values are stored in rupees.</p>
+<pre class="code" data-lang="sql"><code>CREATE TABLE sales_performance (
+
+    month DATE NOT NULL,
+
+    region TEXT NOT NULL,
+
+    revenue NUMERIC(18, 2) NOT NULL,
+
+    expenses NUMERIC(18, 2) NOT NULL,
+
+    target NUMERIC(18, 2) NOT NULL,
+
+    PRIMARY KEY (month, region)
+
+);</code></pre>
+<p>Insert the sample data:</p>
+<pre class="code" data-lang="sql"><code>INSERT INTO sales_performance VALUES
+
+('2026-10-01', 'West',
+ 2500000, 1500000, 2600000),
+
+('2026-10-01', 'South',
+ 1500000, 900000, 1600000),
+
+('2026-10-01', 'North',
+ 1000000, 600000, 1000000),
+
+('2026-11-01', 'West',
+ 1400000, 1600000, 2800000),
+
+('2026-11-01', 'South',
+ 1200000, 900000, 1700000),
+
+('2026-11-01', 'North',
+ 900000, 600000, 1000000);</code></pre>
+<h2 id="s28-121"><span class="sec-num">28.121</span> Calculate monthly business KPIs</h2>
+<pre class="code" data-lang="sql"><code>SELECT
+
+    month,
+
+    SUM(revenue) AS revenue,
+
+    SUM(expenses) AS expenses,
+
+    SUM(revenue - expenses) AS profit,
+
+    ROUND(
+
+        SUM(revenue - expenses)
+        / NULLIF(SUM(revenue), 0)
+        * 100,
+
+        2
+
+    ) AS profit_margin,
+
+    ROUND(
+
+        SUM(revenue)
+        / NULLIF(SUM(target), 0)
+        * 100,
+
+        2
+
+    ) AS target_achievement
+
+FROM sales_performance
+
+GROUP BY month
+
+ORDER BY month;</code></pre>
+<p>Expected output:</p>
+<div class="tbl"><table><thead><tr><th>KPI</th><th class="num">October</th><th class="num">November</th></tr></thead>
+<tbody>
+<tr><td>Revenue</td><td class="num">₹50L</td><td class="num">₹35L</td></tr>
+<tr><td>Expenses</td><td class="num">₹30L</td><td class="num">₹31L</td></tr>
+<tr><td>Profit</td><td class="num">₹20L</td><td class="num">₹4L</td></tr>
+<tr><td>Profit margin</td><td class="num">40%</td><td class="num">11.43%</td></tr>
+<tr><td>Target achievement</td><td class="num">96.15%</td><td class="num">63.64%</td></tr>
+</tbody></table></div>
+<h2 id="s28-122"><span class="sec-num">28.122</span> Calculate monthly growth using window functions</h2>
+<pre class="code" data-lang="sql"><code>WITH monthly AS (
+
+    SELECT
+        month,
+        SUM(revenue) AS revenue,
+        SUM(revenue - expenses) AS profit
+
+    FROM sales_performance
+
+    GROUP BY month
+
+),
+
+comparison AS (
+
+    SELECT
+        *,
+
+        LAG(revenue) OVER (
+            ORDER BY month
+        ) AS previous_revenue,
+
+        LAG(profit) OVER (
+            ORDER BY month
+        ) AS previous_profit
+
+    FROM monthly
+
+)
+
+SELECT
+
+    month,
+
+    revenue,
+
+    profit,
+
+    ROUND(
+
+        100.0
+        * (revenue - previous_revenue)
+        / NULLIF(previous_revenue, 0),
+
+        2
+
+    ) AS revenue_growth,
+
+    ROUND(
+
+        100.0
+        * (profit - previous_profit)
+        / NULLIF(previous_profit, 0),
+
+        2
+
+    ) AS profit_growth
+
+FROM comparison
+
+ORDER BY month;</code></pre>
+<p>November results:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Change</th></tr></thead>
+<tbody>
+<tr><td>Revenue growth</td><td class="num">-30%</td></tr>
+<tr><td>Profit growth</td><td class="num">-80%</td></tr>
+</tbody></table></div>
+<h2 id="s28-123"><span class="sec-num">28.123</span> Identify regional contribution to decline</h2>
+<pre class="code" data-lang="sql"><code>WITH regional AS (
+
+    SELECT
+
+        region,
+
+        SUM(revenue) FILTER (
+            WHERE month = DATE '2026-10-01'
+        ) AS october_revenue,
+
+        SUM(revenue) FILTER (
+            WHERE month = DATE '2026-11-01'
+        ) AS november_revenue
+
+    FROM sales_performance
+
+    GROUP BY region
+
+),
+
+changes AS (
+
+    SELECT
+        *,
+        november_revenue - october_revenue
+            AS revenue_change
+
+    FROM regional
+
+)
+
+SELECT
+
+    region,
+
+    october_revenue,
+
+    november_revenue,
+
+    revenue_change,
+
+    ROUND(
+
+        revenue_change * 100.0
+
+        / NULLIF(
+            SUM(revenue_change) OVER (),
+            0
+        ),
+
+        2
+
+    ) AS net_change_contribution
+
+FROM changes
+
+ORDER BY revenue_change;</code></pre>
+<p>Expected output:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Revenue decline</th><th class="num">Contribution</th></tr></thead>
+<tbody>
+<tr><td>West</td><td class="num">₹11 lakh</td><td class="num">73.33%</td></tr>
+<tr><td>South</td><td class="num">₹3 lakh</td><td class="num">20%</td></tr>
+<tr><td>North</td><td class="num">₹1 lakh</td><td class="num">6.67%</td></tr>
+</tbody></table></div>
+<p>The West region accounts for the largest share of the company's observed revenue decline.</p>
+<p>This does not establish why its revenue declined.</p>
+<h2 id="s28-124"><span class="sec-num">28.124</span> Generate business alerts</h2>
+<pre class="code" data-lang="sql"><code>SELECT
+
+    month,
+
+    region,
+
+    revenue,
+
+    revenue - expenses AS profit,
+
+    CASE
+
+        WHEN revenue - expenses &lt; 0
+
+            THEN 'Critical'
+
+        WHEN target = 0
+
+            THEN 'Target unavailable'
+
+        WHEN revenue / target &lt; 0.75
+
+            THEN 'High'
+
+        WHEN revenue = 0
+
+            THEN 'Margin unavailable'
+
+        WHEN
+            (revenue - expenses)
+            / revenue &lt; 0.20
+
+            THEN 'Medium'
+
+        ELSE 'Normal'
+
+    END AS alert_level
+
+FROM sales_performance;</code></pre>
+<p>November output:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th>Alert</th></tr></thead>
+<tbody>
+<tr><td>West</td><td>Critical</td></tr>
+<tr><td>South</td><td>High</td></tr>
+<tr><td>North</td><td>Normal</td></tr>
+</tbody></table></div>
+<p>These alert rules are illustrative business policies, not universal financial thresholds.</p>
+<h2 id="s28-125"><span class="sec-num">28.125</span> Send SQL results to an LLM</h2>
+<p>The database returns verified metrics:</p>
+<pre class="code" data-lang="json"><code>{
+  "month": "2026-11",
+  "revenue": 3500000,
+  "expenses": 3100000,
+  "profit": 400000,
+  "profit_margin": 11.43,
+  "revenue_growth": -30,
+  "profit_growth": -80,
+  "west_decline_contribution": 73.33
+}</code></pre>
+<p>An LLM can generate an explanation such as:</p>
+<blockquote><p>November revenue declined by 30%, while profitability decreased by 80%. The West region contributed 73.33% of the net revenue decline and requires prioritized investigation.</p>
+<p>Further analysis of regional sales volumes, customer retention and expense categories is necessary before determining the underlying causes.</p></blockquote>
+<p>This demonstrates the ideal separation:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>SQL
+ ↓
+Calculate verified numerical metrics
+
+Python
+ ↓
+Transform and validate results
+
+LLM
+ ↓
+Interpret the verified findings
+
+Dashboard
+ ↓
+Present actionable information</code></pre>
+</figure>
+
+<div class="ch-part" id="c28-pw"><span class="ch-part-label">Part W</span> Practical SQL Coding Interview Questions</div>
+
+<h2 id="s28-126"><span class="sec-num">28.126</span> Practical coding interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q28-c1" data-level="Coding"><summary><span class="q-num">C1</span><span class="q-text">Find duplicate email addresses</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>SELECT
+    email,
+    COUNT(*) AS occurrences
+FROM users
+WHERE email IS NOT NULL
+GROUP BY email
+HAVING COUNT(*) &gt; 1;</code></pre></div></details>
+
+<details class="qa" id="q28-c2" data-level="Coding"><summary><span class="q-num">C2</span><span class="q-text">Find departments with more than five employees</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>SELECT
+    department,
+    COUNT(*) AS employee_count
+FROM employees
+GROUP BY department
+HAVING COUNT(*) &gt; 5;</code></pre></div></details>
+
+<details class="qa" id="q28-c3" data-level="Coding"><summary><span class="q-num">C3</span><span class="q-text">Find customers without orders</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>SELECT *
+FROM customers c
+WHERE NOT EXISTS (
+
+    SELECT 1
+    FROM orders o
+    WHERE o.customer_id = c.customer_id
+
+);</code></pre></div></details>
+
+<details class="qa" id="q28-c4" data-level="Coding"><summary><span class="q-num">C4</span><span class="q-text">Find the highest salary in each department</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>SELECT
+    department,
+    MAX(salary) AS highest_salary
+FROM employees
+GROUP BY department;</code></pre>
+<p>To retrieve employee names as well, use a suitable window function or join.</p></div></details>
+
+<details class="qa" id="q28-c5" data-level="Coding"><summary><span class="q-num">C5</span><span class="q-text">Find all employees receiving the highest salary</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>SELECT
+    name,
+    salary
+FROM employees
+WHERE salary = (
+    SELECT MAX(salary)
+    FROM employees
+);</code></pre>
+<p>Result:</p>
+<pre class="code" data-lang="output"><code>Neha  | 80000
+
+Sneha | 80000</code></pre></div></details>
+
+<details class="qa" id="q28-c6" data-level="Coding"><summary><span class="q-num">C6</span><span class="q-text">Find the Nth-highest distinct salary</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>WITH ranked AS (
+
+    SELECT
+
+        salary,
+
+        DENSE_RANK() OVER (
+            ORDER BY salary DESC
+        ) AS salary_rank
+
+    FROM employees
+    WHERE salary IS NOT NULL
+
+)
+
+SELECT DISTINCT salary
+FROM ranked
+WHERE salary_rank = :n;</code></pre></div></details>
+
+<details class="qa" id="q28-c7" data-level="Coding"><summary><span class="q-num">C7</span><span class="q-text">Find employees joining during the previous calendar month</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>SELECT *
+FROM employees
+WHERE joining_date &gt;=
+      DATE_TRUNC(
+          'month',
+          CURRENT_DATE
+      ) - INTERVAL '1 month'
+
+AND joining_date &lt;
+      DATE_TRUNC(
+          'month',
+          CURRENT_DATE
+      );</code></pre></div></details>
+
+<details class="qa" id="q28-c8" data-level="Coding"><summary><span class="q-num">C8</span><span class="q-text">Find total daily LLM usage by module</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>SELECT
+
+    (created_at AT TIME ZONE
+        'Asia/Kolkata')::date AS usage_date,
+
+    module,
+
+    COUNT(*) AS request_count,
+
+    SUM(input_tokens) AS input_tokens,
+
+    SUM(output_tokens) AS output_tokens,
+
+    SUM(
+        input_tokens + output_tokens
+    ) AS total_tokens
+
+FROM llm_usage
+
+GROUP BY 1, 2
+
+ORDER BY 1, 2;</code></pre>
+<p>This groups timestamp-aware request records using Indian business-day boundaries.</p></div></details>
+
+<details class="qa" id="q28-c9" data-level="Coding"><summary><span class="q-num">C9</span><span class="q-text">Calculate P95 API latency</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>SELECT
+
+    module,
+
+    AVG(latency_ms) AS average_latency,
+
+    PERCENTILE_CONT(0.95)
+
+        WITHIN GROUP (
+            ORDER BY latency_ms
+        ) AS p95_latency
+
+FROM api_usage
+
+GROUP BY module;</code></pre>
+<p>This could support an LLM performance and monitoring dashboard.</p></div></details>
+
+<details class="qa" id="q28-c10" data-level="Coding"><summary><span class="q-num">C10</span><span class="q-text">Calculate document processing success rate</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>SELECT
+
+    COUNT(*) AS total_jobs,
+
+    COUNT(*) FILTER (
+        WHERE status = 'completed'
+    ) AS completed_jobs,
+
+    ROUND(
+
+        COUNT(*) FILTER (
+            WHERE status = 'completed'
+        ) * 100.0
+
+        / NULLIF(COUNT(*), 0),
+
+        2
+
+    ) AS completion_percentage
+
+FROM document_jobs;</code></pre>
+<p>This calculates completion as a percentage of all jobs. If the desired metric is success rate among terminal jobs, the denominator should instead include only the relevant completed and failed jobs.</p></div></details>
+
+<details class="qa" id="q28-c11" data-level="Coding"><summary><span class="q-num">C11</span><span class="q-text">Find contracts expiring within 30 days</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>SELECT *
+FROM contracts
+WHERE expiry_date &gt;= CURRENT_DATE
+
+AND expiry_date &lt;=
+    CURRENT_DATE + 30;</code></pre>
+<p>Useful for a contract-lifecycle renewal dashboard and notifications.</p></div></details>
+
+<details class="qa" id="q28-c12" data-level="Coding"><summary><span class="q-num">C12</span><span class="q-text">Find duplicate judicial source records</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>SELECT
+
+    source,
+
+    source_document_id,
+
+    COUNT(*) AS occurrences
+
+FROM raw_documents
+
+GROUP BY
+    source,
+    source_document_id
+
+HAVING COUNT(*) &gt; 1;</code></pre>
+<p>A database uniqueness constraint can prevent these duplicates from being introduced into the canonical source-record table.</p></div></details>
+
+<details class="qa" id="q28-c13" data-level="Coding"><summary><span class="q-num">C13</span><span class="q-text">Find the latest record per document</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>SELECT DISTINCT ON (document_id)
+
+    document_id,
+
+    status,
+
+    updated_at
+
+FROM document_processing_history
+
+ORDER BY
+
+    document_id,
+
+    updated_at DESC,
+
+    id DESC;</code></pre></div></details>
+
+<details class="qa" id="q28-c14" data-level="Coding"><summary><span class="q-num">C14</span><span class="q-text">Find total usage per organization and rank organizations</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>WITH organization_usage AS (
+
+    SELECT
+
+        organization_id,
+
+        SUM(
+            input_tokens + output_tokens
+        ) AS total_tokens
+
+    FROM llm_usage
+
+    GROUP BY organization_id
+
+)
+
+SELECT
+
+    *,
+
+    DENSE_RANK() OVER (
+
+        ORDER BY total_tokens DESC NULLS LAST
+
+    ) AS usage_rank
+
+FROM organization_usage;</code></pre></div></details>
+
+<details class="qa" id="q28-c15" data-level="Coding"><summary><span class="q-num">C15</span><span class="q-text">Find records that are missing master court mappings</span></summary><div class="ans"><pre class="code" data-lang="sql"><code>SELECT
+    j.document_id,
+    j.court_id
+FROM judgments j
+
+LEFT JOIN court_master c
+    ON j.court_id = c.id
+
+WHERE c.id IS NULL;</code></pre>
+<p>This is useful for judicial metadata validation and ingestion reconciliation.</p></div></details>
+
+
+<div class="ch-part" id="c28-px"><span class="ch-part-label">Part X</span> Important SQL Interview Questions and Answers</div>
+
+<h2 id="s28-127"><span class="sec-num">28.127</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q28-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is DBMS?</span></summary><div class="ans"><p>Software for storing, retrieving and managing databases.</p></div></details>
+
+<details class="qa" id="q28-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is RDBMS?</span></summary><div class="ans"><p>A database management system based on relational data structures.</p></div></details>
+
+<details class="qa" id="q28-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is SQL?</span></summary><div class="ans"><p>Structured Query Language used to interact with relational databases.</p></div></details>
+
+<details class="qa" id="q28-4" data-level="Intermediate"><summary><span class="q-num">Q4</span><span class="q-text">SQL vs NoSQL?</span></summary><div class="ans"><p>Relational data models versus various nonrelational data models.</p></div></details>
+
+<details class="qa" id="q28-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is a primary key?</span></summary><div class="ans"><p>A selected non-NULL unique row identifier.</p></div></details>
+
+<details class="qa" id="q28-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is a foreign key?</span></summary><div class="ans"><p>A constraint referencing a key in another or the same table.</p></div></details>
+
+<details class="qa" id="q28-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is a composite key?</span></summary><div class="ans"><p>A key containing multiple columns.</p></div></details>
+
+<details class="qa" id="q28-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is normalization?</span></summary><div class="ans"><p>Organizing relations to reduce redundancy and dependency-related anomalies.</p></div></details>
+
+<details class="qa" id="q28-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is 1NF?</span></summary><div class="ans"><p>A normal form involving atomic domain values and no repeating groups.</p></div></details>
+
+<details class="qa" id="q28-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is 2NF?</span></summary><div class="ans"><p>Eliminates partial dependencies of non-prime attributes on candidate keys.</p></div></details>
+
+<details class="qa" id="q28-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is 3NF?</span></summary><div class="ans"><p>Addresses inappropriate transitive dependencies and related dependency conditions.</p></div></details>
+
+<details class="qa" id="q28-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is BCNF?</span></summary><div class="ans"><p>Requires every nontrivial functional dependency determinant to be a super key.</p></div></details>
+
+<details class="qa" id="q28-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is denormalization?</span></summary><div class="ans"><p>Introducing selected redundancy for practical read or reporting requirements.</p></div></details>
+
+<details class="qa" id="q28-14" data-level="Intermediate"><summary><span class="q-num">Q14</span><span class="q-text">WHERE vs HAVING?</span></summary><div class="ans"><p>WHERE filters rows; HAVING filters groups.</p></div></details>
+
+<details class="qa" id="q28-15" data-level="Intermediate"><summary><span class="q-num">Q15</span><span class="q-text">COUNT(*) vs COUNT(column)?</span></summary><div class="ans"><p>COUNT(*) counts rows; COUNT(column) excludes NULL values.</p></div></details>
+
+<details class="qa" id="q28-16" data-level="Intermediate"><summary><span class="q-num">Q16</span><span class="q-text">INNER JOIN vs LEFT JOIN?</span></summary><div class="ans"><p>Inner returns matches; left retains all left rows.</p></div></details>
+
+<details class="qa" id="q28-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is a self join?</span></summary><div class="ans"><p>Joining a table with itself.</p></div></details>
+
+<details class="qa" id="q28-18" data-level="Intermediate"><summary><span class="q-num">Q18</span><span class="q-text">UNION vs UNION ALL?</span></summary><div class="ans"><p>UNION removes duplicate result rows; UNION ALL retains them.</p></div></details>
+
+<details class="qa" id="q28-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is a subquery?</span></summary><div class="ans"><p>A query nested within another query.</p></div></details>
+
+<details class="qa" id="q28-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is a CTE?</span></summary><div class="ans"><p>A named intermediate query defined using WITH.</p></div></details>
+
+<details class="qa" id="q28-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">What is a window function?</span></summary><div class="ans"><p>A calculation over related rows without collapsing the original result rows.</p></div></details>
+
+<details class="qa" id="q28-22" data-level="Intermediate"><summary><span class="q-num">Q22</span><span class="q-text">ROW_NUMBER vs RANK vs DENSE_RANK?</span></summary><div class="ans"><p>Unique sequential numbering versus tied ranks with or without gaps.</p></div></details>
+
+<details class="qa" id="q28-23" data-level="Intermediate"><summary><span class="q-num">Q23</span><span class="q-text">What is LAG?</span></summary><div class="ans"><p>Access a previous row's value within an ordered window.</p></div></details>
+
+<details class="qa" id="q28-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">What is LEAD?</span></summary><div class="ans"><p>Access a following row's value within an ordered window.</p></div></details>
+
+<details class="qa" id="q28-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">What is an index?</span></summary><div class="ans"><p>An auxiliary structure supporting efficient data access.</p></div></details>
+
+<details class="qa" id="q28-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">What is a composite index?</span></summary><div class="ans"><p>An index containing multiple indexed columns.</p></div></details>
+
+<details class="qa" id="q28-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">What is a partial index?</span></summary><div class="ans"><p>An index covering records satisfying a predicate.</p></div></details>
+
+<details class="qa" id="q28-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">What is a GIN index?</span></summary><div class="ans"><p>An inverted-style index useful for supported JSONB, array and text-search operations.</p></div></details>
+
+<details class="qa" id="q28-29" data-level="Intermediate"><summary><span class="q-num">Q29</span><span class="q-text">What is EXPLAIN ANALYZE?</span></summary><div class="ans"><p>Execute a statement and report its actual execution characteristics.</p></div></details>
+
+<details class="qa" id="q28-30" data-level="Intermediate"><summary><span class="q-num">Q30</span><span class="q-text">What is ACID?</span></summary><div class="ans"><p>Atomicity, Consistency, Isolation and Durability.</p></div></details>
+
+<details class="qa" id="q28-31" data-level="Intermediate"><summary><span class="q-num">Q31</span><span class="q-text">What is a transaction?</span></summary><div class="ans"><p>A logical unit of database work.</p></div></details>
+
+<details class="qa" id="q28-32" data-level="Intermediate"><summary><span class="q-num">Q32</span><span class="q-text">What is MVCC?</span></summary><div class="ans"><p>Multi-Version Concurrency Control.</p></div></details>
+
+<details class="qa" id="q28-33" data-level="Intermediate"><summary><span class="q-num">Q33</span><span class="q-text">What is WAL?</span></summary><div class="ans"><p>Write-Ahead Log supporting durability and recovery.</p></div></details>
+
+<details class="qa" id="q28-34" data-level="Intermediate"><summary><span class="q-num">Q34</span><span class="q-text">What is VACUUM?</span></summary><div class="ans"><p>PostgreSQL maintenance that handles obsolete tuple storage and related responsibilities.</p></div></details>
+
+<details class="qa" id="q28-35" data-level="Advanced"><summary><span class="q-num">Q35</span><span class="q-text">What is a deadlock?</span></summary><div class="ans"><p>A cyclic dependency involving transactions waiting for resources.</p></div></details>
+
+<details class="qa" id="q28-36" data-level="Intermediate"><summary><span class="q-num">Q36</span><span class="q-text">What is optimistic locking?</span></summary><div class="ans"><p>Detect conflicting updates using versions or equivalent conditions.</p></div></details>
+
+<details class="qa" id="q28-37" data-level="Intermediate"><summary><span class="q-num">Q37</span><span class="q-text">What is pessimistic locking?</span></summary><div class="ans"><p>Acquire locks before performing conflicting operations.</p></div></details>
+
+<details class="qa" id="q28-38" data-level="Intermediate"><summary><span class="q-num">Q38</span><span class="q-text">What is a view?</span></summary><div class="ans"><p>A named query.</p></div></details>
+
+<details class="qa" id="q28-39" data-level="Intermediate"><summary><span class="q-num">Q39</span><span class="q-text">What is a materialized view?</span></summary><div class="ans"><p>A stored query result requiring refresh.</p></div></details>
+
+<details class="qa" id="q28-40" data-level="Intermediate"><summary><span class="q-num">Q40</span><span class="q-text">What is a trigger?</span></summary><div class="ans"><p>Database logic executed in response to defined database events.</p></div></details>
+
+<details class="qa" id="q28-41" data-level="Advanced"><summary><span class="q-num">Q41</span><span class="q-text">JSON vs JSONB?</span></summary><div class="ans"><p>Textual JSON representation versus a decomposed binary representation with richer indexing support.</p></div></details>
+
+<details class="qa" id="q28-42" data-level="Advanced"><summary><span class="q-num">Q42</span><span class="q-text">What is an ORM?</span></summary><div class="ans"><p>Object-Relational Mapping between application objects and relational data.</p></div></details>
+
+<details class="qa" id="q28-43" data-level="Advanced"><summary><span class="q-num">Q43</span><span class="q-text">What is the N+1 problem?</span></summary><div class="ans"><p>Repeated related-object queries following an initial query.</p></div></details>
+
+<details class="qa" id="q28-44" data-level="Advanced"><summary><span class="q-num">Q44</span><span class="q-text">select_related vs prefetch_related?</span></summary><div class="ans"><p>SQL joins for suitable single-valued relations versus additional queries for related objects and collections.</p></div></details>
+
+<details class="qa" id="q28-45" data-level="Advanced"><summary><span class="q-num">Q45</span><span class="q-text">What is connection pooling?</span></summary><div class="ans"><p>Reusing database connections rather than repeatedly creating them.</p></div></details>
+
+<details class="qa" id="q28-46" data-level="Advanced"><summary><span class="q-num">Q46</span><span class="q-text">What is PgBouncer?</span></summary><div class="ans"><p>A PostgreSQL connection pooler.</p></div></details>
+
+<details class="qa" id="q28-47" data-level="Advanced"><summary><span class="q-num">Q47</span><span class="q-text">What is SQL injection?</span></summary><div class="ans"><p>Untrusted input being interpreted as SQL instructions.</p></div></details>
+
+<details class="qa" id="q28-48" data-level="Advanced"><summary><span class="q-num">Q48</span><span class="q-text">What is pgvector?</span></summary><div class="ans"><p>A PostgreSQL extension for vector storage and similarity search.</p></div></details>
+
+<details class="qa" id="q28-49" data-level="Advanced"><summary><span class="q-num">Q49</span><span class="q-text">What is Text-to-SQL?</span></summary><div class="ans"><p>Generating SQL queries from natural-language questions.</p></div></details>
+
+<details class="qa" id="q28-50" data-level="Advanced"><summary><span class="q-num">Q50</span><span class="q-text">How do you secure AI-generated SQL?</span></summary><div class="ans"><p>Restricted database access, structural SQL validation, authorization, execution limits and semantic checks.</p></div></details>
+
+
+<div class="ch-part" id="c28-py"><span class="ch-part-label">Part Y</span> Scenario-Based Interview Questions</div>
+
+<h2 id="s28-128"><span class="sec-num">28.128</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q28-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Your PostgreSQL query takes 30 seconds</span></summary><div class="ans"><p>I would first inspect the query execution plan using <code>EXPLAIN (ANALYZE, BUFFERS)</code> in an appropriate environment.</p>
+<p>I would investigate sequential scans, inefficient joins, unnecessary sorting, incorrect row estimates and missing indexes.</p>
+<p>I would also check whether the query retrieves more data than required.</p>
+<p>Depending on the findings, I would optimize indexes, rewrite the query, introduce pagination or maintain suitable analytical summaries.</p></div></details>
+
+<details class="qa" id="q28-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Two users consume the same organization's available token quota simultaneously</span></summary><div class="ans"><p>I would avoid relying on separate unprotected read-and-update operations.</p>
+<p>I would use an atomic conditional update or an appropriate row-locking transaction to ensure the deduction occurs only when sufficient quota remains.</p>
+<p>I would also maintain idempotent request identifiers and a usage ledger to prevent duplicate deductions.</p></div></details>
+
+<details class="qa" id="q28-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Your dashboard repeatedly aggregates 100 million records</span></summary><div class="ans"><p>I would investigate database-side aggregation, time-based partitioning, suitable indexes, materialized views and precomputed summary tables.</p>
+<p>For daily or monthly KPIs, maintaining aggregated results incrementally may be much more efficient than repeatedly scanning every underlying transaction.</p>
+<p>I would clearly define data freshness requirements before selecting the aggregation strategy.</p></div></details>
+
+<details class="qa" id="q28-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Your application becomes slow because of Django ORM queries</span></summary><div class="ans"><p>I would inspect the generated SQL and identify query counts.</p>
+<p>Common problems include N+1 queries, unnecessary fields, repeated queryset evaluation and inefficient filtering.</p>
+<p>I would use <code>select_related()</code>, <code>prefetch_related()</code>, appropriate indexes and database-side aggregations where applicable.</p></div></details>
+
+<details class="qa" id="q28-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Your FastAPI service runs out of database connections</span></summary><div class="ans"><p>I would review pool configuration, worker counts, application replicas and database connection limits.</p>
+<p>I would investigate whether sessions are being closed correctly and whether long-running transactions remain open during LLM calls.</p>
+<p>I would introduce appropriately bounded connection pools and consider a connection pooler such as PgBouncer if justified.</p></div></details>
+
+<details class="qa" id="q28-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">You need to store millions of structured LLM extraction results</span></summary><div class="ans"><p>I would use a hybrid relational and JSONB schema.</p>
+<p>Frequently queried identifiers, dates and foreign keys would be stored in typed relational columns.</p>
+<p>Flexible extraction-specific fields could be stored in JSONB.</p>
+<p>I would implement appropriate constraints, indexes, partitioning, schema versioning and document provenance.</p></div></details>
+
+<details class="qa" id="q28-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">Your AI agent must query a company's database</span></summary><div class="ans"><p>I would expose approved read-only database tools rather than provide unrestricted database access.</p>
+<p>The agent would receive only the authorized schema and business metric definitions.</p>
+<p>Generated queries would undergo structural and semantic validation, with tenant restrictions, timeouts, result limits and audit logging.</p>
+<p>The LLM would explain verified query results rather than fabricate numerical answers.</p></div></details>
+
+<details class="qa" id="q28-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">You need vector search without introducing another database</span></summary><div class="ans"><p>I would evaluate pgvector because it integrates vector similarity search with PostgreSQL.</p>
+<p>This would allow embeddings, document metadata and relational authorization information to coexist.</p>
+<p>I would compare exact search with approximate indexing and benchmark retrieval accuracy, latency, filtering behavior and storage requirements before selecting the implementation.</p></div></details>
+
+<details class="qa" id="q28-s9" data-level="Scenario-based"><summary><span class="q-num">S9</span><span class="q-text">A judicial database contains duplicate documents</span></summary><div class="ans"><p>I would distinguish source-record duplication from logical document duplication.</p>
+<p>For source records, I would introduce appropriate composite uniqueness constraints.</p>
+<p>For logical duplicates, I would use normalized metadata, document fingerprints and verified canonical identifiers.</p>
+<p>Source-to-canonical mappings would be retained to preserve provenance.</p></div></details>
+
+<details class="qa" id="q28-s10" data-level="Scenario-based"><summary><span class="q-num">S10</span><span class="q-text">Your LLM batch result is saved, but the usage record is missing</span></summary><div class="ans"><p>I would examine whether the related database operations were coordinated within an appropriate transaction.</p>
+<p>Where the response and usage record represent one required logical persistence operation, I would commit them together.</p>
+<p>For changes spanning separate services, I would consider durable events, idempotent consumers and reconciliation rather than assuming a single local database transaction can cover every external operation.</p></div></details>
+
+
+<div class="ch-part" id="c28-pz"><span class="ch-part-label">Part Z</span> Relating this chapter to practical experience</div>
+
+<h2 id="s28-129"><span class="sec-num">28.129</span> Relating this chapter to practical experience</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>Project work gives you several strong examples for database-related interview questions.</p></aside>
+<div class="tbl"><table><thead><tr><th>Example project or feature</th><th>Relevant database concept</th></tr></thead>
+<tbody>
+<tr><td>Django application backend</td><td>ORM and relational modeling</td></tr>
+<tr><td>FastAPI microservice</td><td>Async SQLAlchemy</td></tr>
+<tr><td>InteractContext</td><td>Session-state persistence</td></tr>
+<tr><td>ContextLog</td><td>Conversation history</td></tr>
+<tr><td>Batch audit logs</td><td>Job lifecycle management</td></tr>
+<tr><td>MissingGreenlet resolution</td><td>Async database access</td></tr>
+<tr><td>Judicial metadata</td><td>Relational and JSONB schemas</td></tr>
+<tr><td>Court and judge master data</td><td>Foreign keys and normalization</td></tr>
+<tr><td>Canonical document UUID</td><td>Stable primary keys</td></tr>
+<tr><td>Source-to-canonical mapping</td><td>Relational integrity</td></tr>
+<tr><td>Judicial data deduplication</td><td>Composite uniqueness constraints</td></tr>
+<tr><td>LLM usage dashboard</td><td>Aggregation and window functions</td></tr>
+<tr><td>Daily/hourly token monitoring</td><td>Time-series SQL</td></tr>
+<tr><td>Billing and quota allocation</td><td>ACID and concurrency</td></tr>
+<tr><td>Subscription upgrades</td><td>Transaction consistency</td></tr>
+<tr><td>Private spaces</td><td>Object-level authorization</td></tr>
+<tr><td>Contract approval workflow</td><td>Transactional status updates</td></tr>
+<tr><td>Contract expiry notifications</td><td>Date queries</td></tr>
+<tr><td>Case tracking</td><td>Latest-record selection</td></tr>
+<tr><td>RDS deployment</td><td>Managed database infrastructure</td></tr>
+<tr><td>A local offline LLM application</td><td>Local database and vector storage</td></tr>
+<tr><td>AI business analytics project</td><td>Text-to-SQL and verified metrics</td></tr>
+</tbody></table></div>
+<h3>How to explain your SQL experience during an interview</h3>
+<blockquote class="sample"><p>I have experience working with PostgreSQL through Django ORM and asynchronous SQLAlchemy in AI-powered legal technology applications.</p>
+<p>My work involves managing document metadata, user sessions, conversation history, processing job states and LLM usage records.</p>
+<p>I understand relational schema design, joins, indexing, transactions, asynchronous database operations and connection management.</p>
+<p>For business analytics, I would use SQL aggregations, CTEs and window functions to calculate verified metrics such as revenue, profitability, growth, token usage and operational performance.</p>
+<p>I also understand how PostgreSQL can support AI applications through JSONB storage, vector extensions and controlled natural-language database querying.</p></blockquote>
+<p>When presenting your experience, distinguish features you have implemented from approaches you understand or propose.</p>
+<h2 id="s28-130"><span class="sec-num">28.130</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Concept</th><th>Remember it as</th></tr></thead>
+<tbody>
+<tr><td>DBMS</td><td>Database management software</td></tr>
+<tr><td>RDBMS</td><td>Relational database management</td></tr>
+<tr><td>DDL</td><td>Define database structure</td></tr>
+<tr><td>DML</td><td>Modify data</td></tr>
+<tr><td>DQL</td><td>Retrieve data</td></tr>
+<tr><td>DCL</td><td>Control access</td></tr>
+<tr><td>TCL</td><td>Control transactions</td></tr>
+<tr><td>Primary key</td><td>Unique row identity</td></tr>
+<tr><td>Foreign key</td><td>Relationship integrity</td></tr>
+<tr><td>1NF</td><td>Atomic values</td></tr>
+<tr><td>2NF</td><td>No partial dependencies</td></tr>
+<tr><td>3NF</td><td>Address transitive dependencies</td></tr>
+<tr><td>BCNF</td><td>Every nontrivial determinant is a super key</td></tr>
+<tr><td>GROUP BY</td><td>Group and summarize</td></tr>
+<tr><td>HAVING</td><td>Filter groups</td></tr>
+<tr><td>CASE WHEN</td><td>Conditional logic</td></tr>
+<tr><td>JOIN</td><td>Combine related records</td></tr>
+<tr><td>CTE</td><td>Named intermediate query</td></tr>
+<tr><td>Window function</td><td>Calculate without collapsing rows</td></tr>
+<tr><td>ROW_NUMBER</td><td>Sequential numbering</td></tr>
+<tr><td>RANK</td><td>Ranking with gaps</td></tr>
+<tr><td>DENSE_RANK</td><td>Ranking without gaps</td></tr>
+<tr><td>LAG</td><td>Previous value</td></tr>
+<tr><td>LEAD</td><td>Next value</td></tr>
+<tr><td>B-tree</td><td>General-purpose ordered index</td></tr>
+<tr><td>GIN</td><td>Inverted-style index</td></tr>
+<tr><td>BRIN</td><td>Block-range summaries</td></tr>
+<tr><td>Partial index</td><td>Index selected rows</td></tr>
+<tr><td>EXPLAIN</td><td>Estimated query plan</td></tr>
+<tr><td>EXPLAIN ANALYZE</td><td>Actual execution information</td></tr>
+<tr><td>ACID</td><td>Transaction guarantees</td></tr>
+<tr><td>WAL</td><td>Write-Ahead Log</td></tr>
+<tr><td>MVCC</td><td>Multiple row versions</td></tr>
+<tr><td>VACUUM</td><td>Obsolete tuple maintenance</td></tr>
+<tr><td>Deadlock</td><td>Cyclic resource waiting</td></tr>
+<tr><td>View</td><td>Stored query definition</td></tr>
+<tr><td>Materialized view</td><td>Stored query result</td></tr>
+<tr><td>Trigger</td><td>Event-driven database logic</td></tr>
+<tr><td>JSONB</td><td>Queryable structured JSON representation</td></tr>
+<tr><td>ORM</td><td>Object-relational mapping</td></tr>
+<tr><td>N+1</td><td>Repeated related-record queries</td></tr>
+<tr><td>Connection pool</td><td>Reusable connections</td></tr>
+<tr><td>pgvector</td><td>PostgreSQL vector search</td></tr>
+<tr><td>Text-to-SQL</td><td>Natural language converted into SQL</td></tr>
+</tbody></table></div>
+<h2 id="s28-131"><span class="sec-num">28.131</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead>
+<tbody>
+<tr><td>SELECT, WHERE and GROUP BY</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>WHERE vs HAVING</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>SQL joins</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Subqueries</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>CTEs</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Window functions</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>ROW_NUMBER, RANK and DENSE_RANK</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>LAG and LEAD</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Business KPI calculations</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Second-highest and Nth-highest salary</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Database indexes</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>EXPLAIN ANALYZE</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>ACID properties</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Transactions and concurrency</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Django ORM</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>N+1 query optimization</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>SQLAlchemy async operations</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Connection pooling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Text-to-SQL</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>SQL injection prevention</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>JSONB</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>pgvector</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>MVCC</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>WAL</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Isolation levels</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Materialized views</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Database normalization</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Deadlocks</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>PostgreSQL internal architecture</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Recursive CTEs</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Stored procedures and triggers</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<p>The SQL and Python examples are educational and have not been executed against a production database. Example schemas, pool sizes, index choices and business rules should be adapted and tested before production use.</p>
+<h2 id="s28-132"><span class="sec-num">28.132</span> The most important takeaway</h2>
+<p>For an AI Engineer role, SQL should be treated as the foundation of reliable structured-data analysis.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>POSTGRESQL
+    → Store reliable structured information
+
+SQL
+    → Retrieve and calculate accurate metrics
+
+INDEXES
+    → Optimize data access
+
+TRANSACTIONS
+    → Maintain consistency
+
+DJANGO ORM / SQLALCHEMY
+    → Integrate databases with Python
+
+JSONB
+    → Store flexible AI extraction outputs
+
+PGVECTOR
+    → Enable semantic retrieval
+
+TEXT-TO-SQL
+    → Enable natural-language data queries
+
+LLM
+    → Explain verified findings
+
+DASHBOARD
+    → Present actionable business insights</code></pre>
+</figure>
+<aside class="callout remember"><p>Do not use an LLM to perform calculations that SQL can execute accurately, efficiently and deterministically.</p></aside>

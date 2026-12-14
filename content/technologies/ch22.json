@@ -1,0 +1,32 @@
+[
+ {
+  "name": "NumPy",
+  "desc": "Python library for N-dimensional arrays and numerical computing.",
+  "cat": "Python library"
+ },
+ {
+  "name": "FAISS",
+  "desc": "Vector similarity search library (Meta).",
+  "cat": "Vector search"
+ },
+ {
+  "name": "BLAS",
+  "desc": "Optimized low-level linear algebra routines used by NumPy.",
+  "cat": "Numerical library"
+ },
+ {
+  "name": "SciPy",
+  "desc": "Scientific computing library built on NumPy.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Pandas",
+  "desc": "Python library for structured data analysis built on NumPy arrays.",
+  "cat": "Python library"
+ },
+ {
+  "name": "tracemalloc",
+  "desc": "Standard-library module that traces Python memory allocations.",
+  "cat": "Profiling"
+ }
+]

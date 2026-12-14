@@ -1,0 +1,147 @@
+<div class="ch-part" id="c10-pt"><span class="ch-part-label">Part T</span> Interview questions and answers</div>
+
+<h2 id="s10-51"><span class="sec-num">10.51</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q10-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is MCP?</span></summary><div class="ans"><p>MCP is an open protocol that standardizes how AI applications connect to external tools, resources and prompts through compatible clients and servers.</p></div></details>
+
+<details class="qa" id="q10-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">Why do we need MCP?</span></summary><div class="ans"><p>MCP reduces integration fragmentation by providing standardized capability discovery and communication between AI applications and external systems.</p></div></details>
+
+<details class="qa" id="q10-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What are the main components of MCP?</span></summary><div class="ans"><p>The MCP host manages the AI application, the MCP client handles protocol communication, and the MCP server exposes external capabilities.</p></div></details>
+
+<details class="qa" id="q10-4" data-level="Intermediate"><summary><span class="q-num">Q4</span><span class="q-text">What is the difference between MCP tools, resources and prompts?</span></summary><div class="ans"><p>Tools perform operations, resources expose contextual information, and prompts provide reusable interaction templates.</p></div></details>
+
+<details class="qa" id="q10-5" data-level="Intermediate"><summary><span class="q-num">Q5</span><span class="q-text">What is the difference between MCP and function calling?</span></summary><div class="ans"><p>Function calling allows a model to generate structured requests for tools. MCP standardizes how applications discover and execute external capabilities.</p></div></details>
+
+<details class="qa" id="q10-6" data-level="Intermediate"><summary><span class="q-num">Q6</span><span class="q-text">Does MCP replace REST APIs?</span></summary><div class="ans"><p>No. MCP can expose existing REST API functionality through a standardized AI-oriented interface.</p></div></details>
+
+<details class="qa" id="q10-7" data-level="Intermediate"><summary><span class="q-num">Q7</span><span class="q-text">Can MCP work with local LLMs?</span></summary><div class="ans"><p>Yes. The host can connect a local LLM's supported tool-calling mechanism to MCP clients and servers.</p><p>The model does not necessarily need native knowledge of the MCP protocol itself.</p></div></details>
+
+<details class="qa" id="q10-8" data-level="Intermediate"><summary><span class="q-num">Q8</span><span class="q-text">Can MCP work without an LLM?</span></summary><div class="ans"><p>Yes. MCP is a communication protocol. A client can directly discover and invoke server capabilities without using a model.</p></div></details>
+
+<details class="qa" id="q10-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is JSON-RPC?</span></summary><div class="ans"><p>JSON-RPC is a protocol for representing remote method requests, responses and notifications using JSON.</p></div></details>
+
+<details class="qa" id="q10-10" data-level="Intermediate"><summary><span class="q-num">Q10</span><span class="q-text">What is stdio transport?</span></summary><div class="ans"><p>stdio allows a client to communicate with a local server process using standard input and output. It is particularly useful for desktop and local AI applications.</p></div></details>
+
+<details class="qa" id="q10-11" data-level="Intermediate"><summary><span class="q-num">Q11</span><span class="q-text">What is Streamable HTTP?</span></summary><div class="ans"><p>Streamable HTTP enables MCP communication through HTTP and supports optional streaming mechanisms. It is suitable for remote and enterprise MCP services.</p></div></details>
+
+<details class="qa" id="q10-12" data-level="Advanced"><summary><span class="q-num">Q12</span><span class="q-text">What is MCP sampling?</span></summary><div class="ans"><p>Sampling allows a server to request model inference through an authorized client or host when the supported protocol capabilities permit it.</p></div></details>
+
+<details class="qa" id="q10-13" data-level="Advanced"><summary><span class="q-num">Q13</span><span class="q-text">What is elicitation?</span></summary><div class="ans"><p>Elicitation allows a server to request additional information through supported client interactions.</p></div></details>
+
+<details class="qa" id="q10-14" data-level="Advanced"><summary><span class="q-num">Q14</span><span class="q-text">How do you secure MCP tools?</span></summary><div class="ans"><p>I would implement authentication, authorization, argument validation, least-privilege access, trusted server registration, execution limits and human approval for sensitive actions.</p></div></details>
+
+<details class="qa" id="q10-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is an agent skill?</span></summary><div class="ans"><p>An agent skill is a reusable package of task-specific instructions and supporting resources that helps an AI agent perform specialized work.</p></div></details>
+
+<details class="qa" id="q10-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is <code>SKILL.md</code>?</span></summary><div class="ans"><p><code>SKILL.md</code> defines the metadata and instructions of a skill in the Agent Skills directory format.</p></div></details>
+
+<details class="qa" id="q10-17" data-level="Intermediate"><summary><span class="q-num">Q17</span><span class="q-text">What is progressive disclosure?</span></summary><div class="ans"><p>Progressive disclosure loads skill descriptions initially, activates relevant skill instructions when needed and retrieves supporting files only when required.</p><p>This reduces unnecessary context consumption.</p></div></details>
+
+<details class="qa" id="q10-18" data-level="Intermediate"><summary><span class="q-num">Q18</span><span class="q-text">What is the difference between a skill and a tool?</span></summary><div class="ans"><p>A skill defines how a category of tasks should be performed. A tool executes a particular operation.</p></div></details>
+
+<details class="qa" id="q10-19" data-level="Intermediate"><summary><span class="q-num">Q19</span><span class="q-text">What is the difference between MCP and A2A?</span></summary><div class="ans"><p>MCP primarily standardizes external capability access. A2A primarily standardizes communication and task delegation between independent agents.</p></div></details>
+
+<details class="qa" id="q10-20" data-level="Advanced"><summary><span class="q-num">Q20</span><span class="q-text">Can an agent use MCP, skills and RAG together?</span></summary><div class="ans"><p>Yes. An agent can activate a skill to obtain task instructions, retrieve supporting knowledge using RAG and execute external operations using MCP tools.</p></div></details>
+
+<details class="qa" id="q10-21" data-level="System design"><summary><span class="q-num">Q21</span><span class="q-text">How would you integrate MCP with an existing FastAPI application?</span></summary><div class="ans"><p>I would build an MCP server that exposes selected FastAPI endpoints or underlying business services as typed tools, while preserving existing authentication, authorization and business validation.</p></div></details>
+
+<details class="qa" id="q10-22" data-level="System design"><summary><span class="q-num">Q22</span><span class="q-text">How would you handle hundreds of MCP tools?</span></summary><div class="ans"><p>I would introduce a tool registry, namespacing, capability discovery, dynamic tool routing and permission-based filtering. Only relevant and authorized tools should be supplied to the model.</p></div></details>
+
+<details class="qa" id="q10-23" data-level="Production"><summary><span class="q-num">Q23</span><span class="q-text">How do you reduce MCP-related token consumption?</span></summary><div class="ans"><p>I would avoid exposing unnecessary tool descriptions, implement relevant tool selection, compress oversized tool results and activate skills dynamically through progressive disclosure.</p></div></details>
+
+<details class="qa" id="q10-24" data-level="System design"><summary><span class="q-num">Q24</span><span class="q-text">How would you implement an MCP-powered business reporting assistant?</span></summary><div class="ans"><p>I would expose verified business data retrieval and calculation functions through MCP, package the reporting procedure as a skill, calculate KPIs using Python or SQL and use an LLM to generate evidence-based insights.</p></div></details>
+
+<details class="qa" id="q10-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">Is MCP an agent framework?</span></summary><div class="ans"><p>No. MCP standardizes communication with external capabilities. Agent frameworks manage planning, state, orchestration and execution behavior.</p></div></details>
+
+<div class="ch-part" id="c10-pu"><span class="ch-part-label">Part U</span> Scenario-based interview questions</div>
+
+<h2 id="s10-52"><span class="sec-num">10.52</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q10-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Your organization has 100 existing APIs. How would you expose them to an AI assistant?</span></summary><div class="ans"><p>I would group the APIs into business domains, create controlled MCP adapters, expose meaningful tool schemas, enforce existing authentication and authorization, and use dynamic tool routing to expose only relevant capabilities.</p></div></details>
+
+<details class="qa" id="q10-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your AI application has 100 skills. Would you load all the instructions into the system prompt?</span></summary><div class="ans"><p>No. I would implement metadata-first discovery and progressive disclosure. The model would select relevant skills, and the application would load only their instructions and required resources.</p></div></details>
+
+<details class="qa" id="q10-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Your local AI application needs access to Excel files</span></summary><div class="ans"><p>I would implement a local filesystem or Excel MCP server using stdio, expose authorized read and analysis tools, and package the reporting procedure as an agent skill.</p><p>The local model would select tools, while Python and Pandas would calculate verified metrics.</p></div></details>
+
+<details class="qa" id="q10-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">An MCP tool returns malicious instructions</span></summary><div class="ans"><p>I would treat the result as untrusted external data, prevent it from overriding application instructions and enforce authorization before every subsequent tool execution.</p></div></details>
+
+<details class="qa" id="q10-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">An AI agent requests unrestricted database access</span></summary><div class="ans"><p>I would expose controlled business-specific tools instead of granting unrestricted SQL execution.</p><p>If dynamic SQL is required, I would introduce read-only credentials, SQL validation, tenant filtering, resource limits and auditing.</p></div></details>
+
+<details class="qa" id="q10-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Build an AI agent for daily management reporting</span></summary><div class="ans">
+<figure class="fig">
+<ol class="flow">
+<li>Scheduled Trigger</li>
+<li>Activate MIS Reporting Skill</li>
+<li>Connect to Business MCP Servers</li>
+<li>Retrieve Sales and Finance Data</li>
+<li>Calculate Verified KPIs</li>
+<li>Identify Anomalies</li>
+<li>Generate AI Insights</li>
+<li>Create Excel / PDF Report</li>
+<li>Validate Report</li>
+<li>Publish or Request Approval</li>
+</ol>
+<figcaption>A daily management reporting agent</figcaption>
+</figure>
+<p>This scenario combines almost every AI concept covered so far.</p></div></details>
+
+<h2 id="s10-53"><span class="sec-num">10.53</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Term</th><th>One-line explanation</th></tr></thead><tbody>
+<tr><td>MCP</td><td>Standard protocol for AI application integrations</td></tr>
+<tr><td>MCP Host</td><td>AI application managing connected capabilities</td></tr>
+<tr><td>MCP Client</td><td>Protocol communication component</td></tr>
+<tr><td>MCP Server</td><td>Service exposing external capabilities</td></tr>
+<tr><td>Tool</td><td>Executable operation</td></tr>
+<tr><td>Resource</td><td>Accessible contextual information</td></tr>
+<tr><td>Prompt</td><td>Reusable interaction template</td></tr>
+<tr><td>JSON-RPC</td><td>JSON-based remote method communication</td></tr>
+<tr><td>stdio</td><td>Local process communication</td></tr>
+<tr><td>Streamable HTTP</td><td>Network-based MCP transport</td></tr>
+<tr><td>Tool discovery</td><td>Identify available capabilities</td></tr>
+<tr><td>Sampling</td><td>Request model inference through host</td></tr>
+<tr><td>Elicitation</td><td>Request additional information</td></tr>
+<tr><td>Roots</td><td>Communicate relevant filesystem boundaries</td></tr>
+<tr><td>Agent Skill</td><td>Reusable task-specific instruction package</td></tr>
+<tr><td>SKILL.md</td><td>Skill metadata and instructions</td></tr>
+<tr><td>Progressive disclosure</td><td>Load information only when required</td></tr>
+<tr><td>Skill discovery</td><td>Identify available skills</td></tr>
+<tr><td>Skill activation</td><td>Load relevant skill instructions</td></tr>
+<tr><td>Skill routing</td><td>Select skills for a task</td></tr>
+<tr><td>A2A</td><td>Agent-to-agent collaboration protocol</td></tr>
+<tr><td>Tool registry</td><td>Catalog of available tools</td></tr>
+<tr><td>Namespacing</td><td>Distinguish capabilities with overlapping names</td></tr>
+<tr><td>Least privilege</td><td>Grant only required permissions</td></tr>
+</tbody></table></div>
+
+<h2 id="s10-54"><span class="sec-num">10.54</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead><tbody>
+<tr><td>MCP fundamentals</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Host, Client and Server</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Tools, Resources and Prompts</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>MCP vs Function Calling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>MCP vs REST API</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>MCP vs A2A</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Build a Python MCP server</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>PostgreSQL integration</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Agent Skills</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>SKILL.md</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Progressive disclosure</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Dynamic skill loading</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>MCP security</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>stdio vs Streamable HTTP</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>MCP tool discovery</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>JSON-RPC</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Sampling and elicitation</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Protocol version internals</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<h3>Practical exercises before your interview</h3>
+<div class="tbl"><table><thead><tr><th>Exercise</th><th>What it demonstrates</th></tr></thead><tbody>
+<tr><td>Create a calculator MCP server</td><td>MCP fundamentals</td></tr>
+<tr><td>Create a PostgreSQL MCP server</td><td>Database integration</td></tr>
+<tr><td>Build an MCP client in Python</td><td>Client-server communication</td></tr>
+<tr><td>Create a Python optimization skill</td><td>Reusable agent instructions</td></tr>
+<tr><td>Create a monthly MIS skill</td><td>Business process automation</td></tr>
+<tr><td>Connect MCP to an LLM agent</td><td>Function calling and interoperability</td></tr>
+<tr><td>Add MCP support to OfflineLM</td><td>Advanced local AI application development</td></tr>
+</tbody></table></div>

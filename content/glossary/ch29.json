@@ -1,0 +1,100 @@
+[
+ {
+  "term": "Excel automation",
+  "aliases": [],
+  "def": "Programmatically performing spreadsheet-related operations.",
+  "ref": "s29-1",
+  "cs": false
+ },
+ {
+  "term": "workbook",
+  "aliases": [],
+  "def": "An entire Excel spreadsheet file.",
+  "ref": "s29-4",
+  "cs": false
+ },
+ {
+  "term": "worksheet",
+  "aliases": [],
+  "def": "An individual sheet inside a workbook.",
+  "ref": "s29-4",
+  "cs": false
+ },
+ {
+  "term": "named range",
+  "aliases": [],
+  "def": "A defined name that references cells or another supported spreadsheet expression.",
+  "ref": "s29-4",
+  "cs": false
+ },
+ {
+  "term": "conditional formatting",
+  "aliases": [],
+  "def": "Cell appearance controlled by specified conditions.",
+  "ref": "s29-33",
+  "cs": false
+ },
+ {
+  "term": "Excel data validation",
+  "aliases": [],
+  "def": "Spreadsheet rules restricting supported user input.",
+  "ref": "s29-64",
+  "cs": false
+ },
+ {
+  "term": "VLOOKUP",
+  "aliases": [],
+  "def": "A vertical lookup function retrieving associated values.",
+  "ref": "s29-26",
+  "cs": true
+ },
+ {
+  "term": "XLOOKUP",
+  "aliases": [],
+  "def": "A flexible lookup function using explicit lookup and return ranges.",
+  "ref": "s29-27",
+  "cs": true
+ },
+ {
+  "term": "pivot table",
+  "aliases": [],
+  "def": "A categorized aggregation and summarization of data.",
+  "ref": "s29-36",
+  "cs": false
+ },
+ {
+  "term": "freeze panes",
+  "aliases": [],
+  "def": "Keeping selected rows or columns visible while scrolling.",
+  "ref": "s29-19",
+  "cs": false
+ },
+ {
+  "term": "read-only mode",
+  "aliases": [],
+  "def": "A memory-efficient mode for sequential workbook reading.",
+  "ref": "s29-42",
+  "cs": false
+ },
+ {
+  "term": "write-only mode",
+  "aliases": [],
+  "def": "A memory-efficient mode for sequential worksheet generation.",
+  "ref": "s29-43",
+  "cs": false
+ },
+ {
+  "term": "formula injection",
+  "aliases": [],
+  "def": "Untrusted data being interpreted as spreadsheet formulas.",
+  "ref": "s29-49",
+  "cs": false
+ },
+ {
+  "term": "absolute reference",
+  "aliases": [],
+  "def": "A cell reference with fixed row or column positions, such as $A$1.",
+  "ref": "s29-64",
+  "cs": false
+ }
+]

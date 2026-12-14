@@ -1,0 +1,1228 @@
+<h2 id="s23-38"><span class="sec-num">23.38</span> <code>agg()</code> vs <code>transform()</code> vs <code>apply()</code></h2>
+<p>This is one of the most important advanced Pandas interview questions.</p>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "department": [
+        "IT", "IT", "HR", "HR"
+    ],
+
+    "salary": [
+        50000, 70000,
+        40000, 60000
+    ]
+})</code></pre>
+<h3><code>agg()</code> — Summarize each group</h3>
+<pre class="code" data-lang="python"><code>df.groupby(
+    "department"
+)["salary"].agg("mean")</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>HR    50000.0
+IT    60000.0</code></pre>
+<p>Four input rows become two summarized results.</p>
+<h3><code>transform()</code> — Return results aligned with the original rows</h3>
+<pre class="code" data-lang="python"><code>df["department_avg"] = (
+
+    df.groupby("department")
+
+    ["salary"]
+
+    .transform("mean")
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th>Department</th><th class="num">Salary</th><th class="num">Department average</th></tr></thead><tbody>
+<tr><td>IT</td><td class="num">50000</td><td class="num">60000</td></tr>
+<tr><td>IT</td><td class="num">70000</td><td class="num">60000</td></tr>
+<tr><td>HR</td><td class="num">40000</td><td class="num">50000</td></tr>
+<tr><td>HR</td><td class="num">60000</td><td class="num">50000</td></tr>
+</tbody></table></div>
+<p>The original number of rows is preserved.</p>
+<p>You can now calculate:</p>
+<pre class="code" data-lang="python"><code>df["salary_difference"] = (
+
+    df["salary"]
+
+    - df["department_avg"]
+)</code></pre>
+<h3><code>apply()</code> — Flexible group-specific logic</h3>
+<pre class="code" data-lang="python"><code>df.groupby("department")["salary"].apply(
+
+    lambda salaries: (
+        salaries.max() - salaries.min()
+    )
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>HR    20000
+IT    20000</code></pre>
+<p>For this specific calculation, built-in aggregations may be preferable.</p>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th><code>agg()</code></th><th><code>transform()</code></th><th><code>apply()</code></th></tr></thead><tbody>
+<tr><td>Group-level summaries</td><td>Row-aligned transformations</td><td>Flexible custom operations</td></tr>
+<tr><td>Commonly reduces rows</td><td>Preserves row alignment</td><td>Output shape can vary</td></tr>
+<tr><td>Ideal for KPI aggregation</td><td>Ideal for group-relative metrics</td><td>Useful for complex logic</td></tr>
+<tr><td>Built-in operations often efficient</td><td>Built-in operations often efficient</td><td>Custom Python functions may be slower</td></tr>
+</tbody></table></div>
+<h3>Interview answer</h3>
+<p>I use <code>agg()</code> when I need summarized business metrics, <code>transform()</code> when I need group statistics associated with each original observation, and <code>apply()</code> when the required operation cannot be conveniently expressed using built-in aggregation or transformation methods.</p>
+<h2 id="s23-39"><span class="sec-num">23.39</span> Difference between <code>count()</code> and <code>size()</code></h2>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "department": ["IT", "IT", "HR"],
+
+    "salary": [50000, np.nan, 60000]
+})</code></pre>
+<pre class="code" data-lang="python"><code>df.groupby("department")["salary"].count()</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>HR    1
+IT    1</code></pre>
+<p>Using size:</p>
+<pre class="code" data-lang="python"><code>df.groupby("department")["salary"].size()</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>HR    1
+IT    2</code></pre>
+<div class="tbl"><table><thead><tr><th><code>count()</code></th><th><code>size()</code></th></tr></thead><tbody>
+<tr><td>Counts non-missing values</td><td>Counts rows</td></tr>
+<tr><td>Excludes missing values in selected columns</td><td>Includes rows containing missing values</td></tr>
+</tbody></table></div>
+<p>This difference can significantly affect automated productivity reports.</p>
+<h2 id="s23-40"><span class="sec-num">23.40</span> GroupBy and missing grouping keys</h2>
+<p>By default, missing grouping keys are generally excluded from GroupBy results.</p>
+<pre class="code" data-lang="python"><code>df.groupby(
+
+    "department",
+
+    dropna=False
+
+)["salary"].sum()</code></pre>
+<p>Using <code>dropna=False</code> includes a missing-key group.</p>
+<p>For MIS reporting, verify that aggregated totals reconcile with the source dataset. Otherwise, missing categories may silently cause incomplete totals.</p>
+<div class="ch-part" id="c23-pi"><span class="ch-part-label">Part I</span> Merge, Join and Concatenate</div>
+<h2 id="s23-41"><span class="sec-num">23.41</span> Why do we combine datasets?</h2>
+<p>Real-world business information is rarely stored in one table.</p>
+<p>For example:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>HRMS
+ └── Employee Information
+
+ERP
+ └── Revenue and Expenses
+
+CRM
+ └── Customer Information
+
+Application Logs
+ └── Productivity Metrics</code></pre>
+</figure>
+<p>To generate a consolidated management report, these datasets may need to be combined using shared identifiers.</p>
+<h2 id="s23-42"><span class="sec-num">23.42</span> What is <code>merge()</code>?</h2>
+<p><code>merge()</code> combines DataFrames using matching key values, similar to SQL joins.</p>
+<p>Consider:</p>
+<h3>Employee DataFrame</h3>
+<pre class="code" data-lang="python"><code>employees = pd.DataFrame({
+
+    "employee_id": [101, 102, 103],
+
+    "name": ["Amit", "Neha", "Priya"]
+})</code></pre>
+<h3>Salary DataFrame</h3>
+<pre class="code" data-lang="python"><code>salaries = pd.DataFrame({
+
+    "employee_id": [101, 102, 104],
+
+    "salary": [50000, 60000, 80000]
+})</code></pre>
+<h2 id="s23-43"><span class="sec-num">23.43</span> Inner join</h2>
+<pre class="code" data-lang="python"><code>result = pd.merge(
+
+    employees,
+
+    salaries,
+
+    on="employee_id",
+
+    how="inner"
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th class="num">Employee ID</th><th>Name</th><th class="num">Salary</th></tr></thead><tbody>
+<tr><td class="num">101</td><td>Amit</td><td class="num">50000</td></tr>
+<tr><td class="num">102</td><td>Neha</td><td class="num">60000</td></tr>
+</tbody></table></div>
+<p>Only matching records are retained.</p>
+<h2 id="s23-44"><span class="sec-num">23.44</span> Left join</h2>
+<pre class="code" data-lang="python"><code>result = employees.merge(
+
+    salaries,
+
+    on="employee_id",
+
+    how="left"
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th class="num">Employee ID</th><th>Name</th><th class="num">Salary</th></tr></thead><tbody>
+<tr><td class="num">101</td><td>Amit</td><td class="num">50000</td></tr>
+<tr><td class="num">102</td><td>Neha</td><td class="num">60000</td></tr>
+<tr><td class="num">103</td><td>Priya</td><td class="num">NaN</td></tr>
+</tbody></table></div>
+<p>Every employee from the left DataFrame is retained.</p>
+<p>This is useful when enriching a master employee dataset with optional additional information.</p>
+<h2 id="s23-45"><span class="sec-num">23.45</span> Right join</h2>
+<pre class="code" data-lang="python"><code>result = employees.merge(
+
+    salaries,
+
+    on="employee_id",
+
+    how="right"
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th class="num">Employee ID</th><th>Name</th><th class="num">Salary</th></tr></thead><tbody>
+<tr><td class="num">101</td><td>Amit</td><td class="num">50000</td></tr>
+<tr><td class="num">102</td><td>Neha</td><td class="num">60000</td></tr>
+<tr><td class="num">104</td><td>NaN</td><td class="num">80000</td></tr>
+</tbody></table></div>
+<p>Every record from the right DataFrame is retained.</p>
+<h2 id="s23-46"><span class="sec-num">23.46</span> Outer join</h2>
+<pre class="code" data-lang="python"><code>result = employees.merge(
+
+    salaries,
+
+    on="employee_id",
+
+    how="outer"
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th class="num">Employee ID</th><th>Name</th><th class="num">Salary</th></tr></thead><tbody>
+<tr><td class="num">101</td><td>Amit</td><td class="num">50000</td></tr>
+<tr><td class="num">102</td><td>Neha</td><td class="num">60000</td></tr>
+<tr><td class="num">103</td><td>Priya</td><td class="num">NaN</td></tr>
+<tr><td class="num">104</td><td>NaN</td><td class="num">80000</td></tr>
+</tbody></table></div>
+<p>All identifiers from both datasets are retained.</p>
+<h3>Join comparison</h3>
+<div class="tbl"><table><thead><tr><th>Join</th><th>Records retained</th></tr></thead><tbody>
+<tr><td>Inner</td><td>Matching records only</td></tr>
+<tr><td>Left</td><td>All left records</td></tr>
+<tr><td>Right</td><td>All right records</td></tr>
+<tr><td>Outer</td><td>All records from both sides</td></tr>
+<tr><td>Cross</td><td>Every possible combination</td></tr>
+</tbody></table></div>
+<h2 id="s23-47"><span class="sec-num">23.47</span> What is a cross join?</h2>
+<p>A cross join generates the Cartesian product of two datasets.</p>
+<pre class="code" data-lang="python"><code>regions = pd.DataFrame({
+
+    "region": ["West", "South"]
+})
+
+months = pd.DataFrame({
+
+    "month": ["January", "February", "March"]
+})</code></pre>
+<pre class="code" data-lang="python"><code>result = regions.merge(
+
+    months,
+
+    how="cross"
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th>Month</th></tr></thead><tbody>
+<tr><td>West</td><td>January</td></tr>
+<tr><td>West</td><td>February</td></tr>
+<tr><td>West</td><td>March</td></tr>
+<tr><td>South</td><td>January</td></tr>
+<tr><td>South</td><td>February</td></tr>
+<tr><td>South</td><td>March</td></tr>
+</tbody></table></div>
+<p>This can be useful for constructing complete reporting calendars.</p>
+<p>However, joining one million rows with another million rows creates one trillion potential combinations. Always estimate the resulting dataset size.</p>
+<h2 id="s23-48"><span class="sec-num">23.48</span> Merge validation — Preventing duplicate business totals</h2>
+<p>This is a particularly important production-level concept.</p>
+<p>Suppose your employee table contains one row per employee, but the department mapping table accidentally contains duplicate employee IDs.</p>
+<p>A merge could multiply employee records and inflate salary totals.</p>
+<pre class="code" data-lang="python"><code>result = employees.merge(
+
+    salaries,
+
+    on="employee_id",
+
+    how="left",
+
+    validate="one_to_one"
+)</code></pre>
+<p>Pandas raises a merge validation error if the keys do not satisfy the specified relationship.</p>
+<div class="tbl"><table><thead><tr><th>Validation</th><th>Expected relationship</th></tr></thead><tbody>
+<tr><td><code>one_to_one</code></td><td>Unique keys on both sides</td></tr>
+<tr><td><code>one_to_many</code></td><td>Unique keys on the left</td></tr>
+<tr><td><code>many_to_one</code></td><td>Unique keys on the right</td></tr>
+<tr><td><code>many_to_many</code></td><td>Duplicate keys allowed on both sides</td></tr>
+</tbody></table></div>
+<h3>Business example</h3>
+<p>One customer may have hundreds of transactions.</p>
+<pre class="code" data-lang="python"><code>transactions.merge(
+
+    customers,
+
+    on="customer_id",
+
+    how="left",
+
+    validate="many_to_one"
+)</code></pre>
+<p>Every transaction belongs to one customer record.</p>
+<p>This helps prevent accidental duplication in financial reporting.</p>
+<h2 id="s23-49"><span class="sec-num">23.49</span> Use <code>indicator=True</code> to audit merges</h2>
+<pre class="code" data-lang="python"><code>result = employees.merge(
+
+    salaries,
+
+    on="employee_id",
+
+    how="outer",
+
+    indicator=True
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th class="num">Employee ID</th><th>Name</th><th class="num">Salary</th><th><code>_merge</code></th></tr></thead><tbody>
+<tr><td class="num">101</td><td>Amit</td><td class="num">50000</td><td>both</td></tr>
+<tr><td class="num">102</td><td>Neha</td><td class="num">60000</td><td>both</td></tr>
+<tr><td class="num">103</td><td>Priya</td><td class="num">NaN</td><td>left_only</td></tr>
+<tr><td class="num">104</td><td>NaN</td><td class="num">80000</td><td>right_only</td></tr>
+</tbody></table></div>
+<p>Find unmatched records:</p>
+<pre class="code" data-lang="python"><code>result[
+    result["_merge"] != "both"
+]</code></pre>
+<p>This is useful for reconciling datasets from multiple judicial sources, identifying missing master records and auditing ETL pipelines.</p>
+<h3>Important difference from SQL</h3>
+<p>Pandas may match missing join keys with other missing join keys, unlike ordinary SQL equality joins involving <code>NULL</code>.</p>
+<p>Validate or remove missing identifiers according to the intended business rules before merging.</p>
+<h2 id="s23-50"><span class="sec-num">23.50</span> <code>merge()</code> vs <code>join()</code> vs <code>concat()</code></h2>
+<h3>Merge</h3>
+<p>Combine records using matching keys.</p>
+<pre class="code" data-lang="python"><code>pd.merge(
+    employees,
+    salaries,
+    on="employee_id"
+)</code></pre>
+<h3>Join</h3>
+<p>Often used to combine DataFrames based on their indexes.</p>
+<pre class="code" data-lang="python"><code>employees.set_index(
+    "employee_id"
+).join(
+
+    salaries.set_index("employee_id")
+)</code></pre>
+<h3>Concatenate</h3>
+<p>Combine datasets along an axis.</p>
+<pre class="code" data-lang="python"><code>combined = pd.concat(
+
+    [january_sales, february_sales],
+
+    ignore_index=True
+)</code></pre>
+<div class="tbl"><table><thead><tr><th>Merge</th><th>Join</th><th>Concat</th></tr></thead><tbody>
+<tr><td>Key-based combination</td><td>Commonly index-based combination</td><td>Axis-based combination</td></tr>
+<tr><td>Similar to SQL joins</td><td>Convenient index alignment</td><td>Useful for stacking datasets</td></tr>
+<tr><td>Supports various join types</td><td>Supports various join types</td><td>Combines along rows or columns</td></tr>
+</tbody></table></div>
+<h3>SQL analogy</h3>
+<p>Concatenating compatible DataFrames vertically is similar to SQL <code>UNION ALL</code>, although column alignment and type behaviour can differ.</p>
+<div class="ch-part" id="c23-pj"><span class="ch-part-label">Part J</span> Pivot Tables and Reshaping</div>
+<h2 id="s23-51"><span class="sec-num">23.51</span> What is a pivot table?</h2>
+<p>A pivot table summarizes data across categories and presents the result in a matrix format.</p>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "region": [
+
+        "West", "West",
+
+        "South", "South"
+    ],
+
+    "month": [
+
+        "January", "February",
+
+        "January", "February"
+    ],
+
+    "revenue": [
+
+        100000, 150000,
+
+        80000, 120000
+    ]
+})</code></pre>
+<p>Create a pivot table:</p>
+<pre class="code" data-lang="python"><code>result = pd.pivot_table(
+
+    df,
+
+    index="region",
+
+    columns="month",
+
+    values="revenue",
+
+    aggfunc="sum"
+)</code></pre>
+<p>Result, presented in calendar order:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">January</th><th class="num">February</th></tr></thead><tbody>
+<tr><td>South</td><td class="num">80000</td><td class="num">120000</td></tr>
+<tr><td>West</td><td class="num">100000</td><td class="num">150000</td></tr>
+</tbody></table></div>
+<p>This format is useful for management reports and dashboard tables.</p>
+<h2 id="s23-52"><span class="sec-num">23.52</span> <code>pivot()</code> vs <code>pivot_table()</code></h2>
+<pre class="code" data-lang="python"><code>df.pivot(
+
+    index="region",
+
+    columns="month",
+
+    values="revenue"
+)</code></pre>
+<p><code>pivot()</code> reshapes data but does not aggregate duplicate region-month combinations.</p>
+<p>If duplicate combinations exist, it raises an error.</p>
+<p><code>pivot_table()</code> supports aggregation.</p>
+<div class="tbl"><table><thead><tr><th><code>pivot()</code></th><th><code>pivot_table()</code></th></tr></thead><tbody>
+<tr><td>Reshapes data</td><td>Reshapes and aggregates</td></tr>
+<tr><td>Requires unique index-column combinations</td><td>Can handle duplicate combinations</td></tr>
+<tr><td>No aggregation function</td><td>Supports sum, mean, count and others</td></tr>
+<tr><td>Suitable for already summarized datasets</td><td>Suitable for transaction-level data</td></tr>
+</tbody></table></div>
+<h2 id="s23-53"><span class="sec-num">23.53</span> What is <code>crosstab()</code>?</h2>
+<p><code>crosstab()</code> produces frequency tables and can also calculate other cross-tabulated summaries.</p>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "department": [
+
+        "IT", "IT", "HR", "HR", "IT"
+    ],
+
+    "status": [
+
+        "Completed", "Pending",
+
+        "Completed", "Completed", "Pending"
+    ]
+})</code></pre>
+<pre class="code" data-lang="python"><code>pd.crosstab(
+
+    df["department"],
+
+    df["status"]
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th>Department</th><th class="num">Completed</th><th class="num">Pending</th></tr></thead><tbody>
+<tr><td>HR</td><td class="num">2</td><td class="num">0</td></tr>
+<tr><td>IT</td><td class="num">1</td><td class="num">2</td></tr>
+</tbody></table></div>
+<p>This is useful for monitoring employee productivity, task statuses, document-processing failures and compliance completion.</p>
+<h2 id="s23-54"><span class="sec-num">23.54</span> What is <code>melt()</code>?</h2>
+<p><code>melt()</code> converts wide-format data into long-format data.</p>
+<h3>Wide format</h3>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "region": ["West", "South"],
+
+    "January": [100000, 80000],
+
+    "February": [150000, 120000]
+})</code></pre>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">January</th><th class="num">February</th></tr></thead><tbody>
+<tr><td>West</td><td class="num">100000</td><td class="num">150000</td></tr>
+<tr><td>South</td><td class="num">80000</td><td class="num">120000</td></tr>
+</tbody></table></div>
+<p>Convert:</p>
+<pre class="code" data-lang="python"><code>long_df = df.melt(
+
+    id_vars=["region"],
+
+    var_name="month",
+
+    value_name="revenue"
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th>Month</th><th class="num">Revenue</th></tr></thead><tbody>
+<tr><td>West</td><td>January</td><td class="num">100000</td></tr>
+<tr><td>South</td><td>January</td><td class="num">80000</td></tr>
+<tr><td>West</td><td>February</td><td class="num">150000</td></tr>
+<tr><td>South</td><td>February</td><td class="num">120000</td></tr>
+</tbody></table></div>
+<h3>Why is this important?</h3>
+<p>Long-format data is particularly convenient for Plotly, statistical analysis, grouping and interactive dashboard filters.</p>
+<h2 id="s23-55"><span class="sec-num">23.55</span> Stack and unstack</h2>
+<p><code>stack()</code> moves a column level into the row index.</p>
+<p><code>unstack()</code> moves a row index level into the columns.</p>
+<pre class="code" data-lang="python"><code>grouped = df.groupby(
+
+    ["region", "month"]
+
+)["revenue"].sum()</code></pre>
+<p>Assuming <code>df</code> is a long-format dataset:</p>
+<pre class="code" data-lang="python"><code>wide = grouped.unstack()</code></pre>
+<p>The month index level becomes separate columns.</p>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>melt()</code></td><td>Wide to long</td></tr>
+<tr><td><code>pivot()</code></td><td>Long to wide without aggregation</td></tr>
+<tr><td><code>pivot_table()</code></td><td>Long to summarized wide</td></tr>
+<tr><td><code>stack()</code></td><td>Move column level into row index</td></tr>
+<tr><td><code>unstack()</code></td><td>Move row index level into columns</td></tr>
+</tbody></table></div>
+<div class="ch-part" id="c23-pk"><span class="ch-part-label">Part K</span> Date and Time Processing</div>
+<h2 id="s23-56"><span class="sec-num">23.56</span> Convert strings into dates</h2>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "date": [
+
+        "2026-01-10",
+
+        "2026-02-15",
+
+        "2026-03-20"
+    ]
+})</code></pre>
+<p>Convert:</p>
+<pre class="code" data-lang="python"><code>df["date"] = pd.to_datetime(
+
+    df["date"],
+
+    errors="coerce"
+)</code></pre>
+<p>Now Pandas recognizes the values as datetime information.</p>
+<h3>Why conversion matters</h3>
+<p>Without proper datetime conversion, you may encounter incorrect sorting, filtering and date-based calculations.</p>
+<h2 id="s23-57"><span class="sec-num">23.57</span> Extract date components</h2>
+<pre class="code" data-lang="python"><code>df["year"] = df["date"].dt.year
+
+df["month"] = df["date"].dt.month
+
+df["day"] = df["date"].dt.day
+
+df["weekday"] = df["date"].dt.day_name()
+
+df["quarter"] = df["date"].dt.quarter</code></pre>
+<p>These fields allow you to generate monthly, quarterly and annual reports.</p>
+<h3>Application to legal technology projects</h3>
+<p>For a contract management application, dates can be transformed into metrics such as days remaining until expiry.</p>
+<pre class="code" data-lang="python"><code>today = pd.Timestamp.today().normalize()
+
+df["days_until_expiry"] = (
+
+    df["expiry_date"] - today
+
+).dt.days</code></pre>
+<p>This example assumes date-only values using a consistent timezone convention.</p>
+<p>Identify contracts expiring within 30 days:</p>
+<pre class="code" data-lang="python"><code>upcoming = df[
+
+    df["days_until_expiry"].between(0, 30)
+]</code></pre>
+<p>Identify expired contracts:</p>
+<pre class="code" data-lang="python"><code>expired = df[
+    df["days_until_expiry"] &lt; 0
+]</code></pre>
+<p>The same approach can support case-hearing calendars, compliance deadlines, renewal dashboards and scheduled notifications.</p>
+<h2 id="s23-58"><span class="sec-num">23.58</span> Filtering date ranges</h2>
+<pre class="code" data-lang="python"><code>df[
+
+    (df["date"] &gt;= "2026-01-01")
+
+    &amp; (df["date"] &lt; "2026-04-01")
+]</code></pre>
+<p>This selects records from January through March.</p>
+<p>Using an exclusive upper boundary is especially useful for timestamp data because it avoids accidentally excluding records occurring later on the final day.</p>
+<h2 id="s23-59"><span class="sec-num">23.59</span> Timezones in Pandas</h2>
+<p>Timezones are important when an application receives timestamps from multiple systems.</p>
+<pre class="code" data-lang="python"><code>timestamps = pd.to_datetime(
+
+    [
+        "2026-12-12 04:00:00"
+    ],
+
+    utc=True
+)</code></pre>
+<p>Convert to Indian Standard Time:</p>
+<pre class="code" data-lang="python"><code>timestamps.tz_convert(
+    "Asia/Kolkata"
+)</code></pre>
+<p>Result:</p>
+<pre class="code" data-lang="output"><code>2026-12-12 09:30:00+05:30</code></pre>
+<h3><code>tz_localize()</code> vs <code>tz_convert()</code></h3>
+<div class="tbl"><table><thead><tr><th><code>tz_localize()</code></th><th><code>tz_convert()</code></th></tr></thead><tbody>
+<tr><td>Assign timezone information to naive timestamps</td><td>Convert timezone-aware timestamps</td></tr>
+<tr><td>Interprets existing clock values in a timezone</td><td>Preserves the represented instant</td></tr>
+<tr><td>Used when the original timezone is known</td><td>Used when changing display or reporting timezone</td></tr>
+</tbody></table></div>
+<p>For enterprise applications, storing timestamps consistently and converting to the appropriate business timezone before reporting helps prevent incorrect daily usage totals.</p>
+<div class="ch-part" id="c23-pl"><span class="ch-part-label">Part L</span> Time-Series Analysis</div>
+<h2 id="s23-60"><span class="sec-num">23.60</span> What is resampling?</h2>
+<p>Resampling changes the time frequency of data.</p>
+<p>For example:</p>
+<figure class="fig">
+<ol class="flow"><li>Hourly Transactions</li><li>Daily Revenue</li><li>Monthly Revenue</li><li>Yearly Revenue</li></ol>
+</figure>
+<p>Suppose you maintain daily sales records.</p>
+<pre class="code" data-lang="python"><code>df["date"] = pd.to_datetime(df["date"])</code></pre>
+<p>Monthly aggregation:</p>
+<pre class="code" data-lang="python"><code>monthly = df.resample(
+
+    "MS",
+
+    on="date"
+
+)["revenue"].sum()</code></pre>
+<p><code>MS</code> represents month-start frequency.</p>
+<h3>Common time frequencies</h3>
+<div class="tbl"><table><thead><tr><th>Frequency</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>h</code></td><td>Hourly</td></tr>
+<tr><td><code>D</code></td><td>Daily</td></tr>
+<tr><td><code>W</code></td><td>Weekly</td></tr>
+<tr><td><code>MS</code></td><td>Month start</td></tr>
+<tr><td><code>QS</code></td><td>Quarter start</td></tr>
+<tr><td><code>YS</code></td><td>Year start</td></tr>
+</tbody></table></div>
+<p>The selected frequency and boundary conventions should match business reporting requirements.</p>
+<h2 id="s23-61"><span class="sec-num">23.61</span> What is a rolling window?</h2>
+<p>A rolling window calculates statistics using a moving subset of observations.</p>
+<pre class="code" data-lang="python"><code>revenue = pd.Series([
+
+    100, 120, 140,
+
+    160, 180
+])</code></pre>
+<p>Calculate a three-period moving average:</p>
+<pre class="code" data-lang="python"><code>print(
+    revenue.rolling(window=3).mean()
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>0      NaN
+1      NaN
+2    120.0
+3    140.0
+4    160.0</code></pre>
+<p>Calculation:</p>
+<pre class="code" data-lang="text"><code>(100 + 120 + 140) / 3 = 120
+
+(120 + 140 + 160) / 3 = 140
+
+(140 + 160 + 180) / 3 = 160</code></pre>
+<h3>Business use cases</h3>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Rolling calculation</th></tr></thead><tbody>
+<tr><td>Daily revenue</td><td>Seven-day moving average</td></tr>
+<tr><td>LLM API usage</td><td>Rolling hourly token consumption</td></tr>
+<tr><td>Employee productivity</td><td>Rolling 30-day average</td></tr>
+<tr><td>API response times</td><td>Rolling latency percentiles</td></tr>
+<tr><td>Sales demand</td><td>Moving average trends</td></tr>
+</tbody></table></div>
+<p>For irregular timestamps, distinguish a window of seven observations from a time-based window covering seven calendar days.</p>
+<h2 id="s23-62"><span class="sec-num">23.62</span> Rolling vs expanding vs exponentially weighted windows</h2>
+<div class="tbl"><table><thead><tr><th>Window</th><th>Behaviour</th></tr></thead><tbody>
+<tr><td>Rolling</td><td>Uses a moving subset</td></tr>
+<tr><td>Expanding</td><td>Uses all observations up to the current point</td></tr>
+<tr><td>Exponentially weighted</td><td>Gives greater weight to recent observations</td></tr>
+</tbody></table></div>
+<p>Examples:</p>
+<pre class="code" data-lang="python"><code>df["rolling_avg"] = (
+
+    df["revenue"]
+
+    .rolling(7)
+
+    .mean()
+)</code></pre>
+<pre class="code" data-lang="python"><code>df["expanding_avg"] = (
+
+    df["revenue"]
+
+    .expanding()
+
+    .mean()
+)</code></pre>
+<pre class="code" data-lang="python"><code>df["ewm_avg"] = (
+
+    df["revenue"]
+
+    .ewm(span=7, adjust=False)
+
+    .mean()
+)</code></pre>
+<p>These methods help reveal trends in noisy business data.</p>
+<h2 id="s23-63"><span class="sec-num">23.63</span> What is <code>shift()</code>?</h2>
+<p><code>shift()</code> moves values by a specified number of periods.</p>
+<pre class="code" data-lang="python"><code>revenue = pd.Series([
+
+    100000,
+
+    120000,
+
+    150000
+])</code></pre>
+<pre class="code" data-lang="python"><code>print(revenue.shift(1))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>0         NaN
+1    100000.0
+2    120000.0</code></pre>
+<p>This allows each observation to be compared with its preceding observation.</p>
+<h2 id="s23-64"><span class="sec-num">23.64</span> Calculate month-over-month growth</h2>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "month": [
+
+        "January",
+
+        "February",
+
+        "March"
+    ],
+
+    "revenue": [
+
+        100000,
+
+        120000,
+
+        150000
+    ]
+})</code></pre>
+<pre class="code" data-lang="python"><code>df["growth_pct"] = (
+
+    df["revenue"]
+
+    .pct_change(fill_method=None)
+
+    * 100
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th class="num">Revenue</th><th class="num">Growth</th></tr></thead><tbody>
+<tr><td>January</td><td class="num">100000</td><td class="num">NaN</td></tr>
+<tr><td>February</td><td class="num">120000</td><td class="num">20%</td></tr>
+<tr><td>March</td><td class="num">150000</td><td class="num">25%</td></tr>
+</tbody></table></div>
+<p>Alternatively:</p>
+<pre class="code" data-lang="python"><code>previous = df["revenue"].shift(1)
+
+df["growth_pct"] = (
+
+    (df["revenue"] - previous)
+
+    / previous.replace(0, np.nan)
+
+    * 100
+)</code></pre>
+<p>Always sort the records chronologically before calculating period-over-period changes.</p>
+<p>For multiple companies or regions, calculate changes separately within each group.</p>
+<h2 id="s23-65"><span class="sec-num">23.65</span> Cumulative calculations</h2>
+<pre class="code" data-lang="python"><code>df["cumulative_revenue"] = (
+
+    df["revenue"].cumsum()
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th class="num">Revenue</th><th class="num">Cumulative revenue</th></tr></thead><tbody>
+<tr><td>January</td><td class="num">100000</td><td class="num">100000</td></tr>
+<tr><td>February</td><td class="num">120000</td><td class="num">220000</td></tr>
+<tr><td>March</td><td class="num">150000</td><td class="num">370000</td></tr>
+</tbody></table></div>
+<p>Other cumulative functions include:</p>
+<pre class="code" data-lang="python"><code>df["revenue"].cummax()
+
+df["revenue"].cummin()
+
+df["revenue"].cumprod()</code></pre>
+<p>These are useful for year-to-date reporting, cumulative target achievement and usage monitoring.</p>
+<div class="ch-part" id="c23-pm"><span class="ch-part-label">Part M</span> Advanced Pandas Concepts</div>
+<h2 id="s23-66"><span class="sec-num">23.66</span> What is MultiIndex?</h2>
+<p>MultiIndex allows a DataFrame or Series to have multiple levels of index labels.</p>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "region": ["West", "West", "South"],
+
+    "month": ["January", "February", "January"],
+
+    "revenue": [100000, 150000, 80000]
+})</code></pre>
+<pre class="code" data-lang="python"><code>df = df.set_index(
+
+    ["region", "month"]
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>                 revenue
+region month
+West   January    100000
+       February   150000
+South  January     80000</code></pre>
+<p>Access a particular combination:</p>
+<pre class="code" data-lang="python"><code>df.loc[("West", "January")]</code></pre>
+<p>MultiIndex is useful for hierarchical business data such as:</p>
+<figure class="fig">
+<ol class="flow"><li>Organization</li><li>Department</li><li>Employee</li><li>Month</li></ol>
+</figure>
+<p>However, ordinary columns are often simpler when preparing data for API responses, dashboard frameworks or database exports.</p>
+<h2 id="s23-67"><span class="sec-num">23.67</span> What is <code>explode()</code>?</h2>
+<p><code>explode()</code> converts list-like values inside a column into separate rows.</p>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "document_id": ["DOC1", "DOC2"],
+
+    "judges": [
+
+        ["Judge A", "Judge B"],
+
+        ["Judge C"]
+    ]
+})</code></pre>
+<pre class="code" data-lang="python"><code>result = df.explode(
+
+    "judges",
+
+    ignore_index=True
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th>Document ID</th><th>Judges</th></tr></thead><tbody>
+<tr><td>DOC1</td><td>Judge A</td></tr>
+<tr><td>DOC1</td><td>Judge B</td></tr>
+<tr><td>DOC2</td><td>Judge C</td></tr>
+</tbody></table></div>
+<p>This is directly applicable to judicial metadata containing multiple judges, parties, advocates or cited judgments.</p>
+<p>Be careful when aggregating after <code>explode()</code>: a document appearing in multiple rows must not automatically be counted as multiple distinct judgments.</p>
+<h2 id="s23-68"><span class="sec-num">23.68</span> What is chaining?</h2>
+<p>Method chaining combines several transformations in a readable sequence.</p>
+<pre class="code" data-lang="python"><code>result = (
+
+    df
+
+    .drop_duplicates()
+
+    .dropna(subset=["revenue"])
+
+    .assign(
+        profit=lambda data: (
+            data["revenue"]
+            - data["expenses"]
+        )
+    )
+
+    .sort_values(
+        "profit",
+        ascending=False
+    )
+)</code></pre>
+<p>Instead of creating numerous intermediate variables, you define a sequence of transformations.</p>
+<h3><code>pipe()</code></h3>
+<p>You can introduce custom functions into a processing chain.</p>
+<pre class="code" data-lang="python"><code>def calculate_profit(df):
+
+    return df.assign(
+
+        profit=(
+            df["revenue"]
+            - df["expenses"]
+        )
+    )</code></pre>
+<pre class="code" data-lang="python"><code>result = (
+
+    df
+
+    .drop_duplicates()
+
+    .pipe(calculate_profit)
+
+    .sort_values("profit")
+)</code></pre>
+<p>This is a useful way to construct modular ETL pipelines.</p>
+<h2 id="s23-69"><span class="sec-num">23.69</span> Chained assignment and Copy-on-Write</h2>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>df[df["salary"] &gt; 50000]["salary"] = 80000</code></pre>
+<p>This is called chained assignment.</p>
+<p>It is unreliable as a way to modify the original DataFrame.</p>
+<h3>Correct implementation</h3>
+<pre class="code" data-lang="python"><code>df.loc[
+
+    df["salary"] &gt; 50000,
+
+    "salary"
+
+] = 80000</code></pre>
+<p>If you intentionally want an independent subset:</p>
+<pre class="code" data-lang="python"><code>subset = df.loc[
+    df["salary"] &gt; 50000
+].copy()</code></pre>
+<p>Modern Pandas versions increasingly use Copy-on-Write semantics, while older versions may exhibit different view, copy and warning behaviour.</p>
+<p>For interviews, the safest principle is to use a single explicit <code>.loc</code> assignment when modifying the original DataFrame.</p>
+<h2 id="s23-70"><span class="sec-num">23.70</span> Does <code>inplace=True</code> always save memory?</h2>
+<p>No.</p>
+<pre class="code" data-lang="python"><code>df.dropna(inplace=True)</code></pre>
+<p>This modifies the DataFrame according to the method's interface, but it does not guarantee that no intermediate allocations occur.</p>
+<p>An alternative:</p>
+<pre class="code" data-lang="python"><code>df = df.dropna()</code></pre>
+<p>is often clearer.</p>
+<p>Do not assume that every operation using <code>inplace=True</code> is faster or more memory-efficient.</p>
+<div class="ch-part" id="c23-pn"><span class="ch-part-label">Part N</span> Pandas Performance Optimization</div>
+<h2 id="s23-71"><span class="sec-num">23.71</span> Avoid <code>iterrows()</code> for numerical calculations</h2>
+<h3>Inefficient approach</h3>
+<pre class="code" data-lang="python"><code>profits = []
+
+for index, row in df.iterrows():
+
+    profits.append(
+
+        row["revenue"]
+
+        - row["expenses"]
+    )</code></pre>
+<h3>Better approach</h3>
+<pre class="code" data-lang="python"><code>df["profit"] = (
+
+    df["revenue"]
+
+    - df["expenses"]
+)</code></pre>
+<h3>Iteration options</h3>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Typical performance</th></tr></thead><tbody>
+<tr><td><code>iterrows()</code></td><td>Often slow; creates Series-like row objects</td></tr>
+<tr><td><code>itertuples()</code></td><td>Generally faster row iteration</td></tr>
+<tr><td><code>apply(axis=1)</code></td><td>Convenient but may retain Python-level overhead</td></tr>
+<tr><td>Vectorized operations</td><td>Usually preferable for numerical calculations</td></tr>
+</tbody></table></div>
+<p>If iteration is genuinely necessary:</p>
+<pre class="code" data-lang="python"><code>for row in df.itertuples(index=False):
+
+    print(row.revenue)</code></pre>
+<p>Use row iteration when appropriate, such as invoking an external operation for each record, but do not use it unnecessarily for arithmetic.</p>
+<h2 id="s23-72"><span class="sec-num">23.72</span> Optimize data types</h2>
+<p>Suppose a DataFrame contains one million rows.</p>
+<pre class="code" data-lang="python"><code>df.info(memory_usage="deep")</code></pre>
+<p>Or:</p>
+<pre class="code" data-lang="python"><code>print(
+
+    df.memory_usage(deep=True)
+
+    .sum()
+
+    / (1024 ** 2)
+)</code></pre>
+<p>This estimates DataFrame memory usage in MiB.</p>
+<p>Possible optimizations:</p>
+<pre class="code" data-lang="python"><code>df["year"] = df["year"].astype("int16")</code></pre>
+<pre class="code" data-lang="python"><code>df["region"] = df["region"].astype("category")</code></pre>
+<pre class="code" data-lang="python"><code>df["revenue"] = pd.to_numeric(
+
+    df["revenue"],
+
+    downcast="integer"
+)</code></pre>
+<p>Always verify that the selected dtype preserves the required numerical range and precision.</p>
+<h2 id="s23-73"><span class="sec-num">23.73</span> What is a categorical dtype?</h2>
+<p>Suppose one million records contain only five department names.</p>
+<p>Storing each value as a separate ordinary string representation can be inefficient.</p>
+<p>Categorical data stores categories together with integer codes referencing those categories.</p>
+<pre class="code" data-lang="text"><code>Categories:
+
+0 → IT
+1 → HR
+2 → Finance
+
+Stored codes:
+
+[0, 1, 0, 2, 0, 1]</code></pre>
+<p>Convert:</p>
+<pre class="code" data-lang="python"><code>df["department"] = (
+
+    df["department"]
+
+    .astype("category")
+)</code></pre>
+<p>Inspect categories:</p>
+<pre class="code" data-lang="python"><code>df["department"].cat.categories</code></pre>
+<p>Inspect category codes:</p>
+<pre class="code" data-lang="python"><code>df["department"].cat.codes</code></pre>
+<p>Categorical dtypes are especially useful for low-cardinality columns such as document type, court category, region, processing status and subscription plan.</p>
+<p>They may offer little benefit or even increase memory usage for columns containing mostly unique values.</p>
+<h2 id="s23-74"><span class="sec-num">23.74</span> Read only required columns</h2>
+<p>Instead of:</p>
+<pre class="code" data-lang="python"><code>df = pd.read_csv("large_dataset.csv")</code></pre>
+<p>Use:</p>
+<pre class="code" data-lang="python"><code>df = pd.read_csv(
+
+    "large_dataset.csv",
+
+    usecols=[
+
+        "document_id",
+
+        "court",
+
+        "year"
+    ]
+)</code></pre>
+<p>This reduces unnecessary data loading.</p>
+<p>For Parquet, selecting columns can also reduce physical data read from storage.</p>
+<h2 id="s23-75"><span class="sec-num">23.75</span> Process large files in chunks</h2>
+<p>Suppose you need to process a 20 GB CSV file on a machine with 16 GB RAM.</p>
+<pre class="code" data-lang="python"><code>reader = pd.read_csv(
+
+    "transactions.csv",
+
+    chunksize=100000
+)</code></pre>
+<p>Process one chunk at a time:</p>
+<pre class="code" data-lang="python"><code>for chunk in reader:
+
+    chunk["profit"] = (
+
+        chunk["revenue"]
+
+        - chunk["expenses"]
+    )
+
+    process_chunk(chunk)</code></pre>
+<h3>Calculate overall revenue without loading everything</h3>
+<pre class="code" data-lang="python"><code>total_revenue = 0
+
+for chunk in pd.read_csv(
+
+    "transactions.csv",
+
+    usecols=["revenue"],
+
+    chunksize=100000
+):
+
+    total_revenue += chunk["revenue"].sum()</code></pre>
+<p>Only the current chunk and running total need to be retained by the calculation.</p>
+<h2 id="s23-76"><span class="sec-num">23.76</span> Calculate GroupBy totals across chunks</h2>
+<pre class="code" data-lang="python"><code>total = pd.Series(dtype="float64")
+
+for chunk in pd.read_csv(
+
+    "transactions.csv",
+
+    usecols=["region", "revenue"],
+
+    chunksize=100000
+):
+
+    partial = chunk.groupby(
+
+        "region",
+
+        dropna=False
+
+    )["revenue"].sum()
+
+    total = total.add(
+
+        partial,
+
+        fill_value=0
+    )</code></pre>
+<p>This combines partial regional totals.</p>
+<h3>Important interview question</h3>
+<p>Can you calculate an overall mean by averaging the means of every chunk?</p>
+<p>Not necessarily.</p>
+<p>Suppose:</p>
+<div class="tbl"><table><thead><tr><th>Chunk</th><th class="num">Number of records</th><th class="num">Average revenue</th></tr></thead><tbody>
+<tr><td>Chunk 1</td><td class="num">100</td><td class="num">50</td></tr>
+<tr><td>Chunk 2</td><td class="num">10</td><td class="num">100</td></tr>
+</tbody></table></div>
+<p>Incorrect:</p>
+<tex-block>\frac{50+100}{2}=75</tex-block>
+<p>Correct:</p>
+<tex-block>\frac{100\times50+10\times100}{110} =54.55</tex-block>
+<p>Maintain the total sum and valid observation count across chunks.</p>
+<p>Operations such as exact median, global sorting, cross-chunk deduplication and complex joins require additional processing strategies.</p>
+<div class="ch-part" id="c23-po"><span class="ch-part-label">Part O</span> Pandas vs Other Data Analysis Technologies</div>
+<h2 id="s23-77"><span class="sec-num">23.77</span> What is Polars?</h2>
+<p>Polars is a DataFrame library designed for efficient analytical data processing.</p>
+<p>Its architecture supports optimized columnar execution, parallel processing and lazy query evaluation.</p>
+<p>Illustrative comparison:</p>
+<pre class="code" data-lang="python"><code># Pandas
+result = df.groupby(
+
+    "region"
+
+)["revenue"].sum()</code></pre>
+<pre class="code" data-lang="python"><code># Polars
+result = df.group_by(
+
+    "region"
+
+).agg(
+
+    pl.col("revenue").sum()
+)</code></pre>
+<p>Polars can be particularly useful for suitable large analytical workloads.</p>
+<h2 id="s23-78"><span class="sec-num">23.78</span> What is DuckDB?</h2>
+<p>DuckDB is an analytical database engine that can execute SQL directly over supported structured datasets, including Parquet files.</p>
+<pre class="code" data-lang="python"><code>import duckdb
+
+result = duckdb.sql("""
+
+    SELECT
+
+        court,
+
+        COUNT(*) AS document_count
+
+    FROM read_parquet('judgments.parquet')
+
+    GROUP BY court
+
+""").df()</code></pre>
+<p>This avoids loading the entire dataset into Pandas before executing the aggregation.</p>
+<aside class="callout tip" data-title="Connect to your experience"><p>DuckDB is especially relevant to the large Parquet judicial datasets you have worked with.</p></aside>
+<h2 id="s23-79"><span class="sec-num">23.79</span> Pandas vs Polars vs DuckDB vs Spark</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Pandas</th><th>Polars</th><th>DuckDB</th><th>Apache Spark</th></tr></thead><tbody>
+<tr><td>Primary interface</td><td>Python DataFrame</td><td>DataFrame and expressions</td><td>SQL</td><td>Distributed DataFrame and SQL</td></tr>
+<tr><td>Execution</td><td>Primarily single machine</td><td>Primarily single machine</td><td>Primarily single machine</td><td>Local or distributed</td></tr>
+<tr><td>Lazy execution</td><td>Limited in conventional workflows</td><td>Supported</td><td>Query optimized</td><td>Supported</td></tr>
+<tr><td>Parallel processing</td><td>Operation-dependent</td><td>Extensive support</td><td>Analytical query parallelism</td><td>Distributed parallelism</td></tr>
+<tr><td>Out-of-core processing</td><td>Manual chunks and other strategies</td><td>Supported for suitable streaming queries</td><td>Supported for suitable operations</td><td>Distributed processing</td></tr>
+<tr><td>Best use</td><td>General business analytics</td><td>High-performance transformations</td><td>Local analytical SQL</td><td>Large distributed workloads</td></tr>
+<tr><td>Development complexity</td><td>Low</td><td>Moderate</td><td>Low to moderate</td><td>Higher</td></tr>
+</tbody></table></div>
+<h3>Which should you choose?</h3>
+<div class="tbl"><table><thead><tr><th>Requirement</th><th>Suggested starting point</th></tr></thead><tbody>
+<tr><td>Generate daily Excel MIS reports</td><td>Pandas</td></tr>
+<tr><td>Analyze millions of Parquet metadata records</td><td>DuckDB or Polars</td></tr>
+<tr><td>Transform large numerical datasets</td><td>NumPy or Polars</td></tr>
+<tr><td>Query relational production data</td><td>PostgreSQL</td></tr>
+<tr><td>Distributed terabyte-scale processing</td><td>Spark or another distributed engine</td></tr>
+<tr><td>Build an interactive business dashboard</td><td>Pandas with a suitable visualization framework</td></tr>
+</tbody></table></div>
+<p>The optimal choice should be based on profiling, dataset characteristics and deployment requirements rather than assuming one technology is always faster.</p>
+<div class="ch-part" id="c23-pp"><span class="ch-part-label">Part P</span> Practical Project — Automated Business Performance Analysis</div>
+<p>This project combines the main concepts of this chapter and directly addresses the data analysis and MIS responsibilities of the target role.</p>
+<h2 id="s23-80"><span class="sec-num">23.80</span> Problem statement</h2>
+<p>A company maintains monthly revenue, expenses and revenue targets across three regions.</p>
+<p>Management wants a system that automatically calculates:</p>
+<div class="tbl"><table><thead><tr><th>KPI</th><th>Business question</th></tr></thead><tbody>
+<tr><td>Total revenue</td><td>How much did the company earn?</td></tr>
+<tr><td>Total expenses</td><td>How much did it spend?</td></tr>
+<tr><td>Net profit</td><td>How much money remains after expenses?</td></tr>
+<tr><td>Profit margin</td><td>How profitable is the business?</td></tr>
+<tr><td>Revenue growth</td><td>Is revenue increasing or decreasing?</td></tr>
+<tr><td>Target achievement</td><td>Are sales targets being met?</td></tr>
+<tr><td>Regional performance</td><td>Which region performs best?</td></tr>
+<tr><td>Underperformance</td><td>Which areas require investigation?</td></tr>
+</tbody></table></div>
+<h2 id="s23-81"><span class="sec-num">23.81</span> Step 1: Create the dataset</h2>
+<p>All financial amounts below are expressed in lakhs of rupees.</p>
+<pre class="code" data-lang="python"><code>import pandas as pd
+import numpy as np
+
+df = pd.DataFrame({
+
+    "month": [
+
+        "2026-10", "2026-10", "2026-10",
+
+        "2026-11", "2026-11", "2026-11"
+    ],
+
+    "region": [
+
+        "West", "South", "North",
+
+        "West", "South", "North"
+    ],
+
+    "revenue": [
+
+        25, 15, 10,
+
+        14, 12, 9
+    ],
+
+    "expenses": [
+
+        15, 9, 6,
+
+        16, 9, 6
+    ],
+
+    "target": [
+
+        26, 16, 10,
+
+        28, 17, 10
+    ]
+})</code></pre>
+<p>Input:</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th>Region</th><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Target</th></tr></thead><tbody>
+<tr><td>October</td><td>West</td><td class="num">25</td><td class="num">15</td><td class="num">26</td></tr>
+<tr><td>October</td><td>South</td><td class="num">15</td><td class="num">9</td><td class="num">16</td></tr>
+<tr><td>October</td><td>North</td><td class="num">10</td><td class="num">6</td><td class="num">10</td></tr>
+<tr><td>November</td><td>West</td><td class="num">14</td><td class="num">16</td><td class="num">28</td></tr>
+<tr><td>November</td><td>South</td><td class="num">12</td><td class="num">9</td><td class="num">17</td></tr>
+<tr><td>November</td><td>North</td><td class="num">9</td><td class="num">6</td><td class="num">10</td></tr>
+</tbody></table></div>
+<h2 id="s23-82"><span class="sec-num">23.82</span> Step 2: Validate and clean the dataset</h2>
+<pre class="code" data-lang="python"><code>required_columns = {
+
+    "month",
+
+    "region",
+
+    "revenue",
+
+    "expenses",
+
+    "target"
+}
+
+if not required_columns.issubset(df.columns):
+
+    raise ValueError(
+        "Required columns are missing"
+    )</code></pre>
+<p>Check missing values:</p>
+<pre class="code" data-lang="python"><code>if df[list(required_columns)].isna().any().any():
+
+    raise ValueError(
+        "Required fields contain missing values"
+    )</code></pre>
+<p>Check uniqueness at the required data grain:</p>
+<pre class="code" data-lang="python"><code>if df.duplicated(
+
+    subset=["month", "region"]
+
+).any():
+
+    raise ValueError(
+        "Duplicate region-month records"
+    )</code></pre>
+<p>Here, we assume that the dataset contains exactly one summarized record per region per month.</p>
+<p>In a transaction-level dataset, this would not be the correct uniqueness rule.</p>
+<h2 id="s23-83"><span class="sec-num">23.83</span> Step 3: Calculate financial metrics</h2>
+<pre class="code" data-lang="python"><code>df["profit"] = (
+
+    df["revenue"]
+
+    - df["expenses"]
+)</code></pre>
+<pre class="code" data-lang="python"><code>df["profit_margin"] = (
+
+    df["profit"]
+
+    / df["revenue"].replace(0, np.nan)
+
+    * 100
+)</code></pre>
+<pre class="code" data-lang="python"><code>df["target_achievement"] = (
+
+    df["revenue"]
+
+    / df["target"].replace(0, np.nan)
+
+    * 100
+)</code></pre>
+<p>Results:</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th>Region</th><th class="num">Profit</th><th class="num">Profit margin</th><th class="num">Target achievement</th></tr></thead><tbody>
+<tr><td>October</td><td>West</td><td class="num">₹10L</td><td class="num">40.00%</td><td class="num">96.15%</td></tr>
+<tr><td>October</td><td>South</td><td class="num">₹6L</td><td class="num">40.00%</td><td class="num">93.75%</td></tr>
+<tr><td>October</td><td>North</td><td class="num">₹4L</td><td class="num">40.00%</td><td class="num">100.00%</td></tr>
+<tr><td>November</td><td>West</td><td class="num">-₹2L</td><td class="num">-14.29%</td><td class="num">50.00%</td></tr>
+<tr><td>November</td><td>South</td><td class="num">₹3L</td><td class="num">25.00%</td><td class="num">70.59%</td></tr>
+<tr><td>November</td><td>North</td><td class="num">₹3L</td><td class="num">33.33%</td><td class="num">90.00%</td></tr>
+</tbody></table></div>

@@ -1,0 +1,324 @@
+<h2 id="s14-52"><span class="sec-num">14.52</span> Plan mode vs implementation mode</h2>
+<p>A useful development pattern separates planning from editing.</p>
+<h3>Plan mode</h3>
+<pre class="code" data-lang="text"><code>Inspect repository.
+Understand existing architecture.
+Identify required changes.
+Identify affected files.
+Analyze risks.
+Produce implementation plan.</code></pre>
+<h3>Implementation mode</h3>
+<pre class="code" data-lang="text"><code>Apply approved changes.
+Generate tests.
+Execute validation commands.
+Inspect the final diff.
+Report unresolved issues.</code></pre>
+<p>This distinction is particularly useful for large repositories because making architectural decisions while immediately modifying code can introduce unnecessary changes.</p>
+<div class="ch-part" id="c14-po"><span class="ch-part-label">Part O</span> AI-Assisted Development for OfflineLM</div>
+
+<p>The OfflineLM example application can provide a practical demonstration of responsible AI-assisted engineering.</p>
+<h2 id="s14-53"><span class="sec-num">14.53</span> Suggested development approach</h2>
+<figure class="fig">
+<ol class="flow"><li>Phase 1: Define Requirements</li><li>Phase 2: Design Application Architecture</li><li>Phase 3: Implement Local Inference</li><li>Phase 4: Model Management</li><li>Phase 5: Conversation Memory</li><li>Phase 6: Local RAG</li><li>Phase 7: Hardware Monitoring</li><li>Phase 8: MCP and Agent Skills</li><li>Phase 9: Testing and Performance Benchmarking</li><li>Phase 10: Desktop Packaging</li></ol>
+</figure>
+<h3>How AI can assist each phase</h3>
+<div class="tbl"><table><thead><tr><th>Module</th><th>AI-assisted development application</th></tr></thead><tbody>
+<tr><td>Model management</td><td>Generate interfaces and download handling</td></tr>
+<tr><td>Local inference</td><td>Assist with runtime integration</td></tr>
+<tr><td>Memory management</td><td>Design SQLite schemas</td></tr>
+<tr><td>Conversation history</td><td>Generate CRUD operations</td></tr>
+<tr><td>Local RAG</td><td>Implement retrieval pipeline</td></tr>
+<tr><td>Hardware monitoring</td><td>Develop RAM and VRAM estimation utilities</td></tr>
+<tr><td>MCP</td><td>Create local capability adapters</td></tr>
+<tr><td>Desktop frontend</td><td>Generate UI components</td></tr>
+<tr><td>Testing</td><td>Generate regression and integration tests</td></tr>
+<tr><td>Documentation</td><td>Explain architecture and setup</td></tr>
+</tbody></table></div>
+<h3>What should you personally understand?</h3>
+<p>If you showcase OfflineLM, be prepared to explain:</p>
+<ul><li>How model weights are loaded.</li><li>How quantization reduces memory consumption.</li><li>How local inference works.</li><li>How KV cache affects RAM and VRAM.</li><li>How streaming generation works.</li><li>How conversation context is constructed.</li><li>How model execution is cancelled.</li><li>How local documents are indexed and retrieved.</li><li>How application state is persisted.</li></ul>
+<p>An interviewer may ask you to modify or debug the implementation, regardless of whether AI helped generate it.</p>
+<div class="ch-part" id="c14-pp"><span class="ch-part-label">Part P</span> Measuring Developer Productivity</div>
+
+<h2 id="s14-54"><span class="sec-num">14.54</span> How do you measure AI-assisted development benefits?</h2>
+<p>Avoid using only lines of code generated.</p>
+<p>More code does not necessarily mean more useful software.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>What it measures</th></tr></thead><tbody>
+<tr><td>Task completion time</td><td>Time required to implement functionality</td></tr>
+<tr><td>Lead time</td><td>Time from a change being initiated to delivery</td></tr>
+<tr><td>Defect rate</td><td>Frequency of implementation problems</td></tr>
+<tr><td>Review time</td><td>Effort required to review code</td></tr>
+<tr><td>Rework rate</td><td>Frequency of corrections</td></tr>
+<tr><td>Test coverage</td><td>Proportion of code or behavior exercised</td></tr>
+<tr><td>Deployment frequency</td><td>How often changes reach production</td></tr>
+<tr><td>Change failure rate</td><td>Percentage of changes causing failures</td></tr>
+<tr><td>Recovery time</td><td>Time required to restore service</td></tr>
+<tr><td>Acceptance rate</td><td>Proportion of AI suggestions accepted</td></tr>
+<tr><td>Cost per completed task</td><td>Combined engineering and AI usage cost</td></tr>
+</tbody></table></div>
+<h2 id="s14-55"><span class="sec-num">14.55</span> Example productivity calculation</h2>
+<p>Suppose an API feature normally requires:</p>
+<div class="tbl"><table><thead><tr><th>Activity</th><th class="num">Manual development</th><th class="num">AI-assisted development</th></tr></thead><tbody>
+<tr><td>Requirements analysis</td><td class="num">30 min</td><td class="num">25 min</td></tr>
+<tr><td>Implementation</td><td class="num">120 min</td><td class="num">45 min</td></tr>
+<tr><td>Test development</td><td class="num">45 min</td><td class="num">20 min</td></tr>
+<tr><td>Review and correction</td><td class="num">30 min</td><td class="num">45 min</td></tr>
+<tr><td>Documentation</td><td class="num">15 min</td><td class="num">10 min</td></tr>
+<tr><td><strong>Total</strong></td><td class="num"><strong>240 min</strong></td><td class="num"><strong>145 min</strong></td></tr>
+</tbody></table></div>
+<p>Time reduction:</p>
+<tex-block>\frac{240-145}{240}\times100</tex-block>
+<tex-block>=39.58\%</tex-block>
+<p>AI-assisted development reduced total task time by approximately 39.58% in this hypothetical example.</p>
+<p>Notice that review time increased. AI can reduce implementation effort while increasing the need for verification.</p>
+<p>Use actual measured results if discussing productivity improvements during your interview.</p>
+<h2 id="s14-56"><span class="sec-num">14.56</span> What are DORA metrics?</h2>
+<p>DORA metrics are widely used indicators of software delivery performance.</p>
+<p>Four classic DORA metrics are:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Deployment frequency</td><td>How frequently software is deployed</td></tr>
+<tr><td>Change lead time</td><td>Time required to deliver a code change</td></tr>
+<tr><td>Change failure rate</td><td>Proportion of deployments that cause failures</td></tr>
+<tr><td>Recovery time</td><td>Time required to recover from failed changes or service disruptions</td></tr>
+</tbody></table></div>
+<p>These metrics help evaluate whether AI-assisted development improves actual software delivery rather than merely increasing code generation speed.</p>
+<div class="ch-part" id="c14-pq"><span class="ch-part-label">Part Q</span> Interview questions and answers</div>
+
+<h2 id="s14-57"><span class="sec-num">14.57</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q14-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is AI-assisted coding?</span></summary><div class="ans"><p>AI-assisted coding uses AI models to support software development through code generation, debugging, testing, refactoring, review and documentation.</p>
+</div></details>
+
+<details class="qa" id="q14-2" data-level="Intermediate"><summary><span class="q-num">Q2</span><span class="q-text">What is the difference between a coding assistant and a coding agent?</span></summary><div class="ans"><p>A coding assistant provides suggestions and explanations. A coding agent can additionally inspect repositories, select tools, modify files, execute tests and iteratively work toward a development objective.</p>
+</div></details>
+
+<details class="qa" id="q14-3" data-level="Advanced"><summary><span class="q-num">Q3</span><span class="q-text">How do AI coding tools understand large repositories?</span></summary><div class="ans"><p>They retrieve relevant context using file exploration, keyword search, semantic search, symbol indexing, syntax parsing, dependency analysis and repository maps rather than necessarily supplying the entire repository to the model.</p>
+</div></details>
+
+<details class="qa" id="q14-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is Fill-in-the-Middle?</span></summary><div class="ans"><p>Fill-in-the-Middle enables a model to generate missing code using both preceding and following code context.</p>
+</div></details>
+
+<details class="qa" id="q14-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is an AST?</span></summary><div class="ans"><p>An Abstract Syntax Tree represents source code as a structured tree, allowing programs to analyze functions, expressions, classes and other language constructs.</p>
+</div></details>
+
+<details class="qa" id="q14-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is Tree-sitter?</span></summary><div class="ans"><p>Tree-sitter is an incremental parsing system that supports syntax analysis across multiple programming languages through language-specific grammars.</p>
+</div></details>
+
+<details class="qa" id="q14-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is LSP?</span></summary><div class="ans"><p>Language Server Protocol standardizes communication between editors and language servers for capabilities such as code completion, diagnostics, references and symbol navigation.</p>
+</div></details>
+
+<details class="qa" id="q14-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is <code>AGENTS.md</code>?</span></summary><div class="ans"><p>It is a repository guidance file used by compatible coding agents to obtain persistent project instructions, coding conventions and validation requirements.</p>
+</div></details>
+
+<details class="qa" id="q14-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is specification-driven development?</span></summary><div class="ans"><p>It is a development approach that defines requirements, technical constraints and acceptance criteria before implementing functionality.</p>
+</div></details>
+
+<details class="qa" id="q14-10" data-level="Production"><summary><span class="q-num">Q10</span><span class="q-text">How do you ensure AI-generated code is correct?</span></summary><div class="ans"><p>I review the implementation against requirements, execute unit and integration tests, perform static analysis, verify edge cases and inspect the final code changes.</p>
+</div></details>
+
+<details class="qa" id="q14-11" data-level="Production"><summary><span class="q-num">Q11</span><span class="q-text">How do you ensure AI-generated code is secure?</span></summary><div class="ans"><p>I use secure coding practices, dependency verification, least-privilege execution, static security analysis, authorization checks and human code review.</p>
+</div></details>
+
+<details class="qa" id="q14-12" data-level="Intermediate"><summary><span class="q-num">Q12</span><span class="q-text">Would you trust AI-generated code directly in production?</span></summary><div class="ans"><p>No. AI-generated code must pass the same engineering and deployment requirements as human-written code.</p>
+</div></details>
+
+<details class="qa" id="q14-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is TDD?</span></summary><div class="ans"><p>Test-Driven Development is an approach where developers write failing tests, implement functionality to satisfy them and subsequently refactor the implementation.</p>
+</div></details>
+
+<details class="qa" id="q14-14" data-level="System design"><summary><span class="q-num">Q14</span><span class="q-text">How do you use AI for debugging?</span></summary><div class="ans"><p>I provide the expected behavior, actual behavior, stack trace, relevant source code and reproduction steps. I ask the AI to identify the root cause, implement a focused fix and add regression tests.</p>
+</div></details>
+
+<details class="qa" id="q14-15" data-level="Intermediate"><summary><span class="q-num">Q15</span><span class="q-text">What is the difference between refactoring and optimization?</span></summary><div class="ans"><p>Refactoring improves internal code structure and maintainability, while optimization improves execution time, memory consumption or other resource-related performance.</p>
+</div></details>
+
+<details class="qa" id="q14-16" data-level="Production"><summary><span class="q-num">Q16</span><span class="q-text">How would you verify an AI-generated optimization?</span></summary><div class="ans"><p>I would compare functional outputs, analyze algorithmic complexity and benchmark both execution time and memory consumption using representative workloads.</p>
+</div></details>
+
+<details class="qa" id="q14-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is mocking?</span></summary><div class="ans"><p>Mocking replaces external dependencies with controlled test substitutes to verify application behavior independently of external services.</p>
+</div></details>
+
+<details class="qa" id="q14-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is a regression test?</span></summary><div class="ans"><p>A regression test verifies that previously working functionality remains correct or that a previously fixed defect does not reappear.</p>
+</div></details>
+
+<details class="qa" id="q14-19" data-level="Intermediate"><summary><span class="q-num">Q19</span><span class="q-text">What is the difference between a skill and a hook?</span></summary><div class="ans"><p>A skill provides reusable task-specific guidance. A hook executes configured actions when a particular event occurs.</p>
+</div></details>
+
+<details class="qa" id="q14-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is static analysis?</span></summary><div class="ans"><p>Static analysis examines source code without executing the application to identify potential syntax, type, quality or security problems.</p>
+</div></details>
+
+<details class="qa" id="q14-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">What is the difference between linting and formatting?</span></summary><div class="ans"><p>Linting identifies code quality and potential correctness problems. Formatting standardizes the visual structure and style of source code.</p>
+</div></details>
+
+<details class="qa" id="q14-22" data-level="Advanced"><summary><span class="q-num">Q22</span><span class="q-text">How can AI be integrated into CI/CD?</span></summary><div class="ans"><p>AI can assist with interpreting test failures, reviewing code changes, investigating deployment errors and generating release documentation, while deterministic CI/CD checks enforce required quality standards.</p>
+</div></details>
+
+<details class="qa" id="q14-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is an AI coding agent sandbox?</span></summary><div class="ans"><p>It is an isolated execution environment that restricts file access, network access, credentials and computing resources available to the coding agent.</p>
+</div></details>
+
+<details class="qa" id="q14-24" data-level="Production"><summary><span class="q-num">Q24</span><span class="q-text">How would you prevent hallucinated dependencies?</span></summary><div class="ans"><p>I would verify packages using official documentation, trusted package registries, compatibility checks and dependency security analysis before installing them.</p>
+</div></details>
+
+<details class="qa" id="q14-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">Can a coding agent replace software engineers?</span></summary><div class="ans"><p>Coding agents can automate portions of development, but engineering responsibilities such as requirements analysis, architecture, verification, security and production accountability still require appropriate human oversight.</p>
+</div></details>
+
+<details class="qa" id="q14-26" data-level="Beginner"><summary><span class="q-num">Q26</span><span class="q-text">What is a Git worktree?</span></summary><div class="ans"><p>A Git worktree allows separate working directories associated with the same Git repository, supporting isolated development across different branches.</p>
+</div></details>
+
+<details class="qa" id="q14-27" data-level="System design"><summary><span class="q-num">Q27</span><span class="q-text">How would you use multiple agents for software development?</span></summary><div class="ans"><p>I would separate planning, implementation, testing and review responsibilities where specialization is beneficial, coordinate changes through version control and maintain independent validation checks.</p>
+</div></details>
+
+<details class="qa" id="q14-28" data-level="Production"><summary><span class="q-num">Q28</span><span class="q-text">How do you reduce AI coding costs?</span></summary><div class="ans"><p>I would retrieve relevant repository context, avoid unnecessary tool calls, use appropriate model sizes, maintain reusable project instructions and break large tasks into focused implementation stages.</p>
+</div></details>
+
+<details class="qa" id="q14-29" data-level="Production"><summary><span class="q-num">Q29</span><span class="q-text">How do you measure developer productivity with AI?</span></summary><div class="ans"><p>I would measure task completion time, review effort, rework, defects, delivery lead time, deployment success and overall cost rather than relying solely on generated lines of code.</p>
+</div></details>
+
+<details class="qa" id="q14-30" data-level="Beginner"><summary><span class="q-num">Q30</span><span class="q-text">What is the most important skill when using AI coding tools?</span></summary><div class="ans"><p>The ability to independently understand, verify and maintain the generated implementation. AI should improve engineering productivity without reducing engineering quality.</p>
+</div></details>
+
+<div class="ch-part" id="c14-pr"><span class="ch-part-label">Part R</span> Scenario-based interview questions</div>
+
+<h2 id="s14-58"><span class="sec-num">14.58</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q14-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Develop a Python automation application quickly</span></summary><div class="ans"><p><strong>Interviewer:</strong></p>
+<blockquote><p>How would you leverage AI to develop a Python-based business reporting application within a short deadline?</p></blockquote>
+<p><strong>Suggested answer:</strong></p>
+<p>I would first define the functional requirements, technical architecture and acceptance criteria.</p>
+<p>I would use an AI coding agent to accelerate boilerplate generation, API implementation, data processing functions, report templates and test development.</p>
+<p>I would divide the application into small modules, implement each independently and validate it using automated tests, static analysis and code review.</p>
+<p>This approach allows me to accelerate development without sacrificing maintainability, correctness or security.</p>
+</div></details>
+
+<details class="qa" id="q14-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">The AI generates code that works but is inefficient</span></summary><div class="ans"><p>I would inspect algorithmic complexity, database queries, blocking operations and memory consumption.</p>
+<p>I would profile the original implementation, introduce targeted optimizations and benchmark the modified version using representative workloads.</p>
+<p>I would also run regression tests to ensure that the optimization preserves functionality.</p>
+</div></details>
+
+<details class="qa" id="q14-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">The coding agent modifies 50 unrelated files</span></summary><div class="ans"><p>I would inspect the Git diff, identify changes unrelated to the objective and selectively revert or revise them.</p>
+<p>For future executions, I would provide explicit scope restrictions, repository instructions and a reviewed implementation plan.</p>
+<p>Large changes should be decomposed into smaller, independently reviewable tasks.</p>
+</div></details>
+
+<details class="qa" id="q14-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">AI-generated code passes all tests but fails in production</span></summary><div class="ans"><p>I would investigate gaps between development and production environments, including data volume, permissions, dependency versions, configuration, concurrency and external service behavior.</p>
+<p>I would reproduce the failure using a representative test environment, add regression coverage and verify the corrected implementation.</p>
+<p>Passing tests do not eliminate the need for production monitoring.</p>
+</div></details>
+
+<details class="qa" id="q14-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">The company prohibits sharing confidential source code with cloud AI services</span></summary><div class="ans"><p>I would evaluate privately deployed or local coding models, approved enterprise AI services and restricted development environments.</p>
+<p>The architecture could use local repository retrieval and local inference, with network restrictions preventing unauthorized data transfer.</p>
+<p>This is one area where the OfflineLM example application could demonstrate relevant technical understanding.</p>
+</div></details>
+
+<details class="qa" id="q14-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">The AI coding assistant repeatedly introduces the same mistakes</span></summary><div class="ans"><p>I would add persistent repository guidance, reusable development skills and deterministic validation hooks.</p>
+<p>For example, if it repeatedly generates blocking operations inside asynchronous Python functions, I would document the concurrency requirements and introduce appropriate review and testing checks.</p>
+</div></details>
+
+<details class="qa" id="q14-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">Management asks whether AI has improved developer productivity</span></summary><div class="ans"><p>I would establish a baseline using comparable development tasks, then measure implementation time, review effort, defects, rework and delivery performance with AI assistance.</p>
+<p>I would report measured improvements and limitations rather than assuming that faster code generation automatically means better productivity.</p>
+</div></details>
+
+<div class="ch-part" id="c14-ps"><span class="ch-part-label">Part S</span> Connecting this chapter to your experience</div>
+
+<h2 id="s14-59"><span class="sec-num">14.59</span> Connecting this chapter to your experience</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>Map your own projects and responsibilities onto the concepts below. The wording is illustrative; only claim work and implementation details you can substantiate.</p></aside>
+<p>Experience in the following areas offers several opportunities to demonstrate responsible AI-assisted development.</p>
+<div class="tbl"><table><thead><tr><th>Example experience</th><th>Relevant AI-assisted engineering concept</th></tr></thead><tbody>
+<tr><td>Django and FastAPI</td><td>Backend architecture</td></tr>
+<tr><td>Next.js</td><td>Full-stack development</td></tr>
+<tr><td>Async LLM integration</td><td>Asynchronous programming</td></tr>
+<tr><td>Redis Streams</td><td>Distributed processing</td></tr>
+<tr><td>PostgreSQL</td><td>Database development</td></tr>
+<tr><td>Document ingestion</td><td>Scalable data pipelines</td></tr>
+<tr><td>Structured tool calling</td><td>Agent integration</td></tr>
+<tr><td>Streaming and cancellation</td><td>Execution lifecycle management</td></tr>
+<tr><td>Batch processing</td><td>Performance optimization</td></tr>
+<tr><td>OfflineLM</td><td>Local AI-assisted engineering</td></tr>
+<tr><td>Reusable Python optimization skills</td><td>Development procedure automation</td></tr>
+<tr><td>Large document processing</td><td>Resource-aware software design</td></tr>
+</tbody></table></div>
+<h3>Suggested interview answer</h3>
+<blockquote class="sample"><p>I use AI as a development accelerator rather than a replacement for software engineering.</p><p>I can leverage AI tools to understand existing codebases, generate initial implementations, debug errors, refactor code and develop automated tests.</p><p>For complex features, I prefer defining the architecture and acceptance criteria first, followed by modular implementation and independent validation.</p><p>My existing experience with Python, Django, FastAPI, PostgreSQL, Redis and LLM integrations helps me critically evaluate generated code, particularly around asynchronous execution, database performance, scalability and reliability.</p><p>I ensure that generated code meets the same standards as manually written code through testing, profiling, security checks and code review.</p></blockquote>
+<aside class="callout tip" data-title="Interview Trap"><p>Only describe tools and practices you have actually used as professional experience. Proposed practices can be explained as an intended engineering approach.</p></aside>
+<h2 id="s14-60"><span class="sec-num">14.60</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Term</th><th>One-line explanation</th></tr></thead><tbody>
+<tr><td>AI-assisted coding</td><td>Using AI to accelerate software development</td></tr>
+<tr><td>Coding agent</td><td>AI system that executes development objectives</td></tr>
+<tr><td>Vibe coding</td><td>Heavily AI-driven development using natural language</td></tr>
+<tr><td>FIM</td><td>Generate code between existing prefix and suffix</td></tr>
+<tr><td>Codebase indexing</td><td>Organize code for efficient retrieval</td></tr>
+<tr><td>AST</td><td>Abstract Syntax Tree</td></tr>
+<tr><td>Tree-sitter</td><td>Incremental multilingual parsing system</td></tr>
+<tr><td>LSP</td><td>Language Server Protocol</td></tr>
+<tr><td>Repository map</td><td>Compact representation of repository structure</td></tr>
+<tr><td>Specification-driven development</td><td>Define requirements before implementation</td></tr>
+<tr><td>SDLC</td><td>Software Development Life Cycle</td></tr>
+<tr><td>Acceptance criteria</td><td>Conditions required for feature completion</td></tr>
+<tr><td>AGENTS.md</td><td>Persistent repository guidance</td></tr>
+<tr><td>CLAUDE.md</td><td>Claude Code project instructions</td></tr>
+<tr><td>Skill</td><td>Reusable development procedure</td></tr>
+<tr><td>Hook</td><td>Event-triggered operation</td></tr>
+<tr><td>Debugging</td><td>Identify and correct software defects</td></tr>
+<tr><td>Refactoring</td><td>Improve internal code structure</td></tr>
+<tr><td>Optimization</td><td>Improve resource efficiency</td></tr>
+<tr><td>TDD</td><td>Test-Driven Development</td></tr>
+<tr><td>Unit test</td><td>Test an individual component</td></tr>
+<tr><td>Integration test</td><td>Test interacting components</td></tr>
+<tr><td>Regression test</td><td>Prevent previously fixed defects</td></tr>
+<tr><td>Mocking</td><td>Substitute external dependencies during testing</td></tr>
+<tr><td>Static analysis</td><td>Analyze code without executing it</td></tr>
+<tr><td>Linting</td><td>Identify code quality problems</td></tr>
+<tr><td>CI/CD</td><td>Automated integration and delivery processes</td></tr>
+<tr><td>Git worktree</td><td>Separate working directory for a repository</td></tr>
+<tr><td>Sandbox</td><td>Restricted execution environment</td></tr>
+<tr><td>Dependency hallucination</td><td>Model invents or misidentifies a dependency</td></tr>
+<tr><td>DORA metrics</td><td>Software delivery performance indicators</td></tr>
+</tbody></table></div>
+<h2 id="s14-61"><span class="sec-num">14.61</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead><tbody>
+<tr><td>AI-assisted development lifecycle</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Coding assistants vs coding agents</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Claude Code, Codex and Copilot</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Prompting coding agents effectively</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>AI-assisted debugging</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>AI-assisted testing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Code review</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Refactoring and optimization</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Secure code generation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Repository context management</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Specification-driven development</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>AGENTS.md and CLAUDE.md</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Reusable coding skills</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Hooks and automated validation</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Pytest and mocking</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>CI/CD integration</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>AST and Tree-sitter</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Git worktrees</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>LSP</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Fill-in-the-Middle</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>Developer productivity measurement</td><td><span class="prio" data-p="High">High</span></td></tr>
+</tbody></table></div>
+<h3>Recommended practical preparation</h3>
+<div class="tbl"><table><thead><tr><th>Exercise</th><th>Skill demonstrated</th></tr></thead><tbody>
+<tr><td>Implement a FastAPI feature using a coding agent</td><td>AI-assisted development</td></tr>
+<tr><td>Create an <code>AGENTS.md</code> file</td><td>Repository context management</td></tr>
+<tr><td>Generate and review Pytest cases</td><td>AI-assisted testing</td></tr>
+<tr><td>Optimize a Python deduplication function</td><td>Performance engineering</td></tr>
+<tr><td>Build a reusable Python optimization skill</td><td>Development automation</td></tr>
+<tr><td>Configure Ruff and pre-commit</td><td>Automated quality checks</td></tr>
+<tr><td>Configure GitHub Actions</td><td>CI/CD</td></tr>
+<tr><td>Review AI-generated code for security issues</td><td>Responsible AI engineering</td></tr>
+<tr><td>Build a restricted repository-reading agent</td><td>Agent architecture</td></tr>
+</tbody></table></div>
+<aside class="callout remember" data-title="Most important takeaway"><p></p></aside>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>AI         → Accelerates implementation
+Developer  → Owns architecture
+Tests      → Verify functionality
+Profiling  → Verifies performance
+Security   → Protects systems and data
+Review     → Ensures maintainability
+CI/CD      → Enforces delivery standards</code></pre>
+</figure>
+<p>A strong AI Engineer should be able to develop software faster with AI while independently understanding and validating the resulting implementation.</p>

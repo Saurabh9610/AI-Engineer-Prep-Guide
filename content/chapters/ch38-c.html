@@ -1,0 +1,301 @@
+<h2 id="s38-37"><span class="sec-num">38.37</span> Regional contribution analysis</h2>
+<pre class="code" data-lang="python"><code>regional = df.pivot_table(
+    index="region",
+    columns="month",
+    values="revenue",
+    aggfunc="sum")
+regional["decline"] = (
+    regional["2026-10"]
+    - regional["2026-11"])
+regional["contribution_pct"] = (
+    regional["decline"]
+    / regional["decline"].sum()) * 100
+regional = regional.sort_values(
+    "decline",
+    ascending=False)</code></pre>
+<p>Contribution to November's ₹15 lakh revenue decline</p>
+<div class="tbl plain"><table><thead><tr><th>Item</th><th class="num">Value</th></tr></thead><tbody><tr><td>West</td><td class="num">₹11L · 73.33%</td></tr><tr><td>South</td><td class="num">₹3L · 20.00%</td></tr><tr><td>North</td><td class="num">₹1L · 6.67%</td></tr></tbody></table></div>
+<p>West accounts for 73.33% of the decline and should be prioritized for further investigation.</p>
+<p>In datasets where some regions grow while others decline, net contribution percentages can be negative or exceed 100%. Interpret the denominator carefully.</p>
+<h2 id="s38-38"><span class="sec-num">38.38</span> Pareto analysis — 80/20 principle</h2>
+<p>Pareto analysis identifies the relatively small number of categories that account for a large proportion of a problem.</p>
+<p>Suppose 1,000 document-processing failures have the following causes.</p>
+<p>Pareto analysis of processing failures</p>
+<p>Failure count</p>
+<p>Cumulative percentage</p>
+<p>The first three categories—OCR, timeouts and JSON failures—account for 85% of all failures.</p>
+<p>Fixing these categories could address a large portion of the observed problems.</p>
+<p>The 80/20 rule is a heuristic, not a universal mathematical law.</p>
+<p>Python:</p>
+<pre class="code" data-lang="python"><code>failures = pd.Series({
+    "OCR": 450,
+    "Timeout": 250,
+    "JSON": 150,
+    "Metadata": 100,
+    "Other": 50}).sort_values(ascending=False)
+pareto = failures.to_frame("count")
+pareto["cumulative_pct"] = (
+    pareto["count"].cumsum()
+    / pareto["count"].sum()) * 100</code></pre>
+<div class="ch-part" id="c38-pj"><span class="ch-part-label">Part J</span> Time-Series Exploratory Analysis</div>
+<h2 id="s38-39"><span class="sec-num">38.39</span> Components of time-series data</h2>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Meaning</th></tr></thead><tbody><tr><td>Trend</td><td>Long-term increase or decrease</td></tr><tr><td>Seasonality</td><td>Repeating patterns at fixed intervals</td></tr><tr><td>Cyclic behaviour</td><td>Longer recurring fluctuations without necessarily fixed intervals</td></tr><tr><td>Noise</td><td>Irregular variation</td></tr><tr><td>Structural break</td><td>Significant change in underlying behaviour</td></tr></tbody></table></div>
+<div class="tbl plain"><table><thead><tr><th>Component</th><th>Meaning</th></tr></thead><tbody><tr><td>Trend</td><td>Long-term growth</td></tr><tr><td>Seasonality</td><td>Repeating periodic pattern</td></tr><tr><td>Noise</td><td>Irregular fluctuations</td></tr></tbody></table></div>
+<p>Examples of seasonality include increased retail sales during festivals, weekday patterns in application traffic and recurring month-end business reporting activity.</p>
+<h2 id="s38-40"><span class="sec-num">38.40</span> Moving averages</h2>
+<p>A moving average smooths short-term fluctuations to reveal broader patterns.</p>
+<pre class="code" data-lang="python"><code>daily_usage = pd.Series([
+    100, 120, 110, 140, 130,
+    160, 150, 170, 165, 190])
+rolling_average = daily_usage.rolling(
+    window=3).mean()</code></pre>
+<p>Daily usage3-day moving average</p>
+<p>9012015018021012345678910</p>
+<p>This is useful for analyzing your LLM token consumption, daily court scraping volumes and document-processing throughput.</p>
+<h2 id="s38-41"><span class="sec-num">38.41</span> Resampling time-series data</h2>
+<p>Suppose you have one record per LLM request.</p>
+<p>You want hourly, daily and monthly usage reports.</p>
+<p>usage["created_at"] = pd.to_datetime(    usage["created_at"],    utc=True)usage = usage.set_index("created_at")daily_tokens = usage["total_tokens"].resample(    "D").sum()monthly_tokens = usage["total_tokens"].resample(    "MS").sum()</p>
+<p>For Indian business reporting, convert timestamps to the applicable reporting timezone before grouping into local calendar days.</p>
+<h2 id="s38-42"><span class="sec-num">38.42</span> Autocorrelation</h2>
+<p>Autocorrelation measures the association between a time series and its own past values.</p>
+<pre class="code" data-lang="python"><code>series.autocorr(lag=1)
+series.autocorr(lag=7)</code></pre>
+<p>A strong seven-day autocorrelation in daily data may suggest a weekly pattern.</p>
+<p>However, trends and other effects can also produce autocorrelation. It should be interpreted together with other time-series diagnostics.</p>
+<p>We will study forecasting and time-series models in <a class="xref" href="#ch47">Chapter 47</a>.</p>
+<div class="ch-part" id="c38-pk"><span class="ch-part-label">Part K</span> Categorical Analysis and Segmentation</div>
+<h2 id="s38-43"><span class="sec-num">38.43</span> Cross-tabulation</h2>
+<p>Cross-tabulation examines relationships between categorical variables.</p>
+<p>Suppose your application records document type and processing status.</p>
+<pre class="code" data-lang="python"><code>pd.crosstab(
+    documents["document_type"],
+    documents["status"])</code></pre>
+<p>Example output:</p>
+<div class="tbl"><table><thead><tr><th>Document type</th><th class="num">Success</th><th class="num">Failed</th><th class="num">Success rate</th></tr></thead><tbody><tr><td>Digital PDF</td><td class="num">950</td><td class="num">50</td><td class="num">95%</td></tr><tr><td>Scanned PDF</td><td class="num">700</td><td class="num">300</td><td class="num">70%</td></tr><tr><td>HTML</td><td class="num">980</td><td class="num">20</td><td class="num">98%</td></tr></tbody></table></div>
+<p>Normalized cross-tabulation:</p>
+<pre class="code" data-lang="python"><code>pd.crosstab(
+    documents["document_type"],
+    documents["status"],
+    normalize="index") * 100</code></pre>
+<p>This identifies scanned documents as a group requiring additional investigation.</p>
+<h2 id="s38-44"><span class="sec-num">38.44</span> Segmentation</h2>
+<p>Segmentation divides a dataset into meaningful groups.</p>
+<p>For your legal technology platform, useful segmentation dimensions could include:</p>
+<div class="tbl"><table><thead><tr><th>Dimension</th><th>Example</th></tr></thead><tbody><tr><td>AI module</td><td>Ask, Interact, Draft</td></tr><tr><td>Model</td><td>Claude, Nemotron</td></tr><tr><td>Document type</td><td>Digital PDF, scanned PDF, HTML</td></tr><tr><td>Organization</td><td>Customer organization</td></tr><tr><td>Subscription plan</td><td>Free, paid, enterprise</td></tr><tr><td>Court</td><td>Supreme Court, High Court</td></tr><tr><td>Document size</td><td>Small, medium, large</td></tr><tr><td>Processing status</td><td>Completed, failed, cancelled</td></tr></tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>summary = usage.groupby(
+    ["module", "model"]).agg(
+    total_requests=("request_id", "count"),
+    total_tokens=("total_tokens", "sum"),
+    average_latency=("latency_ms", "mean"))</code></pre>
+<p>Segmentation is useful because overall averages can hide serious problems affecting specific groups.</p>
+<div class="ch-part" id="c38-pl"><span class="ch-part-label">Part L</span> Automated EDA Using Python</div>
+<h2 id="s38-45"><span class="sec-num">38.45</span> Automated EDA tools</h2>
+<p>Instead of manually writing every profiling operation, you can use libraries that automatically generate data-exploration reports.</p>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Purpose</th></tr></thead><tbody><tr><td>Pandas</td><td>Custom data exploration and aggregation</td></tr><tr><td>NumPy</td><td>Numerical and statistical operations</td></tr><tr><td>Matplotlib</td><td>General-purpose visualization</td></tr><tr><td>Seaborn</td><td>Statistical visualization</td></tr><tr><td>YData Profiling</td><td>Automated dataset profiling reports</td></tr><tr><td>Sweetviz</td><td>Visual exploratory analysis</td></tr><tr><td>SciPy</td><td>Statistical analysis</td></tr><tr><td>Scikit-learn</td><td>Anomaly detection and preprocessing</td></tr><tr><td>DuckDB</td><td>Large-file analytical SQL</td></tr><tr><td>Polars</td><td>Efficient DataFrame processing</td></tr></tbody></table></div>
+<h2 id="s38-46"><span class="sec-num">38.46</span> Generate an automated profiling report</h2>
+<p>A common YData Profiling usage pattern is:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install ydata-profiling</code></pre>
+<pre class="code" data-lang="python"><code>from ydata_profiling import ProfileReport
+profile = ProfileReport(
+    df,
+    title="Business Data Analysis",
+    explorative=True)
+profile.to_file("eda_report.html")</code></pre>
+<p>An automated report can include dataset statistics, missing values, distributions, correlations and potential data-quality warnings.</p>
+<p>For large datasets, profiling every column and relationship can consume considerable CPU and RAM. Use appropriate sampling or reduced profiling configuration.</p>
+<h2 id="s38-47"><span class="sec-num">38.47</span> Build your own lightweight EDA engine</h2>
+<pre class="code" data-lang="python"><code>import pandas as pd
+class EDAEngine:
+    def __init__(self, dataframe):
+        self.df = dataframe
+    def overview(self):
+        return {
+            "rows": len(self.df),
+            "columns": len(self.df.columns),
+            "duplicate_rows": int(
+                self.df.duplicated().sum()
+            ),
+            "memory_mib": float(
+                self.df.memory_usage(
+                    deep=True
+                ).sum() / 1024**2
+            )
+        }
+    def missing_values(self):
+        return pd.DataFrame({
+            "missing_count": self.df.isna().sum(),
+            "missing_pct": (
+                self.df.isna().mean() * 100
+            )
+        })
+    def numerical_summary(self):
+        n
+u
+m
+e
+r
+i
+c = s
+e
+l
+f.d
+f.s
+e
+lect_dtypes(
+            include="number"</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>engine = EDAEngine(df)
+print(engine.overview())
+print(engine.missing_values())
+print(engine.numerical_summary())
+print(engine.correlations())</code></pre>
+<p>This forms a useful foundation for an automated analytical application.</p>
+<p>For production, add input validation, confidential-data handling, explicit identifier exclusions, configurable profiling limits and large-dataset support.</p>
+<div class="ch-part" id="c38-pm"><span class="ch-part-label">Part M</span> AI-Powered Exploratory Data Analysis</div>
+<h2 id="s38-48"><span class="sec-num">38.48</span> What is an AI EDA agent?</h2>
+<p>An AI EDA agent is a system that can select and execute analytical operations to explore an unfamiliar dataset and generate useful findings.</p>
+<p>Suppose a user uploads an Excel file and asks:</p>
+<p>Analyze this dataset, identify important business problems and generate a management report.</p>
+<p>Instead of sending the entire Excel file to the LLM, expose controlled analytical tools.</p>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Responsibility</th></tr></thead><tbody><tr><td>inspect_dataset</td><td>Identify columns and data types</td></tr><tr><td>profile_missing_values</td><td>Analyze data completeness</td></tr><tr><td>find_duplicates</td><td>Identify potential duplicate records</td></tr><tr><td>describe_column</td><td>Calculate descriptive statistics</td></tr><tr><td>calculate_kpis</td><td>Compute approved business metrics</td></tr><tr><td>detect_outliers</td><td>Identify unusual observations</td></tr><tr><td>calculate_correlations</td><td>Measure relationships</td></tr><tr><td>analyze_trends</td><td>Explore historical changes</td></tr><tr><td>compare_segments</td><td>Compare departments or categories</td></tr><tr><td>generate_chart</td><td>Produce approved visualizations</td></tr><tr><td>generate_report</td><td>Produce final analytical report</td></tr></tbody></table></div>
+<h2 id="s38-49"><span class="sec-num">38.49</span> AI EDA agent architecture</h2>
+<figure class="fig"><ol class="flow"><li><strong>User uploads dataset</strong><br>Excel, CSV or Parquet</li><li><strong>Dataset profiling</strong><br>Schema, sample rows, types and quality checks</li><li><strong>AI analysis planner</strong><br>Select relevant analytical operations</li><li><strong>Approved analytical tools</strong><br>Pandas, SQL, statistics and visualization</li><li><strong>Result evaluation</strong><br>Verify findings, calculations and evidence</li><li><strong>Additional investigation</strong><br>Explore important segments or anomalies</li><li><strong>AI insight generator</strong><br>Summarize verified analytical findings</li><li><strong>Final MIS report</strong><br>Dashboard, charts, recommendations and limitations</li></ol></figure>
+<p>The planner can repeat selected analytical operations when an interesting finding requires deeper investigation.</p>
+<p>The agent should have execution limits, approved tools, tenant-aware permissions and clear termination conditions.</p>
+<h2 id="s38-50"><span class="sec-num">38.50</span> Structured AI analysis requests</h2>
+<p>Rather than allowing unrestricted Python execution, define approved operation types.</p>
+<pre class="code" data-lang="python"><code>from typing import Literal
+from pydantic import BaseModel
+class AnalysisRequest(BaseModel):
+    operation: Literal[
+        "summary",
+        "missing_values",
+        "correlation",
+        "outliers",
+        "group_by"
+    ]
+    column: str | None = None
+    group_by: str | None = None
+    metric: str | None = None</code></pre>
+<p>Example LLM-generated tool arguments:</p>
+<pre class="code" data-lang="json"><code>{
+  "operation": "group_by",
+  "group_by": "region",
+  "metric": "revenue"
+}</code></pre>
+<p>The application validates column names, user permissions and the requested operation before execution.</p>
+<p>The LLM decides what to investigate. Python or SQL determines the actual numerical result.</p>
+<h2 id="s38-51"><span class="sec-num">38.51</span> Generate structured analytical insights</h2>
+<p>A useful AI-generated insight should contain supporting evidence and limitations.</p>
+<pre class="code" data-lang="python"><code>class Insight(BaseModel):
+    title: str
+    finding: str
+    evidence: dict[str, int | float | str]
+    severity: Literal[
+        "low",
+        "medium",
+        "high"
+    ]
+    possible_explanations: list[str]
+    recommended_investigations: list[str]
+    limitations: list[str]</code></pre>
+<p>Example output:</p>
+<pre class="code" data-lang="json"><code>{
+  "title": "Significant revenue decline",
+  "finding": "November revenue declined by 30%.",
+  "evidence": {
+    "october_revenue": 5000000,
+    "november_revenue": 3500000,
+    "growth_pct": -30,
+    "west_decline_contribution_pct": 73.33
+  },
+  "severity": "high",
+  "possible_explanations": [
+    "Reduced order volume"
+  ],
+  "recommended_investigations": [
+    "Examine West region sales activity",
+    "Compare customer conversion rates",
+    "Investigate customer acquisition and retention"
+  ],
+  "limitations": [
+    "The dataset does not contain marketing or customer-level records.",
+    "The underlying cause of the order decline is unknown."
+  ]
+}</code></pre>
+<p>This is considerably more reliable than asking an LLM to freely generate business conclusions from raw spreadsheet content.</p>
+<div class="ch-part" id="c38-pn"><span class="ch-part-label">Part N</span> Practical Project — Interactive Business EDA Dashboard</div>
+<p>The following demonstration combines descriptive analysis, segmentation, profitability analysis and root-cause investigation.</p>
+<p>Automated Business EDA</p>
+<p>Exploratory analysis · Synthetic October–November dataAnalyze regionAll regions</p>
+<p>November revenue₹35L</p>
+<p>-30.0% MoM</p>
+<p>November profit₹4L</p>
+<p>-80.0% MoM</p>
+<div class="tbl plain"><table><thead><tr><th>Item</th><th class="num">Value</th></tr></thead><tbody><tr><td>November orders</td><td class="num">1,750</td></tr><tr><td>Average order value</td><td class="num">₹2,000</td></tr></tbody></table></div>
+<p>Period comparison</p>
+<p>RevenueExpensesProfitOrders</p>
+<p>Investigated metrics</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">October</th><th class="num">November</th></tr></thead><tbody><tr><td>Revenue</td><td class="num">₹50L</td><td class="num">₹35L</td></tr><tr><td>Expenses</td><td class="num">₹30L</td><td class="num">₹31L</td></tr><tr><td>Profit</td><td class="num">₹20L</td><td class="num">₹4L</td></tr><tr><td>Profit margin</td><td class="num">40.00%</td><td class="num">11.43%</td></tr></tbody></table></div>
+<p>Analytical findings</p>
+<p>Revenue declined by 30.0%, alongside a 30.0% reduction in order volume. Average order value remained unchanged at ₹2,000.</p>
+<p>West contributed ₹11 lakh of the ₹15 lakh overall revenue decline. It is the highest-priority region for further investigation.</p>
+<p>Deterministically calculated insights from sample data, not live LLM-generated analysis.</p>
+<p>This is the kind of feature you could include in your AI Business Analyst portfolio project alongside OfflineLM.</p>
+<div class="ch-part" id="c38-po"><span class="ch-part-label">Part O</span> Important Interview Questions and Answers</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q38-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is EDA?</span></summary><div class="ans"><p>Exploring data through statistics and visualization to understand patterns, relationships and anomalies.</p></div></details>
+<details class="qa" id="q38-2" data-level="Intermediate"><summary><span class="q-num">Q2</span><span class="q-text">Why perform EDA before machine learning?</span></summary><div class="ans"><p>To understand data quality, distributions, potential leakage and relevant variables.</p></div></details>
+<details class="qa" id="q38-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is univariate analysis?</span></summary><div class="ans"><p>Analysis of a single variable.</p></div></details>
+<details class="qa" id="q38-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is bivariate analysis?</span></summary><div class="ans"><p>Analysis of relationships between two variables.</p></div></details>
+<details class="qa" id="q38-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is multivariate analysis?</span></summary><div class="ans"><p>Analysis involving multiple variables.</p></div></details>
+<details class="qa" id="q38-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is data profiling?</span></summary><div class="ans"><p>Systematic examination of dataset structure and quality.</p></div></details>
+<details class="qa" id="q38-7" data-level="Intermediate"><summary><span class="q-num">Q7</span><span class="q-text">Mean vs median?</span></summary><div class="ans"><p>Mean uses all numerical values; median represents the middle value and is more robust to extreme observations.</p></div></details>
+<details class="qa" id="q38-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is standard deviation?</span></summary><div class="ans"><p>A measure of dispersion around the mean.</p></div></details>
+<details class="qa" id="q38-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is a percentile?</span></summary><div class="ans"><p>A value corresponding to a relative position in an ordered distribution.</p></div></details>
+<details class="qa" id="q38-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is a histogram?</span></summary><div class="ans"><p>A chart displaying frequencies within numerical intervals.</p></div></details>
+<details class="qa" id="q38-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is a box plot?</span></summary><div class="ans"><p>A visualization summarizing quartiles, median, whiskers and potential outliers.</p></div></details>
+<details class="qa" id="q38-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is skewness?</span></summary><div class="ans"><p>A measure of distribution asymmetry.</p></div></details>
+<details class="qa" id="q38-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is kurtosis?</span></summary><div class="ans"><p>A fourth-moment statistic associated with extreme-value behaviour.</p></div></details>
+<details class="qa" id="q38-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is IQR?</span></summary><div class="ans"><p>Difference between the third and first quartiles.</p></div></details>
+<details class="qa" id="q38-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is a Z-score?</span></summary><div class="ans"><p>Distance from the mean expressed in standard deviations.</p></div></details>
+<details class="qa" id="q38-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is an outlier?</span></summary><div class="ans"><p>An observation that differs substantially from expected patterns.</p></div></details>
+<details class="qa" id="q38-17" data-level="Intermediate"><summary><span class="q-num">Q17</span><span class="q-text">Should you remove every outlier?</span></summary><div class="ans"><p>No. Investigate whether it represents an error or a genuine event.</p></div></details>
+<details class="qa" id="q38-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is Isolation Forest?</span></summary><div class="ans"><p>An unsupervised anomaly-detection algorithm based on isolation through random partitions.</p></div></details>
+<details class="qa" id="q38-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is Pearson correlation?</span></summary><div class="ans"><p>A measure of linear association between two numerical variables.</p></div></details>
+<details class="qa" id="q38-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is Spearman correlation?</span></summary><div class="ans"><p>A rank-based measure of monotonic association.</p></div></details>
+<details class="qa" id="q38-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">Does correlation imply causation?</span></summary><div class="ans"><p>No. Additional evidence is required to establish causal relationships.</p></div></details>
+<details class="qa" id="q38-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is a confounding variable?</span></summary><div class="ans"><p>A variable that can influence both explanatory and outcome variables.</p></div></details>
+<details class="qa" id="q38-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is a correlation matrix?</span></summary><div class="ans"><p>A matrix containing pairwise correlations between variables.</p></div></details>
+<details class="qa" id="q38-24" data-level="Beginner"><summary><span class="q-num">Q24</span><span class="q-text">What is cardinality?</span></summary><div class="ans"><p>The number of distinct values in a variable.</p></div></details>
+<details class="qa" id="q38-25" data-level="Beginner"><summary><span class="q-num">Q25</span><span class="q-text">What is cross-tabulation?</span></summary><div class="ans"><p>Summarizing combinations of categorical variables.</p></div></details>
+<details class="qa" id="q38-26" data-level="Beginner"><summary><span class="q-num">Q26</span><span class="q-text">What is segmentation?</span></summary><div class="ans"><p>Dividing data into meaningful analytical groups.</p></div></details>
+<details class="qa" id="q38-27" data-level="Beginner"><summary><span class="q-num">Q27</span><span class="q-text">What is Pareto analysis?</span></summary><div class="ans"><p>Ranking contributors to identify the categories responsible for a large proportion of an outcome.</p></div></details>
+<details class="qa" id="q38-28" data-level="Beginner"><summary><span class="q-num">Q28</span><span class="q-text">What is seasonality?</span></summary><div class="ans"><p>A repeating time-series pattern at a defined interval.</p></div></details>
+<details class="qa" id="q38-29" data-level="Beginner"><summary><span class="q-num">Q29</span><span class="q-text">What is a moving average?</span></summary><div class="ans"><p>An average calculated over successive observation windows.</p></div></details>
+<details class="qa" id="q38-30" data-level="Beginner"><summary><span class="q-num">Q30</span><span class="q-text">What is autocorrelation?</span></summary><div class="ans"><p>Association between a time series and its lagged values.</p></div></details>
+<details class="qa" id="q38-31" data-level="Beginner"><summary><span class="q-num">Q31</span><span class="q-text">What is automated EDA?</span></summary><div class="ans"><p>Programmatically generating dataset profiles, statistics and visualizations.</p></div></details>
+<details class="qa" id="q38-32" data-level="Intermediate"><summary><span class="q-num">Q32</span><span class="q-text">How can LLMs perform EDA?</span></summary><div class="ans"><p>By selecting approved analytical tools and interpreting verified results.</p></div></details>
+<details class="qa" id="q38-33" data-level="Intermediate"><summary><span class="q-num">Q33</span><span class="q-text">Can EDA establish causation?</span></summary><div class="ans"><p>Generally not by itself; causal conclusions require additional assumptions and evidence.</p></div></details>
+<div class="ch-part" id="c38-pp"><span class="ch-part-label">Part P</span> Scenario-Based Interview Questions</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q38-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">You receive an unfamiliar 5 GB CSV file. How would you analyze it?</span></summary><div class="ans"><p>Suggested answer:</p><p>I would first inspect the file structure, schema and a representative sample without loading the entire dataset into memory.</p><p>I would then use chunk-based processing or an analytical engine such as DuckDB to calculate full-dataset statistics, missing values, duplicates and category distributions.</p><p>After identifying the important business variables, I would perform targeted EDA and create appropriate visualizations.</p></div></details>
+<details class="qa" id="q38-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your dataset contains unusually large transaction values</span></summary><div class="ans"><p>I would use statistical methods such as IQR or modified Z-scores to identify potential outliers.</p><p>I would investigate whether these observations represent data-entry errors, duplicates, unusual but legitimate transactions or important business events.</p><p>I would not automatically remove them.</p></div></details>
+<details class="qa" id="q38-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Your model reports higher overall accuracy but performs poorly on scanned PDFs</span></summary><div class="ans"><p>I would segment evaluation results by document type, source, size and OCR quality.</p><p>Overall accuracy can hide poor performance in difficult categories. I would compare matched datasets and investigate whether differences in dataset composition are causing misleading aggregated results.</p></div></details>
+<details class="qa" id="q38-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Revenue declined despite unchanged product pricing</span></summary><div class="ans"><p>I would decompose revenue into order volume and average order value.</p><p>I would investigate regional sales, customer retention, conversion rates and product availability to identify the contributing factors.</p><p>The LLM would summarize verified findings rather than inventing explanations.</p></div></details>
+<details class="qa" id="q38-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">How would you automate analysis for hundreds of Excel reports?</span></summary><div class="ans"><p>I would develop a reusable profiling and analytical engine that detects dataset structure, validates data, calculates approved KPIs and generates standard visualizations.</p><p>An LLM-powered agent could select appropriate analyses and generate management summaries.</p><p>The entire workflow could be executed through scheduled background jobs with appropriate monitoring and error handling.</p></div></details>
+<details class="qa" id="q38-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Two variables have a correlation of 0.95. Can you remove one?</span></summary><div class="ans"><p>Not automatically. I would consider the business meaning of both variables, the modeling objective, potential multicollinearity and whether one variable provides additional predictive information.</p><p>Highly correlated variables may still serve different business purposes.</p></div></details>
+<div class="ch-part" id="c38-pq"><span class="ch-part-label">Part Q</span> Relating EDA to Your Professional Experience</div>
+<div class="tbl"><table><thead><tr><th>Your project</th><th>EDA application</th></tr></thead><tbody><tr><td>Judicial Parquet datasets</td><td>Schema profiling and distribution analysis</td></tr><tr><td>Court metadata normalization</td><td>Cardinality and category analysis</td></tr><tr><td>Missing metadata records</td><td>Completeness analysis by court and source</td></tr><tr><td>Judicial deduplication</td><td>Duplicate rates and source overlap</td></tr><tr><td>OCR benchmarking</td><td>Accuracy and processing-time distributions</td></tr><tr><td>Nemotron extraction</td><td>Error-category Pareto analysis</td></tr><tr><td>JSON repair</td><td>Failure-pattern investigation</td></tr><tr><td>LLM usage dashboard</td><td>Token distribution and usage trends</td></tr><tr><td>Interact narrative and tabular modes</td><td>Comparative performance analysis</td></tr><tr><td>Claude batch processing</td><td>Completion-time and failure analysis</td></tr><tr><td>Billing system</td><td>Subscription and consumption segmentation</td></tr><tr><td>OfflineLM</td><td>RAM, model size and inference-speed analysis</td></tr><tr><td>Contract lifecycle management</td><td>Approval-time and contract-risk analysis</td></tr></tbody></table></div>
+<p>Interview-ready explanation</p>
+<p>My experience with AI document-processing and judicial data workflows involves analyzing large datasets, identifying missing metadata, normalizing inconsistent values, understanding duplicate patterns and measuring processing performance.</p>
+<p>I understand how to perform exploratory data analysis using Python, Pandas, NumPy, SQL and statistical visualization techniques.</p>
+<p>I can investigate distributions, correlations, outliers, time-series trends and segmented business performance.</p>
+<p>I can also build automated EDA workflows where LLMs select analytical tools and generate business insights from deterministic, validated results.</p>
+<p>Use your actual implemented work to support this answer, distinguishing completed features from proposed analytical improvements.</p>
+<h2 id="s38-rev"><span class="sec-num">★</span> Revision Cheat Sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Requirement</th><th>Technique</th></tr></thead><tbody><tr><td>Understand dataset structure</td><td>df.info()</td></tr><tr><td>Inspect descriptive statistics</td><td>df.describe()</td></tr><tr><td>Identify missing information</td><td>df.isna().sum()</td></tr><tr><td>Detect duplicate records</td><td>df.duplicated()</td></tr><tr><td>Count unique values</td><td>df.nunique()</td></tr><tr><td>Understand categories</td><td>value_counts()</td></tr><tr><td>Compare central values</td><td>Mean and median</td></tr><tr><td>Measure spread</td><td>Variance and standard deviation</td></tr><tr><td>Visualize distributions</td><td>Histogram</td></tr><tr><td>Visualize quartiles and outliers</td><td>Box plot</td></tr><tr><td>Detect unusual observations</td><td>IQR, Z-score, Isolation Forest</td></tr><tr><td>Analyze numerical relationships</td><td>Scatter plot and correlation</td></tr><tr><td>Compare categories</td><td>Cross-tabulation</td></tr><tr><td>Investigate major contributors</td><td>Pareto analysis</td></tr><tr><td>Explore historical patterns</td><td>Time-series analysis</td></tr><tr><td>Smooth fluctuations</td><td>Moving average</td></tr><tr><td>Analyze subgroups</td><td>Segmentation</td></tr><tr><td>Generate profiling reports</td><td>YData Profiling</td></tr><tr><td>Automate analytical investigation</td><td>AI EDA agent</td></tr></tbody></table></div>
+<p>The datasets, visualizations and performance figures in this lesson are educational examples. The code has not been independently executed here, and the six-row business dataset is intended for explaining analytical techniques rather than drawing statistically reliable conclusions.</p>

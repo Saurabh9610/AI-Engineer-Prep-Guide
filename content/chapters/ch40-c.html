@@ -1,0 +1,322 @@
+<h2 id="s40-43"><span class="sec-num">40.43</span> Linear vs logarithmic scale</h2>
+<p>A logarithmic scale is useful when numerical values span several orders of magnitude.</p>
+<p>Suppose you compare document sizes.</p>
+<p>Linear vs logarithmic scale</p>
+<p>Linear scaleLogarithmic scale</p>
+<p>Equal distances represent equal multiplicative changes. Log scales are unsuitable for ordinary zero or negative values.</p>
+<pre class="code" data-lang="python"><code>ax.set_yscale("log")</code></pre>
+<p>Clearly label logarithmic axes because visual distances have a different interpretation than linear scales.</p>
+<h2 id="s40-44"><span class="sec-num">40.44</span> Color palettes</h2>
+<p>Colors should communicate information consistently.</p>
+<p>Qualitative palette</p>
+<p>Distinct categories such as Ask, Interact and Draft</p>
+<p>Sequential palette</p>
+<p>Increasing intensity, frequency or magnitude</p>
+<p>Diverging palette</p>
+<p>Values around a meaningful midpoint such as zero</p>
+<p>Seaborn:</p>
+<pre class="code" data-lang="python"><code>sns.set_palette("colorblind")</code></pre>
+<p>Avoid relying on color alone. Use labels, symbols or patterns to support accessibility.</p>
+<div class="ch-part" id="c40-pl"><span class="ch-part-label">Part L</span> Subplots and Dashboard Layouts</div>
+<h2 id="s40-45"><span class="sec-num">40.45</span> What is a subplot?</h2>
+<p>A subplot is an individual plotting area within a larger figure.</p>
+<p>Suppose you want to create a single monthly MIS visualization containing revenue, expenses, profit and target achievement.</p>
+<pre class="code" data-lang="python"><code>fig, axes = plt.subplots(
+    2,
+    2,
+    figsize=(12, 8),
+    layout="constrained")
+axes[0, 0].plot(months, revenue)
+axes[0, 0].set_title("Revenue Trend")
+axes[0, 1].bar(months, expenses)
+axes[0, 1].set_title("Monthly Expenses")
+axes[1, 0].plot(months, profit)
+axes[1, 0].set_title("Profit Trend")
+axes[1, 1].bar(
+    ["West", "South", "North"],
+    [50, 70.59, 90])
+axes[1, 1].set_title("Target Achievement (%)")
+fig.suptitle("Monthly Business Performance")
+plt.show()</code></pre>
+<p>Monthly Business Performance</p>
+<p>Revenue (₹L)</p>
+<p>Expenses (₹L)</p>
+<p>Profit (₹L)</p>
+<p>Target achievement</p>
+<p>Illustrative static dashboard layout suitable for a periodic management report.</p>
+<h2 id="s40-46"><span class="sec-num">40.46</span> GridSpec</h2>
+<p>GridSpec allows more flexible layouts than equally sized subplots.</p>
+<pre class="code" data-lang="python"><code>fig = plt.figure(
+    figsize=(12, 8),
+    layout="constrained")
+gs = fig.add_gridspec(2, 3)
+main_chart = fig.add_subplot(gs[0, :])
+chart_1 = fig.add_subplot(gs[1, 0])
+chart_2 = fig.add_subplot(gs[1, 1])
+chart_3 = fig.add_subplot(gs[1, 2])</code></pre>
+<p>Main revenue trend</p>
+<p>Spans all three columns</p>
+<p>Regional sales</p>
+<p>Profit margin</p>
+<p>Token usage</p>
+<p>GridSpec is useful when one primary business visualization should occupy more space than supporting charts.</p>
+<h2 id="s40-47"><span class="sec-num">40.47</span> twinx() vs secondary axis</h2>
+<p>twinx() creates another Axes sharing the X-axis with an independent Y-axis.</p>
+<pre class="code" data-lang="python"><code>fig, ax1 = plt.subplots()
+ax1.plot(months, revenue)
+ax2 = ax1.twinx()
+ax2.plot(
+    months,
+    [37.5, 37.78, 40, 11.43],
+    linestyle="--")</code></pre>
+<p>This can display revenue and profit margin together.</p>
+<p>However, dual-axis charts can be misleading because changing either scale can make unrelated trends appear strongly associated.</p>
+<p>Whenever possible, use aligned separate charts or clearly labeled axes.</p>
+<p>A secondary axis is particularly useful when showing an equivalent unit conversion of the primary axis.</p>
+<div class="ch-part" id="c40-pm"><span class="ch-part-label">Part M</span> Misleading Visualizations</div>
+<h2 id="s40-48"><span class="sec-num">40.48</span> Truncated Y-axis</h2>
+<p>Suppose Model A has 90% accuracy and Model B has 94% accuracy.</p>
+<p>Misleading scale</p>
+<p>Starts at 88%, exaggerating the difference in bar lengths.</p>
+<p>Appropriate scale</p>
+<p>Shows the four-percentage-point improvement in proportion.</p>
+<p>Bar charts should generally use a zero baseline because bar length encodes magnitude.</p>
+<p>Line charts can use nonzero baselines when appropriate and clearly labeled.</p>
+<h2 id="s40-49"><span class="sec-num">40.49</span> Common visualization mistakes</h2>
+<div class="tbl"><table><thead><tr><th>Mistake</th><th>Better approach</th></tr></thead><tbody><tr><td>Truncated bar-chart axis</td><td>Use a meaningful zero baseline</td></tr><tr><td>Too many pie-chart categories</td><td>Use a sorted bar chart</td></tr><tr><td>Unnecessary 3D effects</td><td>Use accurate two-dimensional charts</td></tr><tr><td>Missing measurement units</td><td>Clearly label units</td></tr><tr><td>Using inconsistent time intervals</td><td>Use a proper time axis</td></tr><tr><td>Comparing incomplete periods</td><td>Compare equivalent periods</td></tr><tr><td>Excessive colors</td><td>Use purposeful palettes</td></tr><tr><td>Hiding negative values</td><td>Include losses and negative measurements</td></tr><tr><td>Treating missing values as zero</td><td>Represent unavailable values explicitly</td></tr><tr><td>Plotting averages without variability</td><td>Add distributions or uncertainty intervals</td></tr><tr><td>Using misleading dual axes</td><td>Use aligned separate charts</td></tr><tr><td>Averaging percentages incorrectly</td><td>Calculate ratios from underlying totals</td></tr></tbody></table></div>
+<div class="ch-part" id="c40-pn"><span class="ch-part-label">Part N</span> Exporting Charts and Production Integration</div>
+<h2 id="s40-50"><span class="sec-num">40.50</span> PNG vs SVG vs PDF</h2>
+<div class="tbl"><table><thead><tr><th>Format</th><th>Type</th><th>Best suited for</th></tr></thead><tbody><tr><td>PNG</td><td>Raster</td><td>Excel reports, emails and general images</td></tr><tr><td>JPEG</td><td>Raster</td><td>Photographic content</td></tr><tr><td>SVG</td><td>Vector</td><td>Scalable web graphics</td></tr><tr><td>PDF</td><td>Supports vector and raster content</td><td>Printable management reports</td></tr></tbody></table></div>
+<p>Vector graphics preserve the scalability of vector elements, while raster images have fixed pixel dimensions.</p>
+<h2 id="s40-51"><span class="sec-num">40.51</span> What is DPI?</h2>
+<p>DPI stands for Dots Per Inch and affects raster export resolution.</p>
+<p>For example:</p>
+<pre class="code" data-lang="python"><code>fig, ax = plt.subplots(figsize=(10, 5))
+ax.plot(months, revenue)
+fig.savefig(
+    "revenue.png",
+    dpi=300,
+    bbox_inches="tight")</code></pre>
+<p>A 10 × 5 inch figure at 300 DPI ordinarily produces a 3,000 × 1,500 pixel image before any cropping or bounding-box adjustments.</p>
+<h2 id="s40-52"><span class="sec-num">40.52</span> Save charts in multiple formats</h2>
+<pre class="code" data-lang="python"><code>fig.savefig("revenue.png", dpi=300)
+fig.savefig("revenue.svg")
+fig.savefig("revenue.pdf")
+plt.close(fig)</code></pre>
+<p>Matplotlib supports saving figures in raster and vector formats.</p>
+<p>Matplotlib 3.11.2 documentation</p>
+<p>Closing figures is particularly important in background services that generate many reports. Otherwise, pyplot can retain references to created figures.</p>
+<p>Matplotlib 3.11.2 documentation</p>
+<h2 id="s40-53"><span class="sec-num">40.53</span> Generate charts without saving temporary files</h2>
+<p>You can create images directly in memory using BytesIO.</p>
+<pre class="code" data-lang="python"><code>from io import BytesIO
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+def generate_revenue_chart(months, revenue):
+    fig, ax = plt.subplots(figsize=(8, 4))
+    try:
+        ax.plot(months, revenue, marker="o")
+        ax.set_title("Monthly Revenue")
+        ax.set_ylabel("Revenue (INR lakh)")
+        buffer = BytesIO()
+        fig.savefig(
+            buffer,
+            format="png",
+            dpi=150,
+            bbox_inches="tight"
+        )
+        return buffer.getvalue()
+    finally:
+        plt.close(fig)</code></pre>
+<p>This avoids unnecessary temporary files.</p>
+<h2 id="s40-54"><span class="sec-num">40.54</span> Serve a generated chart through FastAPI</h2>
+<pre class="code" data-lang="python"><code>from fastapi import FastAPI, Response
+app = FastAPI()
+@app.get("/analytics/revenue/chart")
+def revenue_chart():
+    image = generate_revenue_chart(
+        ["Aug", "Sep", "Oct", "Nov"],
+        [40, 45, 50, 35]
+    )
+    return Response(
+        content=image,
+        media_type="image/png"
+    )</code></pre>
+<p>The frontend can display the returned PNG directly.</p>
+<p>For concurrent production workloads, remember that Matplotlib is not generally thread-safe. Use isolated rendering workers or appropriate synchronization rather than sharing mutable Figure objects across requests.</p>
+<h2 id="s40-55"><span class="sec-num">40.55</span> Generate charts for large datasets</h2>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Optimization</th></tr></thead><tbody><tr><td>Millions of scatter points</td><td>Sampling, density plots or hexbin</td></tr><tr><td>Millions of timestamps</td><td>Resample or aggregate appropriately</td></tr><tr><td>Thousands of categories</td><td>Top-N plus other categories</td></tr><tr><td>Too many correlation variables</td><td>Select relevant features</td></tr><tr><td>Slow chart API</td><td>Cache permission-aware generated output</td></tr><tr><td>Memory growth</td><td>Close figures and release buffers</td></tr><tr><td>Expensive rendering</td><td>Dedicated rendering workers</td></tr></tbody></table></div>
+<p>For example:</p>
+<pre class="code" data-lang="python"><code>fig, ax = plt.subplots()
+ax.hexbin(
+    usage["input_tokens"],
+    usage["latency_ms"],
+    gridsize=50,
+    cmap="Blues")
+plt.show()</code></pre>
+<p>A hexbin plot aggregates nearby observations into hexagonal regions, making large numerical datasets easier to visualize.</p>
+<div class="ch-part" id="c40-po"><span class="ch-part-label">Part O</span> AI-Powered Automatic Chart Selection</div>
+<h2 id="s40-56"><span class="sec-num">40.56</span> How can an LLM generate visualizations?</h2>
+<p>Suppose a business user asks:</p>
+<p>"Show how revenue changed over the last six months."</p>
+<p>The LLM should identify that the user wants a time-series analysis and select an appropriate line chart.</p>
+<figure class="fig"><ol class="flow"><li>Natural-language question</li><li>Identify analytical intent</li><li>Select approved analytical metric</li><li>Execute SQL or Python calculation</li><li>Choose appropriate chart</li><li>Validate chart specification</li><li>Render visualization</li><li>Generate supporting insights</li></ol></figure>
+<p>Instead of asking the LLM to generate and execute arbitrary Python code, use a controlled visualization specification.</p>
+<h2 id="s40-57"><span class="sec-num">40.57</span> Structured chart specification</h2>
+<pre class="code" data-lang="python"><code>from typing import Literal
+from pydantic import BaseModel, Field
+class ChartSpecification(BaseModel):
+    chart_type: Literal[
+        "line",
+        "bar",
+        "scatter",
+        "histogram",
+        "boxplot"
+    ]
+    title: str = Field(max_length=120)
+    x_column: str
+    y_column: str | None = None
+    x_label: str
+    y_label: str</code></pre>
+<p>Example LLM-generated output:</p>
+<pre class="code" data-lang="json"><code>{
+  "chart_type": "line",
+  "title": "Monthly Revenue Trend",
+  "x_column": "month",
+  "y_column": "revenue",
+  "x_label": "Month",
+  "y_label": "Revenue (INR lakh)"
+}</code></pre>
+<p>The application should verify that the requested columns exist and are suitable for the selected visualization.</p>
+<h2 id="s40-58"><span class="sec-num">40.58</span> Implement a controlled chart-generation engine</h2>
+<pre class="code" data-lang="python"><code>from io import BytesIO
+import pandas as pd
+import matplotlib.pyplot as plt
+class ChartEngine:
+    def generate(self, df, spec):
+        if df.empty:
+            raise ValueError("Dataset is empty")
+        required = [spec.x_column]
+        if spec.chart_type in {
+            "line", "bar", "scatter"
+        }:
+            if spec.y_column is None:
+                raise ValueError("Y column is required")
+            required.append(spec.y_column)
+        for column in required:
+            if column not in df.columns:
+                raise ValueError(
+                    f"Unknown column: {column}"
+                )
+        fig, ax = plt.subplots(figsize=(8, 5))
+        try:
+            x = d
+f[spec.x_column]</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>This is a controlled tool rather than an unrestricted code-execution environment.</p>
+<p>For production, additionally enforce maximum row counts, finite numerical values, time ordering, approved aggregation rules and chart-specific validation.</p>
+<h2 id="s40-59"><span class="sec-num">40.59</span> Automatic chart recommendation rules</h2>
+<div class="tbl"><table><thead><tr><th>Analytical intent</th><th>Recommended chart</th></tr></thead><tbody><tr><td>Time-series trend</td><td>Line chart</td></tr><tr><td>Ranking</td><td>Sorted horizontal bar chart</td></tr><tr><td>Category comparison</td><td>Bar chart</td></tr><tr><td>Actual vs target</td><td>Grouped bar chart</td></tr><tr><td>Contribution to total</td><td>Donut or stacked bar</td></tr><tr><td>Distribution</td><td>Histogram</td></tr><tr><td>Distribution comparison</td><td>Box or violin plot</td></tr><tr><td>Numerical association</td><td>Scatter plot</td></tr><tr><td>Correlation matrix</td><td>Heatmap</td></tr><tr><td>Sequential process</td><td>Funnel chart</td></tr><tr><td>Financial reconciliation</td><td>Waterfall chart</td></tr><tr><td>Exact numerical lookup</td><td>Table or KPI card</td></tr></tbody></table></div>
+<p>A rule-based chart selector can handle many straightforward requests. An LLM becomes useful when interpreting ambiguous natural-language analytical requirements.</p>
+<h2 id="s40-60"><span class="sec-num">40.60</span> Interactive chart recommendation demonstration</h2>
+<p>Automatic business chart selector: what do you want to understand?</p>
+<ul><li>Revenue changes over time</li><li>Performance across regions</li><li>Module-wise token consumption share</li><li>Distribution of request latency</li><li>Relationship between tokens and latency</li><li>Actual sales versus target</li></ul>
+<p>For the first option, the recommended visualization is a <strong>line chart</strong>.</p>
+<p>Shows how a numerical metric changes across ordered time periods.Rule-based educational demonstration using synthetic data.</p>
+<p>This functionality would fit particularly well into your proposed AI Business Analyst project alongside OfflineLM.</p>
+<div class="ch-part" id="c40-pp"><span class="ch-part-label">Part P</span> Practical Project — Automated MIS Visualization Engine</div>
+<h2 id="s40-61"><span class="sec-num">40.61</span> Project objective</h2>
+<p>Create a Python service that accepts business data, calculates KPIs and automatically generates charts suitable for Excel reports, PDF reports and management dashboards.</p>
+<figure class="fig"><ol class="flow"><li><strong>Excel / CSV / PostgreSQL</strong><br>Business data sources</li><li><strong>Pandas processing</strong><br>Validation, cleaning and aggregation</li><li><strong>KPI calculation engine</strong><br>Revenue, profit, growth and target achievement</li><li><strong>AI analysis planner</strong><br>Select relevant investigations and charts</li><li>Generate controlled static visualizations</li><li><strong>Report generation</strong><br>Embed charts into Excel, PDF or HTML</li><li><strong>Distribution</strong><br>Dashboard API, object storage or scheduled email</li></ol></figure>
+<h2 id="s40-62"><span class="sec-num">40.62</span> Generate multiple business charts automatically</h2>
+<pre class="code" data-lang="python"><code>from pathlib import Path
+def generate_monthly_charts(df, output_dir):
+    output = Path(output_dir)
+    output.mkdir(parents=True, exist_ok=True)
+    monthly = (
+        df.groupby("month", as_index=False)
+        [["revenue", "expenses"]]
+        .sum()
+        .sort_values("month")
+    )
+    monthly["profit"] = (
+        monthly["revenue"]
+        - monthly["expenses"]
+    )
+    configurations = [
+        ("revenue", "Monthly Revenue"),
+        ("expenses", "Monthly Expenses"),
+        ("profit", "Monthly Profit")
+    ]
+    generated_files = []
+    for metric, title in configurations:
+        fig, ax = plt.subplots(figsize=(8, 4))
+        try:
+            a
+x.plot(</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>files = generate_monthly_charts(
+    df,
+    "monthly_report")
+print(files)</code></pre>
+<p>Expected output paths when you run the code successfully:</p>
+<p>monthly_report/revenue.png</p>
+<p>monthly_report/expenses.png</p>
+<p>monthly_report/profit.png</p>
+<p>These charts can subsequently be embedded into Excel using XlsxWriter, PDF reports using ReportLab, HTML reports using templates or your Next.js frontend through an API.</p>
+<div class="ch-part" id="c40-pq"><span class="ch-part-label">Part Q</span> Important Interview Questions and Answers</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q40-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is data visualization?</span></summary><div class="ans"><p>Graphical representation of information to communicate trends, relationships and findings.</p></div></details>
+<details class="qa" id="q40-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is Matplotlib?</span></summary><div class="ans"><p>A Python library for creating customizable visualizations.</p></div></details>
+<details class="qa" id="q40-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is Seaborn?</span></summary><div class="ans"><p>A high-level statistical visualization library built on Matplotlib.</p></div></details>
+<details class="qa" id="q40-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is a Figure?</span></summary><div class="ans"><p>The complete visualization canvas.</p></div></details>
+<details class="qa" id="q40-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is an Axes?</span></summary><div class="ans"><p>An individual plotting area within a Figure.</p></div></details>
+<details class="qa" id="q40-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is an Artist?</span></summary><div class="ans"><p>A drawable object in Matplotlib.</p></div></details>
+<details class="qa" id="q40-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is a backend?</span></summary><div class="ans"><p>The rendering or display implementation used by Matplotlib.</p></div></details>
+<details class="qa" id="q40-8" data-level="Intermediate"><summary><span class="q-num">Q8</span><span class="q-text">Why use the object-oriented API?</span></summary><div class="ans"><p>It provides explicit figure and axes management.</p></div></details>
+<details class="qa" id="q40-9" data-level="Intermediate"><summary><span class="q-num">Q9</span><span class="q-text">When should you use a line chart?</span></summary><div class="ans"><p>For trends across ordered observations, especially time.</p></div></details>
+<details class="qa" id="q40-10" data-level="Intermediate"><summary><span class="q-num">Q10</span><span class="q-text">When should you use a bar chart?</span></summary><div class="ans"><p>For comparing discrete categories.</p></div></details>
+<details class="qa" id="q40-11" data-level="Intermediate"><summary><span class="q-num">Q11</span><span class="q-text">Histogram vs bar chart?</span></summary><div class="ans"><p>Numerical distribution versus categorical comparison.</p></div></details>
+<details class="qa" id="q40-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is a scatter plot?</span></summary><div class="ans"><p>A visualization of relationships between two numerical variables.</p></div></details>
+<details class="qa" id="q40-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is a box plot?</span></summary><div class="ans"><p>A summary of quartiles, median, whiskers and potential outliers.</p></div></details>
+<details class="qa" id="q40-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is a violin plot?</span></summary><div class="ans"><p>A visualization combining estimated density and distribution summaries.</p></div></details>
+<details class="qa" id="q40-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is KDE?</span></summary><div class="ans"><p>Kernel Density Estimation, a method for estimating probability density.</p></div></details>
+<details class="qa" id="q40-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is a heatmap?</span></summary><div class="ans"><p>A matrix visualization encoding values through color.</p></div></details>
+<details class="qa" id="q40-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is a pair plot?</span></summary><div class="ans"><p>A grid of pairwise variable relationships and marginal distributions.</p></div></details>
+<details class="qa" id="q40-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is a waterfall chart?</span></summary><div class="ans"><p>A chart showing sequential positive and negative contributions to a total.</p></div></details>
+<details class="qa" id="q40-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is a Pareto chart?</span></summary><div class="ans"><p>Descending category frequencies combined with cumulative percentages.</p></div></details>
+<details class="qa" id="q40-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is a funnel chart?</span></summary><div class="ans"><p>A chart showing progression through sequential stages.</p></div></details>
+<details class="qa" id="q40-21" data-level="Beginner"><summary><span class="q-num">Q21</span><span class="q-text">What does hue mean in Seaborn?</span></summary><div class="ans"><p>Mapping a variable to distinct or graduated colors.</p></div></details>
+<details class="qa" id="q40-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is the default estimator in sns.barplot()?</span></summary><div class="ans"><p>Mean.</p></div></details>
+<details class="qa" id="q40-23" data-level="Intermediate"><summary><span class="q-num">Q23</span><span class="q-text">Barplot vs countplot?</span></summary><div class="ans"><p>Estimated numerical values versus category frequencies.</p></div></details>
+<details class="qa" id="q40-24" data-level="Beginner"><summary><span class="q-num">Q24</span><span class="q-text">What are subplots?</span></summary><div class="ans"><p>Individual plotting areas within a figure.</p></div></details>
+<details class="qa" id="q40-25" data-level="Beginner"><summary><span class="q-num">Q25</span><span class="q-text">What is GridSpec?</span></summary><div class="ans"><p>A mechanism for constructing flexible subplot layouts.</p></div></details>
+<details class="qa" id="q40-26" data-level="Beginner"><summary><span class="q-num">Q26</span><span class="q-text">What is DPI?</span></summary><div class="ans"><p>Dots per inch, affecting raster rendering resolution.</p></div></details>
+<details class="qa" id="q40-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">PNG vs SVG?</span></summary><div class="ans"><p>Raster image versus scalable vector graphic.</p></div></details>
+<details class="qa" id="q40-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">Why use Agg?</span></summary><div class="ans"><p>To render images without requiring a graphical display.</p></div></details>
+<details class="qa" id="q40-29" data-level="Intermediate"><summary><span class="q-num">Q29</span><span class="q-text">Why call plt.close(fig)?</span></summary><div class="ans"><p>To release pyplot's retained figure reference.</p></div></details>
+<details class="qa" id="q40-30" data-level="Beginner"><summary><span class="q-num">Q30</span><span class="q-text">What is BytesIO?</span></summary><div class="ans"><p>An in-memory binary stream.</p></div></details>
+<details class="qa" id="q40-31" data-level="Intermediate"><summary><span class="q-num">Q31</span><span class="q-text">How can AI select charts?</span></summary><div class="ans"><p>Interpret analytical intent and generate validated chart specifications.</p></div></details>
+<details class="qa" id="q40-32" data-level="Scenario-based"><summary><span class="q-num">Q32</span><span class="q-text">How do you visualize millions of points?</span></summary><div class="ans"><p>Use appropriate aggregation, sampling or density representations.</p></div></details>
+<div class="ch-part" id="c40-pr"><span class="ch-part-label">Part R</span> Scenario-Based Interview Questions</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q40-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Management wants to compare 100 product categories</span></summary><div class="ans"><p>Suggested answer:</p><p>I would use a sorted horizontal bar chart, potentially showing the top categories and aggregating the remainder into an "Other" category.</p><p>I would provide a detailed table or drill-down functionality for users who need to inspect all categories.</p><p>A pie chart would be difficult to interpret with so many categories.</p></div></details>
+<details class="qa" id="q40-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your application generates thousands of reports and runs out of memory</span></summary><div class="ans"><p>I would investigate whether Matplotlib figures remain open after rendering.</p><p>I would ensure that figures are closed using plt.close(fig) within a finally block, use a suitable non-interactive backend and avoid accumulating generated images unnecessarily.</p><p>I would also profile memory usage and introduce bounded rendering concurrency.</p></div></details>
+<details class="qa" id="q40-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">How would you automatically select the correct chart?</span></summary><div class="ans"><p>I would classify the analytical question into categories such as trend, comparison, distribution, composition or relationship.</p><p>An LLM could interpret the user's question and produce structured visualization arguments.</p><p>The application would validate the requested chart type, data columns, aggregation rules and measurement units before rendering.</p></div></details>
+<details class="qa" id="q40-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Your Seaborn revenue chart displays incorrect totals</span></summary><div class="ans"><p>I would check whether Seaborn is implicitly calculating mean revenue instead of total revenue.</p><p>I would explicitly aggregate revenue using Pandas or SQL before plotting, or select the appropriate estimator where supported.</p><p>I would verify chart values against the underlying KPI calculation engine.</p></div></details>
+<details class="qa" id="q40-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">You need to visualize LLM latency across multiple models</span></summary><div class="ans"><p>I would use box plots or violin plots to compare latency distributions, together with P50, P95 and P99 measurements.</p><p>A bar chart of average latency alone could hide unusually slow requests and important distribution differences.</p></div></details>
+<details class="qa" id="q40-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">How would you generate daily management reports automatically?</span></summary><div class="ans"><p>I would schedule a Python workflow to retrieve business data, calculate verified KPIs and generate visualizations using Matplotlib or Seaborn.</p><p>The charts would be embedded into PDF or Excel reports. An LLM could generate a management summary from the same verified metrics.</p><p>I would implement monitoring, access controls and validation before distributing the reports.</p></div></details>
+<div class="ch-part" id="c40-ps"><span class="ch-part-label">Part S</span> Application to Your Professional Experience</div>
+<div class="tbl"><table><thead><tr><th>Your project</th><th>Suitable visualization</th></tr></thead><tbody><tr><td>LLM usage dashboard</td><td>Line charts for hourly and daily consumption</td></tr><tr><td>Ask, Interact and Draft</td><td>Grouped bar and donut charts</td></tr><tr><td>Input/output token tracking</td><td>Stacked bar charts</td></tr><tr><td>Model latency benchmarking</td><td>Box and violin plots</td></tr><tr><td>Input tokens vs response latency</td><td>Scatter plots</td></tr><tr><td>Judicial processing status</td><td>Bar and donut charts</td></tr><tr><td>OCR and JSON failures</td><td>Pareto charts</td></tr><tr><td>Court metadata completeness</td><td>Horizontal bar charts</td></tr><tr><td>Judicial ingestion trends</td><td>Time-series charts</td></tr><tr><td>Contract lifecycle management</td><td>Funnel charts</td></tr><tr><td>Contract risk classification</td><td>Bar charts and heatmaps</td></tr><tr><td>Billing and subscription analytics</td><td>Revenue and MRR trends</td></tr><tr><td>OfflineLM performance</td><td>Model-size, RAM and inference-speed comparisons</td></tr><tr><td>AI Business Analyst</td><td>Automated chart selection and reporting</td></tr></tbody></table></div>
+<p>Interview-ready explanation</p>
+<p>I understand how to convert raw business and technical data into meaningful visualizations using Python, Matplotlib and Seaborn.</p>
+<p>I can select appropriate charts for trends, categorical comparisons, distributions, correlations and business performance metrics.</p>
+<p>For AI-powered analytics applications, I would use an LLM to interpret the user's analytical intent and generate a validated chart specification, while Python and SQL perform the actual calculations.</p>
+<p>I can integrate automated chart generation into FastAPI services, scheduled MIS reports and management dashboards while ensuring numerical accuracy, memory efficiency and consistent visual presentation.</p>
+<p>Use examples from your actual projects to demonstrate these capabilities without claiming proposed dashboard features have already been implemented.</p>
+<h2 id="s40-rev"><span class="sec-num">★</span> Revision Cheat Sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Requirement</th><th>Python function</th></tr></thead><tbody><tr><td>Line chart</td><td>ax.plot()</td></tr><tr><td>Vertical bar chart</td><td>ax.bar()</td></tr><tr><td>Horizontal bar chart</td><td>ax.barh()</td></tr><tr><td>Pie chart</td><td>ax.pie()</td></tr><tr><td>Histogram</td><td>ax.hist()</td></tr><tr><td>Scatter plot</td><td>ax.scatter()</td></tr><tr><td>Box plot</td><td>ax.boxplot()</td></tr><tr><td>Error bars</td><td>ax.errorbar()</td></tr><tr><td>Dense scatter visualization</td><td>ax.hexbin()</td></tr><tr><td>Statistical bar chart</td><td>sns.barplot()</td></tr><tr><td>Category frequencies</td><td>sns.countplot()</td></tr><tr><td>Probability density</td><td>sns.kdeplot()</td></tr><tr><td>Violin plot</td><td>sns.violinplot()</td></tr><tr><td>Correlation heatmap</td><td>sns.heatmap()</td></tr><tr><td>Pairwise relationships</td><td>sns.pairplot()</td></tr><tr><td>Regression visualization</td><td>sns.regplot()</td></tr><tr><td>Multiple plotting areas</td><td>plt.subplots()</td></tr><tr><td>Flexible dashboard layout</td><td>GridSpec</td></tr><tr><td>Highlight findings</td><td>ax.annotate()</td></tr><tr><td>Export chart</td><td>fig.savefig()</td></tr><tr><td>Close figure</td><td>plt.close(fig)</td></tr><tr><td>In-memory image</td><td>BytesIO()</td></tr><tr><td>Non-interactive rendering</td><td>Agg</td></tr></tbody></table></div>
+<p>Official references: Matplotlib documentation and Seaborn documentation.</p>
+<p>The datasets and visual demonstrations in this lesson are illustrative. The Python snippets have not been independently executed here, and the proposed chart-generation service is an educational implementation rather than a production-tested application.</p>

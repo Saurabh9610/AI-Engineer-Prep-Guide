@@ -1,0 +1,16 @@
+[
+  {"name": "GPT", "desc": "Family of large language models developed by OpenAI.", "cat": "LLM"},
+  {"name": "Claude", "desc": "Family of large language models developed by Anthropic.", "cat": "LLM"},
+  {"name": "Gemini", "desc": "Family of large language models developed by Google.", "cat": "LLM"},
+  {"name": "Llama", "desc": "Family of openly available large language models developed by Meta.", "cat": "LLM"},
+  {"name": "DeepSeek", "desc": "Large language models developed by DeepSeek.", "cat": "LLM"},
+  {"name": "Mistral", "desc": "Large language models developed by Mistral AI.", "cat": "LLM"},
+  {"name": "Nemotron", "desc": "Large language models developed by NVIDIA.", "cat": "LLM"},
+  {"name": "Qwen", "desc": "Large language models developed by Alibaba.", "cat": "LLM"},
+  {"name": "llama.cpp", "desc": "C/C++ runtime for efficient local LLM inference; uses the GGUF model format.", "cat": "Local inference"},
+  {"name": "GGUF", "desc": "Model file format used by llama.cpp for quantized models.", "cat": "Local inference"},
+  {"name": "Pandas", "desc": "Python library for tabular data manipulation and analysis.", "cat": "Data processing"},
+  {"name": "AWS Bedrock", "desc": "Managed AWS service providing API access to foundation models.", "cat": "LLM platform"},
+  {"name": "FastAPI", "desc": "Modern asynchronous Python web framework for building APIs.", "cat": "Backend"},
+  {"name": "Django", "desc": "Full-featured Python web framework.", "cat": "Backend"}
+]

@@ -1,0 +1,236 @@
+<h2 id="s32-23"><span class="sec-num">32.23</span> Request IDs, correlation IDs and trace IDs</h2>
+<p>These identifiers help you connect events across application components.</p>
+<div class="tbl"><table><thead><tr><th>Identifier</th><th>Purpose</th></tr></thead><tbody><tr><td>Request ID</td><td>Identifies one request</td></tr><tr><td>Correlation ID</td><td>Connects related operations</td></tr><tr><td>Trace ID</td><td>Identifies a distributed execution trace</td></tr><tr><td>Span ID</td><td>Identifies an operation within a trace</td></tr><tr><td>Session ID</td><td>Identifies a business or conversation session</td></tr><tr><td>Job ID</td><td>Identifies a processing job</td></tr></tbody></table></div>
+<p>Suppose one Interact session triggers ten Claude requests.</p>
+<p>All ten requests may have different request IDs while sharing the same session ID and relevant distributed tracing context.</p>
+<p>Example distributed trace</p>
+<h4>Trace ID: TRACE101</h4>
+<p>Illustrative timing: LLM inference is the longest child operation in this request.</p>
+<h2 id="s32-24"><span class="sec-num">32.24</span> What is observability?</h2>
+<p>Observability is the ability to understand a system's internal behaviour using its external signals.</p>
+<p>The three commonly discussed pillars are logs, metrics and traces.</p>
+<div class="tbl"><table><thead><tr><th>Signal</th><th>Answers</th><th>Example</th></tr></thead><tbody><tr><td>Logs</td><td>What happened?</td><td>Claude request failed</td></tr><tr><td>Metrics</td><td>How often or how much?</td><td>Failure rate is 5%</td></tr><tr><td>Traces</td><td>Where did it happen?</td><td>Bedrock retrieval consumed 3 seconds</td></tr></tbody></table></div>
+<h3>Monitoring vs observability</h3>
+<p>Monitoring helps detect known problems through predefined metrics and alerts.</p>
+<p>Observability helps investigate both known and unexpected problems through detailed system signals.</p>
+<h2 id="s32-25"><span class="sec-num">32.25</span> What is OpenTelemetry?</h2>
+<p>OpenTelemetry is a vendor-neutral framework for collecting and exporting telemetry such as traces, metrics and logs.</p>
+<pre class="code" data-lang="text"><code>Django / FastAPI / Workers
+             ↓
+OpenTelemetry Instrumentation
+             ↓
+OpenTelemetry Collector
+             ↓
+Monitoring and Tracing Backends</code></pre>
+<p>Common related tools:</p>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Purpose</th></tr></thead><tbody><tr><td>OpenTelemetry</td><td>Telemetry instrumentation and collection</td></tr><tr><td>Prometheus</td><td>Metrics collection</td></tr><tr><td>Grafana</td><td>Visualization and monitoring</td></tr><tr><td>Jaeger</td><td>Distributed tracing</td></tr><tr><td>Sentry</td><td>Application error monitoring</td></tr><tr><td>CloudWatch</td><td>AWS monitoring and logging</td></tr></tbody></table></div>
+<h2 id="s32-26"><span class="sec-num">32.26</span> What should you never log?</h2>
+<p>Avoid recording API keys, passwords, JWT access tokens, database credentials, complete confidential documents, private user data and sensitive presigned URLs.</p>
+<p>For AI applications, logging entire prompts and responses can accidentally expose confidential business or legal information.</p>
+<p>Prefer identifiers, token counts, latency measurements, error categories and appropriately redacted diagnostic context.</p>
+<div class="ch-part" id="c32-pe"><span class="ch-part-label">Part E</span> Retry Mechanisms</div>
+<h2 id="s32-27"><span class="sec-num">32.27</span> What is a retry?</h2>
+<p>A retry is another attempt to execute an operation after an eligible failure.</p>
+<p>Suppose your application calls an LLM provider.</p>
+<pre class="code" data-lang="text"><code>Attempt 1 → Network timeout
+
+Attempt 2 → Service unavailable
+
+Attempt 3 → Success</code></pre>
+<p>Without retries, the user's request might fail because of a temporary network issue.</p>
+<p>However, retries are not appropriate for every exception.</p>
+<h2 id="s32-28"><span class="sec-num">32.28</span> Transient vs permanent errors</h2>
+<div class="tbl"><table><thead><tr><th>Transient error</th><th>Permanent error</th></tr></thead><tbody><tr><td>Temporary network failure</td><td>Invalid API credentials</td></tr><tr><td>Temporary database outage</td><td>Invalid request schema</td></tr><tr><td>Temporary provider overload</td><td>Unsupported file type</td></tr><tr><td>Some rate-limit conditions</td><td>Insufficient permissions</td></tr><tr><td>Temporary infrastructure failure</td><td>Nonexistent model configuration</td></tr></tbody></table></div>
+<p>Transient errors may resolve with time.</p>
+<p>Permanent errors generally require correction or intervention.</p>
+<h2 id="s32-29"><span class="sec-num">32.29</span> Exponential backoff</h2>
+<p>Instead of immediately retrying after each failure, gradually increase the delay.</p>
+<tex-block>Delay_n = \min(MaxDelay,\ BaseDelay \times 2^n)</tex-block>
+<p>Example:</p>
+<p>Retry 1</p>
+<p>1s</p>
+<p>Retry 2</p>
+<p>2s</p>
+<p>Retry 3</p>
+<p>4s</p>
+<p>Retry 4</p>
+<p>8s</p>
+<p>Retry 5</p>
+<p>16s</p>
+<p>Retry 6</p>
+<p>32s</p>
+<p>Total waiting time: 63 seconds, excluding operation execution time.</p>
+<h2 id="s32-30"><span class="sec-num">32.30</span> What is jitter?</h2>
+<p>Jitter introduces randomness into retry timing.</p>
+<p>Suppose 1,000 workers simultaneously receive an HTTP 503 response.</p>
+<p>Without jitter, all 1,000 workers may retry after one second, creating another traffic spike.</p>
+<p>With jitter, retries are distributed over time.</p>
+<p>Jitter reduces synchronized retry spikes, sometimes called retry storms.</p>
+<h2 id="s32-31"><span class="sec-num">32.31</span> Implement an asynchronous retry function</h2>
+<pre class="code" data-lang="python"><code>import asyncio
+import random
+import httpx
+async def fetch_with_retry(client, url, attempts=4):
+    if attempts &lt; 1:
+        raise ValueError("attempts must be positive")
+    for attempt in range(attempts):
+        try:
+            response = await client.get(url)
+            response.raise_for_status()
+            return response.json()
+        except (
+            httpx.TimeoutException,
+            httpx.NetworkError
+        ):
+            if attempt == attempts - 1:
+                raise
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code not in {
+                502, 503, 504
+            }:
+                raise
+            i
+f attempt == attempts - 1:</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>This example retries selected transient failures for a GET request.</p>
+<p>HTTP 429 requires separate consideration of provider-specific quota rules and <code>Retry-After</code> instructions.</p>
+<p>For POST operations that create jobs, payments or inference requests, retry safety must be evaluated separately.</p>
+<h2 id="s32-32"><span class="sec-num">32.32</span> Interactive retry calculator</h2>
+<h3>Exponential backoff simulator</h3>
+<p>Adjust the retry policy to understand its worst-case execution time without jitter.</p>
+<p>The calculation assumes each attempt has a strict duration limit and excludes additional scheduling overhead.</p>
+<h2 id="s32-33"><span class="sec-num">32.33</span> What is Tenacity?</h2>
+<p>Tenacity is a Python library for implementing configurable retry policies.</p>
+<p>Installation:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install tenacity</code></pre>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>from tenacity import (
+    retry,
+    stop_after_attempt,
+    wait_random_exponential,
+    retry_if_exception_type)
+import httpx
+@retry(
+    stop=stop_after_attempt(4),
+    wait=wait_random_exponential(
+        multiplier=1,
+        max=30
+    ),
+    retry=retry_if_exception_type(
+        (
+            httpx.TimeoutException,
+            httpx.NetworkError
+        )
+    ),
+    reraise=True)
+async def call_external_api(client, url):
+    response = await client.get(url)
+    response.raise_for_status()
+    return response.json()</code></pre>
+<h3>Important Tenacity options</h3>
+<div class="tbl"><table><thead><tr><th>Option</th><th>Purpose</th></tr></thead><tbody><tr><td><code>stop_after_attempt</code></td><td>Maximum number of attempts</td></tr><tr><td><code>stop_after_delay</code></td><td>Stop retrying according to elapsed time</td></tr><tr><td><code>wait_fixed</code></td><td>Fixed retry delay</td></tr><tr><td><code>wait_exponential</code></td><td>Exponentially increasing delay</td></tr><tr><td><code>wait_random_exponential</code></td><td>Randomized exponential delay</td></tr><tr><td><code>retry_if_exception_type</code></td><td>Retry selected exception types</td></tr><tr><td><code>before_sleep_log</code></td><td>Log retry events</td></tr><tr><td><code>reraise=True</code></td><td>Re-raise the underlying final exception</td></tr></tbody></table></div>
+<p>An elapsed-time retry policy is not necessarily a strict execution deadline. The active operation itself may still need an explicit timeout.</p>
+<h2 id="s32-34"><span class="sec-num">32.34</span> Nested retry problem</h2>
+<p>Suppose your application contains retries at three levels.</p>
+<pre class="code" data-lang="text"><code>LLM SDK:          3 attempts
+Service wrapper:  4 attempts
+Background job:   5 attempts</code></pre>
+<p>Worst-case provider request count:</p>
+<tex-block>3\times4\times5=60</tex-block>
+<p>One logical operation could generate up to 60 provider requests if every layer exhausts its retry budget.</p>
+<p>This is particularly important when combining provider SDK retries, your <code>safe_bedrock_retrieve()</code> logic and distributed worker retries.</p>
+<p><strong>Coordinate retry policies across layers instead of independently enabling aggressive retries everywhere.</strong></p>
+<div class="ch-part" id="c32-pf"><span class="ch-part-label">Part F</span> Timeouts, Circuit Breakers and Fault Tolerance</div>
+<h2 id="s32-35"><span class="sec-num">32.35</span> What is a timeout?</h2>
+<p>A timeout limits how long an application waits for an operation.</p>
+<div class="tbl"><table><thead><tr><th>Timeout</th><th>Purpose</th></tr></thead><tbody><tr><td>Connection timeout</td><td>Establish network connection</td></tr><tr><td>Read timeout</td><td>Wait for incoming response data</td></tr><tr><td>Write timeout</td><td>Send outgoing request data</td></tr><tr><td>Pool timeout</td><td>Acquire a reusable connection</td></tr><tr><td>Task deadline</td><td>Limit complete operation duration</td></tr><tr><td>Database timeout</td><td>Limit database execution</td></tr><tr><td>Idle timeout</td><td>Limit inactivity during streaming</td></tr></tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>import httpx
+timeout = httpx.Timeout(
+    connect=5.0,
+    read=60.0,
+    write=30.0,
+    pool=5.0)</code></pre>
+<p>An overall deadline can be implemented separately:</p>
+<pre class="code" data-lang="python"><code>import asyncio
+try:
+    async with asyncio.timeout(90):
+        result = await analyze_document()
+except TimeoutError:
+    logger.error("Analysis deadline exceeded")</code></pre>
+<p>Cancellation is cooperative, so blocking operations or lengthy cleanup can prevent strict timing guarantees.</p>
+<h2 id="s32-36"><span class="sec-num">32.36</span> What is a circuit breaker?</h2>
+<p>A circuit breaker prevents repeated calls to an unhealthy dependency.</p>
+<p>Suppose Claude becomes temporarily unavailable.</p>
+<p>Without a circuit breaker:</p>
+<pre class="code" data-lang="text"><code>User 1 → Claude → Failure
+User 2 → Claude → Failure
+User 3 → Claude → Failure
+...
+User 1000 → Claude → Failure</code></pre>
+<p>The application repeatedly consumes connections, execution slots and retry resources.</p>
+<p>A circuit breaker temporarily stops ordinary calls to the unhealthy dependency.</p>
+<div class="tbl"><table><thead><tr><th>State</th><th>Behaviour</th></tr></thead><tbody><tr><td>Closed</td><td>Requests execute normally</td></tr><tr><td>Open</td><td>Ordinary requests fail fast</td></tr><tr><td>Half-open</td><td>Limited requests test dependency recovery</td></tr></tbody></table></div>
+<h2 id="s32-37"><span class="sec-num">32.37</span> Retry vs circuit breaker vs timeout</h2>
+<div class="tbl"><table><thead><tr><th>Mechanism</th><th>Problem solved</th></tr></thead><tbody><tr><td>Timeout</td><td>Prevent waiting indefinitely</td></tr><tr><td>Retry</td><td>Recover temporary failures</td></tr><tr><td>Backoff</td><td>Avoid excessive immediate retries</td></tr><tr><td>Jitter</td><td>Avoid synchronized retries</td></tr><tr><td>Circuit breaker</td><td>Protect against persistent dependency failures</td></tr><tr><td>Fallback</td><td>Provide an alternative operation</td></tr><tr><td>Bulkhead</td><td>Prevent failures spreading between workloads</td></tr></tbody></table></div>
+<p>These mechanisms complement each other.</p>
+<h2 id="s32-38"><span class="sec-num">32.38</span> What is the bulkhead pattern?</h2>
+<p>The bulkhead pattern isolates resources so that failure in one workload does not exhaust resources required by another.</p>
+<pre class="code" data-lang="text"><code>AI Application
+      │
+      ├── Ask
+      │    └── Dedicated execution capacity
+      │
+      ├── Interact
+      │    └── Dedicated execution capacity
+      │
+      ├── Historical Judicial Analysis
+      │    └── Background worker capacity
+      │
+      └── Report Generation
+           └── Separate reporting workers</code></pre>
+<p>If judicial batch processing consumes all its allocated capacity, interactive Ask requests can still operate within their reserved resources.</p>
+<h2 id="s32-39"><span class="sec-num">32.39</span> What is fallback?</h2>
+<p>Fallback means using an acceptable alternative when the primary operation fails.</p>
+<pre class="code" data-lang="text"><code>Primary LLM
+     ↓ Failure
+Approved Secondary LLM
+     ↓ Failure
+Return Controlled Error</code></pre>
+<p>For example, a provider adapter could route to another approved model when the primary model is temporarily unavailable.</p>
+<p>However, fallback models must satisfy applicable document privacy, quality, cost and context-length requirements.</p>
+<p>A confidential legal document should never automatically be sent to an unapproved external provider.</p>
+<h2 id="s32-40"><span class="sec-num">32.40</span> What is graceful degradation?</h2>
+<p>Graceful degradation means maintaining useful partial functionality when some components are unavailable.</p>
+<p>Suppose your AI business dashboard contains:</p>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Availability</th></tr></thead><tbody><tr><td>Revenue calculations</td><td>Available</td></tr><tr><td>Profit calculations</td><td>Available</td></tr><tr><td>SQL analytics</td><td>Available</td></tr><tr><td>Charts</td><td>Available</td></tr><tr><td>LLM-generated explanation</td><td>Unavailable</td></tr></tbody></table></div>
+<p>Instead of failing the entire dashboard, display the verified numerical results and indicate that AI-generated insights are temporarily unavailable.</p>
+<p><strong>November Business Performance</strong></p>
+<p>Illustrative dashboard</p>
+<p>Revenue</p>
+<p>−30% MoM</p>
+<p>Profit</p>
+<p>−80% MoM</p>
+<p>Margin</p>
+<p>Revenue (₹ lakh)</p>
+<p>Profit (₹ lakh)</p>
+<p>015304560OctNov</p>
+<p><strong>AI insights temporarily unavailable</strong></p>
+<p>Verified business metrics remain accessible. Only the AI-generated explanation is affected.</p>
+<p>This is an excellent fault-tolerance example for your proposed AI-powered MIS reporting project.</p>
+<div class="ch-part" id="c32-pg"><span class="ch-part-label">Part G</span> Reliability Engineering Concepts</div>
+<h2 id="s32-41"><span class="sec-num">32.41</span> Fault vs error vs failure</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th><th>Example</th></tr></thead><tbody><tr><td>Fault</td><td>Underlying defect or problematic condition</td><td>Incorrect timeout configuration</td></tr><tr><td>Error</td><td>Incorrect internal system state</td><td>Connection pool exhausted</td></tr><tr><td>Failure</td><td>System cannot provide expected service</td><td>Analysis requests fail</td></tr></tbody></table></div>
+<h2 id="s32-42"><span class="sec-num">32.42</span> Fail-fast vs fail-safe</h2>
+<p>Fail-fast means detecting invalid conditions early and stopping the affected operation.</p>
+<pre class="code" data-lang="text"><code>if not document_ids:    raise ValueError(        "At least one document is required"    )</code></pre>
+<p>Fail-safe means entering a controlled state that minimizes harmful consequences when a failure occurs.</p>
+<p>For instance, if a contract approval system cannot verify the user's authorization, it should prevent approval rather than allow an unauthorized action.</p>
+<div class="tbl"><table><thead><tr><th>Fail-fast</th><th>Fail-safe</th></tr></thead><tbody><tr><td>Detect problems early</td><td>Minimize harmful effects</td></tr><tr><td>Prevent unnecessary processing</td><td>Preserve important guarantees</td></tr><tr><td>Example: Invalid request</td><td>Example: Deny unverified access</td></tr></tbody></table></div>
+<h2 id="s32-43"><span class="sec-num">32.43</span> Fault tolerance vs resilience vs high availability</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th></tr></thead><tbody><tr><td>Fault tolerance</td><td>Continue providing expected functionality despite specified failures</td></tr><tr><td>Resilience</td><td>Withstand failures and recover effectively</td></tr><tr><td>High availability</td><td>Maintain a high proportion of service availability</td></tr><tr><td>Disaster recovery</td><td>Restore systems after major disruptions</td></tr><tr><td>Redundancy</td><td>Maintain additional resources or components</td></tr><tr><td>Failover</td><td>Transfer operations to an alternative component</td></tr></tbody></table></div>
+<h2 id="s32-44"><span class="sec-num">32.44</span> SLI, SLO and SLA</h2>
+<p>These terms are important for production engineering interviews.</p>
+<div class="tbl"><table><thead><tr><th>Term</th><th>Full form</th><th>Example</th></tr></thead><tbody><tr><td>SLI</td><td>Service Level Indicator</td><td>Measured API availability</td></tr><tr><td>SLO</td><td>Service Level Objective</td><td>Target of 99.9% availability</td></tr><tr><td>SLA</td><td>Service Level Agreement</td><td>Contractual service commitment</td></tr></tbody></table></div>
+<p>For your Interact API, useful indicators could include successful analysis rate, time to first token, P95 completion latency, citation retrieval success and structured output validity.</p>
+

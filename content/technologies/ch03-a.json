@@ -1,0 +1,17 @@
+[
+  {"name": "tiktoken", "desc": "OpenAI's fast BPE tokenizer library, used for counting and inspecting tokens.", "cat": "Tokenization"},
+  {"name": "SentencePiece", "desc": "Tokenizer library and framework supporting BPE and Unigram on raw text.", "cat": "Tokenization"},
+  {"name": "sentence-transformers", "desc": "Python library for generating sentence and document embeddings (e.g. all-MiniLM-L6-v2).", "cat": "Embeddings"},
+  {"name": "NumPy", "desc": "Numerical computing library for Python arrays and linear algebra.", "cat": "Python libraries"},
+  {"name": "FAISS", "desc": "Vector similarity search library.", "cat": "Vector search"},
+  {"name": "Chroma", "desc": "Embedding-oriented database.", "cat": "Vector search"},
+  {"name": "Qdrant", "desc": "Vector database.", "cat": "Vector search"},
+  {"name": "Milvus", "desc": "Vector database designed for large-scale search.", "cat": "Vector search"},
+  {"name": "Weaviate", "desc": "Vector database with search capabilities.", "cat": "Vector search"},
+  {"name": "Pinecone", "desc": "Managed vector database service.", "cat": "Vector search"},
+  {"name": "pgvector", "desc": "PostgreSQL extension for vector search.", "cat": "Vector search"},
+  {"name": "OpenSearch", "desc": "Search engine supporting vector and hybrid search.", "cat": "Vector search"},
+  {"name": "BERT", "desc": "Encoder-only Transformer model used for understanding tasks and embeddings; associated with WordPiece tokenization.", "cat": "Models"},
+  {"name": "T5", "desc": "Encoder-decoder Transformer for text-to-text tasks.", "cat": "Models"},
+  {"name": "BART", "desc": "Encoder-decoder Transformer used for summarization and text generation.", "cat": "Models"}
+]

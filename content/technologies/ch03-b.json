@@ -1,0 +1,5 @@
+[
+  {"name": "NumPy", "desc": "Numerical computing library for Python; used here to implement attention and softmax from scratch.", "cat": "Python libraries"},
+  {"name": "FlashAttention", "desc": "Memory-efficient exact attention algorithm and GPU kernels.", "cat": "LLM inference"},
+  {"name": "PagedAttention", "desc": "Paged KV cache memory management technique for efficient LLM serving.", "cat": "LLM inference"}
+]

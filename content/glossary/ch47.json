@@ -1,0 +1,352 @@
+[
+ {
+  "term": "Predictive analytics",
+  "aliases": [],
+  "def": "Using historical data and models to estimate unknown or future outcomes.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Time-series forecasting",
+  "aliases": [],
+  "def": "Predicting future observations using time-indexed historical information.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Forecast horizon",
+  "aliases": [],
+  "def": "The number of future periods being predicted.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Lookback window",
+  "aliases": [],
+  "def": "Historical observations used as model inputs.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Trend",
+  "aliases": [],
+  "def": "Long-term movement in a time series.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Seasonality",
+  "aliases": [],
+  "def": "A recurring pattern at a predictable frequency.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Stationarity",
+  "aliases": [],
+  "def": "Statistical properties remaining stable under a defined stationarity assumption.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Differencing",
+  "aliases": [],
+  "def": "Calculating changes between observations to help address non-stationarity.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Autocorrelation",
+  "aliases": [],
+  "def": "Correlation between observations and their earlier values.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "ADF test",
+  "aliases": [],
+  "def": "A statistical test of the unit-root null hypothesis.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Naive forecasting",
+  "aliases": [],
+  "def": "Predicting using the latest observed value.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Seasonal naive forecasting",
+  "aliases": [],
+  "def": "Predicting using the corresponding previous seasonal observation.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Moving average",
+  "aliases": [],
+  "def": "The average of a defined window of observations.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Exponential smoothing",
+  "aliases": [],
+  "def": "Forecasting that assigns decreasing weights to older observations.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Holt's method",
+  "aliases": [],
+  "def": "Exponential smoothing with level and trend components.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Holt-Winters",
+  "aliases": [],
+  "def": "Exponential smoothing with level, trend and seasonality.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "ARIMA",
+  "aliases": [],
+  "def": "Autoregressive Integrated Moving Average.",
+  "ref": "s47-1",
+  "cs": true
+ },
+ {
+  "term": "SARIMAX",
+  "aliases": [],
+  "def": "Seasonal ARIMA with support for external explanatory variables.",
+  "ref": "s47-1",
+  "cs": true
+ },
+ {
+  "term": "Prophet",
+  "aliases": [],
+  "def": "A forecasting framework modeling trend, seasonality and event effects.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Lag feature",
+  "aliases": [],
+  "def": "A historical observation used as a predictive feature.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Rolling feature",
+  "aliases": [],
+  "def": "A statistic calculated over a historical observation window.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Data leakage",
+  "aliases": [],
+  "def": "Using information unavailable at actual prediction time.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Walk-forward validation",
+  "aliases": [],
+  "def": "Repeatedly training on earlier observations and forecasting later ones.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Recursive forecasting",
+  "aliases": [],
+  "def": "Using previous predictions as inputs for subsequent predictions.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Direct forecasting",
+  "aliases": [],
+  "def": "Training models for specific forecast horizons.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "LSTM",
+  "aliases": [],
+  "def": "A recurrent neural architecture with gated memory mechanisms.",
+  "ref": "s47-1",
+  "cs": true
+ },
+ {
+  "term": "GRU",
+  "aliases": [],
+  "def": "A gated recurrent architecture using update and reset gates.",
+  "ref": "s47-1",
+  "cs": true
+ },
+ {
+  "term": "Time-series foundation model",
+  "aliases": [],
+  "def": "A pretrained model designed to generalize across forecasting datasets.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Zero-shot forecasting",
+  "aliases": [],
+  "def": "Forecasting a new series without task-specific model fitting.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "MAE",
+  "aliases": [],
+  "def": "Average absolute prediction error.",
+  "ref": "s47-1",
+  "cs": true
+ },
+ {
+  "term": "RMSE",
+  "aliases": [],
+  "def": "Square root of average squared prediction error.",
+  "ref": "s47-1",
+  "cs": true
+ },
+ {
+  "term": "MAPE",
+  "aliases": [],
+  "def": "Average absolute percentage error.",
+  "ref": "s47-1",
+  "cs": true
+ },
+ {
+  "term": "WAPE",
+  "aliases": [],
+  "def": "Total absolute error divided by total absolute actual values.",
+  "ref": "s47-1",
+  "cs": true
+ },
+ {
+  "term": "Prediction interval",
+  "aliases": [],
+  "def": "An estimated uncertainty range for future observations.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Quantile forecasting",
+  "aliases": [],
+  "def": "Predicting specified quantiles of a future outcome distribution.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Anomaly detection",
+  "aliases": [],
+  "def": "Identifying observations or patterns differing from expected behavior.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Contextual anomaly",
+  "aliases": [],
+  "def": "An observation that is unusual within a particular context.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Z-score",
+  "aliases": [],
+  "def": "Deviation from the mean expressed in standard-deviation units.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "IQR",
+  "aliases": [],
+  "def": "Difference between the third and first quartiles.",
+  "ref": "s47-1",
+  "cs": true
+ },
+ {
+  "term": "MAD",
+  "aliases": [],
+  "def": "Median Absolute Deviation from the median.",
+  "ref": "s47-1",
+  "cs": true
+ },
+ {
+  "term": "Isolation Forest",
+  "aliases": [],
+  "def": "An anomaly detector based on randomized isolation of observations.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "LOF",
+  "aliases": [],
+  "def": "Local Outlier Factor, measuring unusual local density.",
+  "ref": "s47-1",
+  "cs": true
+ },
+ {
+  "term": "One-Class SVM",
+  "aliases": [],
+  "def": "A method for learning boundaries of normal observations.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Change-point detection",
+  "aliases": [],
+  "def": "Detecting structural changes in statistical behavior.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Concept drift",
+  "aliases": [],
+  "def": "Changes in the relationship between inputs and target outcomes.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Data drift",
+  "aliases": [],
+  "def": "Changes in the input-data distribution.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Hierarchical forecasting",
+  "aliases": [],
+  "def": "Forecasting related aggregated and disaggregated time series.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Forecast reconciliation",
+  "aliases": [],
+  "def": "Making related forecasts consistent across aggregation levels.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Champion-challenger model",
+  "aliases": [],
+  "def": "Evaluating candidate models against an approved production model.",
+  "ref": "s47-1",
+  "cs": false
+ },
+ {
+  "term": "Probabilistic forecasting",
+  "aliases": [],
+  "def": "Estimating a distribution or uncertainty about future outcomes.",
+  "ref": "s47-1",
+  "cs": false
+ }
+]

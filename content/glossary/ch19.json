@@ -1,0 +1,254 @@
+[
+ {
+  "term": "__new__",
+  "aliases": [],
+  "def": "__new__: object creation.",
+  "ref": "s19-10",
+  "cs": true
+ },
+ {
+  "term": "__init__",
+  "aliases": [],
+  "def": "__init__: object initialization.",
+  "ref": "s19-10",
+  "cs": true
+ },
+ {
+  "term": "Encapsulation",
+  "aliases": [],
+  "def": "Encapsulation: control internal state and behaviour.",
+  "ref": "s19-12",
+  "cs": false
+ },
+ {
+  "term": "Abstraction",
+  "aliases": [],
+  "def": "Abstraction: hide unnecessary implementation details.",
+  "ref": "s19-14",
+  "cs": false
+ },
+ {
+  "term": "Inheritance",
+  "aliases": [],
+  "def": "Inheritance: reuse or specialize parent behaviour.",
+  "ref": "s19-15",
+  "cs": false
+ },
+ {
+  "term": "Polymorphism",
+  "aliases": [],
+  "def": "Polymorphism: common interface with different implementations.",
+  "ref": "s19-16",
+  "cs": false
+ },
+ {
+  "term": "Overriding",
+  "aliases": [],
+  "def": "Overriding: replace inherited method behaviour.",
+  "ref": "s19-17",
+  "cs": false
+ },
+ {
+  "term": "Overloading",
+  "aliases": [],
+  "def": "Overloading: multiple operation signatures or dispatch alternatives.",
+  "ref": "s19-18",
+  "cs": false
+ },
+ {
+  "term": "MRO",
+  "aliases": [],
+  "def": "MRO: method Resolution Order.",
+  "ref": "s19-22",
+  "cs": true
+ },
+ {
+  "term": "C3 linearization",
+  "aliases": [],
+  "def": "C3 linearization: algorithm constructing Python's MRO.",
+  "ref": "s19-22",
+  "cs": false
+ },
+ {
+  "term": "Mixin",
+  "aliases": [],
+  "def": "Mixin: focused reusable class capability.",
+  "ref": "s19-23",
+  "cs": false
+ },
+ {
+  "term": "ABC",
+  "aliases": [],
+  "def": "ABC: abstract Base Class.",
+  "ref": "s19-5",
+  "cs": true
+ },
+ {
+  "term": "Protocol",
+  "aliases": [],
+  "def": "Protocol: structural typing interface.",
+  "ref": "s19-27",
+  "cs": false
+ },
+ {
+  "term": "Duck typing",
+  "aliases": [],
+  "def": "Duck typing: compatibility based on behaviour.",
+  "ref": "s19-26",
+  "cs": false
+ },
+ {
+  "term": "Descriptor",
+  "aliases": [],
+  "def": "Descriptor: customize attribute access.",
+  "ref": "s19-35",
+  "cs": false
+ },
+ {
+  "term": "Property",
+  "aliases": [],
+  "def": "Property: attribute-style controlled access.",
+  "ref": "s19-33",
+  "cs": false
+ },
+ {
+  "term": "Dataclass",
+  "aliases": [],
+  "def": "Dataclass: structured class with generated methods.",
+  "ref": "s19-36",
+  "cs": false
+ },
+ {
+  "term": "__slots__",
+  "aliases": [],
+  "def": "__slots__: defined instance attribute storage.",
+  "ref": "s19-39",
+  "cs": true
+ },
+ {
+  "term": "Metaclass",
+  "aliases": [],
+  "def": "Metaclass: class creation mechanism.",
+  "ref": "s19-85",
+  "cs": false
+ },
+ {
+  "term": "Composition",
+  "aliases": [],
+  "def": "Composition: build functionality using other objects.",
+  "ref": "s19-41",
+  "cs": false
+ },
+ {
+  "term": "Dependency injection",
+  "aliases": [],
+  "def": "Dependency injection: supply dependencies externally.",
+  "ref": "s19-68",
+  "cs": false
+ },
+ {
+  "term": "Single Responsibility",
+  "aliases": [],
+  "def": "Single Responsibility: one focused reason to change.",
+  "ref": "s19-44",
+  "cs": false
+ },
+ {
+  "term": "Open/Closed",
+  "aliases": [],
+  "def": "Open/Closed: extend without unnecessarily modifying existing logic.",
+  "ref": "s19-45",
+  "cs": false
+ },
+ {
+  "term": "Liskov Substitution",
+  "aliases": [],
+  "def": "Liskov Substitution: replace subtypes without breaking behaviour.",
+  "ref": "s19-46",
+  "cs": false
+ },
+ {
+  "term": "Interface Segregation",
+  "aliases": [],
+  "def": "Interface Segregation: keep interfaces focused.",
+  "ref": "s19-47",
+  "cs": false
+ },
+ {
+  "term": "Dependency Inversion",
+  "aliases": [],
+  "def": "Dependency Inversion: depend on abstractions.",
+  "ref": "s19-48",
+  "cs": false
+ },
+ {
+  "term": "Singleton",
+  "aliases": [],
+  "def": "Singleton: one shared instance within a scope.",
+  "ref": "s19-51",
+  "cs": false
+ },
+ {
+  "term": "Abstract Factory",
+  "aliases": [],
+  "def": "Abstract Factory: create related object families.",
+  "ref": "s19-53",
+  "cs": false
+ },
+ {
+  "term": "Strategy",
+  "aliases": [],
+  "def": "Strategy: switch algorithms.",
+  "ref": "s19-55",
+  "cs": false
+ },
+ {
+  "term": "Observer",
+  "aliases": [],
+  "def": "Observer: notify interested components.",
+  "ref": "s19-56",
+  "cs": false
+ },
+ {
+  "term": "Template Method",
+  "aliases": [],
+  "def": "Template Method: shared workflow with customizable steps.",
+  "ref": "s19-59",
+  "cs": false
+ },
+ {
+  "term": "Adapter",
+  "aliases": [],
+  "def": "Adapter: translate between interfaces.",
+  "ref": "s19-60",
+  "cs": false
+ },
+ {
+  "term": "Facade",
+  "aliases": [],
+  "def": "Facade: simplify subsystem access.",
+  "ref": "s19-61",
+  "cs": false
+ },
+ {
+  "term": "Repository",
+  "aliases": [],
+  "def": "Repository: abstract data access.",
+  "ref": "s19-64",
+  "cs": false
+ },
+ {
+  "term": "Service Layer",
+  "aliases": [],
+  "def": "Service Layer: coordinate business operations.",
+  "ref": "s19-65",
+  "cs": false
+ },
+ {
+  "term": "Unit of Work",
+  "aliases": [],
+  "def": "Unit of Work: coordinate related persistence changes.",
+  "ref": "s19-67",
+  "cs": false
+ }
+]

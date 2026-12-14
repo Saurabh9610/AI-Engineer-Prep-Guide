@@ -1,0 +1,684 @@
+<aside class="callout tip" data-title="Target role"><p>This is one of the most important topics for an AI Engineer interview because it combines Python development, data extraction, automation, databases, cloud infrastructure, AI processing and business reporting.</p></aside>
+<p>It applies directly to projects such as judicial data ingestion, public-website scraping, centralized datahouse updates and case-tracking automation.</p>
+<p>By the end of this chapter, you should be able to design a system that automatically collects, processes, validates, stores and continuously updates millions of records.</p>
+
+<div class="ch-part" id="c25-pa"><span class="ch-part-label">Part A</span> Data Engineering Fundamentals</div>
+
+<h2 id="s25-1"><span class="sec-num">25.1</span> What is data engineering?</h2>
+<p>Data engineering is the process of designing and maintaining systems that collect, transform, store and deliver reliable data for downstream applications.</p>
+<h3>Layman's example</h3>
+<p>Imagine an e-commerce company that receives information from several systems.</p>
+<div class="tbl"><table><thead><tr><th>Source</th><th>Information</th></tr></thead>
+<tbody>
+<tr><td>Website</td><td>Customer orders</td></tr>
+<tr><td>Payment gateway</td><td>Payment transactions</td></tr>
+<tr><td>CRM</td><td>Customer information</td></tr>
+<tr><td>Inventory system</td><td>Product availability</td></tr>
+<tr><td>HRMS</td><td>Employee information</td></tr>
+<tr><td>Delivery partner</td><td>Shipment status</td></tr>
+</tbody></table></div>
+<p>Management wants a single dashboard displaying revenue, expenses, customer satisfaction and operational performance.</p>
+<p>Someone must build a system that collects information from these sources, cleans it, combines it and makes it available for reporting.</p>
+<p>That is data engineering.</p>
+<figure class="fig">
+<ol class="flow"><li>Multiple Data Sources</li><li>Data Collection</li><li>Data Cleaning</li><li>Data Transformation</li><li>Data Storage</li><li>Analytics / AI / BI</li></ol>
+</figure>
+<h2 id="s25-2"><span class="sec-num">25.2</span> Data engineering vs data analysis vs data science vs AI engineering</h2>
+<div class="tbl"><table><thead><tr><th>Role</th><th>Primary responsibility</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Data Engineer</td><td>Build reliable data infrastructure</td><td>Collect and process millions of transactions</td></tr>
+<tr><td>Data Analyst</td><td>Understand existing data</td><td>Identify why monthly revenue declined</td></tr>
+<tr><td>Data Scientist</td><td>Build statistical and predictive models</td><td>Predict next month's revenue</td></tr>
+<tr><td>ML Engineer</td><td>Deploy and maintain ML systems</td><td>Deploy a customer churn model</td></tr>
+<tr><td>AI Engineer</td><td>Build applications using AI models and tools</td><td>Create an automated business analysis agent</td></tr>
+<tr><td>BI Developer</td><td>Build reporting systems and dashboards</td><td>Develop a management dashboard</td></tr>
+</tbody></table></div>
+<p>In the target role, several of these responsibilities overlap.</p>
+<p>An AI Engineer may need to build an entire pipeline, calculate business metrics, generate AI insights and deliver an interactive dashboard.</p>
+<h2 id="s25-3"><span class="sec-num">25.3</span> What is a data pipeline?</h2>
+<p>A data pipeline is a sequence of operations that moves information from one or more sources to a destination.</p>
+<h3>Example: Judicial data pipeline</h3>
+<figure class="fig">
+<ol class="flow"><li>Court Website</li><li>Scraper</li><li>Download PDF and Metadata</li><li>Normalize Metadata</li><li>Deduplicate Documents</li><li>Extract Text / OCR</li><li>LLM Analysis</li><li>Validate JSON</li><li>Store in Database</li><li>Index in OpenSearch</li></ol>
+</figure>
+<p>Each stage has a specific responsibility.</p>
+<p>The complete sequence is called a data pipeline.</p>
+<h3>Characteristics of a good pipeline</h3>
+<div class="tbl"><table><thead><tr><th>Characteristic</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Reliability</td><td>Processes data correctly</td></tr>
+<tr><td>Scalability</td><td>Handles increasing data volume</td></tr>
+<tr><td>Recoverability</td><td>Resumes after failures</td></tr>
+<tr><td>Observability</td><td>Provides logs, metrics and execution status</td></tr>
+<tr><td>Idempotency</td><td>Avoids duplicate effects during retries</td></tr>
+<tr><td>Maintainability</td><td>Individual stages can be modified</td></tr>
+<tr><td>Data quality</td><td>Prevents invalid data from entering downstream systems</td></tr>
+<tr><td>Security</td><td>Protects credentials and sensitive information</td></tr>
+<tr><td>Traceability</td><td>Preserves data origin and transformations</td></tr>
+</tbody></table></div>
+
+<div class="ch-part" id="c25-pb"><span class="ch-part-label">Part B</span> ETL and ELT</div>
+
+<h2 id="s25-4"><span class="sec-num">25.4</span> What is ETL?</h2>
+<p>ETL stands for:</p>
+<div class="tbl"><table><thead><tr><th>Letter</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>E</td><td>Extract</td></tr>
+<tr><td>T</td><td>Transform</td></tr>
+<tr><td>L</td><td>Load</td></tr>
+</tbody></table></div>
+<figure class="fig">
+<ol class="flow"><li>Data Sources</li><li>EXTRACT</li><li>TRANSFORM</li><li>LOAD</li><li>Target Database / Data Warehouse</li></ol>
+</figure>
+<p>The data is extracted from its original sources, transformed into the required representation and then loaded into the destination.</p>
+<h2 id="s25-5"><span class="sec-num">25.5</span> Extract</h2>
+<p>Extraction means collecting information from source systems.</p>
+<p>Common sources include:</p>
+<div class="tbl"><table><thead><tr><th>Source</th><th>Extraction method</th></tr></thead>
+<tbody>
+<tr><td>REST API</td><td>Requests or HTTPX</td></tr>
+<tr><td>Website</td><td>BeautifulSoup, Scrapy or Playwright</td></tr>
+<tr><td>PostgreSQL</td><td>SQL queries</td></tr>
+<tr><td>CSV</td><td>Pandas or Python CSV module</td></tr>
+<tr><td>Excel</td><td>Pandas or OpenPyXL</td></tr>
+<tr><td>S3</td><td>AWS SDK</td></tr>
+<tr><td>PDF</td><td>PDF extraction or OCR</td></tr>
+<tr><td>Application events</td><td>Redis Streams or Kafka</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+
+def extract():
+
+    return pd.read_csv(
+        "transactions.csv"
+    )</code></pre>
+<p>This retrieves raw transaction data from a CSV file.</p>
+<h2 id="s25-6"><span class="sec-num">25.6</span> Transform</h2>
+<p>Transformation converts extracted data into the required structure.</p>
+<p>Typical transformations include removing confirmed duplicates, standardizing dates, converting data types, resolving entities, joining datasets, calculating derived values and validating business rules.</p>
+<pre class="code" data-lang="python"><code>def transform(df):
+
+    df = df.drop_duplicates().copy()
+
+    df["revenue"] = pd.to_numeric(
+        df["revenue"],
+        errors="raise"
+    )
+
+    df["expenses"] = pd.to_numeric(
+        df["expenses"],
+        errors="raise"
+    )
+
+    df["profit"] = (
+        df["revenue"] - df["expenses"]
+    )
+
+    return df</code></pre>
+<p>The transformation stage prepares the data for its intended use.</p>
+<h2 id="s25-7"><span class="sec-num">25.7</span> Load</h2>
+<p>Loading means writing the transformed information into the destination.</p>
+<pre class="code" data-lang="python"><code>def load(df):
+
+    df.to_csv(
+        "clean_transactions.csv",
+        index=False
+    )</code></pre>
+<p>The destination could also be PostgreSQL, Snowflake, Redshift, BigQuery, S3, OpenSearch or another appropriate storage system.</p>
+<h3>Complete ETL workflow</h3>
+<pre class="code" data-lang="python"><code>def run_etl():
+
+    raw_data = extract()
+
+    clean_data = transform(raw_data)
+
+    load(clean_data)
+
+
+run_etl()</code></pre>
+<p>This is a basic ETL pipeline.</p>
+<p>A production implementation would additionally require logging, validation, retries, persistent execution state and recovery mechanisms.</p>
+<h2 id="s25-8"><span class="sec-num">25.8</span> What is ELT?</h2>
+<p>ELT stands for:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Extract → Load → Transform</code></pre>
+</figure>
+<p>Unlike traditional ETL, the raw information is loaded into the target analytical environment before transformations are performed.</p>
+<figure class="fig">
+<ol class="flow"><li>Data Sources</li><li>EXTRACT</li><li>LOAD RAW DATA</li><li>Data Warehouse / Lakehouse</li><li>TRANSFORM INSIDE TARGET SYSTEM</li><li>Analytics-Ready Tables</li></ol>
+</figure>
+<h3>Example</h3>
+<p>An organization extracts millions of transactions from its ERP system and loads them into a raw data warehouse table.</p>
+<p>It then uses SQL to generate clean and summarized tables.</p>
+<pre class="code" data-lang="sql"><code>CREATE TABLE monthly_sales AS
+SELECT
+    DATE_TRUNC('month', transaction_date) AS month,
+    SUM(revenue) AS total_revenue,
+    SUM(expenses) AS total_expenses
+FROM raw_transactions
+GROUP BY 1;</code></pre>
+<p>The transformation happens inside the destination environment.</p>
+<h2 id="s25-9"><span class="sec-num">25.9</span> ETL vs ELT</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>ETL</th><th>ELT</th></tr></thead>
+<tbody>
+<tr><td>Execution order</td><td>Extract, Transform, Load</td><td>Extract, Load, Transform</td></tr>
+<tr><td>Transformation location</td><td>Before loading into the target</td><td>Inside the target environment</td></tr>
+<tr><td>Raw data in target</td><td>Not necessarily retained</td><td>Usually retained</td></tr>
+<tr><td>Initial data availability</td><td>After transformation</td><td>After loading</td></tr>
+<tr><td>Computing resources</td><td>Separate processing infrastructure</td><td>Target analytical infrastructure</td></tr>
+<tr><td>Suitable for</td><td>Controlled ingestion and complex preprocessing</td><td>Flexible warehouse-based analytics</td></tr>
+<tr><td>Example</td><td>Python cleans data before PostgreSQL insertion</td><td>Raw transactions loaded and transformed using warehouse SQL</td></tr>
+</tbody></table></div>
+<h3>Which approach should you use?</h3>
+<p>It depends on the transformation complexity, infrastructure, security requirements and downstream use cases.</p>
+<p>Modern systems frequently use hybrid architectures rather than strictly following one approach.</p>
+<h2 id="s25-10"><span class="sec-num">25.10</span> Is a judicial data pipeline ETL or ELT?</h2>
+<p>A proposed judicial datahouse architecture contains elements of both.</p>
+<figure class="fig">
+<ol class="flow"><li>Source Website</li><li>Extract PDF / HTML / JSON</li><li>Load into Raw S3</li><li>Normalize and Deduplicate</li><li>Load into Clean S3</li><li>OCR and Nemotron Analysis</li><li>Validate Structured Output</li><li>Load into PostgreSQL / OpenSearch</li></ol>
+</figure>
+<p>Loading raw information into S3 before transformation resembles an ELT-style raw ingestion strategy.</p>
+<p>However, transforming and validating information before loading it into the final PostgreSQL and OpenSearch destinations resembles ETL.</p>
+<p>Therefore, the overall architecture is best described as a <strong>hybrid, multistage data engineering pipeline</strong>.</p>
+<h3>Interview-ready answer</h3>
+<blockquote class="sample"><p>ETL transforms data before loading it into the target system, while ELT loads raw data first and performs transformations inside the target analytical environment. In a large-scale document-processing system, I would use a hybrid approach, preserving raw source documents in object storage and performing normalization, deduplication, OCR, AI extraction and validation before loading processed information into downstream systems.</p></blockquote>
+
+<div class="ch-part" id="c25-pc"><span class="ch-part-label">Part C</span> Data Pipeline Execution Models</div>
+
+<h2 id="s25-11"><span class="sec-num">25.11</span> What is batch processing?</h2>
+<p>Batch processing collects a group of records and processes them together.</p>
+<h3>Example</h3>
+<p>Every night, an organization processes all transactions recorded during the day.</p>
+<figure class="fig">
+<ol class="flow"><li>Monday Transactions</li><li>Midnight Batch Job</li><li>Process All Transactions</li><li>Generate Daily MIS Report</li></ol>
+</figure>
+<h3>Common use cases</h3>
+<div class="tbl"><table><thead><tr><th>Application</th><th>Batch workload</th></tr></thead>
+<tbody>
+<tr><td>Judicial ingestion</td><td>Historical judgment processing</td></tr>
+<tr><td>Finance</td><td>Daily transaction reconciliation</td></tr>
+<tr><td>HRMS</td><td>Monthly payroll</td></tr>
+<tr><td>LLM applications</td><td>Bulk document analysis</td></tr>
+<tr><td>MIS reporting</td><td>Daily or monthly reports</td></tr>
+<tr><td>Data warehouse</td><td>Scheduled table refresh</td></tr>
+</tbody></table></div>
+<p>Batch processing is suitable when immediate processing is not necessary.</p>
+<h2 id="s25-12"><span class="sec-num">25.12</span> What is stream processing?</h2>
+<p>Stream processing processes continuously arriving events, often with relatively low latency.</p>
+<p>Suppose a user makes an LLM request.</p>
+<figure class="fig">
+<ol class="flow"><li>LLM Request Completed</li><li>Usage Event Published</li><li>Stream Consumer</li><li>Update Usage Metrics</li><li>Dashboard Refresh</li></ol>
+</figure>
+<p>Technologies such as Kafka, Flink and Redis Streams can participate in streaming architectures, although they serve different responsibilities.</p>
+<h3>Example usage event</h3>
+<pre class="code" data-lang="json"><code>{
+  "event_id": "EVT101",
+  "module": "Interact",
+  "input_tokens": 15000,
+  "output_tokens": 2000,
+  "status": "completed"
+}</code></pre>
+<p>A consumer processes the event and updates the relevant metrics.</p>
+<h2 id="s25-13"><span class="sec-num">25.13</span> Batch vs streaming vs micro-batch</h2>
+<div class="tbl"><table><thead><tr><th>Batch</th><th>Stream</th><th>Micro-batch</th></tr></thead>
+<tbody>
+<tr><td>Processes grouped records</td><td>Processes continuously arriving events</td><td>Processes small groups at short intervals</td></tr>
+<tr><td>Usually higher latency</td><td>Usually lower latency</td><td>Intermediate latency</td></tr>
+<tr><td>Simpler operational model</td><td>More complex state and event handling</td><td>Balances complexity and latency</td></tr>
+<tr><td>Monthly reporting</td><td>Live usage monitoring</td><td>Refresh dashboard every minute</td></tr>
+<tr><td>Historical LLM processing</td><td>Live session events</td><td>Small scheduled extraction batches</td></tr>
+</tbody></table></div>
+<h3>Practical architecture for a legal-data platform</h3>
+<div class="tbl"><table><thead><tr><th>Project</th><th>Suitable processing approach</th></tr></thead>
+<tbody>
+<tr><td>Historical judicial data extraction</td><td>Batch</td></tr>
+<tr><td>Case status synchronization</td><td>Scheduled incremental batch</td></tr>
+<tr><td>Live document-analysis responses</td><td>Event streaming</td></tr>
+<tr><td>LLM usage monitoring</td><td>Streaming or micro-batch</td></tr>
+<tr><td>Contract expiry notifications</td><td>Scheduled batch</td></tr>
+<tr><td>Monthly financial MIS</td><td>Batch</td></tr>
+<tr><td>Singapore datahouse updates</td><td>Incremental batch or events where supported</td></tr>
+</tbody></table></div>
+
+<div class="ch-part" id="c25-pd"><span class="ch-part-label">Part D</span> Full Loading and Incremental Loading</div>
+
+<h2 id="s25-14"><span class="sec-num">25.14</span> What is full loading?</h2>
+<p>Full loading means extracting and loading the complete dataset every time the pipeline runs.</p>
+<p>Suppose your database contains one million judgments.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Monday    → Process 1,000,000 judgments
+Tuesday   → Process 1,001,000 judgments
+Wednesday → Process 1,002,000 judgments</code></pre>
+</figure>
+<p>Even though only 1,000 new judgments arrive every day, the entire dataset is processed again.</p>
+<h3>Advantages and disadvantages</h3>
+<div class="tbl"><table><thead><tr><th>Advantages</th><th>Disadvantages</th></tr></thead>
+<tbody>
+<tr><td>Simple implementation</td><td>High processing cost</td></tr>
+<tr><td>Easier reconciliation</td><td>Repeated processing</td></tr>
+<tr><td>No complex change tracking</td><td>Increased network usage</td></tr>
+<tr><td>Useful for small datasets</td><td>Difficult to scale</td></tr>
+</tbody></table></div>
+<p>Full loading may be appropriate for initial ingestion or small master tables.</p>
+<h2 id="s25-15"><span class="sec-num">25.15</span> What is incremental loading?</h2>
+<p>Incremental loading processes only records that have been added or modified since the previous successful execution.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Initial Load → 1,000,000 records
+
+Day 2 → 1,000 new records
+
+Day 3 → 1,200 new records
+        300 modified records</code></pre>
+</figure>
+<p>Instead of processing the entire dataset repeatedly, the pipeline processes only the changes.</p>
+<h3>Example SQL</h3>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM judgments
+WHERE updated_at &gt; :last_successful_update
+ORDER BY updated_at;</code></pre>
+<h3>Application to a public-data scraper</h3>
+<figure class="fig">
+<ol class="flow"><li>Initial Historical Data Collection</li><li>Existing Datahouse</li><li>Scheduled Cron</li><li>Discover New or Modified Data</li><li>Download Required Documents</li><li>Normalize and Validate</li><li>Update the Datahouse</li></ol>
+</figure>
+<p>There is no need to download and analyze every historical document every day unless the source does not provide a reliable mechanism for detecting changes.</p>
+<h2 id="s25-16"><span class="sec-num">25.16</span> Full load vs incremental load</h2>
+<div class="tbl"><table><thead><tr><th>Full loading</th><th>Incremental loading</th></tr></thead>
+<tbody>
+<tr><td>Processes complete dataset</td><td>Processes changes</td></tr>
+<tr><td>Simpler implementation</td><td>Requires change tracking</td></tr>
+<tr><td>More computationally expensive</td><td>Generally more efficient</td></tr>
+<tr><td>Suitable for initial migration</td><td>Suitable for ongoing synchronization</td></tr>
+<tr><td>Often replaces a complete dataset</td><td>Usually inserts or updates records</td></tr>
+</tbody></table></div>
+<h3>Example cost calculation</h3>
+<p>Assume an illustrative AI extraction cost of ₹0.50 per document.</p>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th class="num">Value</th></tr></thead>
+<tbody>
+<tr><td>Existing documents</td><td class="num">10,00,000</td></tr>
+<tr><td>Daily new documents</td><td class="num">1,000</td></tr>
+<tr><td>Full processing cost</td><td class="num">₹5,00,000</td></tr>
+<tr><td>Incremental processing cost</td><td class="num">₹500</td></tr>
+</tbody></table></div>
+<p>Incremental loading could dramatically reduce unnecessary LLM expenditure.</p>
+<p>These are hypothetical costs, not actual model-provider pricing.</p>
+<h2 id="s25-17"><span class="sec-num">25.17</span> What is a watermark?</h2>
+<p>A watermark in an incremental batch pipeline is a stored value indicating how far the pipeline has successfully processed the source.</p>
+<p>For example:</p>
+<pre class="code" data-lang="json"><code>{
+  "source": "singapore_judgments",
+  "last_processed_timestamp": "2026-12-10T18:30:00Z"
+}</code></pre>
+<p>During the next execution:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM source_documents
+WHERE updated_at &gt; :watermark;</code></pre>
+<p>Once the new data has been successfully persisted, the watermark is advanced.</p>
+<h3>Types of incremental watermarks</h3>
+<div class="tbl"><table><thead><tr><th>Watermark type</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Timestamp</td><td>Last updated time</td></tr>
+<tr><td>Sequential ID</td><td>Last processed transaction ID</td></tr>
+<tr><td>Version number</td><td>Latest processed revision</td></tr>
+<tr><td>API cursor</td><td>Pagination or synchronization token</td></tr>
+<tr><td>Event offset</td><td>Kafka partition offset</td></tr>
+<tr><td>Log position</td><td>PostgreSQL LSN</td></tr>
+</tbody></table></div>
+<p>In stream-processing systems, the term watermark also has a specialized meaning related to event-time progress and late-arriving events.</p>
+<h2 id="s25-18"><span class="sec-num">25.18</span> The problem with timestamp-only watermarks</h2>
+<p>Suppose these records exist:</p>
+<div class="tbl"><table><thead><tr><th>Document ID</th><th>Updated at</th></tr></thead>
+<tbody>
+<tr><td>DOC101</td><td>10:00:00</td></tr>
+<tr><td>DOC102</td><td>10:00:00</td></tr>
+<tr><td>DOC103</td><td>10:00:00</td></tr>
+</tbody></table></div>
+<p>Your pipeline processes DOC101 and then crashes.</p>
+<p>If the watermark has already been updated to <code>10:00:00</code>, the next query using:</p>
+<pre class="code" data-lang="sql"><code>WHERE updated_at &gt; '10:00:00'</code></pre>
+<p>may skip DOC102 and DOC103.</p>
+<h3>Better approach: Composite cursor</h3>
+<p>Store both timestamp and identifier.</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM documents
+WHERE
+    (updated_at, document_id)
+    &gt; (:last_timestamp, :last_id)
+ORDER BY updated_at, document_id
+LIMIT 1000;</code></pre>
+<p>This provides deterministic pagination when several records share the same timestamp.</p>
+<p>The cursor should only advance after the corresponding records have been successfully persisted.</p>
+<p>Composite cursors still require a reliable source update mechanism. Late-arriving records with older timestamps can otherwise be missed.</p>
+<h2 id="s25-19"><span class="sec-num">25.19</span> What are late-arriving records?</h2>
+<p>Suppose the pipeline last processed data at 6 PM.</p>
+<p>At 8 PM, a new record appears with a source timestamp of 5 PM.</p>
+<p>A simple timestamp-based incremental query might never retrieve it.</p>
+<h3>Solution: Lookback window</h3>
+<pre class="code" data-lang="python"><code>from datetime import timedelta
+
+effective_watermark = (
+    last_successful_watermark
+    - timedelta(hours=24)
+)</code></pre>
+<p>The pipeline rechecks a recent interval and uses idempotent writes to avoid unnecessary duplication.</p>
+<figure class="fig">
+<ol class="flow"><li>Previous Watermark</li><li>Recheck Last 24 Hours</li><li>Identify New or Modified Records</li><li>Idempotent Upsert</li></ol>
+</figure>
+<p>The appropriate lookback duration depends on the source's update behavior.</p>
+<p>Periodic full reconciliation may still be necessary to identify older corrections and deletions.</p>
+<h2 id="s25-20"><span class="sec-num">25.20</span> What is Change Data Capture (CDC)?</h2>
+<p>Change Data Capture is a technique for identifying and delivering changes made to source data.</p>
+<p>Instead of repeatedly querying the entire database, CDC can capture operations such as:</p>
+<pre class="code" data-lang="text"><code>INSERT
+UPDATE
+DELETE</code></pre>
+<h3>Layman's example</h3>
+<p>Imagine maintaining a copy of an employee register.</p>
+<p>Instead of requesting the entire register every day, the HR department sends only the changes:</p>
+<pre class="code" data-lang="text"><code>Employee 101 joined.
+
+Employee 102 changed department.
+
+Employee 103 resigned.</code></pre>
+<p>That is the basic idea behind CDC.</p>
+<h2 id="s25-21"><span class="sec-num">25.21</span> Types of CDC</h2>
+<div class="tbl"><table><thead><tr><th>CDC approach</th><th>Working</th></tr></thead>
+<tbody>
+<tr><td>Timestamp-based</td><td>Query records using their updated timestamps</td></tr>
+<tr><td>Trigger-based</td><td>Database triggers record changes</td></tr>
+<tr><td>Snapshot comparison</td><td>Compare current and previous datasets</td></tr>
+<tr><td>Log-based</td><td>Read database transaction logs</td></tr>
+<tr><td>Application events</td><td>Source application publishes change events</td></tr>
+</tbody></table></div>
+<h3>Log-based CDC architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>PostgreSQL</li><li>Write-Ahead Log (WAL)</li><li>CDC Connector</li><li>Change Events</li><li>Kafka / Event Infrastructure</li><li>Downstream Consumers</li><li>Data Warehouse / Search Index</li></ol>
+</figure>
+<p>Tools such as Debezium can capture PostgreSQL changes using logical replication, perform initial snapshots and subsequently stream change events. <a class="src" href="https://debezium.io/documentation/reference/stable/connectors/postgresql.html?utm_source=chatgpt.com" target="_blank" rel="noopener">Debezium</a></p>
+<h2 id="s25-22"><span class="sec-num">25.22</span> What is PostgreSQL WAL?</h2>
+<p>WAL stands for <strong>Write-Ahead Log</strong>.</p>
+<p>PostgreSQL records changes in its transaction log before the corresponding modified data pages need to be written to permanent storage.</p>
+<p>WAL is important for crash recovery, replication and point-in-time recovery.</p>
+<p>CDC tools can use PostgreSQL's logical decoding capabilities to obtain relevant logical change events.</p>
+<h3>What is LSN?</h3>
+<p>LSN stands for <strong>Log Sequence Number</strong>.</p>
+<p>It represents a position in the PostgreSQL WAL.</p>
+<p>A CDC connector can track its processing position and resume consumption following interruptions, provided the necessary log information remains available.</p>
+<h2 id="s25-23"><span class="sec-num">25.23</span> CDC vs incremental polling</h2>
+<div class="tbl"><table><thead><tr><th>CDC</th><th>Incremental polling</th></tr></thead>
+<tbody>
+<tr><td>Captures source change events</td><td>Periodically queries source records</td></tr>
+<tr><td>Can capture deletions</td><td>Hard deletes may be difficult to detect</td></tr>
+<tr><td>Potentially low latency</td><td>Depends on polling frequency</td></tr>
+<tr><td>More infrastructure complexity</td><td>Relatively straightforward</td></tr>
+<tr><td>Requires suitable source access</td><td>Can work through APIs or websites</td></tr>
+<tr><td>Useful for controlled databases</td><td>Useful for external public sources</td></tr>
+</tbody></table></div>
+<h3>Which would you use for court websites?</h3>
+<p>For an external court website, you generally do not have access to its database transaction logs.</p>
+<p>Therefore, scheduled incremental scraping, source identifiers, content hashes, source timestamps and periodic reconciliation would be more practical.</p>
+<p>For a PostgreSQL database controlled by your organization, log-based CDC may be appropriate.</p>
+
+<div class="ch-part" id="c25-pe"><span class="ch-part-label">Part E</span> Loading Strategies</div>
+
+<h2 id="s25-24"><span class="sec-num">25.24</span> Append vs overwrite vs upsert</h2>
+<p>Suppose a case currently has this status:</p>
+<pre class="code" data-lang="json"><code>{
+  "case_id": "CASE101",
+  "status": "Pending"
+}</code></pre>
+<p>Later, the source reports:</p>
+<pre class="code" data-lang="json"><code>{
+  "case_id": "CASE101",
+  "status": "Disposed"
+}</code></pre>
+<p>How should the destination be updated?</p>
+<div class="tbl"><table><thead><tr><th>Strategy</th><th>Behaviour</th><th>Suitable use</th></tr></thead>
+<tbody>
+<tr><td>Append</td><td>Insert a new row</td><td>Historical events and audit logs</td></tr>
+<tr><td>Overwrite</td><td>Replace existing dataset or partition</td><td>Rebuild analytical summaries</td></tr>
+<tr><td>Upsert</td><td>Insert new records or update existing ones</td><td>Current case status</td></tr>
+<tr><td>Delete and insert</td><td>Remove selected records and reload them</td><td>Controlled partition refresh</td></tr>
+<tr><td>Merge</td><td>Apply insert/update/delete rules</td><td>Data warehouse synchronization</td></tr>
+</tbody></table></div>
+<p>A case-tracking application may use both upsert and append.</p>
+<p>The current case table stores the latest status, while the case history table stores historical changes.</p>
+<h2 id="s25-25"><span class="sec-num">25.25</span> PostgreSQL upsert</h2>
+<pre class="code" data-lang="sql"><code>INSERT INTO cases (
+    case_id,
+    status,
+    updated_at
+)
+VALUES (
+    'CASE101',
+    'Disposed',
+    '2026-12-12 10:00:00+00'
+)
+ON CONFLICT (case_id)
+DO UPDATE SET
+    status = EXCLUDED.status,
+    updated_at = EXCLUDED.updated_at;</code></pre>
+<p>This assumes that <code>case_id</code> has an appropriate unique constraint.</p>
+<h3>Prevent outdated updates</h3>
+<p>Consider two events arriving out of order.</p>
+<pre class="code" data-lang="text"><code>New event: Disposed at 10 AM
+
+Old event: Pending at 9 AM</code></pre>
+<p>The old event should not overwrite the newer state.</p>
+<pre class="code" data-lang="sql"><code>INSERT INTO cases (
+    case_id,
+    status,
+    updated_at
+)
+VALUES (
+    'CASE101',
+    'Pending',
+    '2026-12-12 09:00:00+00'
+)
+ON CONFLICT (case_id)
+DO UPDATE SET
+    status = EXCLUDED.status,
+    updated_at = EXCLUDED.updated_at
+WHERE
+    EXCLUDED.updated_at &gt; cases.updated_at;</code></pre>
+<p>For sources where different changes can share the same timestamp, use an authoritative version or additional ordering information.</p>
+<h2 id="s25-26"><span class="sec-num">25.26</span> Soft delete vs hard delete</h2>
+<h3>Hard delete</h3>
+<pre class="code" data-lang="sql"><code>DELETE FROM cases
+WHERE case_id = 'CASE101';</code></pre>
+<p>The record is removed from the table.</p>
+<h3>Soft delete</h3>
+<pre class="code" data-lang="sql"><code>UPDATE cases
+SET
+    is_deleted = TRUE,
+    deleted_at = CURRENT_TIMESTAMP
+WHERE case_id = 'CASE101';</code></pre>
+<p>The record remains available but is marked as deleted.</p>
+<div class="tbl"><table><thead><tr><th>Soft delete</th><th>Hard delete</th></tr></thead>
+<tbody>
+<tr><td>Preserves historical information</td><td>Removes the record</td></tr>
+<tr><td>Easier auditing and recovery</td><td>Reduces retained data</td></tr>
+<tr><td>Requires filtering</td><td>Simpler active dataset</td></tr>
+<tr><td>Suitable for many business histories</td><td>Suitable when actual removal is required</td></tr>
+</tbody></table></div>
+<p>A scraper should not automatically mark a document as deleted merely because one request failed or a page was temporarily unavailable.</p>
+<p>Deletion detection requires reliable source evidence.</p>
+
+<div class="ch-part" id="c25-pf"><span class="ch-part-label">Part F</span> Data Storage Architecture</div>
+
+<h2 id="s25-27"><span class="sec-num">25.27</span> OLTP vs OLAP</h2>
+<p>These are extremely important data engineering interview concepts.</p>
+<h3>OLTP — Online Transaction Processing</h3>
+<p>OLTP systems handle operational transactions.</p>
+<p>Examples:</p>
+<pre class="code" data-lang="text"><code>Create a user
+Register a case
+Upload a document
+Update contract status
+Save an LLM session
+Process a subscription</code></pre>
+<h3>OLAP — Online Analytical Processing</h3>
+<p>OLAP systems support analytical queries across large datasets.</p>
+<p>Examples:</p>
+<pre class="code" data-lang="text"><code>Calculate yearly revenue
+Compare department productivity
+Analyze five years of judgments
+Calculate monthly LLM consumption
+Identify historical case disposal trends</code></pre>
+<div class="tbl"><table><thead><tr><th>OLTP</th><th>OLAP</th></tr></thead>
+<tbody>
+<tr><td>Operational transactions</td><td>Analytical queries</td></tr>
+<tr><td>Frequent small writes and reads</td><td>Large aggregations and scans</td></tr>
+<tr><td>Current application state</td><td>Historical analysis</td></tr>
+<tr><td>Often normalized schema</td><td>Often analytical or dimensional schema</td></tr>
+<tr><td>Low-latency transactions</td><td>High analytical throughput</td></tr>
+<tr><td>PostgreSQL/MySQL applications</td><td>Redshift, Snowflake, BigQuery and analytical engines</td></tr>
+</tbody></table></div>
+<p>PostgreSQL can also support analytical workloads. The distinction describes the workload and system design, not an absolute limitation of the database.</p>
+<h2 id="s25-28"><span class="sec-num">25.28</span> What is a data warehouse?</h2>
+<p>A data warehouse is a centralized analytical data store designed to support reporting, business intelligence and historical analysis.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>ERP ────────────┐
+CRM ────────────┤
+HRMS ───────────┼── ETL / ELT
+Application ────┘       ↓
+                  Data Warehouse
+                         ↓
+                  MIS / BI / AI</code></pre>
+</figure>
+<p>A data warehouse may contain sales, customer, employee, product and operational information in standardized analytical representations.</p>
+<p>Its purpose is to provide consistent and reliable data for decision-making.</p>
+<h2 id="s25-29"><span class="sec-num">25.29</span> What is a data lake?</h2>
+<p>A data lake stores large volumes of information in flexible formats.</p>
+<p>It may contain:</p>
+<pre class="code" data-lang="text"><code>Raw PDFs
+HTML documents
+JSON metadata
+Images
+Audio recordings
+CSV files
+Parquet datasets
+Application logs</code></pre>
+<p>Cloud object storage such as Amazon S3 is commonly used as a foundation for data lakes.</p>
+<h3>A judicial Raw S3 bucket</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Raw S3
+│
+├── Supreme Court
+├── High Courts
+├── Tribunals
+├── Regulators
+└── Singapore</code></pre>
+</figure>
+<p>This resembles a document-oriented data lake because it preserves large volumes of original information in multiple formats.</p>
+<p>Object storage alone does not provide every capability of a complete managed data lake; cataloging, governance and processing infrastructure may also be required.</p>
+<h2 id="s25-30"><span class="sec-num">25.30</span> What is a data lakehouse?</h2>
+<p>A data lakehouse combines flexible lake storage with warehouse-like data management and analytical capabilities.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Object Storage
+      +
+Managed Table Format
+      +
+Transaction and Schema Management
+      +
+SQL / Analytical Processing
+      ↓
+Data Lakehouse</code></pre>
+</figure>
+<p>Technologies commonly associated with lakehouse architectures include Apache Iceberg, Delta Lake and Apache Hudi.</p>
+<p>They can provide capabilities such as table metadata management, schema evolution, snapshots and transaction semantics over suitable storage.</p>
+<h3>Data lake vs warehouse vs lakehouse</h3>
+<div class="tbl"><table><thead><tr><th>Data lake</th><th>Data warehouse</th><th>Data lakehouse</th></tr></thead>
+<tbody>
+<tr><td>Flexible raw storage</td><td>Structured analytical storage</td><td>Combines lake and warehouse characteristics</td></tr>
+<tr><td>Supports many data formats</td><td>Optimized for analytical tables</td><td>Supports managed tables over flexible storage</td></tr>
+<tr><td>Useful for raw PDFs and JSON</td><td>Useful for KPI dashboards</td><td>Useful for large analytical data platforms</td></tr>
+<tr><td>Requires additional governance</td><td>Usually provides integrated management</td><td>Managed metadata and table operations</td></tr>
+</tbody></table></div>
+<h2 id="s25-31"><span class="sec-num">25.31</span> What is a data mart?</h2>
+<p>A data mart is a focused analytical dataset designed for a particular department or business function.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Enterprise Data Warehouse
+           │
+           ├── Finance Data Mart
+           ├── HR Data Mart
+           ├── Sales Data Mart
+           └── Operations Data Mart</code></pre>
+</figure>
+<p>For a legal technology platform, you could design:</p>
+<div class="tbl"><table><thead><tr><th>Data mart</th><th>Metrics</th></tr></thead>
+<tbody>
+<tr><td>LLM usage</td><td>Tokens, requests, latency, cost</td></tr>
+<tr><td>Billing</td><td>Revenue, subscriptions, renewals</td></tr>
+<tr><td>Contract analytics</td><td>Risk, approvals, expiry</td></tr>
+<tr><td>Litigation analytics</td><td>Hearings, case status, pendency</td></tr>
+<tr><td>Judicial ingestion</td><td>OCR success, processing failures, freshness</td></tr>
+</tbody></table></div>
+<p>A data mart simplifies department-specific reporting without requiring every dashboard to query the entire underlying platform.</p>
+
+<div class="ch-part" id="c25-pg"><span class="ch-part-label">Part G</span> Medallion Architecture</div>
+
+<h2 id="s25-32"><span class="sec-num">25.32</span> What is medallion architecture?</h2>
+<p>Medallion architecture organizes data into successive quality layers.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>              DATA SOURCES
+                   ↓
+             BRONZE LAYER
+                Raw Data
+                   ↓
+             SILVER LAYER
+        Clean and Validated Data
+                   ↓
+               GOLD LAYER
+          Business-Ready Data
+                   ↓
+          Reports / AI / Search</code></pre>
+</figure>
+<h2 id="s25-33"><span class="sec-num">25.33</span> Bronze layer</h2>
+<p>The Bronze layer preserves raw source information.</p>
+<p>For judicial ingestion:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>bronze/
+├── supreme_court/
+│   ├── pdf/
+│   └── metadata/
+├── high_courts/
+├── tribunals/
+└── singapore/</code></pre>
+</figure>
+<p>Store original documents, source URLs, timestamps, checksums, raw responses and ingestion identifiers.</p>
+<h3>Why retain raw data?</h3>
+<p>If your transformation rules change, you can reprocess existing source data without necessarily scraping everything again.</p>
+<p>It also supports auditing and troubleshooting.</p>
+<h2 id="s25-34"><span class="sec-num">25.34</span> Silver layer</h2>
+<p>The Silver layer contains cleaned and standardized information.</p>
+<p>For a proposed pipeline:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>silver/
+├── canonical_documents/
+├── normalized_metadata/
+├── extracted_text/
+└── validated_ai_extractions/</code></pre>
+</figure>
+<p>Typical operations include entity resolution, metadata normalization, duplicate detection, canonical selection, OCR and schema validation.</p>
+<p>A clean S3 bucket is conceptually similar to part of the Silver layer.</p>
+<h2 id="s25-35"><span class="sec-num">25.35</span> Gold layer</h2>
+<p>The Gold layer contains information optimized for specific downstream business requirements.</p>
+<p>Examples:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>gold/
+├── monthly_case_statistics/
+├── court_performance/
+├── judicial_search_records/
+└── ingestion_quality_metrics/</code></pre>
+</figure>
+<p>This layer may contain aggregated tables, reporting datasets and search-ready projections.</p>
+<h3>Applying medallion architecture to a legal-data project</h3>
+<div class="tbl"><table><thead><tr><th>Layer</th><th>Proposed implementation</th></tr></thead>
+<tbody>
+<tr><td>Bronze</td><td>Raw S3 with original PDFs, HTML and JSON</td></tr>
+<tr><td>Silver</td><td>Clean S3, normalized metadata and validated extraction outputs</td></tr>
+<tr><td>Gold</td><td>Analytical tables, OpenSearch projections and MIS datasets</td></tr>
+</tbody></table></div>
+<p>This is a conceptual mapping of an architecture, not a requirement to rename existing buckets.</p>

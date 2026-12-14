@@ -1,0 +1,737 @@
+<aside class="callout tip" data-title="Target role"><p>SQL is one of the <strong>most important technical skills for an AI Engineer interview</strong>, particularly because the job involves Python development, data analysis, automated MIS reporting and business dashboards. Experience with PostgreSQL, Django ORM, SQLAlchemy, RDS, judicial metadata and LLM usage tracking gives practical examples to discuss.</p></aside>
+<p>This chapter covers SQL fundamentals, advanced analytical queries, database internals, performance optimization and AI-powered database applications.</p>
+
+<div class="ch-part" id="c28-pa"><span class="ch-part-label">Part A</span> Database Fundamentals</div>
+
+<h2 id="s28-1"><span class="sec-num">28.1</span> What is a database?</h2>
+<p>A database is an organized collection of information that can be stored, retrieved, updated and managed efficiently.</p>
+<p>Imagine an organization maintaining information about employees, customers, transactions, expenses and departments.</p>
+<p>Instead of maintaining hundreds of independent Excel files, it can store this information in a centralized database.</p>
+<figure class="fig">
+<ol class="flow"><li>Application</li><li>Database Management System</li><li>Stored Data</li></ol>
+</figure>
+<h2 id="s28-2"><span class="sec-num">28.2</span> What is DBMS?</h2>
+<p>DBMS stands for <strong>Database Management System</strong>.</p>
+<p>It is software that allows applications to manage databases.</p>
+<p>Its responsibilities include data storage, retrieval, security, concurrent access, backup, recovery and integrity management.</p>
+<h2 id="s28-3"><span class="sec-num">28.3</span> What is RDBMS?</h2>
+<p>RDBMS stands for <strong>Relational Database Management System</strong>.</p>
+<p>It organizes information into tables containing rows and columns and supports relationships between tables.</p>
+<h3>Example: Employee table</h3>
+<div class="tbl"><table><thead><tr><th class="num">employee_id</th><th>name</th><th class="num">department_id</th></tr></thead>
+<tbody>
+<tr><td class="num">101</td><td>Amit</td><td class="num">1</td></tr>
+<tr><td class="num">102</td><td>Neha</td><td class="num">2</td></tr>
+<tr><td class="num">103</td><td>Priya</td><td class="num">1</td></tr>
+</tbody></table></div>
+<h3>Department table</h3>
+<div class="tbl"><table><thead><tr><th class="num">department_id</th><th>department_name</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>IT</td></tr>
+<tr><td class="num">2</td><td>Finance</td></tr>
+</tbody></table></div>
+<p>The <code>department_id</code> creates a relationship between the tables.</p>
+<p>Examples of relational database systems include PostgreSQL, MySQL, Oracle Database, SQLite and Microsoft SQL Server.</p>
+<h2 id="s28-4"><span class="sec-num">28.4</span> SQL vs NoSQL</h2>
+<div class="tbl"><table><thead><tr><th>SQL databases</th><th>NoSQL databases</th></tr></thead>
+<tbody>
+<tr><td>Primarily relational data models</td><td>Multiple nonrelational data models</td></tr>
+<tr><td>Usually explicitly defined schemas</td><td>Often more flexible schemas</td></tr>
+<tr><td>Tables and relationships</td><td>Documents, key-value pairs, graphs or wide columns</td></tr>
+<tr><td>SQL query language</td><td>Database-specific query interfaces</td></tr>
+<tr><td>Strong support for relational joins</td><td>Relationship capabilities vary</td></tr>
+<tr><td>PostgreSQL, MySQL</td><td>MongoDB, Redis, Cassandra, Neo4j</td></tr>
+</tbody></table></div>
+<p>NoSQL databases can also support transactions and strong consistency. These properties depend on the particular database rather than whether it uses SQL.</p>
+<h3>When should you use each?</h3>
+<div class="tbl"><table><thead><tr><th>Requirement</th><th>Suitable database</th></tr></thead>
+<tbody>
+<tr><td>Subscription and billing management</td><td>PostgreSQL</td></tr>
+<tr><td>Employee information</td><td>PostgreSQL</td></tr>
+<tr><td>Contract management</td><td>PostgreSQL</td></tr>
+<tr><td>Flexible JSON documents</td><td>PostgreSQL JSONB or MongoDB</td></tr>
+<tr><td>Temporary session caching</td><td>Redis</td></tr>
+<tr><td>Live processing events</td><td>Redis Streams</td></tr>
+<tr><td>Full-text legal search</td><td>OpenSearch</td></tr>
+<tr><td>Vector similarity search</td><td>PostgreSQL with pgvector or vector-search engine</td></tr>
+<tr><td>Knowledge graph relationships</td><td>Neo4j or another graph database</td></tr>
+</tbody></table></div>
+<p>A production AI application can use multiple storage technologies for different responsibilities. This is known as <strong>polyglot persistence</strong>.</p>
+<h2 id="s28-5"><span class="sec-num">28.5</span> What is PostgreSQL?</h2>
+<p>PostgreSQL is an open-source object-relational database management system.</p>
+<p>Important capabilities include relational transactions, complex SQL queries, indexing, JSONB, extensibility, full-text search, concurrency management and replication.</p>
+<p>With extensions such as pgvector, PostgreSQL can also support embedding storage and vector similarity search.</p>
+<h3>Why PostgreSQL is useful for AI applications</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>PostgreSQL
+│
+├── User and organization information
+├── Document metadata
+├── AI conversation history
+├── Model usage records
+├── Processing job status
+├── Structured LLM output
+├── Embedding vectors
+└── Business analytics</code></pre>
+</figure>
+<p>You do not necessarily need a separate database for every AI feature.</p>
+
+<div class="ch-part" id="c28-pb"><span class="ch-part-label">Part B</span> SQL Command Categories</div>
+
+<h2 id="s28-6"><span class="sec-num">28.6</span> What is SQL?</h2>
+<p>SQL stands for <strong>Structured Query Language</strong>.</p>
+<p>It is used to define, retrieve, manipulate and control information in relational databases.</p>
+<p>SQL is predominantly declarative.</p>
+<p>Instead of specifying exactly how the database should search every row, you describe the result you want.</p>
+<pre class="code" data-lang="sql"><code>SELECT name
+FROM employees
+WHERE salary &gt; 50000;</code></pre>
+<p>The database determines an appropriate execution strategy.</p>
+<h2 id="s28-7"><span class="sec-num">28.7</span> DDL, DML, DQL, DCL and TCL</h2>
+<div class="tbl"><table><thead><tr><th>Category</th><th>Full form</th><th>Common commands</th></tr></thead>
+<tbody>
+<tr><td>DDL</td><td>Data Definition Language</td><td>CREATE, ALTER, DROP, TRUNCATE</td></tr>
+<tr><td>DML</td><td>Data Manipulation Language</td><td>INSERT, UPDATE, DELETE</td></tr>
+<tr><td>DQL</td><td>Data Query Language</td><td>SELECT</td></tr>
+<tr><td>DCL</td><td>Data Control Language</td><td>GRANT, REVOKE</td></tr>
+<tr><td>TCL</td><td>Transaction Control Language</td><td>COMMIT, ROLLBACK, SAVEPOINT</td></tr>
+</tbody></table></div>
+<p>These categories are common teaching classifications; terminology can differ between SQL references.</p>
+<h3>DDL example</h3>
+<pre class="code" data-lang="sql"><code>CREATE TABLE employees (
+    employee_id INTEGER PRIMARY KEY,
+    name VARCHAR(100),
+    salary NUMERIC(12, 2)
+);</code></pre>
+<h3>DML example</h3>
+<pre class="code" data-lang="sql"><code>INSERT INTO employees
+VALUES (101, 'Amit', 50000);</code></pre>
+<pre class="code" data-lang="sql"><code>UPDATE employees
+SET salary = 60000
+WHERE employee_id = 101;</code></pre>
+<h3>DQL example</h3>
+<pre class="code" data-lang="sql"><code>SELECT * FROM employees;</code></pre>
+<h3>DCL example</h3>
+<pre class="code" data-lang="sql"><code>GRANT SELECT ON employees TO analyst;</code></pre>
+<h3>TCL example</h3>
+<pre class="code" data-lang="sql"><code>BEGIN;
+
+UPDATE employees
+SET salary = 70000
+WHERE employee_id = 101;
+
+ROLLBACK;</code></pre>
+<p>The update is undone when the transaction is rolled back.</p>
+<h2 id="s28-8"><span class="sec-num">28.8</span> DELETE vs TRUNCATE vs DROP</h2>
+<div class="tbl"><table><thead><tr><th>DELETE</th><th>TRUNCATE</th><th>DROP</th></tr></thead>
+<tbody>
+<tr><td>Removes selected or all rows</td><td>Removes all rows</td><td>Removes the database object</td></tr>
+<tr><td>Supports WHERE</td><td>Does not support WHERE</td><td>Does not support WHERE</td></tr>
+<tr><td>Table remains</td><td>Table remains</td><td>Table no longer exists</td></tr>
+<tr><td>Row-level deletion behavior</td><td>Bulk table-emptying operation</td><td>Schema modification</td></tr>
+</tbody></table></div>
+<pre class="code" data-lang="sql"><code>DELETE FROM employees
+WHERE employee_id = 101;</code></pre>
+<pre class="code" data-lang="sql"><code>TRUNCATE TABLE employees;</code></pre>
+<pre class="code" data-lang="sql"><code>DROP TABLE employees;</code></pre>
+<h3>Tricky interview question</h3>
+<p>Can TRUNCATE be rolled back?</p>
+<p><strong>Yes, in PostgreSQL, TRUNCATE is transactional and can be rolled back before commit.</strong></p>
+<p>Do not assume the transaction behavior of DDL operations is identical across all database systems.</p>
+
+<div class="ch-part" id="c28-pc"><span class="ch-part-label">Part C</span> Data Types, Keys and Constraints</div>
+
+<h2 id="s28-9"><span class="sec-num">28.9</span> Important PostgreSQL data types</h2>
+<div class="tbl"><table><thead><tr><th>Data type</th><th>Example use</th></tr></thead>
+<tbody>
+<tr><td>INTEGER</td><td>Number of documents</td></tr>
+<tr><td>BIGINT</td><td>Large token counts</td></tr>
+<tr><td>NUMERIC</td><td>Monetary amounts</td></tr>
+<tr><td>REAL</td><td>Approximate numerical values</td></tr>
+<tr><td>DOUBLE PRECISION</td><td>Higher-precision floating-point values</td></tr>
+<tr><td>VARCHAR</td><td>Bounded strings</td></tr>
+<tr><td>TEXT</td><td>Document content</td></tr>
+<tr><td>BOOLEAN</td><td>Active/inactive status</td></tr>
+<tr><td>DATE</td><td>Judgment date</td></tr>
+<tr><td>TIMESTAMP</td><td>Local date and time</td></tr>
+<tr><td>TIMESTAMPTZ</td><td>Timestamp representing an instant</td></tr>
+<tr><td>UUID</td><td>Session and document identifiers</td></tr>
+<tr><td>JSONB</td><td>Structured extraction results</td></tr>
+<tr><td>BYTEA</td><td>Binary data</td></tr>
+<tr><td>ARRAY</td><td>Collections of compatible values</td></tr>
+</tbody></table></div>
+<h3>NUMERIC vs floating point</h3>
+<p>For financial information, prefer an appropriate exact decimal type.</p>
+<pre class="code" data-lang="sql"><code>salary NUMERIC(12, 2)</code></pre>
+<p>For approximate scientific measurements, embeddings and statistical calculations, floating-point types may be appropriate.</p>
+<h3>TIMESTAMP vs TIMESTAMPTZ</h3>
+<p><code>TIMESTAMP</code> stores date and time without timezone information.</p>
+<p><code>TIMESTAMPTZ</code> represents an instant and displays it according to the configured timezone. It does not preserve the original timezone name.</p>
+<p>For an application operating across multiple countries, <code>TIMESTAMPTZ</code> is generally appropriate for events such as request creation and processing completion.</p>
+<h2 id="s28-10"><span class="sec-num">28.10</span> Types of database keys</h2>
+<div class="tbl"><table><thead><tr><th>Key</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Primary key</td><td>Selected unique identifier for a row</td></tr>
+<tr><td>Foreign key</td><td>Reference to a key in a related table</td></tr>
+<tr><td>Candidate key</td><td>Minimal set of columns capable of uniquely identifying a row</td></tr>
+<tr><td>Super key</td><td>Any set of columns capable of uniquely identifying a row</td></tr>
+<tr><td>Alternate key</td><td>Candidate key not selected as primary key</td></tr>
+<tr><td>Composite key</td><td>Key consisting of multiple columns</td></tr>
+<tr><td>Natural key</td><td>Identifier originating from business information</td></tr>
+<tr><td>Surrogate key</td><td>Artificial identifier generated for database usage</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<pre class="code" data-lang="sql"><code>CREATE TABLE documents (
+    id UUID PRIMARY KEY,
+    source TEXT NOT NULL,
+    source_document_id TEXT NOT NULL,
+    UNIQUE (source, source_document_id)
+);</code></pre>
+<p>Here, <code>id</code> is a surrogate primary key.</p>
+<p>The combination of <code>source</code> and <code>source_document_id</code> is a composite business key.</p>
+<p>This is particularly useful for preventing duplicate judicial source records.</p>
+<h2 id="s28-11"><span class="sec-num">28.11</span> Primary key vs unique key</h2>
+<div class="tbl"><table><thead><tr><th>Primary key</th><th>UNIQUE constraint</th></tr></thead>
+<tbody>
+<tr><td>One primary key constraint per table</td><td>Multiple UNIQUE constraints allowed</td></tr>
+<tr><td>Cannot contain NULL values</td><td>PostgreSQL ordinarily permits multiple NULL values</td></tr>
+<tr><td>Identifies a row</td><td>Enforces uniqueness</td></tr>
+<tr><td>Can contain multiple columns</td><td>Can contain multiple columns</td></tr>
+</tbody></table></div>
+<p>A primary key can be a composite key.</p>
+<pre class="code" data-lang="sql"><code>PRIMARY KEY (organization_id, user_id)</code></pre>
+<h2 id="s28-12"><span class="sec-num">28.12</span> Foreign keys</h2>
+<p>A foreign key maintains referential integrity between related tables.</p>
+<pre class="code" data-lang="sql"><code>CREATE TABLE departments (
+    department_id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL
+);</code></pre>
+<pre class="code" data-lang="sql"><code>CREATE TABLE employees (
+    employee_id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    department_id INTEGER
+        REFERENCES departments(department_id)
+);</code></pre>
+<p>You cannot ordinarily assign an employee to a nonexistent department.</p>
+<h3>Foreign key deletion behavior</h3>
+<div class="tbl"><table><thead><tr><th>Action</th><th>Behavior</th></tr></thead>
+<tbody>
+<tr><td>CASCADE</td><td>Delete or update related referencing records as applicable</td></tr>
+<tr><td>SET NULL</td><td>Set referencing field to NULL</td></tr>
+<tr><td>SET DEFAULT</td><td>Apply the configured default</td></tr>
+<tr><td>RESTRICT</td><td>Prevent conflicting operation</td></tr>
+<tr><td>NO ACTION</td><td>Require the constraint to be satisfied at its applicable checking time</td></tr>
+</tbody></table></div>
+<p>Be careful with <code>ON DELETE CASCADE</code> in legal applications. Deleting an organization or matter could otherwise remove associated records unintentionally.</p>
+<h2 id="s28-13"><span class="sec-num">28.13</span> Database constraints</h2>
+<pre class="code" data-lang="sql"><code>CREATE TABLE transactions (
+
+    transaction_id UUID PRIMARY KEY,
+
+    invoice_number TEXT UNIQUE,
+
+    revenue NUMERIC(18, 2) NOT NULL,
+
+    currency CHAR(3) NOT NULL DEFAULT 'INR',
+
+    status TEXT CHECK (
+        status IN (
+            'pending',
+            'completed',
+            'failed'
+        )
+    )
+);</code></pre>
+<div class="tbl"><table><thead><tr><th>Constraint</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>PRIMARY KEY</td><td>Unique row identity</td></tr>
+<tr><td>FOREIGN KEY</td><td>Referential integrity</td></tr>
+<tr><td>UNIQUE</td><td>Prevent duplicate values</td></tr>
+<tr><td>NOT NULL</td><td>Require a value</td></tr>
+<tr><td>CHECK</td><td>Enforce a specified condition</td></tr>
+<tr><td>DEFAULT</td><td>Supply a default when omitted</td></tr>
+</tbody></table></div>
+<p>Technically, <code>DEFAULT</code> provides a value rather than validating one.</p>
+<p><strong>Database constraints protect data integrity even if application-level validation fails.</strong></p>
+
+<div class="ch-part" id="c28-pd"><span class="ch-part-label">Part D</span> Database Normalization</div>
+
+<h2 id="s28-14"><span class="sec-num">28.14</span> What is database normalization?</h2>
+<p>Database normalization organizes relational data to reduce unnecessary duplication and avoid inconsistent updates.</p>
+<p>Consider:</p>
+<div class="tbl"><table><thead><tr><th>Employee ID</th><th>Employee</th><th>Department</th><th>Department manager</th></tr></thead>
+<tbody>
+<tr><td>101</td><td>Amit</td><td>IT</td><td>Rajesh</td></tr>
+<tr><td>102</td><td>Neha</td><td>IT</td><td>Rajesh</td></tr>
+<tr><td>103</td><td>Priya</td><td>Finance</td><td>Kavita</td></tr>
+</tbody></table></div>
+<p>The IT department manager is repeated in multiple rows.</p>
+<p>If the IT manager changes, every relevant row must be updated.</p>
+<p>A normalized design separates employee and department information.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Employees
+    ↓ department_id
+Departments</code></pre>
+</figure>
+<h2 id="s28-15"><span class="sec-num">28.15</span> Database anomalies</h2>
+<div class="tbl"><table><thead><tr><th>Anomaly</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Insertion anomaly</td><td>Cannot create a department until an employee exists</td></tr>
+<tr><td>Update anomaly</td><td>Manager information must be changed in multiple rows</td></tr>
+<tr><td>Deletion anomaly</td><td>Deleting the last employee also removes department information</td></tr>
+</tbody></table></div>
+<p>Normalization helps reduce these problems.</p>
+<h2 id="s28-16"><span class="sec-num">28.16</span> First Normal Form — 1NF</h2>
+<p>In the conventional relational design interpretation, values should be atomic for their intended domain, without repeating groups of fields.</p>
+<h3>Before</h3>
+<div class="tbl"><table><thead><tr><th>Employee ID</th><th>Name</th><th>Skills</th></tr></thead>
+<tbody>
+<tr><td>101</td><td>Amit</td><td>Python, SQL, AWS</td></tr>
+</tbody></table></div>
+<h3>After</h3>
+<div class="tbl"><table><thead><tr><th>Employee ID</th><th>Skill</th></tr></thead>
+<tbody>
+<tr><td>101</td><td>Python</td></tr>
+<tr><td>101</td><td>SQL</td></tr>
+<tr><td>101</td><td>AWS</td></tr>
+</tbody></table></div>
+<p>This representation makes individual skills easier to query, constrain and relate to other information.</p>
+<p>PostgreSQL also supports arrays and JSONB, which can be appropriate when the application intentionally treats collections as a single attribute.</p>
+<h2 id="s28-17"><span class="sec-num">28.17</span> Second Normal Form — 2NF</h2>
+<p>A table must satisfy 1NF, and non-prime attributes must not depend on only part of a candidate key.</p>
+<p>Consider:</p>
+<div class="tbl"><table><thead><tr><th>Student ID</th><th>Course ID</th><th>Student name</th><th>Course name</th><th class="num">Marks</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>C1</td><td>Amit</td><td>Python</td><td class="num">80</td></tr>
+<tr><td>1</td><td>C2</td><td>Amit</td><td>SQL</td><td class="num">90</td></tr>
+</tbody></table></div>
+<p>Composite key:</p>
+<pre class="code" data-lang="text"><code>(student_id, course_id)</code></pre>
+<p>Student name depends only on <code>student_id</code>.</p>
+<p>Course name depends only on <code>course_id</code>.</p>
+<p>Marks depend on both.</p>
+<p>The normalized solution is:</p>
+<pre class="code" data-lang="text"><code>Students(student_id, student_name)
+
+Courses(course_id, course_name)
+
+Results(student_id, course_id, marks)</code></pre>
+<h2 id="s28-18"><span class="sec-num">28.18</span> Third Normal Form — 3NF</h2>
+<p>In the usual introductory formulation, a table should satisfy 2NF and avoid transitive dependencies of non-key attributes on candidate keys.</p>
+<p>Example:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>employee_id → department_id → department_name</code></pre>
+</figure>
+<p>Instead of storing department names repeatedly in the employee table, move department information into a separate table.</p>
+<pre class="code" data-lang="text"><code>Employees(employee_id, name, department_id)
+
+Departments(department_id, department_name)</code></pre>
+<h2 id="s28-19"><span class="sec-num">28.19</span> What is BCNF?</h2>
+<p>BCNF stands for <strong>Boyce-Codd Normal Form</strong>.</p>
+<p>For every nontrivial functional dependency, the determinant must be a super key.</p>
+<p>BCNF is stricter than 3NF and addresses certain dependency problems that can remain in a 3NF design.</p>
+<h3>Normalization comparison</h3>
+<div class="tbl"><table><thead><tr><th>Normal form</th><th>Main objective</th></tr></thead>
+<tbody>
+<tr><td>1NF</td><td>Atomic values and elimination of repeating groups</td></tr>
+<tr><td>2NF</td><td>Eliminate partial dependencies</td></tr>
+<tr><td>3NF</td><td>Eliminate inappropriate transitive dependencies</td></tr>
+<tr><td>BCNF</td><td>Ensure every nontrivial determinant is a super key</td></tr>
+</tbody></table></div>
+<p>For most application-development interviews, understanding the first three normal forms with examples is especially important.</p>
+<h2 id="s28-20"><span class="sec-num">28.20</span> What is denormalization?</h2>
+<p>Denormalization intentionally introduces selected redundancy to simplify or accelerate read operations.</p>
+<p>For example, instead of calculating daily LLM usage from millions of request records every time a dashboard loads, maintain a summarized table.</p>
+<figure class="fig">
+<ol class="flow"><li>llm_request_logs</li><li>daily_llm_usage_summary</li><li>Dashboard</li></ol>
+</figure>
+<div class="tbl"><table><thead><tr><th>Normalization</th><th>Denormalization</th></tr></thead>
+<tbody>
+<tr><td>Reduces duplication</td><td>Intentionally introduces selected redundancy</td></tr>
+<tr><td>Improves update consistency</td><td>Can improve analytical read performance</td></tr>
+<tr><td>Often requires more joins</td><td>Can simplify queries</td></tr>
+<tr><td>Suitable for operational data</td><td>Useful for reporting and search projections</td></tr>
+</tbody></table></div>
+<p>For your application, normalized PostgreSQL records can remain authoritative, while OpenSearch and analytical summary tables contain denormalized representations.</p>
+
+<div class="ch-part" id="c28-pe"><span class="ch-part-label">Part E</span> SQL Queries and Filtering</div>
+
+<p>The following examples use this employee dataset.</p>
+<pre class="code" data-lang="sql"><code>CREATE TABLE employees (
+    employee_id INT PRIMARY KEY,
+    name TEXT NOT NULL,
+    department TEXT,
+    salary NUMERIC(12, 2),
+    joining_date DATE
+);</code></pre>
+<pre class="code" data-lang="sql"><code>INSERT INTO employees VALUES
+(101, 'Amit', 'IT', 50000, '2023-01-10'),
+(102, 'Neha', 'IT', 80000, '2022-03-15'),
+(103, 'Priya', 'HR', 60000, '2024-02-20'),
+(104, 'Rahul', 'Finance', 70000, '2023-06-01'),
+(105, 'Sneha', 'IT', 80000, '2021-08-12'),
+(106, 'Karan', 'HR', 40000, '2025-01-15');</code></pre>
+<div class="tbl"><table><thead><tr><th class="num">Employee ID</th><th>Name</th><th>Department</th><th class="num">Salary</th></tr></thead>
+<tbody>
+<tr><td class="num">101</td><td>Amit</td><td>IT</td><td class="num">50,000</td></tr>
+<tr><td class="num">102</td><td>Neha</td><td>IT</td><td class="num">80,000</td></tr>
+<tr><td class="num">103</td><td>Priya</td><td>HR</td><td class="num">60,000</td></tr>
+<tr><td class="num">104</td><td>Rahul</td><td>Finance</td><td class="num">70,000</td></tr>
+<tr><td class="num">105</td><td>Sneha</td><td>IT</td><td class="num">80,000</td></tr>
+<tr><td class="num">106</td><td>Karan</td><td>HR</td><td class="num">40,000</td></tr>
+</tbody></table></div>
+<h2 id="s28-21"><span class="sec-num">28.21</span> SELECT, WHERE and DISTINCT</h2>
+<p>Retrieve selected columns:</p>
+<pre class="code" data-lang="sql"><code>SELECT name, salary
+FROM employees;</code></pre>
+<p>Filter records:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM employees
+WHERE salary &gt; 60000;</code></pre>
+<p>Retrieve unique departments:</p>
+<pre class="code" data-lang="sql"><code>SELECT DISTINCT department
+FROM employees;</code></pre>
+<p>Result:</p>
+<pre class="code" data-lang="output"><code>IT
+HR
+Finance</code></pre>
+<p>Without an <code>ORDER BY</code>, SQL does not guarantee the output order.</p>
+<h2 id="s28-22"><span class="sec-num">28.22</span> SQL filtering operators</h2>
+<div class="tbl"><table><thead><tr><th>Operator</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>=</code></td><td>Equality</td></tr>
+<tr><td><code>&lt;&gt;</code> or <code>!=</code></td><td>Inequality</td></tr>
+<tr><td><code>&gt;</code></td><td>Greater than</td></tr>
+<tr><td><code>&lt;</code></td><td>Less than</td></tr>
+<tr><td><code>BETWEEN</code></td><td>Inclusive range</td></tr>
+<tr><td><code>IN</code></td><td>Match values in a collection</td></tr>
+<tr><td><code>LIKE</code></td><td>Pattern matching</td></tr>
+<tr><td><code>ILIKE</code></td><td>Case-insensitive pattern matching in PostgreSQL</td></tr>
+<tr><td><code>IS NULL</code></td><td>Check missing values</td></tr>
+<tr><td><code>EXISTS</code></td><td>Check whether a subquery returns rows</td></tr>
+</tbody></table></div>
+<p>Examples:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM employees
+WHERE salary BETWEEN 50000 AND 80000;</code></pre>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM employees
+WHERE department IN ('IT', 'Finance');</code></pre>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM employees
+WHERE name ILIKE 'a%';</code></pre>
+<h3>LIKE wildcards</h3>
+<div class="tbl"><table><thead><tr><th>Wildcard</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>%</code></td><td>Zero or more characters</td></tr>
+<tr><td><code>_</code></td><td>Exactly one character</td></tr>
+</tbody></table></div>
+<pre class="code" data-lang="sql"><code>WHERE name LIKE 'A%'</code></pre>
+<p>Names starting with A.</p>
+<pre class="code" data-lang="sql"><code>WHERE name LIKE '%a'</code></pre>
+<p>Names ending with a.</p>
+<pre class="code" data-lang="sql"><code>WHERE name LIKE '%mit%'</code></pre>
+<p>Names containing mit.</p>
+<h2 id="s28-23"><span class="sec-num">28.23</span> Handling NULL values</h2>
+<p>NULL represents missing or unknown information.</p>
+<p>The following is incorrect:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM employees
+WHERE salary = NULL;</code></pre>
+<p>Correct:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM employees
+WHERE salary IS NULL;</code></pre>
+<p>To retrieve non-missing values:</p>
+<pre class="code" data-lang="sql"><code>WHERE salary IS NOT NULL</code></pre>
+<h3>COALESCE</h3>
+<p><code>COALESCE()</code> returns the first non-NULL argument.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    name,
+    COALESCE(salary, 0) AS salary
+FROM employees;</code></pre>
+<p>Do not automatically replace unknown financial information with zero unless that is the intended business rule.</p>
+<h3>NULLIF</h3>
+<p>Returns NULL if two expressions are equal.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    profit / NULLIF(revenue, 0) * 100
+    AS profit_margin
+FROM sales;</code></pre>
+<p>This prevents division by zero.</p>
+<h2 id="s28-24"><span class="sec-num">28.24</span> ORDER BY, LIMIT and OFFSET</h2>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM employees
+ORDER BY salary DESC, employee_id ASC
+LIMIT 3;</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th>Name</th><th class="num">Salary</th></tr></thead>
+<tbody>
+<tr><td>Neha</td><td class="num">80,000</td></tr>
+<tr><td>Sneha</td><td class="num">80,000</td></tr>
+<tr><td>Rahul</td><td class="num">70,000</td></tr>
+</tbody></table></div>
+<p>Pagination:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM employees
+ORDER BY employee_id
+LIMIT 20 OFFSET 40;</code></pre>
+<p>This retrieves up to 20 rows after skipping 40 rows.</p>
+<p>For large offsets, keyset pagination may be more efficient.</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM employees
+WHERE employee_id &gt; 140
+ORDER BY employee_id
+LIMIT 20;</code></pre>
+<p>This is particularly relevant to APIs retrieving millions of judicial records.</p>
+
+<div class="ch-part" id="c28-pf"><span class="ch-part-label">Part F</span> Aggregations and Business Analytics</div>
+
+<h2 id="s28-25"><span class="sec-num">28.25</span> Aggregate functions</h2>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>COUNT()</code></td><td>Count records or non-NULL values</td></tr>
+<tr><td><code>SUM()</code></td><td>Calculate total</td></tr>
+<tr><td><code>AVG()</code></td><td>Calculate arithmetic mean</td></tr>
+<tr><td><code>MIN()</code></td><td>Find minimum</td></tr>
+<tr><td><code>MAX()</code></td><td>Find maximum</td></tr>
+<tr><td><code>STDDEV()</code></td><td>Calculate sample standard deviation in PostgreSQL</td></tr>
+<tr><td><code>VARIANCE()</code></td><td>Calculate sample variance in PostgreSQL</td></tr>
+</tbody></table></div>
+<pre class="code" data-lang="sql"><code>SELECT
+    COUNT(*) AS total_employees,
+    SUM(salary) AS total_salary,
+    AVG(salary) AS average_salary,
+    MAX(salary) AS highest_salary,
+    MIN(salary) AS lowest_salary
+FROM employees;</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Value</th></tr></thead>
+<tbody>
+<tr><td>Total employees</td><td class="num">6</td></tr>
+<tr><td>Total salary</td><td class="num">₹3,80,000</td></tr>
+<tr><td>Average salary</td><td class="num">₹63,333.33</td></tr>
+<tr><td>Highest salary</td><td class="num">₹80,000</td></tr>
+<tr><td>Lowest salary</td><td class="num">₹40,000</td></tr>
+</tbody></table></div>
+<h2 id="s28-26"><span class="sec-num">28.26</span> COUNT(*) vs COUNT(column) vs COUNT(DISTINCT column)</h2>
+<pre class="code" data-lang="sql"><code>SELECT COUNT(*)
+FROM employees;</code></pre>
+<p>Counts every row.</p>
+<pre class="code" data-lang="sql"><code>SELECT COUNT(salary)
+FROM employees;</code></pre>
+<p>Counts rows containing a non-NULL salary.</p>
+<pre class="code" data-lang="sql"><code>SELECT COUNT(DISTINCT department)
+FROM employees;</code></pre>
+<p>Counts unique non-NULL departments.</p>
+<p>Result:</p>
+<pre class="code" data-lang="output"><code>3</code></pre>
+<p>This distinction matters when calculating document counts, active users, unique sessions and LLM requests.</p>
+<p>One user session may generate multiple model requests, so counting request rows is not equivalent to counting sessions.</p>
+<h2 id="s28-27"><span class="sec-num">28.27</span> GROUP BY</h2>
+<p><code>GROUP BY</code> combines records into categories and calculates aggregated results.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    department,
+    COUNT(*) AS employee_count,
+    SUM(salary) AS total_salary,
+    AVG(salary) AS average_salary
+FROM employees
+GROUP BY department;</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Department</th><th class="num">Employees</th><th class="num">Total salary</th><th class="num">Average salary</th></tr></thead>
+<tbody>
+<tr><td>IT</td><td class="num">3</td><td class="num">2,10,000</td><td class="num">70,000</td></tr>
+<tr><td>HR</td><td class="num">2</td><td class="num">1,00,000</td><td class="num">50,000</td></tr>
+<tr><td>Finance</td><td class="num">1</td><td class="num">70,000</td><td class="num">70,000</td></tr>
+</tbody></table></div>
+<p>This is equivalent to Pandas:</p>
+<pre class="code" data-lang="python"><code>df.groupby("department")["salary"].agg(
+    ["count", "sum", "mean"]
+)</code></pre>
+<p>Whenever the data already resides in PostgreSQL, consider performing suitable aggregations in SQL instead of loading all records into Pandas.</p>
+<h2 id="s28-28"><span class="sec-num">28.28</span> WHERE vs HAVING</h2>
+<p>This is one of the most frequently asked SQL interview questions.</p>
+<h3>WHERE</h3>
+<p>Filters individual rows before aggregation.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    department,
+    AVG(salary)
+FROM employees
+WHERE salary &gt; 50000
+GROUP BY department;</code></pre>
+<h3>HAVING</h3>
+<p>Filters groups after aggregation.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    department,
+    AVG(salary) AS average_salary
+FROM employees
+GROUP BY department
+HAVING AVG(salary) &gt; 60000;</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Department</th><th class="num">Average salary</th></tr></thead>
+<tbody>
+<tr><td>IT</td><td class="num">70,000</td></tr>
+<tr><td>Finance</td><td class="num">70,000</td></tr>
+</tbody></table></div>
+<div class="tbl"><table><thead><tr><th>WHERE</th><th>HAVING</th></tr></thead>
+<tbody>
+<tr><td>Filters rows</td><td>Filters groups</td></tr>
+<tr><td>Applied before grouping</td><td>Applied after grouping</td></tr>
+<tr><td>Generally cannot directly filter using aggregate functions</td><td>Commonly uses aggregate conditions</td></tr>
+</tbody></table></div>
+<h2 id="s28-29"><span class="sec-num">28.29</span> SQL logical execution order</h2>
+<p>Although SQL is written in this order:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+FROM
+WHERE
+GROUP BY
+HAVING
+ORDER BY
+LIMIT</code></pre>
+<p>A simplified logical processing order is:</p>
+<figure class="fig">
+<ol class="flow"><li>FROM / JOIN</li><li>WHERE</li><li>GROUP BY</li><li>HAVING</li><li>SELECT</li><li>DISTINCT</li><li>ORDER BY</li><li>LIMIT / OFFSET</li></ol>
+</figure>
+<p>The database optimizer may choose a different physical execution strategy.</p>
+<h3>Interview question</h3>
+<p>Why can't you normally use a SELECT alias in WHERE?</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    revenue - expenses AS profit
+FROM sales
+WHERE profit &gt; 10000;</code></pre>
+<p>Because the alias is introduced in the SELECT output and is not available to the WHERE clause in PostgreSQL.</p>
+<p>Correct:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    revenue - expenses AS profit
+FROM sales
+WHERE revenue - expenses &gt; 10000;</code></pre>
+<p>Alternatively, use a subquery or CTE.</p>
+<h2 id="s28-30"><span class="sec-num">28.30</span> CASE WHEN</h2>
+<p>SQL's <code>CASE</code> expression implements conditional logic.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    name,
+    salary,
+    CASE
+        WHEN salary &gt;= 80000 THEN 'High'
+        WHEN salary &gt;= 50000 THEN 'Medium'
+        ELSE 'Low'
+    END AS salary_category
+FROM employees;</code></pre>
+<h3>Business dashboard example</h3>
+<pre class="code" data-lang="sql"><code>SELECT
+    region,
+    revenue,
+    target,
+    CASE
+        WHEN revenue &gt;= target THEN 'Green'
+        WHEN revenue &gt;= target * 0.8 THEN 'Amber'
+        ELSE 'Red'
+    END AS performance_status
+FROM sales;</code></pre>
+<p>This allows SQL to calculate deterministic business alerts before the information is supplied to an LLM.</p>
+<h2 id="s28-31"><span class="sec-num">28.31</span> Conditional aggregation</h2>
+<p>Suppose your document processing table contains multiple statuses.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    COUNT(*) AS total_documents,
+
+    COUNT(*) FILTER (
+        WHERE status = 'completed'
+    ) AS completed,
+
+    COUNT(*) FILTER (
+        WHERE status = 'failed'
+    ) AS failed,
+
+    COUNT(*) FILTER (
+        WHERE status = 'in_progress'
+    ) AS in_progress
+
+FROM document_jobs;</code></pre>
+<p>This is particularly useful for a judicial ingestion monitoring dashboard.</p>
+<p>An alternative using CASE:</p>
+<pre class="code" data-lang="sql"><code>SUM(
+    CASE
+        WHEN status = 'completed' THEN 1
+        ELSE 0
+    END
+)</code></pre>
+
+<div class="ch-part" id="c28-pg"><span class="ch-part-label">Part G</span> SQL Joins</div>
+
+<h2 id="s28-32"><span class="sec-num">28.32</span> What is a join?</h2>
+<p>A join combines rows from multiple tables according to a relationship.</p>
+<p>Consider:</p>
+<h3>Employees</h3>
+<div class="tbl"><table><thead><tr><th class="num">Employee ID</th><th>Name</th><th class="num">Department ID</th></tr></thead>
+<tbody>
+<tr><td class="num">101</td><td>Amit</td><td class="num">1</td></tr>
+<tr><td class="num">102</td><td>Neha</td><td class="num">2</td></tr>
+<tr><td class="num">103</td><td>Priya</td><td class="num">NULL</td></tr>
+</tbody></table></div>
+<h3>Departments</h3>
+<div class="tbl"><table><thead><tr><th class="num">Department ID</th><th>Department</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>IT</td></tr>
+<tr><td class="num">2</td><td>Finance</td></tr>
+<tr><td class="num">3</td><td>HR</td></tr>
+</tbody></table></div>
+<h2 id="s28-33"><span class="sec-num">28.33</span> INNER JOIN</h2>
+<p>Returns matching records from both tables.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    e.name,
+    d.department_name
+FROM employees e
+INNER JOIN departments d
+    ON e.department_id = d.department_id;</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th>Department</th></tr></thead>
+<tbody>
+<tr><td>Amit</td><td>IT</td></tr>
+<tr><td>Neha</td><td>Finance</td></tr>
+</tbody></table></div>
+<p>Priya is excluded because she has no matching department.</p>
+<h2 id="s28-34"><span class="sec-num">28.34</span> LEFT JOIN</h2>
+<p>Returns all records from the left table and matching records from the right table.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    e.name,
+    d.department_name
+FROM employees e
+LEFT JOIN departments d
+    ON e.department_id = d.department_id;</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th>Department</th></tr></thead>
+<tbody>
+<tr><td>Amit</td><td>IT</td></tr>
+<tr><td>Neha</td><td>Finance</td></tr>
+<tr><td>Priya</td><td>NULL</td></tr>
+</tbody></table></div>
+<h2 id="s28-35"><span class="sec-num">28.35</span> RIGHT JOIN</h2>
+<p>Returns all records from the right table and matching records from the left table.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    e.name,
+    d.department_name
+FROM employees e
+RIGHT JOIN departments d
+    ON e.department_id = d.department_id;</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th>Department</th></tr></thead>
+<tbody>
+<tr><td>Amit</td><td>IT</td></tr>
+<tr><td>Neha</td><td>Finance</td></tr>
+<tr><td>NULL</td><td>HR</td></tr>
+</tbody></table></div>
+<h2 id="s28-36"><span class="sec-num">28.36</span> FULL OUTER JOIN</h2>
+<p>Returns matching and unmatched records from both tables.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    e.name,
+    d.department_name
+FROM employees e
+FULL OUTER JOIN departments d
+    ON e.department_id = d.department_id;</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th>Department</th></tr></thead>
+<tbody>
+<tr><td>Amit</td><td>IT</td></tr>
+<tr><td>Neha</td><td>Finance</td></tr>
+<tr><td>Priya</td><td>NULL</td></tr>
+<tr><td>NULL</td><td>HR</td></tr>
+</tbody></table></div>

@@ -1,0 +1,219 @@
+<h2 id="s36-18"><span class="sec-num">36.18</span> Facts vs dimensions</h2>
+<div class="tbl"><table><thead><tr><th>Fact</th><th>Dimension</th></tr></thead><tbody><tr><td>Measurable business activity</td><td>Descriptive business context</td></tr><tr><td>Revenue</td><td>Region</td></tr><tr><td>Number of tokens</td><td>AI module</td></tr><tr><td>Processing duration</td><td>Document type</td></tr><tr><td>Number of contracts</td><td>Contract category</td></tr><tr><td>Number of transactions</td><td>Customer</td></tr><tr><td>Invoice amount</td><td>Vendor</td></tr></tbody></table></div>
+<p>A simple way to remember this:</p>
+<p><strong>Facts tell you what to measure. Dimensions tell you how to group or filter it.</strong></p>
+<h2 id="s36-19"><span class="sec-num">36.19</span> What is a star schema?</h2>
+<p>A star schema places a central fact table around related dimension tables.</p>
+<p>PK = primary key. FK = foreign key. The central fact table references business dimensions.</p>
+<h3>Advantages of star schema</h3>
+<p>It simplifies analytical queries, reduces the number of joins required in many workloads and provides a business-friendly structure for BI tools.</p>
+<h2 id="s36-20"><span class="sec-num">36.20</span> What is a snowflake schema?</h2>
+<p>A snowflake schema further normalizes dimension tables into related sub-dimensions.</p>
+<p>For example:</p>
+<pre class="code" data-lang="text"><code>Fact_Sales
+    ↓
+Dim_Product
+    ↓
+Dim_Category
+    ↓
+Dim_Department</code></pre>
+<p>Instead of storing category and department information directly in the product dimension, those entities are maintained separately.</p>
+<div class="tbl"><table><thead><tr><th>Star schema</th><th>Snowflake schema</th></tr></thead><tbody><tr><td>More denormalized dimensions</td><td>More normalized dimensions</td></tr><tr><td>Generally simpler analytical queries</td><td>Additional joins may be needed</td></tr><tr><td>May contain repeated descriptive values</td><td>Reduces descriptive redundancy</td></tr><tr><td>Easier for many reporting users</td><td>More structured relationships</td></tr></tbody></table></div>
+<p>Star schema is frequently a practical starting point for dimensional BI models.</p>
+<h2 id="s36-21"><span class="sec-num">36.21</span> What is granularity or grain?</h2>
+<p>Grain defines what one row in a fact table represents.</p>
+<p>For example:</p>
+<div class="tbl"><table><thead><tr><th>Fact table</th><th>Grain</th></tr></thead><tbody><tr><td>Sales transactions</td><td>One row per transaction line</td></tr><tr><td>Daily sales summary</td><td>One row per date and region</td></tr><tr><td>LLM usage</td><td>One row per provider request</td></tr><tr><td>Contract snapshot</td><td>One row per contract per reporting date</td></tr><tr><td>OCR processing</td><td>One row per processed page or processing attempt</td></tr></tbody></table></div>
+<p>This is an extremely important concept.</p>
+<p>Suppose one Interact session executes 40 individual LLM requests.</p>
+<p>If your usage table stores one row per provider request, then:</p>
+<pre class="code" data-lang="text"><code>COUNT(*)</code></pre>
+<p>may return 40.</p>
+<p>But:</p>
+<pre class="code" data-lang="text"><code>COUNT(DISTINCT session_id)</code></pre>
+<p>returns one session.</p>
+<p>Both are correct, but they measure different things.</p>
+<p><strong>Always define the grain before designing fact tables or calculating KPIs.</strong></p>
+<div class="ch-part" id="c36-pf"><span class="ch-part-label">Part F</span> Different Types of Measures</div>
+<h2 id="s36-22"><span class="sec-num">36.22</span> Additive, semi-additive and non-additive measures</h2>
+<p>Not every business metric can be aggregated in the same way.</p>
+<div class="tbl"><table><thead><tr><th>Measure type</th><th>Meaning</th><th>Example</th></tr></thead><tbody><tr><td>Additive</td><td>Can be summed across applicable dimensions</td><td>Revenue, token consumption</td></tr><tr><td>Semi-additive</td><td>Can be summed across some dimensions but not others</td><td>Daily account balance</td></tr><tr><td>Non-additive</td><td>Cannot meaningfully be summed directly</td><td>Profit margin, conversion rate</td></tr></tbody></table></div>
+<h3>Semi-additive example</h3>
+<div class="tbl"><table><thead><tr><th>Date</th><th class="num">Closing account balance</th></tr></thead><tbody><tr><td>Monday</td><td class="num">₹50,000</td></tr><tr><td>Tuesday</td><td class="num">₹60,000</td></tr><tr><td>Wednesday</td><td class="num">₹70,000</td></tr></tbody></table></div>
+<p>Adding these balances gives ₹1,80,000, but that is not the account's closing balance.</p>
+<p>The Wednesday closing balance is ₹70,000.</p>
+<h3>Non-additive example</h3>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Successful jobs</th><th class="num">Total jobs</th><th class="num">Success rate</th></tr></thead><tbody><tr><td>A</td><td class="num">9</td><td class="num">10</td><td class="num">90%</td></tr><tr><td>B</td><td class="num">500</td><td class="num">1,000</td><td class="num">50%</td></tr></tbody></table></div>
+<p>Incorrect overall success rate:</p>
+<tex-block>(90+50)/2=70\%</tex-block>
+<p>Correct success rate:</p>
+<tex-block>\frac{9+500}{10+1000}\times100=50.40\%</tex-block>
+<p>This applies directly to LLM success rates, OCR accuracy, contract approval percentages and customer conversion rates.</p>
+<h2 id="s36-23"><span class="sec-num">36.23</span> Calculated columns vs measures</h2>
+<p>A calculated column stores or represents a value calculated for an individual row.</p>
+<p>For example:</p>
+<pre class="code" data-lang="text"><code>df["profit"] = df["revenue"] - df["expenses"]</code></pre>
+<p>A measure calculates a result for the applicable group or filter context.</p>
+<pre class="code" data-lang="python"><code>profit_margin = (
+    df["profit"].sum()
+    / df["revenue"].sum())</code></pre>
+<div class="tbl"><table><thead><tr><th>Calculated column</th><th>Measure</th></tr></thead><tbody><tr><td>Evaluates individual rows</td><td>Evaluates applicable aggregated data</td></tr><tr><td>Example: Transaction profit</td><td>Example: Monthly profit margin</td></tr><tr><td>Useful for categorization</td><td>Useful for dashboard KPIs</td></tr><tr><td>Often computed during transformation</td><td>Often computed at query time</td></tr></tbody></table></div>
+<p>This distinction is particularly important in BI tools such as Power BI.</p>
+<div class="ch-part" id="c36-pg"><span class="ch-part-label">Part G</span> OLAP Operations</div>
+<h2 id="s36-24"><span class="sec-num">36.24</span> What is an OLAP cube?</h2>
+<p>An OLAP cube is a conceptual or implemented multidimensional analytical structure.</p>
+<p>Imagine business revenue organized by three dimensions: month, region and product.</p>
+<p>A conceptual three-dimensional analytical cube. Each cell represents a measure such as revenue for one combination of dimensions.</p>
+<p>A modern analytical system does not necessarily need to physically construct a traditional cube. Columnar databases and semantic layers can provide similar analytical operations.</p>
+<h2 id="s36-25"><span class="sec-num">36.25</span> Important OLAP operations</h2>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Meaning</th><th>Example</th></tr></thead><tbody><tr><td>Slice</td><td>Select one dimension value</td><td>November sales</td></tr><tr><td>Dice</td><td>Select a subset across multiple dimensions</td><td>West and South sales for two months</td></tr><tr><td>Drill-down</td><td>Move to finer detail</td><td>Year → Month → Day</td></tr><tr><td>Roll-up</td><td>Move to higher aggregation</td><td>Branch → Region → Company</td></tr><tr><td>Pivot</td><td>Change analytical orientation</td><td>Switch months from rows to columns</td></tr><tr><td>Drill-through</td><td>Access underlying records</td><td>Click revenue to view transactions</td></tr><tr><td>Drill-across</td><td>Compare compatible business facts</td><td>Compare sales and expenses by region</td></tr></tbody></table></div>
+<h3>Pandas implementation</h3>
+<p>Slice:</p>
+<pre class="code" data-lang="text"><code>november = df[df["month"] == "November"]</code></pre>
+<p>Dice:</p>
+<pre class="code" data-lang="python"><code>selected = df[
+    df["region"].isin(["West", "South"])
+    &amp; df["month"].isin(["October", "November"])]</code></pre>
+<p>Roll-up:</p>
+<pre class="code" data-lang="python"><code>company_summary = df.groupby("month")[
+    "revenue"].sum()</code></pre>
+<p>Pivot:</p>
+<pre class="code" data-lang="python"><code>pivot = pd.pivot_table(
+    df,
+    index="region",
+    columns="month",
+    values="revenue",
+    aggfunc="sum")</code></pre>
+<div class="ch-part" id="c36-ph"><span class="ch-part-label">Part H</span> Semantic Layer and Metrics Layer</div>
+<h2 id="s36-26"><span class="sec-num">36.26</span> What is a semantic layer?</h2>
+<p>A semantic layer translates technical database structures into understandable business concepts.</p>
+<p>Suppose your database has columns such as:</p>
+<pre class="code" data-lang="text"><code>txn_amt
+txn_sts
+is_cncl
+org_ref
+created_ts</code></pre>
+<p>A business manager should not need to understand these technical field names.</p>
+<p>The semantic layer exposes understandable concepts:</p>
+<pre class="code" data-lang="text"><code>Revenue
+Completed Transactions
+Cancelled Transactions
+Organization
+Transaction Date</code></pre>
+<p>It can also define joins, relationships, filters and approved analytical calculations.</p>
+<p>Technical tables</p>
+<p>Business definitions</p>
+<p><strong>Semantic layer</strong></p>
+<p>Metrics, relationships, dimensions and business rules</p>
+<p>Dashboards</p>
+<p>AI agents</p>
+<p>Reports</p>
+<h2 id="s36-27"><span class="sec-num">36.27</span> Why is a semantic layer important for AI?</h2>
+<p>Suppose a manager asks:</p>
+<blockquote><p>How much revenue did we generate last month?</p></blockquote>
+<p>An LLM could generate:</p>
+<pre class="code" data-lang="sql"><code>SELECT SUM(amount)
+FROM transactions;</code></pre>
+<p>But the business definition of revenue might exclude cancelled orders, refunds, taxes and incomplete transactions.</p>
+<p>A semantic layer provides a standardized definition instead of requiring the LLM to invent one.</p>
+<p>For an illustrative business policy:</p>
+<pre class="code" data-lang="sql"><code>SELECT SUM(net_amount)
+FROM invoices
+WHERE status = 'recognized'
+  AND is_cancelled = FALSE;</code></pre>
+<p>The exact calculation must be agreed upon with finance stakeholders.</p>
+<h2 id="s36-28"><span class="sec-num">36.28</span> Create a Python metric registry</h2>
+<p>A simple semantic layer can begin with a registry of approved calculations.</p>
+<pre class="code" data-lang="python"><code>METRIC_REGISTRY = {
+    "revenue": {
+        "description": "Total recognized revenue",
+        "aggregation": "sum",
+        "column": "revenue",
+        "unit": "INR"
+    },
+    "profit": {
+        "description": "Revenue minus expenses",
+        "formula": "SUM(revenue) - SUM(expenses)",
+        "unit": "INR"
+    },
+    "profit_margin": {
+        "description": "Profit relative to revenue",
+        "formula": "profit / revenue * 100",
+        "unit": "percentage"
+    }}</code></pre>
+<p>Your AI agent can select an approved metric from this registry.</p>
+<p>Do not directly execute arbitrary formula strings generated by the LLM using Python's <code>eval()</code>.</p>
+<p>Use approved calculation functions or a validated expression system.</p>
+<div class="ch-part" id="c36-pi"><span class="ch-part-label">Part I</span> Business Intelligence Tools</div>
+<h2 id="s36-29"><span class="sec-num">36.29</span> Popular BI platforms</h2>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Primary purpose</th></tr></thead><tbody><tr><td>Power BI</td><td>Enterprise reports, dashboards and semantic modeling</td></tr><tr><td>Tableau</td><td>Interactive visual analytics</td></tr><tr><td>Apache Superset</td><td>Open-source BI and SQL analytics</td></tr><tr><td>Metabase</td><td>Accessible business dashboards and queries</td></tr><tr><td>Looker</td><td>Governed analytical modeling</td></tr><tr><td>Grafana</td><td>Operational monitoring and visualization</td></tr><tr><td>Streamlit</td><td>Custom Python data applications</td></tr><tr><td>Plotly Dash</td><td>Custom interactive analytical web applications</td></tr></tbody></table></div>
+<h2 id="s36-30"><span class="sec-num">36.30</span> Power BI fundamentals</h2>
+<p>Power BI enables organizations to connect data sources, transform information, define relationships, calculate measures and create business dashboards.</p>
+<p>Its major concepts include:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Purpose</th></tr></thead><tbody><tr><td>Power Query</td><td>Data extraction and transformation</td></tr><tr><td>Data model</td><td>Tables and relationships</td></tr><tr><td>DAX</td><td>Analytical expressions and measures</td></tr><tr><td>Power BI Desktop</td><td>Report development</td></tr><tr><td>Power BI Service</td><td>Online publishing and collaboration</td></tr><tr><td>Row-level security</td><td>Restrict data visible to users</td></tr></tbody></table></div>
+<h2 id="s36-31"><span class="sec-num">36.31</span> What is DAX?</h2>
+<p>DAX stands for <strong>Data Analysis Expressions</strong>.</p>
+<p>It is an expression language used for calculations in compatible Microsoft analytical models.</p>
+<p>Examples:</p>
+<pre class="code" data-lang="text"><code>Total Revenue =
+SUM(Sales[Revenue])</code></pre>
+<pre class="code" data-lang="text"><code>Total Profit =
+SUM(Sales[Revenue]) - SUM(Sales[Expenses])</code></pre>
+<pre class="code" data-lang="text"><code>Profit Margin =
+DIVIDE([Total Profit], [Total Revenue])</code></pre>
+<p>The <code>DIVIDE</code> function supports handling zero denominators without ordinary division errors.</p>
+<h3>DAX vs SQL vs Pandas</h3>
+<div class="tbl"><table><thead><tr><th>DAX</th><th>SQL</th><th>Pandas</th></tr></thead><tbody><tr><td>Semantic-model calculations</td><td>Database queries</td><td>Python data transformations</td></tr><tr><td>Filter-context-aware measures</td><td>Explicit query filtering</td><td>DataFrame filtering</td></tr><tr><td>Common in Power BI</td><td>Common in databases</td><td>Common in analytical applications</td></tr></tbody></table></div>
+<p>As an AI Engineer, understanding Power BI terminology is useful even if your main implementation uses Python and SQL.</p>
+<h2 id="s36-32"><span class="sec-num">36.32</span> When should you build a custom dashboard?</h2>
+<div class="tbl"><table><thead><tr><th>Requirement</th><th>Suitable starting point</th></tr></thead><tbody><tr><td>Standard corporate business reporting</td><td>Power BI or Tableau</td></tr><tr><td>Internal SQL-based dashboards</td><td>Metabase or Superset</td></tr><tr><td>Infrastructure monitoring</td><td>Grafana</td></tr><tr><td>Rapid Python analytical prototype</td><td>Streamlit</td></tr><tr><td>Highly customized product dashboard</td><td>Next.js with analytical APIs</td></tr><tr><td>AI agent with custom tools and reporting workflows</td><td>Python backend with custom frontend</td></tr></tbody></table></div>
+<p>For your proposed AI business analyst project, Streamlit could provide a rapid prototype, while Next.js and FastAPI could provide more control over a production product.</p>
+<div class="ch-part" id="c36-pj"><span class="ch-part-label">Part J</span> Practical BI Database Design</div>
+<h2 id="s36-33"><span class="sec-num">36.33</span> Design an LLM usage analytics system</h2>
+<p>Let's use a business problem directly related to your professional experience.</p>
+<p>Management wants to monitor:</p>
+<p>Total LLM requests, input and output tokens, module-wise consumption, model-wise cost, organization usage, latency, error rates and historical trends.</p>
+<h3>Proposed fact table</h3>
+<pre class="code" data-lang="sql"><code>CREATE TABLE fact_llm_usage (
+    request_id UUID PRIMARY KEY,
+    session_id UUID,
+    organization_id UUID NOT NULL,
+    module_id INTEGER NOT NULL,
+    model_id INTEGER NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    input_tokens BIGINT NOT NULL,
+    output_tokens BIGINT NOT NULL,
+    cost_usd NUMERIC(18, 8),
+    latency_ms INTEGER,
+    status TEXT NOT NULL
+);</code></pre>
+<p>Grain: one row per recorded provider request.</p>
+<h3>Module dimension</h3>
+<pre class="code" data-lang="sql"><code>CREATE TABLE dim_module (
+    module_id INTEGER PRIMARY KEY,
+    module_name TEXT NOT NULL UNIQUE
+);</code></pre>
+<h3>Model dimension</h3>
+<pre class="code" data-lang="sql"><code>CREATE TABLE dim_model (
+    model_id INTEGER PRIMARY KEY,
+    model_name TEXT NOT NULL,
+    provider TEXT NOT NULL
+);</code></pre>
+<p>Historical request costs should be recorded using the applicable pricing and billing information rather than recalculating every historical request using today's prices.</p>
+<h2 id="s36-34"><span class="sec-num">36.34</span> Generate module-wise usage analytics</h2>
+<pre class="code" data-lang="sql"><code>SELECT
+    m.module_name,
+    COUNT(*) AS total_requests,
+    COUNT(DISTINCT f.session_id) AS total_sessions,
+    SUM(f.input_tokens) AS input_tokens,
+    SUM(f.output_tokens) AS output_tokens,
+    SUM(
+        f.input_tokens + f.output_tokens
+    ) AS total_tokens,
+    SUM(f.cost_usd) AS total_cost_usd,
+    AVG(f.latency_ms) AS average_latency_ms
+FROM fact_llm_usage f
+JOIN dim_module m
+    ON f.module_id = m.module_id
+GROUP BY m.module_name;</code></pre>
+

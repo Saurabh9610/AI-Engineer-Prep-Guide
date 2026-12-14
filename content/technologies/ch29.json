@@ -1,0 +1,77 @@
+[
+ {
+  "name": "Amazon S3",
+  "desc": "AWS object storage service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon Textract",
+  "desc": "AWS service for extracting text, tables and forms from documents.",
+  "cat": "OCR / documents"
+ },
+ {
+  "name": "Apache Parquet",
+  "desc": "Columnar file format for analytics.",
+  "cat": "File format"
+ },
+ {
+  "name": "PostgreSQL",
+  "desc": "Open-source relational database.",
+  "cat": "Database"
+ },
+ {
+  "name": "pandas",
+  "desc": "Python data analysis library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Polars",
+  "desc": "Fast DataFrame library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework for building APIs.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Pydantic",
+  "desc": "Python data validation library based on type hints.",
+  "cat": "Python library"
+ },
+ {
+  "name": "OpenPyXL",
+  "desc": "Python library for reading and writing Excel .xlsx files.",
+  "cat": "Python library"
+ },
+ {
+  "name": "XlsxWriter",
+  "desc": "Python library for creating new Excel .xlsx files.",
+  "cat": "Python library"
+ },
+ {
+  "name": "xlwings",
+  "desc": "Python library for automating Excel through the application itself.",
+  "cat": "Python library"
+ },
+ {
+  "name": "PyMuPDF",
+  "desc": "Python PDF processing library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "pdfplumber",
+  "desc": "Python library for extracting text and tables from PDFs.",
+  "cat": "Python library"
+ },
+ {
+  "name": "pypdf",
+  "desc": "Pure-Python PDF library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Tesseract",
+  "desc": "Open-source OCR engine.",
+  "cat": "OCR / documents"
+ }
+]

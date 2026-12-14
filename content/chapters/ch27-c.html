@@ -1,0 +1,752 @@
+<h2 id="s27-77"><span class="sec-num">27.77</span> What is BOLA?</h2>
+<p>BOLA stands for <strong>Broken Object Level Authorization</strong>.</p>
+<p>Suppose a user is authorized to retrieve:</p>
+<pre class="code" data-lang="http"><code>GET /api/documents/101</code></pre>
+<p>They change the request to:</p>
+<pre class="code" data-lang="http"><code>GET /api/documents/102</code></pre>
+<p>If document 102 belongs to another organization and the backend returns it without checking permissions, the application has an object-level authorization vulnerability.</p>
+<h3>Incorrect approach</h3>
+<pre class="code" data-lang="python"><code>document = Document.objects.get(
+    id=document_id
+)</code></pre>
+<h3>Better starting point</h3>
+<pre class="code" data-lang="python"><code>document = Document.objects.filter(
+
+    id=document_id,
+
+    organization_id=(
+        request.user.organization_id
+    )
+
+).first()</code></pre>
+<p>Additional private-space, matter, team and document-level policies may still be required.</p>
+<p>This is particularly relevant to multi-tenant legal applications containing confidential documents.</p>
+<h2 id="s27-78"><span class="sec-num">27.78</span> What is SQL injection?</h2>
+<p>SQL injection occurs when untrusted input is interpreted as part of a SQL command.</p>
+<h3>Incorrect approach</h3>
+<pre class="code" data-lang="python"><code>query = (
+    f"SELECT * FROM users "
+    f"WHERE email = '{email}'"
+)</code></pre>
+<h3>Correct approach</h3>
+<pre class="code" data-lang="python"><code>cursor.execute(
+
+    "SELECT * FROM users WHERE email = %s",
+
+    (email,)
+)</code></pre>
+<p>Parameters are passed separately from the SQL statement.</p>
+<p>This is essential when implementing AI-powered database querying and Text-to-SQL functionality.</p>
+<h2 id="s27-79"><span class="sec-num">27.79</span> What is SSRF?</h2>
+<p>SSRF stands for <strong>Server-Side Request Forgery</strong>.</p>
+<p>It can occur when an application accepts an external URL and fetches it without adequate security checks.</p>
+<p>For example, your document-import service might accept:</p>
+<pre class="code" data-lang="json"><code>{
+  "document_url": "https://example.com/file.pdf"
+}</code></pre>
+<p>The backend should restrict which destinations can be fetched.</p>
+<p>Appropriate controls include URL allowlists, scheme restrictions, network egress controls, redirect validation and protection against access to private infrastructure.</p>
+<p>This is important for web scraping services, document imports and AI agents with network tools.</p>
+
+<div class="ch-part" id="c27-pp"><span class="ch-part-label">Part P</span> API Documentation and Testing</div>
+
+<h2 id="s27-80"><span class="sec-num">27.80</span> What is OpenAPI?</h2>
+<p>OpenAPI is a specification for describing HTTP APIs.</p>
+<p>It defines endpoints, parameters, authentication requirements, request bodies and response schemas in a machine-readable representation.</p>
+<p>Example:</p>
+<pre class="code" data-lang="yaml"><code>paths:
+  /documents/{document_id}:
+    get:
+      summary: Retrieve document
+      parameters:
+        - name: document_id
+          in: path
+          required: true
+          schema:
+            type: integer</code></pre>
+<h2 id="s27-81"><span class="sec-num">27.81</span> OpenAPI vs Swagger</h2>
+<div class="tbl"><table><thead><tr><th>OpenAPI</th><th>Swagger</th></tr></thead>
+<tbody>
+<tr><td>API description specification</td><td>Ecosystem of API tooling</td></tr>
+<tr><td>Machine-readable API contract</td><td>Includes interactive documentation tools</td></tr>
+<tr><td>Defines operations and schemas</td><td>Helps visualize and interact with APIs</td></tr>
+</tbody></table></div>
+<p>FastAPI automatically generates OpenAPI descriptions from supported route declarations and models, and provides interactive documentation. <a class="src" href="https://fastapi.tiangolo.com/?utm_source=chatgpt.com" target="_blank" rel="noopener">FastAPI</a></p>
+<h2 id="s27-82"><span class="sec-num">27.82</span> API testing using Postman</h2>
+<p>Postman is useful for manually developing and testing APIs.</p>
+<p>You can configure:</p>
+<ul><li>HTTP methods and endpoints.</li><li>Authentication headers.</li><li>JSON request bodies.</li><li>Environment variables.</li><li>Response assertions.</li><li>API collections.</li></ul>
+<p>For example, a document-analysis API can be tested with different combinations of <code>answer_style</code>, <code>overall_mode</code>, <code>follow_up</code> and batch-processing options.</p>
+<h2 id="s27-83"><span class="sec-num">27.83</span> Automated API testing using Pytest</h2>
+<p>FastAPI provides a testing interface suitable for ordinary endpoint tests. <a class="src" href="https://fastapi.tiangolo.com/tutorial/testing/?utm_source=chatgpt.com" target="_blank" rel="noopener">FastAPI</a></p>
+<pre class="code" data-lang="python"><code>from fastapi.testclient import TestClient
+
+from main import app
+
+client = TestClient(app)
+
+
+def test_home():
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+
+    assert response.json() == {
+        "message": "API is running"
+    }</code></pre>
+<h3>Test input validation</h3>
+<pre class="code" data-lang="python"><code>def test_invalid_analysis_request():
+
+    response = client.post(
+
+        "/analyze",
+
+        json={
+            "document_ids": [],
+            "question": "",
+            "answer_style": "invalid",
+            "overall_mode": "each"
+        }
+    )
+
+    assert response.status_code == 422</code></pre>
+<p>The test assumes the previously defined endpoint and request model.</p>
+<h2 id="s27-84"><span class="sec-num">27.84</span> Types of API tests</h2>
+<div class="tbl"><table><thead><tr><th>Test</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Unit test</td><td>Test individual functions</td></tr>
+<tr><td>Integration test</td><td>Verify interactions with databases or services</td></tr>
+<tr><td>Contract test</td><td>Verify producer-consumer compatibility</td></tr>
+<tr><td>Authentication test</td><td>Verify identity controls</td></tr>
+<tr><td>Authorization test</td><td>Verify object and role permissions</td></tr>
+<tr><td>Load test</td><td>Verify performance under demand</td></tr>
+<tr><td>Security test</td><td>Identify vulnerabilities</td></tr>
+<tr><td>Regression test</td><td>Prevent previously fixed issues</td></tr>
+<tr><td>End-to-end test</td><td>Verify complete user workflow</td></tr>
+</tbody></table></div>
+<p>For AI integrations, mock external LLM calls in ordinary unit tests and separately maintain controlled integration and evaluation tests.</p>
+
+<div class="ch-part" id="c27-pq"><span class="ch-part-label">Part Q</span> Practical Project — AI-Powered Business Analytics API</div>
+
+<p>This project is particularly relevant to the target role and could serve as a second portfolio project.</p>
+<h2 id="s27-85"><span class="sec-num">27.85</span> Problem statement</h2>
+<p>Develop a backend application that allows management to:</p>
+<ul><li>Retrieve business KPIs.</li><li>Compare monthly performance.</li><li>Analyze regional sales.</li><li>Identify underperforming areas.</li><li>Ask natural-language business questions.</li><li>Generate AI-powered MIS reports.</li><li>Monitor report-generation progress.</li></ul>
+<h3>Technology stack</h3>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Technology</th></tr></thead>
+<tbody>
+<tr><td>Backend</td><td>FastAPI</td></tr>
+<tr><td>Database</td><td>PostgreSQL</td></tr>
+<tr><td>Data analysis</td><td>Pandas and NumPy</td></tr>
+<tr><td>Validation</td><td>Pydantic</td></tr>
+<tr><td>AI analysis</td><td>LLM provider</td></tr>
+<tr><td>Background jobs</td><td>Celery or durable workers</td></tr>
+<tr><td>Event delivery</td><td>Redis Streams and SSE</td></tr>
+<tr><td>Dashboard</td><td>Streamlit or Next.js</td></tr>
+<tr><td>Testing</td><td>Pytest</td></tr>
+</tbody></table></div>
+<h2 id="s27-86"><span class="sec-num">27.86</span> Design the endpoints</h2>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>GET</td><td><code>/health</code></td><td>Application health</td></tr>
+<tr><td>GET</td><td><code>/api/kpis</code></td><td>Overall business metrics</td></tr>
+<tr><td>GET</td><td><code>/api/kpis/monthly</code></td><td>Monthly performance</td></tr>
+<tr><td>GET</td><td><code>/api/kpis/regional</code></td><td>Regional performance</td></tr>
+<tr><td>POST</td><td><code>/api/analysis</code></td><td>Natural-language AI analysis</td></tr>
+<tr><td>POST</td><td><code>/api/reports</code></td><td>Create report-generation job</td></tr>
+<tr><td>GET</td><td><code>/api/reports/{id}</code></td><td>Retrieve report status</td></tr>
+<tr><td>GET</td><td><code>/api/reports/{id}/events</code></td><td>Stream report progress</td></tr>
+<tr><td>GET</td><td><code>/api/reports/{id}/download</code></td><td>Retrieve completed report</td></tr>
+<tr><td>POST</td><td><code>/api/reports/{id}/cancel</code></td><td>Request cancellation</td></tr>
+</tbody></table></div>
+<h2 id="s27-87"><span class="sec-num">27.87</span> Step 1: Create an example dataset</h2>
+<p>All monetary values are in rupees.</p>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+df = pd.DataFrame({
+
+    "month": [
+
+        "2026-10", "2026-10", "2026-10",
+
+        "2026-11", "2026-11", "2026-11"
+    ],
+
+    "region": [
+
+        "West", "South", "North",
+
+        "West", "South", "North"
+    ],
+
+    "revenue": [
+
+        2500000, 1500000, 1000000,
+
+        1400000, 1200000, 900000
+    ],
+
+    "expenses": [
+
+        1500000, 900000, 600000,
+
+        1600000, 900000, 600000
+    ]
+})</code></pre>
+<p>Calculate profit:</p>
+<pre class="code" data-lang="python"><code>df["profit"] = (
+    df["revenue"] - df["expenses"]
+)</code></pre>
+<h2 id="s27-88"><span class="sec-num">27.88</span> Step 2: Create a KPI response model</h2>
+<pre class="code" data-lang="python"><code>from pydantic import BaseModel
+
+
+class KPIResponse(BaseModel):
+
+    month: str
+
+    revenue: int
+
+    expenses: int
+
+    profit: int
+
+    profit_margin: float | None</code></pre>
+<h2 id="s27-89"><span class="sec-num">27.89</span> Step 3: Implement the analytical service</h2>
+<pre class="code" data-lang="python"><code>def calculate_kpis(month):
+
+    selected = df[
+        df["month"] == month
+    ]
+
+    if selected.empty:
+
+        raise ValueError(
+            "No data available for this month"
+        )
+
+    revenue = int(
+        selected["revenue"].sum()
+    )
+
+    expenses = int(
+        selected["expenses"].sum()
+    )
+
+    profit = revenue - expenses
+
+    margin = (
+
+        round(
+            profit / revenue * 100,
+            2
+        )
+
+        if revenue != 0
+
+        else None
+    )
+
+    return {
+
+        "month": month,
+
+        "revenue": revenue,
+
+        "expenses": expenses,
+
+        "profit": profit,
+
+        "profit_margin": margin
+    }</code></pre>
+<p>The calculations are deterministic and do not depend on an LLM.</p>
+<h2 id="s27-90"><span class="sec-num">27.90</span> Step 4: Create the KPI endpoint</h2>
+<pre class="code" data-lang="python"><code>from fastapi import (
+    FastAPI,
+    HTTPException,
+    Query
+)
+
+app = FastAPI()
+
+
+@app.get(
+    "/api/kpis",
+    response_model=KPIResponse
+)
+def get_kpis(
+
+    month: str = Query(
+        pattern=r"^\d{4}-(0[1-9]|1[0-2])$"
+    )
+):
+
+    try:
+
+        return calculate_kpis(month)
+
+    except ValueError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc)
+        )</code></pre>
+<p>Request:</p>
+<pre class="code" data-lang="http"><code>GET /api/kpis?month=2026-11</code></pre>
+<p>Expected response:</p>
+<pre class="code" data-lang="json"><code>{
+  "month": "2026-11",
+  "revenue": 3500000,
+  "expenses": 3100000,
+  "profit": 400000,
+  "profit_margin": 11.43
+}</code></pre>
+<h2 id="s27-91"><span class="sec-num">27.91</span> Step 5: Create the regional performance endpoint</h2>
+<pre class="code" data-lang="python"><code>@app.get("/api/kpis/regional")
+def regional_kpis(month: str):
+
+    selected = df[
+        df["month"] == month
+    ]
+
+    if selected.empty:
+
+        raise HTTPException(
+            status_code=404,
+            detail="No regional data available"
+        )
+
+    result = selected.groupby(
+
+        "region",
+
+        as_index=False
+
+    ).agg(
+
+        revenue=("revenue", "sum"),
+
+        expenses=("expenses", "sum"),
+
+        profit=("profit", "sum")
+    )
+
+    return result.to_dict(
+        orient="records"
+    )</code></pre>
+<p>Expected November results:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Profit</th></tr></thead>
+<tbody>
+<tr><td>North</td><td class="num">₹9 lakh</td><td class="num">₹6 lakh</td><td class="num">₹3 lakh</td></tr>
+<tr><td>South</td><td class="num">₹12 lakh</td><td class="num">₹9 lakh</td><td class="num">₹3 lakh</td></tr>
+<tr><td>West</td><td class="num">₹14 lakh</td><td class="num">₹16 lakh</td><td class="num">-₹2 lakh</td></tr>
+</tbody></table></div>
+<h2 id="s27-92"><span class="sec-num">27.92</span> Step 6: Create the AI analysis endpoint</h2>
+<pre class="code" data-lang="python"><code>class AnalysisQuestion(BaseModel):
+
+    question: str = Field(
+        min_length=1,
+        max_length=2000
+    )
+
+    month: str</code></pre>
+<pre class="code" data-lang="python"><code>@app.post("/api/analysis")
+async def analyze_business(
+
+    request: AnalysisQuestion
+):
+
+    try:
+
+        metrics = calculate_kpis(
+            request.month
+        )
+
+    except ValueError:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Requested data unavailable"
+        )
+
+    prompt = f"""
+
+    You are a business performance analyst.
+
+    Answer the user's question using only
+    the verified metrics supplied below.
+
+    Do not invent numerical information.
+
+    Distinguish observations from hypotheses.
+
+    Metrics:
+    {metrics}
+
+    Question:
+    {request.question}
+
+    """
+
+    return await generate_llm_answer(prompt)</code></pre>
+<p><code>generate_llm_answer()</code> represents your actual asynchronous provider integration.</p>
+<p>For production, the application should retrieve additional authorized metrics when necessary and validate the generated claims before presenting them as verified business facts.</p>
+<h2 id="s27-93"><span class="sec-num">27.93</span> Step 7: Generate a background report job</h2>
+<pre class="code" data-lang="python"><code>from uuid import uuid4
+
+
+@app.post(
+    "/api/reports",
+    status_code=202
+)
+async def create_report():
+
+    report_id = str(uuid4())
+
+    # Persist report job in database.
+
+    # Submit work through durable queue.
+
+    return {
+
+        "report_id": report_id,
+
+        "status": "queued",
+
+        "status_url": (
+            f"/api/reports/{report_id}"
+        )
+    }</code></pre>
+<p>The database and queue operations are intentionally shown as placeholders.</p>
+<p>A complete implementation should create the persistent job and reliably publish its processing event, using an outbox or another appropriate coordination mechanism.</p>
+<h2 id="s27-94"><span class="sec-num">27.94</span> Complete architecture</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>             BUSINESS DATA SOURCES
+              CSV / Excel / APIs
+                       ↓
+                  ETL Pipeline
+                       ↓
+                   PostgreSQL
+                       ↓
+                 FastAPI Backend
+                       │
+       ┌───────────────┼────────────────┐
+       ↓               ↓                ↓
+   KPI APIs      AI Analysis API    Report API
+       ↓               ↓                ↓
+  Pandas / SQL      LLM Service     Durable Queue
+       ↓               ↓                ↓
+       │          AI Insights      Report Workers
+       │               │                ↓
+       │               │           Redis Streams
+       │               │                ↓
+       └───────────────┼────────────────┘
+                       ↓
+             Interactive Dashboard</code></pre>
+</figure>
+<p>The important design decision is that numerical computation, AI interpretation and asynchronous report generation are separate responsibilities.</p>
+
+<div class="ch-part" id="c27-pr"><span class="ch-part-label">Part R</span> Important Interview Questions and Answers</div>
+
+<h2 id="s27-95"><span class="sec-num">27.95</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q27-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is an API?</span></summary><div class="ans"><p>A defined interface through which software components communicate.</p></div></details>
+
+<details class="qa" id="q27-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is REST?</span></summary><div class="ans"><p>A resource-oriented architectural style for distributed systems.</p></div></details>
+
+<details class="qa" id="q27-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is REST statelessness?</span></summary><div class="ans"><p>Each request contains the information necessary to process it without relying on stored conversational request context.</p></div></details>
+
+<details class="qa" id="q27-4" data-level="Intermediate"><summary><span class="q-num">Q4</span><span class="q-text">PUT vs PATCH?</span></summary><div class="ans"><p>PUT generally replaces a resource representation; PATCH applies partial changes.</p></div></details>
+
+<details class="qa" id="q27-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is idempotency?</span></summary><div class="ans"><p>Repeating an operation produces the same intended effect.</p></div></details>
+
+<details class="qa" id="q27-6" data-level="Intermediate"><summary><span class="q-num">Q6</span><span class="q-text">REST vs GraphQL?</span></summary><div class="ans"><p>REST exposes resource-oriented interfaces; GraphQL allows clients to specify desired fields through queries.</p></div></details>
+
+<details class="qa" id="q27-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is gRPC?</span></summary><div class="ans"><p>A remote procedure call framework commonly using Protocol Buffers and HTTP/2.</p></div></details>
+
+<details class="qa" id="q27-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is SOAP?</span></summary><div class="ans"><p>An XML-based structured messaging protocol.</p></div></details>
+
+<details class="qa" id="q27-9" data-level="Intermediate"><summary><span class="q-num">Q9</span><span class="q-text">Authentication vs authorization?</span></summary><div class="ans"><p>Authentication verifies identity; authorization verifies permissions.</p></div></details>
+
+<details class="qa" id="q27-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is JWT?</span></summary><div class="ans"><p>A compact token format for transmitting claims.</p></div></details>
+
+<details class="qa" id="q27-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">Is JWT encrypted?</span></summary><div class="ans"><p>Ordinary signed JWTs are not necessarily encrypted.</p></div></details>
+
+<details class="qa" id="q27-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is OAuth 2.0?</span></summary><div class="ans"><p>A delegated authorization framework.</p></div></details>
+
+<details class="qa" id="q27-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is OIDC?</span></summary><div class="ans"><p>An identity layer built on OAuth 2.0.</p></div></details>
+
+<details class="qa" id="q27-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is PKCE?</span></summary><div class="ans"><p>A mechanism protecting authorization-code exchanges.</p></div></details>
+
+<details class="qa" id="q27-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is RBAC?</span></summary><div class="ans"><p>Role-Based Access Control.</p></div></details>
+
+<details class="qa" id="q27-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is ABAC?</span></summary><div class="ans"><p>Attribute-Based Access Control.</p></div></details>
+
+<details class="qa" id="q27-17" data-level="Intermediate"><summary><span class="q-num">Q17</span><span class="q-text">Why use FastAPI?</span></summary><div class="ans"><p>For type-based validation, dependency injection and asynchronous API development.</p></div></details>
+
+<details class="qa" id="q27-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is Pydantic?</span></summary><div class="ans"><p>A Python library for structured data validation and serialization.</p></div></details>
+
+<details class="qa" id="q27-19" data-level="Intermediate"><summary><span class="q-num">Q19</span><span class="q-text">What is a DRF serializer?</span></summary><div class="ans"><p>A component for validating and converting application data into API representations.</p></div></details>
+
+<details class="qa" id="q27-20" data-level="Intermediate"><summary><span class="q-num">Q20</span><span class="q-text">What is dependency injection?</span></summary><div class="ans"><p>Providing required dependencies to components instead of constructing them internally.</p></div></details>
+
+<details class="qa" id="q27-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">What is middleware?</span></summary><div class="ans"><p>Shared processing logic applied around requests and responses.</p></div></details>
+
+<details class="qa" id="q27-22" data-level="Intermediate"><summary><span class="q-num">Q22</span><span class="q-text">What is ASGI?</span></summary><div class="ans"><p>An asynchronous-capable Python application-server interface.</p></div></details>
+
+<details class="qa" id="q27-23" data-level="Intermediate"><summary><span class="q-num">Q23</span><span class="q-text">What is WSGI?</span></summary><div class="ans"><p>A traditional Python web-server/application interface.</p></div></details>
+
+<details class="qa" id="q27-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">What is CORS?</span></summary><div class="ans"><p>A mechanism governing permitted browser cross-origin access.</p></div></details>
+
+<details class="qa" id="q27-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">What is a preflight request?</span></summary><div class="ans"><p>An OPTIONS request used by browsers to check applicable cross-origin permissions.</p></div></details>
+
+<details class="qa" id="q27-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">What is polling?</span></summary><div class="ans"><p>Repeatedly requesting status information.</p></div></details>
+
+<details class="qa" id="q27-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">What is a webhook?</span></summary><div class="ans"><p>An event-driven HTTP notification sent to another application.</p></div></details>
+
+<details class="qa" id="q27-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">What is SSE?</span></summary><div class="ans"><p>Server-to-client event streaming over HTTP.</p></div></details>
+
+<details class="qa" id="q27-29" data-level="Intermediate"><summary><span class="q-num">Q29</span><span class="q-text">What is WebSocket?</span></summary><div class="ans"><p>A persistent bidirectional communication protocol.</p></div></details>
+
+<details class="qa" id="q27-30" data-level="Intermediate"><summary><span class="q-num">Q30</span><span class="q-text">SSE vs WebSocket?</span></summary><div class="ans"><p>SSE is server-to-client event delivery; WebSockets support bidirectional communication.</p></div></details>
+
+<details class="qa" id="q27-31" data-level="Intermediate"><summary><span class="q-num">Q31</span><span class="q-text">Can SSE responses use POST?</span></summary><div class="ans"><p>Yes, but native browser EventSource does not support supplying a POST request body.</p></div></details>
+
+<details class="qa" id="q27-32" data-level="Intermediate"><summary><span class="q-num">Q32</span><span class="q-text">What is API pagination?</span></summary><div class="ans"><p>Returning large result sets in manageable sections.</p></div></details>
+
+<details class="qa" id="q27-33" data-level="Intermediate"><summary><span class="q-num">Q33</span><span class="q-text">What is API versioning?</span></summary><div class="ans"><p>Managing changes to API contracts across versions.</p></div></details>
+
+<details class="qa" id="q27-34" data-level="Intermediate"><summary><span class="q-num">Q34</span><span class="q-text">What is an idempotency key?</span></summary><div class="ans"><p>An identifier allowing a supported server to recognize repeated logical requests.</p></div></details>
+
+<details class="qa" id="q27-35" data-level="Intermediate"><summary><span class="q-num">Q35</span><span class="q-text">What is HTTP 202?</span></summary><div class="ans"><p>The request was accepted for processing, but processing is not necessarily complete.</p></div></details>
+
+<details class="qa" id="q27-36" data-level="Intermediate"><summary><span class="q-num">Q36</span><span class="q-text">HTTP 401 vs 403?</span></summary><div class="ans"><p>401 indicates authentication is needed or invalid; 403 indicates the request is refused.</p></div></details>
+
+<details class="qa" id="q27-37" data-level="Advanced"><summary><span class="q-num">Q37</span><span class="q-text">What is HTTP 429?</span></summary><div class="ans"><p>Too Many Requests.</p></div></details>
+
+<details class="qa" id="q27-38" data-level="Advanced"><summary><span class="q-num">Q38</span><span class="q-text">What is a circuit breaker?</span></summary><div class="ans"><p>A mechanism that temporarily limits calls to an unhealthy dependency.</p></div></details>
+
+<details class="qa" id="q27-39" data-level="Advanced"><summary><span class="q-num">Q39</span><span class="q-text">What is the bulkhead pattern?</span></summary><div class="ans"><p>Isolating resources to prevent failures from spreading across workloads.</p></div></details>
+
+<details class="qa" id="q27-40" data-level="Advanced"><summary><span class="q-num">Q40</span><span class="q-text">What is an API Gateway?</span></summary><div class="ans"><p>A centralized entry point for routing and managing API access.</p></div></details>
+
+<details class="qa" id="q27-41" data-level="Advanced"><summary><span class="q-num">Q41</span><span class="q-text">What is OpenAPI?</span></summary><div class="ans"><p>A specification for describing HTTP APIs.</p></div></details>
+
+<details class="qa" id="q27-42" data-level="Advanced"><summary><span class="q-num">Q42</span><span class="q-text">What is BOLA?</span></summary><div class="ans"><p>Broken Object Level Authorization.</p></div></details>
+
+<details class="qa" id="q27-43" data-level="Advanced"><summary><span class="q-num">Q43</span><span class="q-text">What is SSRF?</span></summary><div class="ans"><p>Server-Side Request Forgery involving unsafe server-initiated network requests.</p></div></details>
+
+<details class="qa" id="q27-44" data-level="Advanced"><summary><span class="q-num">Q44</span><span class="q-text">How do you secure webhook endpoints?</span></summary><div class="ans"><p>Verify signatures, validate payloads, prevent replay and process events idempotently.</p></div></details>
+
+<details class="qa" id="q27-45" data-level="Advanced"><summary><span class="q-num">Q45</span><span class="q-text">How do you integrate unreliable third-party APIs?</span></summary><div class="ans"><p>Use timeouts, bounded retries, rate limits, circuit breakers, validation and monitoring.</p></div></details>
+
+
+<div class="ch-part" id="c27-ps"><span class="ch-part-label">Part S</span> Scenario-Based Interview Questions</div>
+
+<h2 id="s27-96"><span class="sec-num">27.96</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q27-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Your LLM API takes 60 seconds to respond</span></summary><div class="ans"><p><strong>Interviewer:</strong> How would you improve the user experience?</p>
+<p>I would use asynchronous provider calls to avoid blocking other application requests.</p>
+<p>For interactive generation, I would stream incremental model responses through SSE or another suitable streaming mechanism.</p>
+<p>For long-running batch workloads, I would return HTTP 202 with a session or job identifier and process the work using durable background workers.</p>
+<p>The user could retrieve the execution status or subscribe to progress events.</p></div></details>
+
+<details class="qa" id="q27-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your third-party API becomes unavailable</span></summary><div class="ans"><p>I would classify the error, apply appropriate timeouts and use bounded retries for transient failures.</p>
+<p>If the provider remains unhealthy, a circuit breaker would prevent repeated unnecessary calls.</p>
+<p>Where an approved alternative exists, I could route requests to a fallback service while preserving quality and security requirements.</p>
+<p>I would also monitor provider failure rates and communicate meaningful service status to the client.</p></div></details>
+
+<details class="qa" id="q27-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Users click the Generate Report button multiple times</span></summary><div class="ans"><p>I would implement idempotency keys and persistent operation identifiers.</p>
+<p>Repeated equivalent requests should return the existing report job rather than generating multiple reports.</p>
+<p>I would additionally use database uniqueness constraints and atomic job creation to handle simultaneous requests.</p></div></details>
+
+<details class="qa" id="q27-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">A user refreshes the browser during LLM streaming</span></summary><div class="ans"><p>I would separate session execution from the frontend connection where continued execution is required.</p>
+<p>The session state and generated events would be persisted appropriately.</p>
+<p>After refresh, the frontend would restore the session identifier and request previously generated content or reconnect using the last received event identifier.</p>
+<p>This is directly relevant to a document-analysis session-restoration functionality.</p></div></details>
+
+<details class="qa" id="q27-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">One user can access another organization's private documents</span></summary><div class="ans"><p>I would treat this as an object-level authorization issue.</p>
+<p>Authentication alone does not establish permission to retrieve a particular document.</p>
+<p>I would enforce organization, team, private-space and document-level access restrictions in the backend and add automated cross-tenant authorization tests.</p></div></details>
+
+<details class="qa" id="q27-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">You need to integrate Google Drive into a contract management application</span></summary><div class="ans"><p>I would use the provider's supported OAuth authorization flow rather than requesting user passwords.</p>
+<p>I would request only the necessary scopes, securely manage access and refresh tokens, validate authorization responses and respect provider rate limits.</p>
+<p>The integration would be isolated behind a dedicated service client.</p></div></details>
+
+<details class="qa" id="q27-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">A payment webhook is delivered twice</span></summary><div class="ans"><p>I would verify the provider's webhook signature and use a stable provider event identifier for idempotent processing.</p>
+<p>The event receipt and subscription or quota update should be committed atomically where possible.</p>
+<p>Duplicate delivery should not result in duplicate payments, subscriptions or token allocations.</p></div></details>
+
+<details class="qa" id="q27-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">Your API returns millions of records and becomes slow</span></summary><div class="ans"><p>I would introduce server-side filtering, pagination and database indexes appropriate for common query patterns.</p>
+<p>Instead of loading the entire dataset into memory, I would retrieve bounded result sets.</p>
+<p>For large exports, I would consider asynchronous generation and controlled file streaming.</p></div></details>
+
+<details class="qa" id="q27-s9" data-level="Scenario-based"><summary><span class="q-num">S9</span><span class="q-text">How would you build an API around an AI agent?</span></summary><div class="ans"><p>I would expose a validated request interface containing the user's objective and permitted context.</p>
+<p>The backend would authenticate the user, authorize available tools and create an execution session.</p>
+<p>The agent would operate under bounded iterations, timeouts and resource limits.</p>
+<p>Its tool calls and outputs would be validated, and progress could be delivered through SSE.</p>
+<p>Consequential external actions would require appropriate authorization and approval.</p></div></details>
+
+<details class="qa" id="q27-s10" data-level="Scenario-based"><summary><span class="q-num">S10</span><span class="q-text">Why are Django and FastAPI both used in your application?</span></summary><div class="ans"><blockquote class="sample"><p>Django provides a strong foundation for business application development, including user management, database models, organization permissions and administrative functionality.</p>
+<p>FastAPI is particularly useful for asynchronous AI microservices involving concurrent model requests, document retrieval, streaming responses and external provider integration.</p>
+<p>Separating these responsibilities allows the application backend and computational AI workloads to evolve and scale independently.</p></blockquote></div></details>
+
+
+<div class="ch-part" id="c27-pt"><span class="ch-part-label">Part T</span> Relating this chapter to practical experience</div>
+
+<h2 id="s27-97"><span class="sec-num">27.97</span> Relating this chapter to practical experience</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>Project work gives you relevant examples for almost every major concept in this chapter.</p></aside>
+<div class="tbl"><table><thead><tr><th>Example project or feature</th><th>API engineering concept</th></tr></thead>
+<tbody>
+<tr><td>Django application backend</td><td>REST API development</td></tr>
+<tr><td>FastAPI microservice</td><td>Async AI service</td></tr>
+<tr><td>Anthropic Claude integration</td><td>Third-party API integration</td></tr>
+<tr><td>AWS Bedrock Knowledge Base</td><td>External retrieval API</td></tr>
+<tr><td><code>AsyncAnthropic</code></td><td>Asynchronous provider communication</td></tr>
+<tr><td><code>StreamingResponse</code></td><td>HTTP streaming</td></tr>
+<tr><td>Redis Streams</td><td>Event-driven architecture</td></tr>
+<tr><td>Django Channels</td><td>WebSocket communication</td></tr>
+<tr><td>Batch-status SSE</td><td>Real-time progress updates</td></tr>
+<tr><td><code>/interact</code></td><td>AI analysis endpoint</td></tr>
+<tr><td><code>/interact/document-search/</code></td><td>Retrieval endpoint</td></tr>
+<tr><td>document-analysis session polling</td><td>Asynchronous job status</td></tr>
+<tr><td>Session cancellation API</td><td>Execution lifecycle management</td></tr>
+<tr><td>ContextLog</td><td>Persistent conversation context</td></tr>
+<tr><td>Session restoration</td><td>Reconnection and state management</td></tr>
+<tr><td>Pydantic models</td><td>Request and response validation</td></tr>
+<tr><td>PostgreSQL</td><td>Persistent application state</td></tr>
+<tr><td>S3 presigned URLs</td><td>Controlled object access</td></tr>
+<tr><td>Stripe and PayU integrations</td><td>External payment APIs</td></tr>
+<tr><td>Organization and team permissions</td><td>RBAC and object authorization</td></tr>
+<tr><td>Case-tracking integration</td><td>Service-to-service communication</td></tr>
+<tr><td>LLM usage monitoring</td><td>API observability</td></tr>
+</tbody></table></div>
+<h3>Interview-ready professional introduction</h3>
+<blockquote class="sample"><p>In my current role, I have worked extensively with Python-based API development using Django and FastAPI for AI-powered legal technology applications.</p>
+<p>My experience includes integrating Anthropic Claude and AWS Bedrock, building document analysis and retrieval APIs, implementing asynchronous streaming responses, and managing long-running batch-processing workflows.</p>
+<p>I have worked with Redis Streams, SSE, WebSockets and PostgreSQL to support real-time communication, session management and processing-state persistence.</p>
+<p>I understand the importance of secure API design, request validation, authentication, authorization, error handling and controlled concurrency.</p>
+<p>For third-party integrations, I consider timeouts, retries, rate limits, idempotency and monitoring to ensure reliable communication between services.</p></blockquote>
+<p>when discussing experience, distinguish mechanisms you have actually implemented from architectural improvements you are proposing.</p>
+<h2 id="s27-98"><span class="sec-num">27.98</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Concept</th><th>Remember it as</th></tr></thead>
+<tbody>
+<tr><td>API</td><td>Communication interface</td></tr>
+<tr><td>REST</td><td>Resource-oriented architecture</td></tr>
+<tr><td>CRUD</td><td>Create, Read, Update, Delete</td></tr>
+<tr><td>GET</td><td>Retrieve</td></tr>
+<tr><td>POST</td><td>Submit</td></tr>
+<tr><td>PUT</td><td>Replace</td></tr>
+<tr><td>PATCH</td><td>Partially modify</td></tr>
+<tr><td>DELETE</td><td>Remove</td></tr>
+<tr><td>Statelessness</td><td>Self-contained requests</td></tr>
+<tr><td>Idempotency</td><td>Same intended effect when repeated</td></tr>
+<tr><td>SOAP</td><td>XML messaging</td></tr>
+<tr><td>GraphQL</td><td>Client-selected fields</td></tr>
+<tr><td>gRPC</td><td>Remote procedure calls</td></tr>
+<tr><td>Authentication</td><td>Verify identity</td></tr>
+<tr><td>Authorization</td><td>Verify permissions</td></tr>
+<tr><td>JWT</td><td>Token format</td></tr>
+<tr><td>OAuth</td><td>Delegated authorization</td></tr>
+<tr><td>OIDC</td><td>Identity layer</td></tr>
+<tr><td>PKCE</td><td>Protect authorization-code exchange</td></tr>
+<tr><td>RBAC</td><td>Role-based permissions</td></tr>
+<tr><td>ABAC</td><td>Attribute-based permissions</td></tr>
+<tr><td>FastAPI</td><td>Type-based Python API framework</td></tr>
+<tr><td>DRF</td><td>Django API toolkit</td></tr>
+<tr><td>Pydantic</td><td>Data validation</td></tr>
+<tr><td>Dependency injection</td><td>Supply required dependencies</td></tr>
+<tr><td>Middleware</td><td>Shared request processing</td></tr>
+<tr><td>ASGI</td><td>Async-capable server interface</td></tr>
+<tr><td>WSGI</td><td>Traditional server interface</td></tr>
+<tr><td>CORS</td><td>Browser cross-origin policy</td></tr>
+<tr><td>Polling</td><td>Repeated status checks</td></tr>
+<tr><td>Webhook</td><td>Event notification</td></tr>
+<tr><td>SSE</td><td>Server-to-client events</td></tr>
+<tr><td>WebSocket</td><td>Bidirectional connection</td></tr>
+<tr><td>Pagination</td><td>Bounded result sets</td></tr>
+<tr><td>Circuit breaker</td><td>Stop repeated dependency failures</td></tr>
+<tr><td>Bulkhead</td><td>Isolate workload resources</td></tr>
+<tr><td>API Gateway</td><td>Centralized API access</td></tr>
+<tr><td>OpenAPI</td><td>API description specification</td></tr>
+<tr><td>Swagger</td><td>API documentation tooling</td></tr>
+<tr><td>BOLA</td><td>Missing object-level authorization</td></tr>
+<tr><td>SSRF</td><td>Unsafe server-side network access</td></tr>
+</tbody></table></div>
+<h2 id="s27-99"><span class="sec-num">27.99</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead>
+<tbody>
+<tr><td>REST API fundamentals</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>HTTP methods and status codes</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Authentication vs authorization</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>JWT authentication</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>OAuth 2.0 and OIDC</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>FastAPI</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Django REST Framework</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Pydantic validation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Async API integration</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Middleware and dependency injection</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Third-party API error handling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Webhooks vs polling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>SSE vs WebSockets</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>LLM response streaming</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>API idempotency</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>API security and tenant isolation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Background job APIs</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>API testing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>CORS</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Circuit breakers</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>API versioning</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Pagination</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>API Gateway</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>GraphQL</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>gRPC</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>SOAP</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<p>The code examples are educational and have not been independently executed. The external endpoints, business datasets and infrastructure configurations are illustrative. Production implementations require actual provider configuration, persistence, authentication and security controls.</p>
+<h2 id="s27-100"><span class="sec-num">27.100</span> The most important takeaway</h2>
+<p>Remember this complete API engineering architecture:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>FASTAPI / DJANGO
+    → Expose application capabilities
+
+PYDANTIC / SERIALIZERS
+    → Validate requests and responses
+
+JWT / OAUTH
+    → Establish identity and delegated access
+
+RBAC / ABAC
+    → Enforce permissions
+
+HTTPX / SDKs
+    → Integrate external services
+
+ASYNCIO
+    → Handle concurrent I/O
+
+REDIS / SQS
+    → Coordinate long-running workloads
+
+SSE
+    → Stream AI-generated responses
+
+WEBSOCKETS
+    → Enable bidirectional communication
+
+WEBHOOKS
+    → Receive external events
+
+POSTGRESQL
+    → Persist application state
+
+RETRIES / CIRCUIT BREAKERS
+    → Handle dependency failures
+
+PYTEST
+    → Verify application correctness</code></pre>
+</figure>
+<aside class="callout remember"><p>A strong AI Engineer should be able to build secure, reliable and scalable APIs around AI capabilities, rather than merely writing a function that calls an LLM.</p></aside>

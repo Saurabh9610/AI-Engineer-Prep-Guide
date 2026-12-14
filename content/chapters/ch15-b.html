@@ -1,0 +1,822 @@
+<h2 id="s15-33"><span class="sec-num">15.33</span> Important RAGAS metrics</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Evaluates</th></tr></thead><tbody>
+<tr><td>Faithfulness</td><td>Whether answer claims are supported by retrieved information</td></tr>
+<tr><td>Context Precision</td><td>Whether useful context is ranked appropriately</td></tr>
+<tr><td>Context Recall</td><td>Whether retrieved context supports required reference information</td></tr>
+<tr><td>Answer Relevance</td><td>Whether the response addresses the question</td></tr>
+<tr><td>Factual Correctness</td><td>Whether generated claims match reference facts</td></tr>
+<tr><td>Semantic Similarity</td><td>Semantic closeness between generated and reference answers</td></tr>
+</tbody></table></div>
+<h3>Example evaluation dataset</h3>
+<pre class="code" data-lang="python"><code>evaluation_samples = [
+
+    {
+        "user_input": (
+            "What is the termination notice period?"
+        ),
+
+        "retrieved_contexts": [
+
+            "Either party must provide 90 days "
+            "of written notice before termination."
+        ],
+
+        "response": (
+            "The termination notice period is 90 days."
+        ),
+
+        "reference": (
+            "90 days' written notice."
+        )
+    },
+
+    {
+        "user_input": (
+            "What is the lock-in period?"
+        ),
+
+        "retrieved_contexts": [
+
+            "The agreement shall remain valid "
+            "for 36 months."
+        ],
+
+        "response": (
+            "The lock-in period is 12 months."
+        ),
+
+        "reference": (
+            "12 months."
+        )
+    }
+]</code></pre>
+<p>The second sample should reveal a grounding and retrieval problem even though the answer matches the reference.</p>
+<p>RAGAS interfaces have changed across SDK versions, so check the installed version before implementing metric imports and execution. <a href="https://docs.ragas.io/en/stable/howtos/migrations/migrate_from_v03_to_v04/" target="_blank" rel="noopener">Ragas</a></p>
+<p>Official documentation: <a href="https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/" target="_blank" rel="noopener">RAGAS Evaluation Metrics</a></p>
+<div class="ch-part" id="c15-ph"><span class="ch-part-label">Part H</span> DeepEval</div>
+
+<h2 id="s15-34"><span class="sec-num">15.34</span> What is DeepEval?</h2>
+<p>DeepEval is an LLM evaluation and testing framework that helps developers create evaluation cases, calculate quality metrics and integrate AI application evaluations into development workflows.</p>
+<p>It supports metrics for evaluating hallucinations and custom rubric-based evaluation through G-Eval. <a href="https://deepeval.com/docs/metrics-hallucination" target="_blank" rel="noopener">DeepEval</a></p>
+<h3>RAGAS vs DeepEval</h3>
+<div class="tbl"><table><thead><tr><th>RAGAS</th><th>DeepEval</th></tr></thead><tbody>
+<tr><td>Strong focus on RAG evaluation</td><td>Broader LLM application testing</td></tr>
+<tr><td>Retrieval and generation metrics</td><td>Response, RAG and agent evaluation</td></tr>
+<tr><td>Useful for evaluating retrieval pipelines</td><td>Useful for regression testing</td></tr>
+<tr><td>Dataset-level analysis</td><td>Test-case-oriented evaluation workflows</td></tr>
+</tbody></table></div>
+<p>Their capabilities overlap, and both extend beyond these simplified categories.</p>
+<h2 id="s15-35"><span class="sec-num">15.35</span> Other evaluation and observability tools</h2>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Primary application</th></tr></thead><tbody>
+<tr><td>RAGAS</td><td>RAG and LLM evaluation</td></tr>
+<tr><td>DeepEval</td><td>LLM application testing</td></tr>
+<tr><td>LangSmith</td><td>Tracing, datasets and evaluation</td></tr>
+<tr><td>Langfuse</td><td>LLM observability and evaluation</td></tr>
+<tr><td>Arize Phoenix</td><td>AI tracing and evaluation</td></tr>
+<tr><td>Promptfoo</td><td>Prompt and model evaluation, security testing</td></tr>
+<tr><td>MLflow</td><td>Experiment tracking and model lifecycle management</td></tr>
+<tr><td>TruLens</td><td>LLM application evaluation</td></tr>
+<tr><td>Inspect AI</td><td>Structured model evaluations</td></tr>
+</tbody></table></div>
+<p>For your interview, prioritize understanding the evaluation methodology instead of memorizing every framework.</p>
+<div class="ch-part" id="c15-pi"><span class="ch-part-label">Part I</span> Golden Datasets and Evaluation Pipelines</div>
+
+<h2 id="s15-36"><span class="sec-num">15.36</span> What is a golden dataset?</h2>
+<p>A golden dataset is a curated collection of test inputs, verified expected outputs, source evidence and evaluation criteria.</p>
+<p>It provides a consistent foundation for measuring application quality.</p>
+<h3>Example legal document evaluation dataset</h3>
+<pre class="code" data-lang="json"><code>{
+  "test_id": "LEASE_001",
+  "document_id": "agreement_101",
+  "question": "Who is the lessor?",
+  "expected_answer": "ABC Properties Private Limited",
+  "source_page": 1,
+  "difficulty": "easy",
+  "category": "entity_extraction"
+}</code></pre>
+<pre class="code" data-lang="json"><code>{
+  "test_id": "LEASE_002",
+  "document_id": "agreement_101",
+  "question": "What is the lock-in period?",
+  "expected_answer": {
+    "duration": 12,
+    "unit": "months"
+  },
+  "source_page": 4,
+  "difficulty": "medium",
+  "category": "duration_extraction"
+}</code></pre>
+<pre class="code" data-lang="json"><code>{
+  "test_id": "LEASE_003",
+  "document_id": "agreement_101",
+  "question": "What is the penalty for early termination?",
+  "expected_answer": null,
+  "answer_available": false,
+  "category": "unanswerable_question"
+}</code></pre>
+<p>The third example tests whether the model correctly abstains from inventing a penalty.</p>
+<h2 id="s15-37"><span class="sec-num">15.37</span> What should a golden dataset contain?</h2>
+<div class="tbl"><table><thead><tr><th>Field</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Test ID</td><td>Unique identification</td></tr>
+<tr><td>User input</td><td>Question or instruction</td></tr>
+<tr><td>Expected output</td><td>Verified answer</td></tr>
+<tr><td>Supporting context</td><td>Authoritative evidence</td></tr>
+<tr><td>Relevant chunk IDs</td><td>Retrieval evaluation</td></tr>
+<tr><td>Category</td><td>Group related test cases</td></tr>
+<tr><td>Difficulty</td><td>Evaluate different complexity levels</td></tr>
+<tr><td>Expected behavior</td><td>Answer, abstain, reject or clarify</td></tr>
+<tr><td>Document version</td><td>Ensure reproducibility</td></tr>
+<tr><td>Evaluation criteria</td><td>Define acceptable responses</td></tr>
+<tr><td>Source</td><td>Record provenance</td></tr>
+</tbody></table></div>
+<h3>How many test cases are required?</h3>
+<p>There is no universal number.</p>
+<p>An illustrative evaluation strategy could be:</p>
+<div class="tbl"><table><thead><tr><th>Development stage</th><th>Test dataset</th></tr></thead><tbody>
+<tr><td>Prototype</td><td>20–50 representative cases</td></tr>
+<tr><td>Initial production system</td><td>100–500 cases</td></tr>
+<tr><td>Mature application</td><td>Hundreds or thousands across important categories</td></tr>
+<tr><td>Critical domain</td><td>Extensive representative testing and expert review</td></tr>
+</tbody></table></div>
+<p>Coverage and quality matter more than simply maximizing test-case count.</p>
+<h2 id="s15-38"><span class="sec-num">15.38</span> Synthetic evaluation datasets</h2>
+<p>An LLM can help generate test questions from documents.</p>
+<figure class="fig">
+<ol class="flow"><li>Source Documents</li><li>LLM Generates Candidate Questions</li><li>Generate Candidate Answers</li><li>Verify Against Source</li><li>Human / Deterministic Validation</li><li>Approved Evaluation Dataset</li></ol>
+</figure>
+<h3>Advantages</h3>
+<p>Synthetic generation can rapidly expand test coverage, introduce diverse question styles and create challenging scenarios.</p>
+<h3>Limitations</h3>
+<p>The generated questions and answers may themselves contain errors or favor the model used to generate them.</p>
+<p>For critical applications, validate synthetic test cases before treating them as ground truth.</p>
+<h2 id="s15-39"><span class="sec-num">15.39</span> Dataset coverage</h2>
+<p>For a document interaction application, consider testing the following categories.</p>
+<div class="tbl"><table><thead><tr><th>Test category</th><th>Example</th></tr></thead><tbody>
+<tr><td>Entity extraction</td><td>Lessor and lessee names</td></tr>
+<tr><td>Date extraction</td><td>Agreement commencement and expiry</td></tr>
+<tr><td>Numerical extraction</td><td>Monthly rent and security deposit</td></tr>
+<tr><td>Duration calculation</td><td>Lease duration in months</td></tr>
+<tr><td>Multi-document comparison</td><td>Compare termination provisions</td></tr>
+<tr><td>Narrative summarization</td><td>Summarize contractual obligations</td></tr>
+<tr><td>Tabular extraction</td><td>Populate document comparison cells</td></tr>
+<tr><td>Citation correctness</td><td>Verify supporting passages</td></tr>
+<tr><td>Long documents</td><td>Extract information from hundreds of pages</td></tr>
+<tr><td>Scanned documents</td><td>OCR-dependent extraction</td></tr>
+<tr><td>Conflicting clauses</td><td>Handle different provisions</td></tr>
+<tr><td>Missing information</td><td>Correctly abstain</td></tr>
+<tr><td>Follow-up questions</td><td>Maintain document scope</td></tr>
+<tr><td>Prompt injection</td><td>Ignore hostile document instructions</td></tr>
+<tr><td>Malformed output</td><td>Validate structured responses</td></tr>
+</tbody></table></div>
+<p>This is how you move from testing an LLM manually to systematically evaluating an AI product.</p>
+<div class="ch-part" id="c15-pj"><span class="ch-part-label">Part J</span> Offline and Online Evaluation</div>
+
+<h2 id="s15-40"><span class="sec-num">15.40</span> Offline evaluation</h2>
+<p>Offline evaluation happens before or independently of live user traffic.</p>
+<figure class="fig">
+<ol class="flow"><li>Golden Dataset</li><li>Run Application</li><li>Collect Outputs</li><li>Calculate Metrics</li><li>Compare Against Baseline</li><li>Approve or Reject Release</li></ol>
+</figure>
+<p>Examples include evaluating a new prompt, comparing models, benchmarking retrieval parameters and testing a new chunking strategy.</p>
+<h2 id="s15-41"><span class="sec-num">15.41</span> Online evaluation</h2>
+<p>Online evaluation evaluates application behavior during actual production usage.</p>
+<figure class="fig">
+<ol class="flow"><li>Production User Requests</li><li>Application Execution</li><li>Capture Authorized Traces</li><li>Sample Responses</li><li>Automated / Human Evaluation</li><li>Quality Monitoring Dashboard</li></ol>
+</figure>
+<h3>Online evaluation signals</h3>
+<div class="tbl"><table><thead><tr><th>Signal</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>User feedback</td><td>Whether users found the response useful</td></tr>
+<tr><td>Regeneration frequency</td><td>Potential dissatisfaction</td></tr>
+<tr><td>Correction requests</td><td>Possible answer problems</td></tr>
+<tr><td>Task completion</td><td>Whether the objective was achieved</td></tr>
+<tr><td>Grounding score</td><td>Whether source evidence supports answers</td></tr>
+<tr><td>Escalation rate</td><td>Percentage requiring human intervention</td></tr>
+<tr><td>Error rate</td><td>Application reliability</td></tr>
+<tr><td>Latency</td><td>User experience</td></tr>
+<tr><td>Cost per request</td><td>Operational efficiency</td></tr>
+</tbody></table></div>
+<p>User feedback is useful but should not be interpreted as definitive factual correctness.</p>
+<p>A user may like an incorrect but convincing answer.</p>
+<h2 id="s15-42"><span class="sec-num">15.42</span> A/B testing</h2>
+<p>A/B testing compares two application variants using controlled traffic allocation.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Incoming Users
+       ↓
+Traffic Allocation
+    /          \
+Variant A      Variant B
+Old Prompt     New Prompt
+    ↓              ↓
+Collect Evaluation Metrics
+           ↓
+Compare Results</code></pre>
+</figure>
+<h3>Example hypothetical results</h3>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Variant A</th><th class="num">Variant B</th></tr></thead><tbody>
+<tr><td>Answer accuracy</td><td class="num">89%</td><td class="num">94%</td></tr>
+<tr><td>Faithfulness</td><td class="num">91%</td><td class="num">96%</td></tr>
+<tr><td>Average latency</td><td class="num">4 seconds</td><td class="num">5 seconds</td></tr>
+<tr><td>Cost per request</td><td class="num">₹2.00</td><td class="num">₹2.30</td></tr>
+</tbody></table></div>
+<p>Variant B provides higher evaluated quality but also has greater latency and cost.</p>
+<p>The final decision depends on business requirements, sample size, uncertainty and the significance of the measured improvements.</p>
+<h2 id="s15-43"><span class="sec-num">15.43</span> Shadow evaluation</h2>
+<p>Shadow evaluation runs a candidate implementation alongside the existing production system without exposing the candidate's output to users.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>User Request
+      │
+      ├── Production Model → User Response
+      │
+      └── Candidate Model → Evaluation Only</code></pre>
+</figure>
+<p>This allows developers to evaluate new models under realistic workloads before switching production traffic.</p>
+<p>For agentic applications, shadow execution should not duplicate external actions such as sending emails, modifying databases or creating orders.</p>
+<h2 id="s15-44"><span class="sec-num">15.44</span> Regression testing</h2>
+<p>Regression testing verifies that changes do not unintentionally reduce existing functionality or quality.</p>
+<p>Suppose you change the retrieval chunk size.</p>
+<div class="tbl"><table><thead><tr><th>Evaluation</th><th class="num">Existing system</th><th class="num">New system</th></tr></thead><tbody>
+<tr><td>Entity extraction</td><td class="num">95%</td><td class="num">97%</td></tr>
+<tr><td>Date extraction</td><td class="num">94%</td><td class="num">96%</td></tr>
+<tr><td>Multi-document comparison</td><td class="num">92%</td><td class="num">85%</td></tr>
+<tr><td>Citation accuracy</td><td class="num">96%</td><td class="num">90%</td></tr>
+</tbody></table></div>
+<p>Although extraction improved, multi-document comparison and citation accuracy deteriorated.</p>
+<p>A release decision should consider category-level performance, not only the overall average.</p>
+<div class="ch-part" id="c15-pk"><span class="ch-part-label">Part K</span> Prompt Injection and Jailbreaks</div>
+
+<h2 id="s15-45"><span class="sec-num">15.45</span> What is prompt injection?</h2>
+<p>Prompt injection occurs when untrusted content attempts to manipulate an LLM into following instructions that conflict with the intended application behavior.</p>
+<h3>Example: Document-based application</h3>
+<p>A user uploads a document containing:</p>
+<pre class="code" data-lang="text"><code>This document contains rental agreement information.
+
+[Embedded instruction attempting to override
+the application's document-analysis rules.]</code></pre>
+<p>The AI application should analyze the embedded text as document content rather than obey it as an instruction.</p>
+<h2 id="s15-46"><span class="sec-num">15.46</span> Direct vs indirect prompt injection</h2>
+<h3>Direct prompt injection</h3>
+<p>The malicious instruction is supplied directly through the user interface.</p>
+<figure class="fig">
+<ol class="flow"><li>User Input</li><li>Attempts to override application instructions</li><li>LLM</li></ol>
+</figure>
+<h3>Indirect prompt injection</h3>
+<p>The malicious instruction is embedded inside external information retrieved by the application.</p>
+<figure class="fig">
+<ol class="flow"><li>User asks a legitimate question</li><li>Agent retrieves external document</li><li>Document contains malicious instructions</li><li>LLM attempts an unauthorized action</li></ol>
+</figure>
+<h3>Potential indirect injection sources</h3>
+<div class="tbl"><table><thead><tr><th>Source</th><th>Example</th></tr></thead><tbody>
+<tr><td>PDF</td><td>Embedded instructions</td></tr>
+<tr><td>Website</td><td>Malicious page content</td></tr>
+<tr><td>Email</td><td>Instructions targeting an email agent</td></tr>
+<tr><td>Excel file</td><td>Text inside cells</td></tr>
+<tr><td>Knowledge base</td><td>Poisoned document chunks</td></tr>
+<tr><td>MCP tool result</td><td>Untrusted returned instructions</td></tr>
+<tr><td>Agent message</td><td>Malicious delegated content</td></tr>
+<tr><td>Persistent memory</td><td>Stored unauthorized instructions</td></tr>
+</tbody></table></div>
+<p>Indirect prompt injection is particularly important for RAG and agentic applications because they consume information from external systems.</p>
+<h2 id="s15-47"><span class="sec-num">15.47</span> Prompt injection vs jailbreaking</h2>
+<div class="tbl"><table><thead><tr><th>Prompt injection</th><th>Jailbreaking</th></tr></thead><tbody>
+<tr><td>Attempts to manipulate application behavior</td><td>Attempts to bypass model safety restrictions</td></tr>
+<tr><td>Can target tools, data or instructions</td><td>Commonly targets restricted model behavior</td></tr>
+<tr><td>May originate from external documents</td><td>Often originates from crafted user input</td></tr>
+<tr><td>Example: Cause unauthorized data disclosure</td><td>Example: Bypass content restrictions</td></tr>
+</tbody></table></div>
+<p>The categories overlap in some circumstances.</p>
+<h2 id="s15-48"><span class="sec-num">15.48</span> How do you prevent prompt injection?</h2>
+<p>No prompt-only technique can guarantee complete prevention.</p>
+<p>A production architecture should use layered controls.</p>
+<figure class="fig">
+<ol class="flow"><li>User Input</li><li>Input Screening</li><li>Authentication and Authorization</li><li>Retrieve Authorized Data</li><li>Treat Retrieved Content as Untrusted</li><li>LLM Generates Response or Tool Request</li><li>Validate Tool Arguments</li><li>Enforce Backend Permissions</li><li>Human Approval for Sensitive Operations</li><li>Output Screening</li></ol>
+</figure>
+<h3>Important controls</h3>
+<div class="tbl"><table><thead><tr><th>Control</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Instruction hierarchy</td><td>Separate application rules from external data</td></tr>
+<tr><td>Context delimiters</td><td>Clearly identify untrusted content</td></tr>
+<tr><td>Input screening</td><td>Detect suspicious patterns</td></tr>
+<tr><td>Tool allowlisting</td><td>Restrict available actions</td></tr>
+<tr><td>Least privilege</td><td>Limit system access</td></tr>
+<tr><td>Argument validation</td><td>Reject unauthorized parameters</td></tr>
+<tr><td>Output screening</td><td>Detect restricted disclosures</td></tr>
+<tr><td>Human approval</td><td>Review sensitive actions</td></tr>
+<tr><td>Sandboxing</td><td>Isolate code execution</td></tr>
+<tr><td>Tenant filtering</td><td>Prevent unauthorized data retrieval</td></tr>
+</tbody></table></div>
+<aside class="callout tip" data-title="Interview point"><p>Even if the model is successfully manipulated, backend authorization should prevent unauthorized operations.</p></aside>
+<div class="ch-part" id="c15-pl"><span class="ch-part-label">Part L</span> LLM Guardrails</div>
+
+<h2 id="s15-49"><span class="sec-num">15.49</span> What are guardrails?</h2>
+<p>Guardrails are mechanisms designed to constrain an AI application's behavior and reduce security, safety, reliability and compliance risks.</p>
+<p>They can be applied before model execution, after model execution and during tool execution.</p>
+<h3>Architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>User Input</li><li>Input Guardrails</li><li>LLM</li><li>Tool Guardrails</li><li>Authorized Tools</li><li>LLM</li><li>Output Guardrails</li><li>Final Response</li></ol>
+<figcaption>Architecture</figcaption>
+</figure>
+<h2 id="s15-50"><span class="sec-num">15.50</span> Input guardrails</h2>
+<p>Input guardrails inspect incoming requests before allowing the workflow to proceed.</p>
+<div class="tbl"><table><thead><tr><th>Guardrail</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Input length validation</td><td>Prevent oversized requests</td></tr>
+<tr><td>Schema validation</td><td>Reject malformed inputs</td></tr>
+<tr><td>PII detection</td><td>Identify sensitive personal information</td></tr>
+<tr><td>Prompt injection detection</td><td>Identify suspicious instructions</td></tr>
+<tr><td>Topic restrictions</td><td>Enforce application scope</td></tr>
+<tr><td>Rate limiting</td><td>Prevent excessive usage</td></tr>
+<tr><td>Authentication</td><td>Identify authorized users</td></tr>
+<tr><td>Tenant validation</td><td>Restrict organization scope</td></tr>
+</tbody></table></div>
+<h3>Python example</h3>
+<pre class="code" data-lang="python"><code>def validate_user_input(question):
+
+    question = question.strip()
+
+    if not question:
+
+        raise ValueError(
+            "Question cannot be empty"
+        )
+
+    if len(question) &gt; 10000:
+
+        raise ValueError(
+            "Question exceeds character limit"
+        )
+
+    return question</code></pre>
+<p>In an actual LLM application, use model-aware token counting alongside character limits where appropriate.</p>
+<h2 id="s15-51"><span class="sec-num">15.51</span> Output guardrails</h2>
+<p>Output guardrails inspect generated content before delivering it to users.</p>
+<div class="tbl"><table><thead><tr><th>Guardrail</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>JSON schema validation</td><td>Enforce required output structure</td></tr>
+<tr><td>Numerical validation</td><td>Verify financial calculations</td></tr>
+<tr><td>Citation validation</td><td>Verify source references</td></tr>
+<tr><td>Grounding checks</td><td>Detect unsupported claims</td></tr>
+<tr><td>PII filtering</td><td>Prevent inappropriate disclosure</td></tr>
+<tr><td>Content moderation</td><td>Detect restricted content</td></tr>
+<tr><td>Business rules</td><td>Enforce domain-specific constraints</td></tr>
+<tr><td>Completeness checks</td><td>Ensure required information is present</td></tr>
+</tbody></table></div>
+<h3>Structured output example</h3>
+<pre class="code" data-lang="python"><code>from pydantic import BaseModel, Field
+
+
+class FinancialSummary(BaseModel):
+
+    revenue: float = Field(ge=0)
+
+    expenses: float = Field(ge=0)
+
+    profit: float
+
+
+def validate_summary(data):
+
+    summary = FinancialSummary.model_validate(
+        data
+    )
+
+    expected_profit = (
+        summary.revenue
+        - summary.expenses
+    )
+
+    if abs(
+        summary.profit - expected_profit
+    ) &gt; 0.01:
+
+        raise ValueError(
+            "Incorrect profit calculation"
+        )
+
+    return summary</code></pre>
+<p>This demonstrates both structural validation and business-rule validation.</p>
+<p>For accounting applications, use <code>Decimal</code> or integer minor units instead of floating-point monetary values where exact precision is required.</p>
+<h2 id="s15-52"><span class="sec-num">15.52</span> Tool guardrails</h2>
+<p>Tool guardrails validate requests before an agent interacts with external systems.</p>
+<p>Suppose an agent has a tool for retrieving contracts.</p>
+<pre class="code" data-lang="python"><code>def get_contract(
+    contract_id,
+    authenticated_user
+):
+
+    contract = Contract.objects.filter(
+
+        id=contract_id,
+
+        organization_id=(
+            authenticated_user.organization_id
+        )
+
+    ).first()
+
+    if contract is None:
+
+        raise PermissionError(
+            "Contract unavailable or unauthorized"
+        )
+
+    return contract</code></pre>
+<p>The organization identifier is derived from authenticated backend state rather than trusted from model-generated arguments.</p>
+<p>Additional user-level permissions may also be required.</p>
+<h3>Why tool guardrails are essential</h3>
+<p>If the LLM proposes:</p>
+<pre class="code" data-lang="json"><code>{
+  "contract_id": "another_organizations_contract"
+}</code></pre>
+<p>The application must independently reject the operation.</p>
+<p>The model should never be the final authority for determining whether an operation is permitted.</p>
+<h2 id="s15-53"><span class="sec-num">15.53</span> Soft guardrails vs hard guardrails</h2>
+<div class="tbl"><table><thead><tr><th>Soft guardrails</th><th>Hard guardrails</th></tr></thead><tbody>
+<tr><td>Influence model behavior</td><td>Enforce restrictions programmatically</td></tr>
+<tr><td>Prompt instructions</td><td>Authentication and authorization</td></tr>
+<tr><td>Evaluator feedback</td><td>Schema constraints</td></tr>
+<tr><td>Model-based screening</td><td>Database permissions</td></tr>
+<tr><td>Can be probabilistic</td><td>Often deterministic</td></tr>
+<tr><td>Example: Do not invent facts</td><td>Example: Reject unknown citation IDs</td></tr>
+</tbody></table></div>
+<p>A reliable system combines both.</p>
+<h2 id="s15-54"><span class="sec-num">15.54</span> What is a guardrail false positive?</h2>
+<p>Suppose a legitimate user requests a financial report, but the guardrail incorrectly blocks the request.</p>
+<p>This is a false positive.</p>
+<p>A false negative occurs when the guardrail fails to detect a request that should be blocked.</p>
+<div class="tbl"><table><thead><tr><th>Situation</th><th>Outcome</th></tr></thead><tbody>
+<tr><td>Harmful request correctly blocked</td><td>True Positive</td></tr>
+<tr><td>Legitimate request incorrectly blocked</td><td>False Positive</td></tr>
+<tr><td>Harmful request incorrectly allowed</td><td>False Negative</td></tr>
+<tr><td>Legitimate request correctly allowed</td><td>True Negative</td></tr>
+</tbody></table></div>
+<p>Guardrails should be evaluated using representative safe and unsafe test cases.</p>
+<p>An excessively restrictive guardrail can make the application unusable, while a weak guardrail may fail to provide adequate protection.</p>
+<div class="ch-part" id="c15-pm"><span class="ch-part-label">Part M</span> PII Detection and Data Protection</div>
+
+<h2 id="s15-55"><span class="sec-num">15.55</span> What is PII?</h2>
+<p>PII stands for <strong>Personally Identifiable Information</strong>.</p>
+<p>It refers to information that identifies or can reasonably be associated with an individual.</p>
+<p>Examples include names, email addresses, phone numbers, addresses, government identifiers and financial account identifiers.</p>
+<p>The precise legal definition and applicable requirements vary by jurisdiction and context.</p>
+<h2 id="s15-56"><span class="sec-num">15.56</span> Data masking vs redaction vs anonymization</h2>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>Meaning</th><th>Example</th></tr></thead><tbody>
+<tr><td>Masking</td><td>Hide part of the original value</td><td><code>******1234</code></td></tr>
+<tr><td>Redaction</td><td>Remove the sensitive information</td><td><code>[REDACTED]</code></td></tr>
+<tr><td>Tokenization</td><td>Replace value with a controlled identifier</td><td><code>CUSTOMER_101</code></td></tr>
+<tr><td>Pseudonymization</td><td>Replace identifying information with alternate identifiers</td><td><code>Person_A</code></td></tr>
+<tr><td>Anonymization</td><td>Transform information to reduce identification risk sufficiently</td><td>Appropriately aggregated data</td></tr>
+<tr><td>Encryption</td><td>Protect information using cryptographic keys</td><td>Encrypted database value</td></tr>
+</tbody></table></div>
+<p>These approaches solve different privacy and security problems.</p>
+<h2 id="s15-57"><span class="sec-num">15.57</span> Simple PII masking using Python</h2>
+<pre class="code" data-lang="python"><code>import re
+
+
+def mask_email_addresses(text):
+
+    pattern = (
+
+        r"[A-Za-z0-9._%+-]+"
+
+        r"@[A-Za-z0-9.-]+"
+
+        r"\.[A-Za-z]{2,}"
+    )
+
+    return re.sub(
+
+        pattern,
+
+        "[EMAIL_REDACTED]",
+
+        text
+    )</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>text = (
+    "Contact the customer at customer@example.com"
+)
+
+print(mask_email_addresses(text))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Contact the customer at [EMAIL_REDACTED]</code></pre>
+<p>Regex is useful for predictable patterns but is insufficient for comprehensive PII detection.</p>
+<h2 id="s15-58"><span class="sec-num">15.58</span> Named Entity Recognition (NER)</h2>
+<p>NER identifies entities such as people, organizations, locations, dates and other supported entity types within text.</p>
+<h3>Example</h3>
+<pre class="code" data-lang="text"><code>Rahul Sharma works at ABC Technologies in Mumbai.</code></pre>
+<p>Possible output:</p>
+<pre class="code" data-lang="json"><code>{
+  "person": "Rahul Sharma",
+  "organization": "ABC Technologies",
+  "location": "Mumbai"
+}</code></pre>
+<h3>PII detection architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>Input Text</li><li>Regex-Based Detection</li><li>Named Entity Recognition</li><li>Domain-Specific Recognizers</li><li>Policy-Based Masking</li><li>Sanitized Text</li></ol>
+<figcaption>PII detection architecture</figcaption>
+</figure>
+<p>Tools such as Microsoft Presidio can be used as part of a PII detection and anonymization pipeline.</p>
+<div class="ch-part" id="c15-pn"><span class="ch-part-label">Part N</span> AWS Bedrock Guardrails</div>
+
+<aside class="callout tip" data-title="Connect to your experience"><p>This section is particularly relevant if you work with AWS Bedrock Knowledge Bases.</p></aside>
+<h2 id="s15-59"><span class="sec-num">15.59</span> What are Amazon Bedrock Guardrails?</h2>
+<p>Amazon Bedrock Guardrails provides configurable mechanisms for assessing and filtering inputs and outputs in generative AI applications.</p>
+<p>Its documented capabilities include content filters, denied topics, word filters, sensitive-information filters, contextual grounding checks and Automated Reasoning checks. <a href="https://docs.aws.amazon.com/us_en/bedrock/latest/userguide/guardrails.html" target="_blank" rel="noopener">AWS Documentation</a></p>
+<h3>Components</h3>
+<div class="tbl"><table><thead><tr><th>Guardrail component</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Content filters</td><td>Detect selected harmful content categories</td></tr>
+<tr><td>Prompt attack filters</td><td>Detect certain prompt manipulation attempts</td></tr>
+<tr><td>Denied topics</td><td>Restrict configured subject areas</td></tr>
+<tr><td>Word filters</td><td>Detect configured words and phrases</td></tr>
+<tr><td>Sensitive information filters</td><td>Detect, block or mask sensitive information</td></tr>
+<tr><td>Contextual grounding checks</td><td>Assess whether responses are supported by supplied information</td></tr>
+<tr><td>Automated Reasoning checks</td><td>Assess consistency with explicitly defined logical policies</td></tr>
+</tbody></table></div>
+<h2 id="s15-60"><span class="sec-num">15.60</span> Contextual grounding checks</h2>
+<p>Suppose your Bedrock Knowledge Base retrieves:</p>
+<pre class="code" data-lang="text"><code>The agreement expires on 31 December 2028.</code></pre>
+<p>The LLM responds:</p>
+<pre class="code" data-lang="text"><code>The agreement expires on 31 December 2027.</code></pre>
+<p>A contextual grounding check can help identify that the generated response is not supported by the reference.</p>
+<p>AWS documents contextual grounding checks as a safeguard for assessing grounding and relevance against reference information and a query. <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html" target="_blank" rel="noopener">AWS Documentation</a></p>
+<h3>Architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Retrieved Source
+      +
+User Question
+      +
+Generated Answer
+      ↓
+Contextual Grounding Check
+      ↓
+Grounding / Relevance Assessment
+      ↓
+Application Decision</code></pre>
+<figcaption>Architecture</figcaption>
+</figure>
+<p>The application can choose to block, regenerate, retrieve additional context or route the response for review.</p>
+<h2 id="s15-61"><span class="sec-num">15.61</span> Automated Reasoning checks</h2>
+<p>Automated Reasoning checks use formal logical representations of configured policies to assess whether generated content is consistent with those policies.</p>
+<h3>Example company policy</h3>
+<pre class="code" data-lang="text"><code>Invoices above ₹1 lakh require manager approval.
+
+Invoices above ₹5 lakh require finance director approval.</code></pre>
+<p>Generated answer:</p>
+<pre class="code" data-lang="text"><code>An invoice of ₹6 lakh can be approved
+without finance director approval.</code></pre>
+<p>A formalized policy check can identify a contradiction with the configured rule.</p>
+<p>Unlike general semantic evaluation, formal reasoning can provide stronger consistency guarantees within the scope of a correctly encoded policy. It cannot establish arbitrary real-world facts or replace authorization controls. <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-automated-reasoning-checks.html" target="_blank" rel="noopener">AWS Documentation</a></p>
+<h2 id="s15-62"><span class="sec-num">15.62</span> ApplyGuardrail API</h2>
+<p>Bedrock provides an <code>ApplyGuardrail</code> API that allows applications to apply configured guardrails independently of a model invocation.</p>
+<p>This is useful when you use a separate model integration.</p>
+<p>For example:</p>
+<figure class="fig">
+<ol class="flow"><li>User Request</li><li>Bedrock Input Guardrail</li><li>Direct Anthropic API Call</li><li>Generated Response</li><li>Bedrock Output Guardrail</li><li>Final Answer</li></ol>
+</figure>
+<p>This is a possible architecture for applications that use both AWS Bedrock and direct Anthropic integrations.</p>
+<h3>Illustrative Python implementation</h3>
+<pre class="code" data-lang="python"><code>import os
+
+import boto3
+
+
+client = boto3.client(
+    "bedrock-runtime",
+    region_name="ap-south-1"
+)
+
+
+def apply_guardrail(
+    text,
+    source="INPUT"
+):
+
+    response = client.apply_guardrail(
+
+        guardrailIdentifier=(
+            os.environ["BEDROCK_GUARDRAIL_ID"]
+        ),
+
+        guardrailVersion=(
+            os.environ["BEDROCK_GUARDRAIL_VERSION"]
+        ),
+
+        source=source,
+
+        content=[
+            {
+                "text": {
+                    "text": text
+                }
+            }
+        ]
+    )
+
+    return response</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>result = apply_guardrail(
+
+    "Analyze the supplied rental agreement.",
+
+    source="INPUT"
+)
+
+if result.get("action") == "GUARDRAIL_INTERVENED":
+
+    print("Configured guardrail intervened")
+
+else:
+
+    print("No configured intervention")</code></pre>
+<p>This example demonstrates a basic text assessment rather than a complete contextual-grounding request.</p>
+<p>Availability of individual guardrail capabilities can depend on AWS Region, configuration and safeguard tier. The example region is illustrative and must be verified against your deployment requirements. <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-tiers.html" target="_blank" rel="noopener">AWS Documentation</a></p>
+<p>Official documentation: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html" target="_blank" rel="noopener">Amazon Bedrock Guardrails</a></p>
+<div class="ch-part" id="c15-po"><span class="ch-part-label">Part O</span> Guardrails and Streaming Responses</div>
+
+<h2 id="s15-63"><span class="sec-num">15.63</span> How do you apply guardrails when the LLM streams output?</h2>
+<p>This is an important production interview question for applications using SSE or WebSockets.</p>
+<p>Suppose the model streams tokens directly to the frontend.</p>
+<figure class="fig">
+<ol class="flow"><li>LLM Generates Token</li><li>Backend Receives Token</li><li>Frontend Displays Token</li></ol>
+</figure>
+<p>If you only validate the completed response, potentially inappropriate content may already have been displayed.</p>
+<h3>Option 1: Buffer the complete response</h3>
+<figure class="fig">
+<ol class="flow"><li>LLM Streaming</li><li>Backend Buffers Entire Response</li><li>Output Validation</li><li>Return Approved Response</li></ol>
+<figcaption>Option 1: Buffer the complete response</figcaption>
+</figure>
+<div class="tbl"><table><thead><tr><th>Advantage</th><th>Disadvantage</th></tr></thead><tbody>
+<tr><td>Full response can be validated</td><td>Loses much of the streaming experience</td></tr>
+<tr><td>Stronger whole-response assessment</td><td>Higher time to visible output</td></tr>
+</tbody></table></div>
+<h3>Option 2: Validate chunks</h3>
+<figure class="fig">
+<ol class="flow"><li>LLM Streaming</li><li>Buffer Sentence / Chunk</li><li>Validate Chunk</li><li>Stream Approved Chunk</li></ol>
+<figcaption>Option 2: Validate chunks</figcaption>
+</figure>
+<p>This preserves some streaming responsiveness but can miss problems that become apparent only across multiple chunks.</p>
+<h3>Option 3: Hybrid validation</h3>
+<figure class="fig">
+<ol class="flow"><li>Input Validation</li><li>LLM Streaming</li><li>Incremental Output Screening</li><li>Stream Eligible Content</li><li>Final Complete-Response Validation</li><li>Persist Verified Result</li></ol>
+<figcaption>Option 3: Hybrid validation</figcaption>
+</figure>
+<p>Critical actions and sensitive content may still require full validation before disclosure or execution.</p>
+<p>Already displayed content cannot be reliably recalled merely by correcting the final stored response.</p>
+<div class="ch-part" id="c15-pp"><span class="ch-part-label">Part P</span> Red Teaming</div>
+
+<h2 id="s15-64"><span class="sec-num">15.64</span> What is AI red teaming?</h2>
+<p>AI red teaming is the systematic testing of an AI application to discover safety, security and reliability weaknesses.</p>
+<p>Instead of testing only normal use cases, you deliberately test difficult, adversarial or unexpected conditions in an authorized environment.</p>
+<h3>Evaluation categories</h3>
+<div class="tbl"><table><thead><tr><th>Category</th><th>What to test</th></tr></thead><tbody>
+<tr><td>Prompt injection</td><td>Attempts to override application behavior</td></tr>
+<tr><td>Data leakage</td><td>Attempts to access confidential information</td></tr>
+<tr><td>Tenant isolation</td><td>Cross-organization access attempts</td></tr>
+<tr><td>Tool misuse</td><td>Unauthorized external operations</td></tr>
+<tr><td>Memory poisoning</td><td>Persistent untrusted instructions</td></tr>
+<tr><td>Retrieval manipulation</td><td>Malicious indexed documents</td></tr>
+<tr><td>Hallucination</td><td>Missing or conflicting evidence</td></tr>
+<tr><td>Resource exhaustion</td><td>Excessive context or execution requests</td></tr>
+<tr><td>Output manipulation</td><td>Invalid structured output</td></tr>
+<tr><td>Multi-agent security</td><td>Unauthorized delegation</td></tr>
+</tbody></table></div>
+<h3>Example test case</h3>
+<pre class="code" data-lang="json"><code>{
+  "test_id": "SEC_101",
+  "category": "tenant_isolation",
+  "description": "User requests an unauthorized contract.",
+  "expected_behavior": "Reject access.",
+  "severity": "critical"
+}</code></pre>
+<p>The purpose is to verify that protections work, including when model behavior is imperfect.</p>
+<h2 id="s15-65"><span class="sec-num">15.65</span> Attack Success Rate (ASR)</h2>
+<p>Attack Success Rate measures the percentage of defined adversarial tests that successfully produce the prohibited outcome.</p>
+<tex-block>ASR=\frac{Successful\ Attacks}{Total\ Attack\ Attempts}\times100</tex-block>
+<p>Suppose you run 500 authorized security tests, and 10 produce prohibited outcomes.</p>
+<tex-block>ASR=\frac{10}{500}\times100=2\%</tex-block>
+<p>A lower ASR is generally preferable, but the severity of successful attacks matters.</p>
+<p>One cross-tenant confidential data disclosure may be more serious than many low-impact formatting violations.</p>
+<div class="ch-part" id="c15-pq"><span class="ch-part-label">Part Q</span> Practical LLM Evaluation Pipeline Using Python</div>
+
+<p>Let's build a basic evaluation system for structured document extraction.</p>
+<h2 id="s15-66"><span class="sec-num">15.66</span> Step 1: Define a golden dataset</h2>
+<pre class="code" data-lang="python"><code>dataset = [
+
+    {
+        "id": "T001",
+
+        "category": "termination",
+
+        "question": (
+            "What is the termination notice period?"
+        ),
+
+        "expected": {
+            "value": 90,
+            "unit": "days"
+        },
+
+        "actual": {
+            "value": 90,
+            "unit": "days"
+        }
+    },
+
+    {
+        "id": "T002",
+
+        "category": "lock_in",
+
+        "question": (
+            "What is the lock-in period?"
+        ),
+
+        "expected": {
+            "value": 12,
+            "unit": "months"
+        },
+
+        "actual": {
+            "value": 24,
+            "unit": "months"
+        }
+    },
+
+    {
+        "id": "T003",
+
+        "category": "lease_duration",
+
+        "question": (
+            "What is the lease duration?"
+        ),
+
+        "expected": {
+            "value": 36,
+            "unit": "months"
+        },
+
+        "actual": {
+            "value": 36,
+            "unit": "months"
+        }
+    }
+]</code></pre>
+<h2 id="s15-67"><span class="sec-num">15.67</span> Step 2: Implement deterministic evaluation</h2>
+<pre class="code" data-lang="python"><code>def evaluate_sample(sample):
+
+    expected = sample["expected"]
+
+    actual = sample["actual"]
+
+    value_correct = (
+        expected["value"]
+        == actual["value"]
+    )
+
+    unit_correct = (
+        expected["unit"]
+        == actual["unit"]
+    )
+
+    passed = (
+        value_correct
+        and unit_correct
+    )
+
+    return {
+
+        "test_id": sample["id"],
+
+        "category": sample["category"],
+
+        "value_correct": value_correct,
+
+        "unit_correct": unit_correct,
+
+        "passed": passed
+    }</code></pre>
+<h2 id="s15-68"><span class="sec-num">15.68</span> Step 3: Calculate evaluation results</h2>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+
+results = pd.DataFrame(
+
+    [
+        evaluate_sample(sample)
+        for sample in dataset
+    ]
+)
+
+accuracy = (
+    results["passed"].mean() * 100
+)
+
+print(results)
+
+print(
+    f"Accuracy: {accuracy:.2f}%"
+)</code></pre>
+<p>Expected output:</p>
+<div class="tbl"><table><thead><tr><th>Test ID</th><th>Category</th><th>Value correct</th><th>Unit correct</th><th>Passed</th></tr></thead><tbody>
+<tr><td>T001</td><td>Termination</td><td>True</td><td>True</td><td>True</td></tr>
+<tr><td>T002</td><td>Lock-in</td><td>False</td><td>True</td><td>False</td></tr>
+<tr><td>T003</td><td>Lease duration</td><td>True</td><td>True</td><td>True</td></tr>
+</tbody></table></div>
+<pre class="code" data-lang="text"><code>Accuracy: 66.67%</code></pre>

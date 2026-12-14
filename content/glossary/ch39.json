@@ -1,0 +1,198 @@
+[
+ {
+  "term": "Statistics",
+  "aliases": [],
+  "def": "The science of collecting, analyzing and interpreting data while accounting for uncertainty.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Sampling bias",
+  "aliases": [],
+  "def": "Systematic misrepresentation of the population by the sample.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Conditional probability",
+  "aliases": [],
+  "def": "Probability of an event given another event.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Bayes' theorem",
+  "aliases": [],
+  "def": "A mathematical rule for updating probabilities using evidence.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Bernoulli distribution",
+  "aliases": [],
+  "def": "A distribution representing one binary outcome.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Binomial distribution",
+  "aliases": [],
+  "def": "Distribution of success counts in fixed independent Bernoulli trials.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Poisson distribution",
+  "aliases": [],
+  "def": "A probability distribution commonly modeling event counts over intervals.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Normal distribution",
+  "aliases": [],
+  "def": "A symmetric continuous distribution characterized by mean and variance.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Central Limit Theorem",
+  "aliases": [],
+  "def": "Under suitable conditions, standardized sample means approach a normal distribution as sample size increases.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Confidence interval",
+  "aliases": [],
+  "def": "A range produced by a procedure with a specified long-run coverage probability.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Hypothesis testing",
+  "aliases": [],
+  "def": "Evaluating evidence against a statistical hypothesis.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "P-value",
+  "aliases": [],
+  "def": "Probability under the null of a test statistic at least as extreme as observed.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Α",
+  "aliases": [],
+  "def": "The significance level controlling Type I error under the test assumptions.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Type I error",
+  "aliases": [],
+  "def": "Rejecting a true null hypothesis.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Type II error",
+  "aliases": [],
+  "def": "Failing to reject a false null hypothesis.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Statistical power",
+  "aliases": [],
+  "def": "Probability of rejecting the null under a specified alternative.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "T-test",
+  "aliases": [],
+  "def": "A statistical test commonly used to compare means.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Welch's t-test",
+  "aliases": [],
+  "def": "Independent mean comparison without assuming equal variances.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Paired t-test",
+  "aliases": [],
+  "def": "A test comparing the mean differences between matched observations.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Chi-square test",
+  "aliases": [],
+  "def": "A test commonly used to evaluate categorical associations or goodness of fit.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "ANOVA",
+  "aliases": [],
+  "def": "A method for testing equality of multiple means.",
+  "ref": "s39-1",
+  "cs": true
+ },
+ {
+  "term": "Regression",
+  "aliases": [],
+  "def": "Modeling an outcome using explanatory variables.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Linear regression",
+  "aliases": [],
+  "def": "Modeling a numerical outcome as a linear function of predictors.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Logistic regression",
+  "aliases": [],
+  "def": "A model commonly used to estimate binary outcome probabilities.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Effect size",
+  "aliases": [],
+  "def": "A measure of the magnitude of an observed difference or relationship.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "A/B testing",
+  "aliases": [],
+  "def": "A controlled comparison of two alternative versions.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "Bootstrapping",
+  "aliases": [],
+  "def": "Repeated resampling with replacement to estimate sampling uncertainty.",
+  "ref": "s39-1",
+  "cs": false
+ },
+ {
+  "term": "McNemar's test",
+  "aliases": [],
+  "def": "A test comparing paired binary outcomes.",
+  "ref": "s39-1",
+  "cs": false
+ }
+]

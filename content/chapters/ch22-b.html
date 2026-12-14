@@ -1,0 +1,963 @@
+<h2 id="s22-33"><span class="sec-num">22.33</span> Flatten vs ravel</h2>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    [1, 2],
+    [3, 4]
+])</code></pre>
+<p>Using flatten:</p>
+<pre class="code" data-lang="python"><code>a = arr.flatten()</code></pre>
+<p>Using ravel:</p>
+<pre class="code" data-lang="python"><code>b = arr.ravel()</code></pre>
+<p>Both produce:</p>
+<pre class="code" data-lang="text"><code>[1 2 3 4]</code></pre>
+<div class="tbl"><table><thead><tr><th><code>flatten()</code></th><th><code>ravel()</code></th></tr></thead><tbody>
+<tr><td>Always returns a copy</td><td>Returns a view where possible, otherwise a copy</td></tr>
+<tr><td>Independent data buffer</td><td>May share underlying memory</td></tr>
+<tr><td>Predictable isolation</td><td>Potentially more memory-efficient</td></tr>
+</tbody></table></div>
+<h3>Important interview question</h3>
+<p>Does modifying the result of <code>ravel()</code> always modify the original array?</p>
+<p>No. It depends on whether the returned array shares memory with the original.</p>
+<h2 id="s22-34"><span class="sec-num">22.34</span> Transpose</h2>
+<p>Transpose exchanges dimensions according to a specified axis ordering.</p>
+<p>For a two-dimensional matrix:</p>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    [1, 2, 3],
+    [4, 5, 6]
+])
+
+print(arr.T)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[1 4]
+ [2 5]
+ [3 6]]</code></pre>
+<p>Original shape:</p>
+<pre class="code" data-lang="text"><code>(2, 3)</code></pre>
+<p>Transposed shape:</p>
+<pre class="code" data-lang="text"><code>(3, 2)</code></pre>
+<h3>Tricky question</h3>
+<pre class="code" data-lang="python"><code>arr = np.array([1, 2, 3])
+
+print(arr.T.shape)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>(3,)</code></pre>
+<p>Transposing a one-dimensional array does not turn it into a column vector.</p>
+<p>Use:</p>
+<pre class="code" data-lang="python"><code>arr.reshape(-1, 1)</code></pre>
+<p>To obtain shape <code>(3, 1)</code>.</p>
+<h2 id="s22-35"><span class="sec-num">22.35</span> <code>expand_dims()</code> and <code>squeeze()</code></h2>
+<h3>Expand dimensions</h3>
+<pre class="code" data-lang="python"><code>arr = np.array([1, 2, 3])
+
+result = np.expand_dims(
+    arr,
+    axis=0
+)
+
+print(result.shape)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>(1, 3)</code></pre>
+<h3>Remove size-one dimensions</h3>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    [1, 2, 3]
+])
+
+result = np.squeeze(arr)
+
+print(result.shape)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>(3,)</code></pre>
+<p>These operations are particularly useful when preparing inputs for machine learning models.</p>
+<p>For example, a model may expect:</p>
+<pre class="code" data-lang="text"><code>(batch_size, feature_count)</code></pre>
+<p>But a single observation may initially have shape:</p>
+<pre class="code" data-lang="text"><code>(feature_count,)</code></pre>
+<p>Adding a batch dimension resolves the mismatch.</p>
+<h2 id="s22-36"><span class="sec-num">22.36</span> Concatenation vs stacking</h2>
+<pre class="code" data-lang="python"><code>a = np.array([1, 2, 3])
+
+b = np.array([4, 5, 6])</code></pre>
+<h3>Concatenate</h3>
+<pre class="code" data-lang="python"><code>print(np.concatenate([a, b]))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1 2 3 4 5 6]</code></pre>
+<h3>Stack</h3>
+<pre class="code" data-lang="python"><code>print(np.stack([a, b]))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[1 2 3]
+ [4 5 6]]</code></pre>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>concatenate()</code></td><td>Join along an existing axis</td></tr>
+<tr><td><code>stack()</code></td><td>Join along a newly created axis</td></tr>
+<tr><td><code>vstack()</code></td><td>Stack vertically</td></tr>
+<tr><td><code>hstack()</code></td><td>Stack horizontally according to dimensionality</td></tr>
+<tr><td><code>split()</code></td><td>Divide into equal sections or at specified indices</td></tr>
+<tr><td><code>array_split()</code></td><td>Divide into potentially unequal sections</td></tr>
+</tbody></table></div>
+<h3>Performance warning</h3>
+<p>Repeatedly concatenating one array at a time inside a large loop can cause excessive allocations and copying.</p>
+<p>Collect smaller arrays and concatenate once, or preallocate the final output when its size is known.</p>
+<div class="ch-part" id="c22-pi"><span class="ch-part-label">Part I</span> Views, Copies and Memory Layout</div>
+<h2 id="s22-37"><span class="sec-num">22.37</span> What is a NumPy view?</h2>
+<p>A view is an array that shares underlying data with another array.</p>
+<pre class="code" data-lang="python"><code>a = np.array([10, 20, 30, 40])
+
+b = a[1:3]
+
+b[0] = 999
+
+print(a)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[ 10 999  30  40]</code></pre>
+<p>The original array changes because basic slicing normally creates a view.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Original Array
+[10][999][30][40]
+      ↑    ↑
+      └────┘
+       View</code></pre>
+</figure>
+<h2 id="s22-38"><span class="sec-num">22.38</span> What is a copy?</h2>
+<p>A copy has an independent data buffer.</p>
+<pre class="code" data-lang="python"><code>a = np.array([10, 20, 30])
+
+b = a.copy()
+
+b[0] = 999
+
+print(a)
+print(b)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[10 20 30]
+[999  20  30]</code></pre>
+<h3>Views vs copies</h3>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Typical behaviour</th></tr></thead><tbody>
+<tr><td><code>b = a</code></td><td>Same array object</td></tr>
+<tr><td>Basic slicing</td><td>View</td></tr>
+<tr><td><code>a.view()</code></td><td>View</td></tr>
+<tr><td><code>a.copy()</code></td><td>Copy</td></tr>
+<tr><td>Fancy indexing</td><td>Copy</td></tr>
+<tr><td>Boolean indexing</td><td>Copy</td></tr>
+<tr><td>Transpose</td><td>View</td></tr>
+<tr><td>Reshape</td><td>View where possible</td></tr>
+<tr><td>Flatten</td><td>Copy</td></tr>
+<tr><td>Ravel</td><td>View where possible</td></tr>
+</tbody></table></div>
+<h3>Check memory sharing</h3>
+<pre class="code" data-lang="python"><code>print(np.shares_memory(a, b))</code></pre>
+<p>This can determine whether two arrays share memory.</p>
+<h2 id="s22-39"><span class="sec-num">22.39</span> Why is this important?</h2>
+<p>Suppose your AI system stores a normalized document embedding matrix.</p>
+<pre class="code" data-lang="python"><code>embeddings = np.array([
+    [0.1, 0.2],
+    [0.3, 0.4],
+    [0.5, 0.6]
+])
+
+selected = embeddings[:2]
+
+selected *= 10</code></pre>
+<p>The original embedding matrix is modified.</p>
+<p>If you intended to experiment with selected embeddings without modifying the original index data, create an explicit copy.</p>
+<pre class="code" data-lang="python"><code>selected = embeddings[:2].copy()</code></pre>
+<p>Unintended mutations can cause difficult-to-diagnose data-processing bugs.</p>
+<h2 id="s22-40"><span class="sec-num">22.40</span> What is contiguous memory?</h2>
+<p>A contiguous array stores its elements in a regular, uninterrupted memory arrangement according to a particular ordering.</p>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    [1, 2, 3],
+    [4, 5, 6]
+])</code></pre>
+<h3>C-order — Row-major</h3>
+<pre class="code" data-lang="text"><code>[1][2][3][4][5][6]</code></pre>
+<p>Rows are stored consecutively.</p>
+<h3>Fortran-order — Column-major</h3>
+<pre class="code" data-lang="text"><code>[1][4][2][5][3][6]</code></pre>
+<p>Columns are stored consecutively.</p>
+<div class="tbl"><table><thead><tr><th>C-order</th><th>Fortran-order</th></tr></thead><tbody>
+<tr><td>Row-major</td><td>Column-major</td></tr>
+<tr><td>Common NumPy default</td><td>Common in certain numerical libraries</td></tr>
+<tr><td>Last axis varies fastest</td><td>First axis varies fastest</td></tr>
+</tbody></table></div>
+<p>Memory access patterns affect cache locality and numerical performance.</p>
+<h2 id="s22-41"><span class="sec-num">22.41</span> What are strides?</h2>
+<p>Strides describe how many bytes NumPy must move in the underlying memory buffer to advance one position along an axis.</p>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    [1, 2, 3],
+    [4, 5, 6]
+], dtype=np.int32)
+
+print(arr.shape)
+print(arr.strides)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>(2, 3)
+(12, 4)</code></pre>
+<p>Each integer occupies four bytes.</p>
+<p>Moving to the next row requires:</p>
+<tex-block>3\times4=12\ bytes</tex-block>
+<p>Moving to the next column requires four bytes.</p>
+<h3>Transposed array</h3>
+<pre class="code" data-lang="python"><code>print(arr.T.strides)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>(4, 12)</code></pre>
+<p>NumPy can often transpose an array simply by changing metadata describing how to interpret its buffer, without physically rearranging every element.</p>
+<h2 id="s22-42"><span class="sec-num">22.42</span> Check memory contiguity</h2>
+<pre class="code" data-lang="python"><code>print(arr.flags["C_CONTIGUOUS"])
+
+print(arr.flags["F_CONTIGUOUS"])</code></pre>
+<p>You can convert an array to a C-contiguous representation:</p>
+<pre class="code" data-lang="python"><code>contiguous = np.ascontiguousarray(arr)</code></pre>
+<p>It creates a copy when required.</p>
+<p>Contiguous buffers can be particularly important when passing arrays to native machine learning libraries and vector-search implementations.</p>
+<div class="ch-part" id="c22-pj"><span class="ch-part-label">Part J</span> Aggregation and Statistical Operations</div>
+<h2 id="s22-43"><span class="sec-num">22.43</span> Important statistical functions</h2>
+<pre class="code" data-lang="python"><code>revenue = np.array([
+    100000,
+    120000,
+    150000,
+    180000,
+    200000
+])</code></pre>
+<div class="tbl"><table><thead><tr><th>Function</th><th class="num">Result</th></tr></thead><tbody>
+<tr><td><code>np.sum(revenue)</code></td><td class="num">750,000</td></tr>
+<tr><td><code>np.mean(revenue)</code></td><td class="num">150,000</td></tr>
+<tr><td><code>np.median(revenue)</code></td><td class="num">150,000</td></tr>
+<tr><td><code>np.min(revenue)</code></td><td class="num">100,000</td></tr>
+<tr><td><code>np.max(revenue)</code></td><td class="num">200,000</td></tr>
+<tr><td><code>np.argmin(revenue)</code></td><td class="num">0</td></tr>
+<tr><td><code>np.argmax(revenue)</code></td><td class="num">4</td></tr>
+<tr><td><code>np.ptp(revenue)</code></td><td class="num">100,000</td></tr>
+<tr><td><code>np.percentile(revenue, 50)</code></td><td class="num">150,000</td></tr>
+</tbody></table></div>
+<p>The <code>argmin()</code> and <code>argmax()</code> functions return indices rather than values.</p>
+<h2 id="s22-44"><span class="sec-num">22.44</span> Mean vs median</h2>
+<p>Suppose five employees have these monthly salaries:</p>
+<pre class="code" data-lang="python"><code>salaries = np.array([
+    30000,
+    35000,
+    40000,
+    45000,
+    500000
+])
+
+print(np.mean(salaries))
+print(np.median(salaries))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>130000.0
+40000.0</code></pre>
+<p>The unusually high salary significantly increases the mean.</p>
+<p>The median better represents the middle employee's salary in this particular dataset.</p>
+<h3>Interview answer</h3>
+<p>The mean uses every numerical value and is sensitive to extreme observations. The median represents the middle of the ordered dataset and is generally more resistant to outliers.</p>
+<h2 id="s22-45"><span class="sec-num">22.45</span> Variance and standard deviation</h2>
+<p>Variance and standard deviation measure the spread of numerical observations.</p>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>arr = np.array([10, 20, 30, 40, 50])</code></pre>
+<p>Mean:</p>
+<tex-block>\mu=30</tex-block>
+<p>Population variance:</p>
+<tex-block>\sigma^2=\frac{\sum(x_i-\mu)^2}{N}</tex-block>
+<tex-block>=\frac{400+100+0+100+400}{5}=200</tex-block>
+<p>Population standard deviation:</p>
+<tex-block>\sigma=\sqrt{200}\approx14.14</tex-block>
+<p>Python:</p>
+<pre class="code" data-lang="python"><code>print(np.var(arr))
+print(np.std(arr))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>200.0
+14.142135623730951</code></pre>
+<h2 id="s22-46"><span class="sec-num">22.46</span> Population vs sample standard deviation</h2>
+<p>NumPy uses <code>ddof=0</code> by default.</p>
+<pre class="code" data-lang="python"><code>np.std(arr, ddof=0)</code></pre>
+<p>Population standard deviation:</p>
+<pre class="code" data-lang="text"><code>14.1421</code></pre>
+<p>For the commonly used sample standard deviation:</p>
+<pre class="code" data-lang="python"><code>np.std(arr, ddof=1)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>15.8114</code></pre>
+<div class="tbl"><table><thead><tr><th>Population variance</th><th>Sample variance</th></tr></thead><tbody>
+<tr><td>Divides by N</td><td>Divides by N−1</td></tr>
+<tr><td><code>ddof=0</code></td><td><code>ddof=1</code></td></tr>
+<tr><td>Appropriate for describing the full population</td><td>Commonly used when estimating population variance from a sample</td></tr>
+</tbody></table></div>
+<p>This distinction is important because NumPy and Pandas have different default degrees-of-freedom settings for their standard deviation functions.</p>
+<h2 id="s22-47"><span class="sec-num">22.47</span> Percentiles and quartiles</h2>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    10, 20, 30, 40, 50
+])
+
+print(np.percentile(arr, [25, 50, 75]))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[20. 30. 40.]</code></pre>
+<div class="tbl"><table><thead><tr><th>Measure</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Q1</td><td>25th percentile</td></tr>
+<tr><td>Q2</td><td>50th percentile, or median</td></tr>
+<tr><td>Q3</td><td>75th percentile</td></tr>
+<tr><td>IQR</td><td>Interquartile range: Q3 − Q1</td></tr>
+</tbody></table></div>
+<p>These are useful for analyzing response times, transaction values, employee productivity and operational performance.</p>
+<h2 id="s22-48"><span class="sec-num">22.48</span> Outlier detection using IQR</h2>
+<pre class="code" data-lang="python"><code>values = np.array([
+    10, 12, 13, 14,
+    15, 16, 100
+])
+
+q1 = np.percentile(values, 25)
+
+q3 = np.percentile(values, 75)
+
+iqr = q3 - q1
+
+lower = q1 - 1.5 * iqr
+
+upper = q3 + 1.5 * iqr
+
+outliers = values[
+    (values &lt; lower)
+    | (values &gt; upper)
+]
+
+print(outliers)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[100]</code></pre>
+<p>This flags 100 as an unusual observation under the IQR rule.</p>
+<p>An outlier is not necessarily invalid data. It may represent a genuine unusual transaction, a business opportunity or an operational incident.</p>
+<p>Do not automatically delete every flagged observation.</p>
+<div class="ch-part" id="c22-pk"><span class="ch-part-label">Part K</span> Handling Missing and Invalid Numerical Values</div>
+<h2 id="s22-49"><span class="sec-num">22.49</span> What is NaN?</h2>
+<p>NaN stands for <strong>Not a Number</strong>.</p>
+<p>It is commonly used to represent missing or undefined values in floating-point arrays.</p>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    100,
+    200,
+    np.nan,
+    400
+])</code></pre>
+<p>Ordinary aggregation:</p>
+<pre class="code" data-lang="python"><code>print(np.mean(arr))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>nan</code></pre>
+<p>To ignore NaN values:</p>
+<pre class="code" data-lang="python"><code>print(np.nanmean(arr))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>233.33333333333334</code></pre>
+<h3>NaN-aware functions</h3>
+<div class="tbl"><table><thead><tr><th>Ordinary function</th><th>NaN-aware function</th></tr></thead><tbody>
+<tr><td><code>np.sum()</code></td><td><code>np.nansum()</code></td></tr>
+<tr><td><code>np.mean()</code></td><td><code>np.nanmean()</code></td></tr>
+<tr><td><code>np.median()</code></td><td><code>np.nanmedian()</code></td></tr>
+<tr><td><code>np.std()</code></td><td><code>np.nanstd()</code></td></tr>
+<tr><td><code>np.min()</code></td><td><code>np.nanmin()</code></td></tr>
+<tr><td><code>np.max()</code></td><td><code>np.nanmax()</code></td></tr>
+</tbody></table></div>
+<p>Ignoring missing data must be an intentional business decision, not merely a convenient way to eliminate NaN values.</p>
+<h2 id="s22-50"><span class="sec-num">22.50</span> How to detect NaN values</h2>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    10,
+    np.nan,
+    30
+])
+
+print(np.isnan(arr))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[False  True False]</code></pre>
+<p>Remove missing values:</p>
+<pre class="code" data-lang="python"><code>clean = arr[~np.isnan(arr)]
+
+print(clean)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[10. 30.]</code></pre>
+<p>Replace missing values with zero:</p>
+<pre class="code" data-lang="python"><code>np.nan_to_num(arr, nan=0)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[10.  0. 30.]</code></pre>
+<h3>Important interview point</h3>
+<pre class="code" data-lang="python"><code>np.nan == np.nan</code></pre>
+<p>Returns:</p>
+<pre class="code" data-lang="text"><code>False</code></pre>
+<p>Use <code>np.isnan()</code> to detect NaN rather than equality comparison.</p>
+<h2 id="s22-51"><span class="sec-num">22.51</span> Division by zero</h2>
+<p>Suppose you are calculating profit margins.</p>
+<pre class="code" data-lang="python"><code>revenue = np.array([
+    100000,
+    0,
+    200000
+])
+
+profit = np.array([
+    30000,
+    0,
+    80000
+])</code></pre>
+<p>Direct division produces an undefined result for the zero-revenue month.</p>
+<p>A safer implementation is:</p>
+<pre class="code" data-lang="python"><code>margin = np.full(
+    revenue.shape,
+    np.nan,
+    dtype=float
+)
+
+np.divide(
+    profit,
+    revenue,
+    out=margin,
+    where=revenue != 0
+)
+
+margin *= 100
+
+print(margin)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[30. nan 40.]</code></pre>
+<p>This preserves the distinction between a zero profit margin and an undefined profit margin.</p>
+<p>That distinction is important when generating financial dashboards and automated business reports.</p>
+<h2 id="s22-52"><span class="sec-num">22.52</span> <code>np.where()</code></h2>
+<p><code>np.where()</code> selects values according to a condition.</p>
+<pre class="code" data-lang="python"><code>profit = np.array([
+    30000,
+    -10000,
+    50000,
+    -5000
+])
+
+status = np.where(
+    profit &gt;= 0,
+    "Non-negative",
+    "Loss"
+)
+
+print(status)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>['Non-negative' 'Loss' 'Non-negative' 'Loss']</code></pre>
+<h3>Multiple conditions using <code>np.select()</code></h3>
+<pre class="code" data-lang="python"><code>scores = np.array([
+    95, 80, 65, 40
+])
+
+conditions = [
+    scores &gt;= 90,
+    scores &gt;= 75,
+    scores &gt;= 50
+]
+
+choices = [
+    "Excellent",
+    "Good",
+    "Average"
+]
+
+result = np.select(
+    conditions,
+    choices,
+    default="Poor"
+)
+
+print(result)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>['Excellent' 'Good' 'Average' 'Poor']</code></pre>
+<p>This is useful for classifying performance levels, contractual risk scores or operational metrics.</p>
+<div class="ch-part" id="c22-pl"><span class="ch-part-label">Part L</span> Linear Algebra and Matrix Operations</div>
+<p>This section is particularly important for AI engineering because neural networks, transformers, embeddings and attention mechanisms depend heavily on linear algebra.</p>
+<h2 id="s22-53"><span class="sec-num">22.53</span> What is a vector?</h2>
+<p>A vector is an ordered collection of numerical values.</p>
+<pre class="code" data-lang="python"><code>vector = np.array([
+    0.2,
+    0.5,
+    0.8
+])</code></pre>
+<p>An embedding is an example of a numerical vector representing information in a learned feature space.</p>
+<figure class="fig">
+<ol class="flow h"><li>Text</li><li>Embedding Model</li><li>Numerical Vector</li></ol>
+</figure>
+<h2 id="s22-54"><span class="sec-num">22.54</span> What is a matrix?</h2>
+<p>A matrix is a two-dimensional arrangement of numerical values.</p>
+<pre class="code" data-lang="python"><code>matrix = np.array([
+    [1, 2, 3],
+    [4, 5, 6]
+])</code></pre>
+<p>A neural network layer's weights can often be represented as a matrix.</p>
+<h2 id="s22-55"><span class="sec-num">22.55</span> Element-wise multiplication vs matrix multiplication</h2>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>a = np.array([
+    [1, 2],
+    [3, 4]
+])
+
+b = np.array([
+    [5, 6],
+    [7, 8]
+])</code></pre>
+<h3>Element-wise multiplication</h3>
+<pre class="code" data-lang="python"><code>print(a * b)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[ 5 12]
+ [21 32]]</code></pre>
+<p>Each element is multiplied by its corresponding element.</p>
+<h3>Matrix multiplication</h3>
+<pre class="code" data-lang="python"><code>print(a @ b)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[19 22]
+ [43 50]]</code></pre>
+<p>Calculation:</p>
+<tex-block>1\times5+2\times7=19</tex-block>
+<tex-block>1\times6+2\times8=22</tex-block>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>a * b</code></td><td>Element-wise multiplication</td></tr>
+<tr><td><code>np.multiply(a, b)</code></td><td>Element-wise multiplication</td></tr>
+<tr><td><code>a @ b</code></td><td>Matrix multiplication</td></tr>
+<tr><td><code>np.matmul(a, b)</code></td><td>Matrix multiplication</td></tr>
+</tbody></table></div>
+<h2 id="s22-56"><span class="sec-num">22.56</span> Matrix multiplication shape rules</h2>
+<p>For ordinary two-dimensional matrices:</p>
+<pre class="code" data-lang="text"><code>Matrix A: (m, n)
+
+Matrix B: (n, p)
+
+Result:   (m, p)</code></pre>
+<p>The inner dimensions must match.</p>
+<h3>LLM example</h3>
+<p>Suppose a transformer receives:</p>
+<pre class="code" data-lang="text"><code>Input hidden states: (512, 4096)
+
+Projection weights:  (4096, 1024)</code></pre>
+<p>Matrix multiplication produces:</p>
+<pre class="code" data-lang="text"><code>Output: (512, 1024)</code></pre>
+<p>This type of transformation is fundamental to neural network layers.</p>
+<h2 id="s22-57"><span class="sec-num">22.57</span> <code>np.dot()</code> vs <code>np.matmul()</code></h2>
+<div class="tbl"><table><thead><tr><th><code>np.dot()</code></th><th><code>np.matmul()</code></th></tr></thead><tbody>
+<tr><td>Dot product for 1D arrays</td><td>Dot product for two 1D arrays</td></tr>
+<tr><td>Matrix product for two 2D arrays</td><td>Matrix product for two 2D arrays</td></tr>
+<tr><td>Supports scalar multiplication</td><td>Does not accept scalar operands</td></tr>
+<tr><td>Different contraction behaviour for higher dimensions</td><td>Supports broadcasted batches of matrices</td></tr>
+</tbody></table></div>
+<p>For modern matrix multiplication code, the <code>@</code> operator or <code>np.matmul()</code> often communicates the intended operation more clearly.</p>
+<h2 id="s22-58"><span class="sec-num">22.58</span> Dot product</h2>
+<pre class="code" data-lang="python"><code>a = np.array([1, 2, 3])
+
+b = np.array([4, 5, 6])
+
+print(np.dot(a, b))</code></pre>
+<p>Calculation:</p>
+<tex-block>1\times4+2\times5+3\times6=32</tex-block>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>32</code></pre>
+<p>Dot products are widely used in embeddings, neural networks and transformer attention.</p>
+<h2 id="s22-59"><span class="sec-num">22.59</span> Vector norm</h2>
+<p>A vector norm measures the magnitude of a vector.</p>
+<p>For the Euclidean or L2 norm:</p>
+<tex-block>||x||_2=\sqrt{x_1^2+x_2^2+\cdots+x_n^2}</tex-block>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>vector = np.array([3, 4])
+
+print(np.linalg.norm(vector))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>5.0</code></pre>
+<p>Because:</p>
+<tex-block>\sqrt{3^2+4^2}=5</tex-block>
+<h2 id="s22-60"><span class="sec-num">22.60</span> Other important linear algebra operations</h2>
+<div class="tbl"><table><thead><tr><th>NumPy function</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>np.linalg.norm()</code></td><td>Vector or matrix norm</td></tr>
+<tr><td><code>np.linalg.det()</code></td><td>Matrix determinant</td></tr>
+<tr><td><code>np.linalg.inv()</code></td><td>Matrix inverse</td></tr>
+<tr><td><code>np.linalg.solve()</code></td><td>Solve linear equations</td></tr>
+<tr><td><code>np.linalg.eig()</code></td><td>Eigenvalues and eigenvectors</td></tr>
+<tr><td><code>np.linalg.svd()</code></td><td>Singular value decomposition</td></tr>
+<tr><td><code>np.linalg.matrix_rank()</code></td><td>Matrix rank</td></tr>
+<tr><td><code>np.linalg.pinv()</code></td><td>Moore–Penrose pseudoinverse</td></tr>
+</tbody></table></div>
+<h3>Solve a system of equations</h3>
+<p>Suppose:</p>
+<tex-block>2x+y=5</tex-block>
+<tex-block>x-y=1</tex-block>
+<p>Python:</p>
+<pre class="code" data-lang="python"><code>a = np.array([
+    [2, 1],
+    [1, -1]
+])
+
+b = np.array([5, 1])
+
+solution = np.linalg.solve(a, b)
+
+print(solution)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[2. 1.]</code></pre>
+<p>For solving linear systems, generally prefer <code>np.linalg.solve(a, b)</code> over explicitly calculating the matrix inverse.</p>
+<div class="ch-part" id="c22-pm"><span class="ch-part-label">Part M</span> NumPy for Embeddings and RAG</div>
+<h2 id="s22-61"><span class="sec-num">22.61</span> Cosine similarity</h2>
+<p>Cosine similarity measures the directional similarity between two nonzero vectors.</p>
+<tex-block>Similarity(A,B)= \frac{A\cdot B}{||A||_2||B||_2}</tex-block>
+<h3>Interpretation</h3>
+<div class="tbl"><table><thead><tr><th class="num">Score</th><th>Mathematical meaning</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Same direction</td></tr>
+<tr><td class="num">0</td><td>Orthogonal directions</td></tr>
+<tr><td class="num">−1</td><td>Opposite directions</td></tr>
+</tbody></table></div>
+<p>A high cosine similarity can indicate semantic similarity for suitable embedding models, but the score is not automatically a probability or confidence percentage.</p>
+<h2 id="s22-62"><span class="sec-num">22.62</span> Implement cosine similarity from scratch</h2>
+<pre class="code" data-lang="python"><code>import numpy as np
+
+
+def cosine_similarity(a, b):
+
+    a = np.asarray(a, dtype=np.float32)
+    b = np.asarray(b, dtype=np.float32)
+
+    denominator = (
+        np.linalg.norm(a)
+        * np.linalg.norm(b)
+    )
+
+    if denominator == 0:
+        raise ValueError(
+            "Cosine similarity requires nonzero vectors"
+        )
+
+    return np.dot(a, b) / denominator</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>a = np.array([1, 2, 3])
+
+b = np.array([2, 4, 6])
+
+print(cosine_similarity(a, b))</code></pre>
+<p>Expected result:</p>
+<pre class="code" data-lang="text"><code>Approximately 1.0</code></pre>
+<p>Although the vector magnitudes differ, their directions are identical.</p>
+<h2 id="s22-63"><span class="sec-num">22.63</span> Build a simple vector search engine using NumPy</h2>
+<p>Suppose a document library contains four document embeddings.</p>
+<pre class="code" data-lang="python"><code>documents = [
+    "Rental Agreement",
+    "Employment Agreement",
+    "Lease Termination Notice",
+    "Software License"
+]
+
+embeddings = np.array([
+    [0.8, 0.6, 0.1],
+    [0.2, 0.1, 0.9],
+    [0.9, 0.5, 0.1],
+    [0.1, 0.3, 0.8]
+], dtype=np.float32)</code></pre>
+<p>A user asks:</p>
+<pre class="code" data-lang="text"><code>How can I terminate my lease?</code></pre>
+<p>Assume the embedding model generates this illustrative vector:</p>
+<pre class="code" data-lang="python"><code>query = np.array([
+    0.85,
+    0.55,
+    0.1
+], dtype=np.float32)</code></pre>
+<p>Normalize document embeddings:</p>
+<pre class="code" data-lang="python"><code>norms = np.linalg.norm(
+    embeddings,
+    axis=1,
+    keepdims=True
+)
+
+normalized_embeddings = embeddings / norms</code></pre>
+<p>Normalize the query:</p>
+<pre class="code" data-lang="python"><code>normalized_query = (
+    query / np.linalg.norm(query)
+)</code></pre>
+<p>Calculate all similarities:</p>
+<pre class="code" data-lang="python"><code>scores = (
+    normalized_embeddings
+    @ normalized_query
+)</code></pre>
+<p>Retrieve the two highest-scoring documents:</p>
+<pre class="code" data-lang="python"><code>indices = np.argsort(scores)[-2:][::-1]
+
+for index in indices:
+
+    print(
+        documents[index],
+        round(float(scores[index]), 4)
+    )</code></pre>
+<p>The highest-ranked results should be the lease termination notice and rental agreement.</p>
+<h3>Architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>User Question</li><li>Generate Query Embedding</li><li>Normalize Query Vector</li><li>Matrix Multiplication</li><li>Similarity Scores</li><li>Rank Documents</li><li>Retrieve Top-K Results</li><li>Supply Context to LLM</li></ol>
+</figure>
+<p>This is the mathematical foundation of a simple dense-vector retrieval system.</p>
+<p>The embeddings above are manually constructed examples rather than outputs from an actual embedding model.</p>
+<h2 id="s22-64"><span class="sec-num">22.64</span> Euclidean distance vs cosine similarity vs dot product</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>What it measures</th></tr></thead><tbody>
+<tr><td>Euclidean distance</td><td>Straight-line distance between vectors</td></tr>
+<tr><td>Cosine similarity</td><td>Directional similarity</td></tr>
+<tr><td>Dot product</td><td>Combined effect of magnitude and directional alignment</td></tr>
+</tbody></table></div>
+<p>Euclidean distance:</p>
+<pre class="code" data-lang="python"><code>distance = np.linalg.norm(a - b)</code></pre>
+<p>For unit-normalized vectors, dot product equals cosine similarity.</p>
+<p>Their squared Euclidean distance is also related to cosine similarity:</p>
+<tex-block>||a-b||^2=2-2(a\cdot b)</tex-block>
+<p>Therefore, these metrics produce equivalent rankings for unit-normalized vectors under corresponding similarity and distance ordering.</p>
+<p>This is important when configuring FAISS, OpenSearch and other vector-search infrastructure.</p>
+<h2 id="s22-65"><span class="sec-num">22.65</span> Why use FAISS instead of NumPy for millions of embeddings?</h2>
+<p>The example above calculates similarity against every stored vector.</p>
+<p>For <tex>N</tex> documents with embedding dimension <tex>D</tex>:</p>
+<tex-block>Time\ Complexity=O(ND)</tex-block>
+<p>This is called brute-force or exhaustive vector search.</p>
+<div class="tbl"><table><thead><tr><th>NumPy exhaustive search</th><th>Indexed vector search</th></tr></thead><tbody>
+<tr><td>Compares every stored vector</td><td>May search a smaller candidate space</td></tr>
+<tr><td>Exact ranking under the selected metric</td><td>Can support exact or approximate search</td></tr>
+<tr><td>Simple implementation</td><td>More complex indexing</td></tr>
+<tr><td>Useful for smaller datasets and benchmarks</td><td>Better suited to many large-scale retrieval workloads</td></tr>
+</tbody></table></div>
+<p>FAISS supports both exact and approximate vector indexes.</p>
+<aside class="callout tip" data-title="Connect to your experience"><p>For OfflineLM, a NumPy-based search implementation can be useful for understanding retrieval fundamentals and establishing an exact baseline. FAISS or another suitable vector-search engine can then improve scalability.</p></aside>
+<div class="ch-part" id="c22-pn"><span class="ch-part-label">Part N</span> Neural Network Operations Using NumPy</div>
+<h2 id="s22-66"><span class="sec-num">22.66</span> Implement a simple neural network layer</h2>
+<p>A fully connected layer performs:</p>
+<tex-block>Y=XW+B</tex-block>
+<p>Where <tex>X</tex> is the input, <tex>W</tex> represents weights and <tex>B</tex> represents biases.</p>
+<pre class="code" data-lang="python"><code>x = np.array([
+    [1, 2, 3]
+])
+
+weights = np.array([
+    [0.1, 0.2],
+    [0.3, 0.4],
+    [0.5, 0.6]
+])
+
+bias = np.array([
+    0.1, 0.2
+])
+
+output = x @ weights + bias
+
+print(output)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[2.3 3. ]]</code></pre>
+<p>The matrix multiplication calculates the weighted input. Broadcasting adds the bias.</p>
+<h2 id="s22-67"><span class="sec-num">22.67</span> Activation functions</h2>
+<p>Activation functions introduce nonlinear transformations.</p>
+<h3>ReLU</h3>
+<tex-block>ReLU(x)=\max(0,x)</tex-block>
+<pre class="code" data-lang="python"><code>def relu(x):
+
+    return np.maximum(0, x)
+
+
+print(relu(np.array([-2, -1, 0, 1, 2])))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[0 0 0 1 2]</code></pre>
+<h3>Sigmoid</h3>
+<tex-block>\sigma(x)=\frac{1}{1+e^{-x}}</tex-block>
+<pre class="code" data-lang="python"><code>def sigmoid(x):
+
+    return 1 / (1 + np.exp(-x))</code></pre>
+<p>Sigmoid maps finite inputs into values mathematically between zero and one.</p>
+<p>For extreme numerical values, use a numerically stable implementation.</p>
+<h2 id="s22-68"><span class="sec-num">22.68</span> Implement softmax</h2>
+<p>Softmax converts a collection of numerical scores into a normalized probability distribution along a chosen axis.</p>
+<tex-block>Softmax(x_i)=\frac{e^{x_i}}{\sum_j e^{x_j}}</tex-block>
+<h3>Numerically stable implementation</h3>
+<pre class="code" data-lang="python"><code>def softmax(x, axis=-1):
+
+    shifted = x - np.max(
+        x,
+        axis=axis,
+        keepdims=True
+    )
+
+    exp_values = np.exp(shifted)
+
+    return exp_values / np.sum(
+        exp_values,
+        axis=axis,
+        keepdims=True
+    )</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>logits = np.array([2.0, 1.0, 0.1])
+
+print(softmax(logits))</code></pre>
+<p>Approximate output:</p>
+<pre class="code" data-lang="text"><code>[0.6590 0.2424 0.0986]</code></pre>
+<h3>Why subtract the maximum value?</h3>
+<p>Directly computing <code>np.exp()</code> on large positive logits can cause numerical overflow.</p>
+<p>Subtracting the maximum preserves the mathematical softmax distribution while improving numerical stability.</p>
+<p>This is fundamental to understanding transformer attention and LLM token probabilities.</p>
+<h2 id="s22-69"><span class="sec-num">22.69</span> Implement scaled dot-product attention</h2>
+<p>The attention formula discussed earlier in our AI preparation is:</p>
+<tex-block>Attention(Q,K,V)= Softmax\left( \frac{QK^T}{\sqrt{d_k}} \right)V</tex-block>
+<p>A simplified NumPy implementation:</p>
+<pre class="code" data-lang="python"><code>def attention(q, k, v):
+
+    dimension = q.shape[-1]
+
+    scores = (
+        q @ k.T
+        / np.sqrt(dimension)
+    )
+
+    weights = softmax(
+        scores,
+        axis=-1
+    )
+
+    output = weights @ v
+
+    return output, weights</code></pre>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>q = np.array([
+    [1.0, 0.0],
+    [0.0, 1.0]
+])
+
+k = np.array([
+    [1.0, 0.0],
+    [0.0, 1.0]
+])
+
+v = np.array([
+    [10.0, 0.0],
+    [0.0, 20.0]
+])
+
+output, weights = attention(q, k, v)
+
+print(weights)
+
+print(output)</code></pre>
+<p>Approximate attention weights:</p>
+<pre class="code" data-lang="text"><code>[[0.6698 0.3302]
+ [0.3302 0.6698]]</code></pre>
+<p>Approximate output:</p>
+<pre class="code" data-lang="text"><code>[[ 6.6976  6.6048]
+ [ 3.3024 13.3952]]</code></pre>
+<p>This is a small educational implementation of unmasked, single-head attention using two-dimensional matrices. Production transformers also incorporate batching, multiple attention heads, masking, positional information and optimized kernels.</p>
+<div class="ch-part" id="c22-po"><span class="ch-part-label">Part O</span> Random Number Generation</div>
+<h2 id="s22-70"><span class="sec-num">22.70</span> Generate random numbers</h2>
+<p>NumPy provides random number generators for simulations, statistical analysis, machine learning and testing.</p>
+<pre class="code" data-lang="python"><code>rng = np.random.default_rng(42)</code></pre>
+<h3>Random integers</h3>
+<pre class="code" data-lang="python"><code>numbers = rng.integers(
+    low=1,
+    high=100,
+    size=5
+)</code></pre>
+<p>Generates five integers between 1 and 99.</p>
+<h3>Uniform distribution</h3>
+<pre class="code" data-lang="python"><code>values = rng.random(5)</code></pre>
+<p>Generates values from a uniform distribution over <code>[0, 1)</code>.</p>
+<h3>Normal distribution</h3>
+<pre class="code" data-lang="python"><code>values = rng.normal(
+    loc=100,
+    scale=15,
+    size=1000
+)</code></pre>
+<p>Generates 1,000 samples from a normal distribution with mean 100 and standard deviation 15.</p>
+<h2 id="s22-71"><span class="sec-num">22.71</span> What is a random seed?</h2>
+<p>A seed initializes a pseudorandom number generator's state.</p>
+<pre class="code" data-lang="python"><code>rng1 = np.random.default_rng(42)
+
+rng2 = np.random.default_rng(42)
+
+print(
+    rng1.integers(0, 100, size=5)
+)
+
+print(
+    rng2.integers(0, 100, size=5)
+)</code></pre>
+<p>With the same generator implementation and equivalent calls, both sequences should match.</p>
+<p>Random seeds are important for reproducible experiments, model evaluation, testing and benchmarking.</p>
+<p>They do not guarantee identical results across every library version, hardware environment or machine learning runtime.</p>
+<h2 id="s22-72"><span class="sec-num">22.72</span> Generate a synthetic business dataset</h2>
+<p>Suppose you want to demonstrate an AI-powered reporting system without using confidential company records.</p>
+<pre class="code" data-lang="python"><code>rng = np.random.default_rng(42)
+
+daily_revenue = rng.normal(
+    loc=100000,
+    scale=15000,
+    size=30
+)
+
+daily_expenses = rng.normal(
+    loc=70000,
+    scale=10000,
+    size=30
+)
+
+daily_profit = (
+    daily_revenue
+    - daily_expenses
+)
+
+print("Total revenue:", daily_revenue.sum())
+
+print("Total profit:", daily_profit.sum())
+
+print("Average daily profit:", daily_profit.mean())</code></pre>
+<p>This generates synthetic financial observations suitable for experimenting with reports, charts and anomaly detection.</p>
+<p>Synthetic data should be clearly identified as synthetic rather than presented as actual business performance.</p>
+<div class="ch-part" id="c22-pp"><span class="ch-part-label">Part P</span> Correlation, Normalization and Standardization</div>
+<h2 id="s22-73"><span class="sec-num">22.73</span> What is correlation?</h2>
+<p>Correlation measures the strength and direction of an association between variables.</p>
+<pre class="code" data-lang="python"><code>marketing_spend = np.array([
+    10, 20, 30, 40, 50
+])
+
+revenue = np.array([
+    100, 200, 300, 400, 500
+])
+
+correlation = np.corrcoef(
+    marketing_spend,
+    revenue
+)
+
+print(correlation)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[1. 1.]
+ [1. 1.]]</code></pre>
+<p>Pearson correlation ranges from −1 to 1.</p>
+<div class="tbl"><table><thead><tr><th class="num">Correlation</th><th>Meaning</th></tr></thead><tbody>
+<tr><td class="num">+1</td><td>Perfect positive linear relationship</td></tr>
+<tr><td class="num">0</td><td>No linear correlation</td></tr>
+<tr><td class="num">−1</td><td>Perfect negative linear relationship</td></tr>
+</tbody></table></div>
+<p>A correlation near zero does not necessarily mean there is no relationship; nonlinear relationships may still exist.</p>
+<p>Most importantly, <strong>correlation does not prove causation</strong>.</p>
+<p>An AI-generated business report should not automatically claim that marketing expenditure caused higher revenue simply because the two variables are correlated.</p>
+<h2 id="s22-74"><span class="sec-num">22.74</span> What is normalization?</h2>
+<p>Min-max normalization rescales numerical values to a specified interval, commonly zero to one.</p>
+<tex-block>x'=\frac{x-x_{min}}{x_{max}-x_{min}}</tex-block>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    10, 20, 30, 40, 50
+])
+
+normalized = (
+    (arr - arr.min())
+    / (arr.max() - arr.min())
+)
+
+print(normalized)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[0.   0.25 0.5  0.75 1.  ]</code></pre>
+<p>A constant-valued feature requires special handling because its maximum and minimum are equal.</p>
+<h2 id="s22-75"><span class="sec-num">22.75</span> What is standardization?</h2>
+<p>Standardization transforms numerical values using their mean and standard deviation.</p>
+<tex-block>z=\frac{x-\mu}{\sigma}</tex-block>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    10, 20, 30, 40, 50
+])
+
+standardized = (
+    (arr - arr.mean())
+    / arr.std()
+)
+
+print(standardized)</code></pre>
+<p>Approximate output:</p>
+<pre class="code" data-lang="text"><code>[-1.4142 -0.7071 0. 0.7071 1.4142]</code></pre>
+<p>The transformed dataset has approximately zero mean and unit population standard deviation.</p>
+<h3>Normalization vs standardization</h3>
+<div class="tbl"><table><thead><tr><th>Normalization</th><th>Standardization</th></tr></thead><tbody>
+<tr><td>Often rescales to 0–1</td><td>Centers around zero</td></tr>
+<tr><td>Uses minimum and maximum</td><td>Uses mean and standard deviation</td></tr>
+<tr><td>Sensitive to extreme min/max values</td><td>Can also be sensitive to outliers</td></tr>
+<tr><td>Produces a bounded range for the fitted data</td><td>Does not impose a fixed range</td></tr>
+<tr><td>Common for scale-sensitive applications</td><td>Common in ML preprocessing</td></tr>
+</tbody></table></div>
+<p>For machine learning, calculate transformation parameters using training data and reuse those parameters for validation, test and future data. Calculating them from the complete dataset can cause data leakage.</p>

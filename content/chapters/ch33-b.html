@@ -1,0 +1,304 @@
+<h2 id="s33-25"><span class="sec-num">33.25</span> Useful Linux monitoring commands</h2>
+<p>These are especially relevant to your Ubuntu and EC2 environments.</p>
+<div class="tbl"><table><thead><tr><th>Command</th><th>Purpose</th></tr></thead><tbody><tr><td><code>free -h</code></td><td>System memory and swap</td></tr><tr><td><code>top</code></td><td>Live CPU and memory monitoring</td></tr><tr><td><code>htop</code></td><td>Interactive process monitoring</td></tr><tr><td><code>ps aux --sort=-%mem</code></td><td>Processes sorted by memory usage</td></tr><tr><td><code>vmstat 1</code></td><td>CPU, memory, swap and system activity</td></tr><tr><td><code>iostat -xz 1</code></td><td>Storage I/O statistics</td></tr><tr><td><code>du -sh folder/</code></td><td>Folder disk usage</td></tr><tr><td><code>df -h</code></td><td>Filesystem capacity</td></tr><tr><td><code>lsof</code></td><td>Open files and related resources</td></tr><tr><td><code>nvidia-smi</code></td><td>NVIDIA GPU memory and utilization</td></tr></tbody></table></div>
+<h3>Diagnose the bottleneck</h3>
+<div class="tbl"><table><thead><tr><th>Observation</th><th>Possible explanation</th></tr></thead><tbody><tr><td>High CPU, low network usage</td><td>CPU-intensive parsing or OCR</td></tr><tr><td>Low CPU, long external requests</td><td>Network or provider bottleneck</td></tr><tr><td>High swap activity</td><td>Memory pressure</td></tr><tr><td>High disk latency</td><td>Storage I/O bottleneck</td></tr><tr><td>Growing connection pool wait time</td><td>Database capacity or session-management problem</td></tr><tr><td>High GPU memory, low GPU compute</td><td>Model loading or memory-bandwidth limitation</td></tr><tr><td>Increasing memory after every job</td><td>Retained objects or allocator behaviour</td></tr></tbody></table></div>
+<p>These observations are starting points for investigation, not definitive diagnoses.</p>
+<div class="ch-part" id="c33-pg"><span class="ch-part-label">Part G</span> Efficient Python Code</div>
+<h2 id="s33-26"><span class="sec-num">33.26</span> Generators vs lists</h2>
+<p>Suppose you need to process one million documents.</p>
+<h3>Memory-intensive approach</h3>
+<pre class="code" data-lang="python"><code>documents = [
+    load_document(document_id)
+    for document_id in document_ids]
+for document in documents:
+    process(document)</code></pre>
+<p>All loaded documents are retained before processing begins.</p>
+<h3>Memory-efficient approach</h3>
+<pre class="code" data-lang="python"><code>def load_documents(document_ids):
+    for document_id in document_ids:
+        yield load_document(document_id)
+for document in load_documents(document_ids):
+    process(document)</code></pre>
+<h3>List vs generator memory behaviour</h3>
+<p>Conceptual comparison assuming each generated document is processed and released before loading the next.</p>
+<p>Generators do not guarantee constant total memory if downstream code accumulates results.</p>
+<h2 id="s33-27"><span class="sec-num">33.27</span> Efficient string concatenation</h2>
+<p>Less efficient for many repeated concatenations:</p>
+<pre class="code" data-lang="text"><code>result = ""for paragraph in paragraphs:    result += paragraph</code></pre>
+<p>Preferred for a collection of strings:</p>
+<pre class="code" data-lang="python"><code>result = "\n".join(paragraphs)</code></pre>
+<p>For incremental output:</p>
+<pre class="code" data-lang="text"><code>with open("extracted.txt", "w") as file:    for paragraph in paragraphs:        file.write(paragraph)        file.write("\n")</code></pre>
+<p>Repeated string concatenation can create intermediate allocations, although CPython optimizes some patterns.</p>
+<p>For extremely large outputs, writing incrementally may be better than constructing one enormous string.</p>
+<h2 id="s33-28"><span class="sec-num">33.28</span> List comprehension vs ordinary loops</h2>
+<pre class="code" data-lang="python"><code>result = []
+for number in range(1000):
+    result.append(number * 2)</code></pre>
+<p>Alternative:</p>
+<pre class="code" data-lang="python"><code>result = [
+    number * 2
+    for number in range(1000)]</code></pre>
+<p>List comprehensions are often concise and efficient.</p>
+<p>But choosing a better algorithm is generally more important than replacing every ordinary loop with a comprehension.</p>
+<h2 id="s33-29"><span class="sec-num">33.29</span> Batch processing</h2>
+<p>Instead of loading one million records simultaneously, process controlled batches.</p>
+<pre class="code" data-lang="python"><code>from itertools import islice
+def batches(iterable, batch_size):
+    if batch_size &lt;= 0:
+        raise ValueError(
+            "batch_size must be positive"
+        )
+    iterator = iter(iterable)
+    while batch := list(
+        islice(iterator, batch_size)
+    ):
+        yield batch</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="text"><code>for batch in batches(document_ids, 100):    process_batch(batch)</code></pre>
+<p>Batch processing balances memory usage against per-operation overhead.</p>
+<p>This is directly relevant to your Interact tabular and narrative batch-processing mechanisms.</p>
+<div class="ch-part" id="c33-ph"><span class="ch-part-label">Part H</span> NumPy and Pandas Optimization</div>
+<h2 id="s33-30"><span class="sec-num">33.30</span> What is vectorization?</h2>
+<p>Vectorization performs operations over arrays using optimized implementations rather than explicit Python loops.</p>
+<h3>Ordinary Python</h3>
+<pre class="code" data-lang="python"><code>profits = []
+for revenue, expense in zip(
+    revenues,
+    expenses):
+    profits.append(
+        revenue - expense
+    )</code></pre>
+<h3>NumPy</h3>
+<pre class="code" data-lang="python"><code>import numpy as np
+revenues = np.array(revenues)
+expenses = np.array(expenses)
+profits = revenues - expenses</code></pre>
+<p>NumPy performs suitable numerical operations through optimized native implementations, reducing Python interpreter overhead.</p>
+<h3>Pandas example</h3>
+<p>Less efficient:</p>
+<pre class="code" data-lang="text"><code>df["profit"] = df.apply(    lambda row:        row["revenue"] - row["expenses"],    axis=1)</code></pre>
+<p>Better:</p>
+<pre class="code" data-lang="text"><code>df["profit"] = (    df["revenue"]    - df["expenses"])</code></pre>
+<p>Both calculate the same metric, but the second uses vectorized column operations.</p>
+<h2 id="s33-31"><span class="sec-num">33.31</span> Does <code>np.vectorize()</code> improve performance?</h2>
+<p>Not necessarily.</p>
+<pre class="code" data-lang="python"><code>vectorized_function = np.vectorize(
+    python_function)</code></pre>
+<p><code>np.vectorize()</code> primarily provides convenient array-oriented syntax. It generally still invokes the underlying Python function repeatedly.</p>
+<p>True performance improvements commonly come from native NumPy operations, compiled numerical kernels or suitable JIT compilation.</p>
+<h2 id="s33-32"><span class="sec-num">33.32</span> Optimize Pandas data types</h2>
+<p>Suppose a DataFrame contains millions of judicial records.</p>
+<pre class="code" data-lang="python"><code>print(
+    df.memory_usage(
+        deep=True
+    ))</code></pre>
+<p>Inspect total memory:</p>
+<pre class="code" data-lang="python"><code>memory_mb = (
+    df.memory_usage(
+        deep=True
+    ).sum()
+    / 1024**2)
+print(memory_mb)</code></pre>
+<h3>Convert repetitive strings to categories</h3>
+<pre class="code" data-lang="text"><code>df["court"] = df["court"].astype(    "category")df["status"] = df["status"].astype(    "category")</code></pre>
+<p>This is particularly useful when a column contains many repeated values.</p>
+<p>For example, ten million records may contain only 25 distinct court categories.</p>
+<p>Categorical encoding stores category identifiers instead of maintaining an ordinary string representation for every row.</p>
+<h3>Numerical downcasting</h3>
+<pre class="code" data-lang="text"><code>df["year"] = pd.to_numeric(    df["year"],    downcast="integer")</code></pre>
+<p>Always verify that the selected data type can represent the required values and precision.</p>
+<p>Do not downcast financial amounts or scientific values without considering precision requirements.</p>
+<h2 id="s33-33"><span class="sec-num">33.33</span> Data type memory comparison</h2>
+<p>Suppose you have 100 million numerical values.</p>
+<p>float64 / int64</p>
+<p><strong>800 MB</strong></p>
+<p>float32 / int32</p>
+<p><strong>400 MB</strong></p>
+<p>float16 / int16</p>
+<p><strong>200 MB</strong></p>
+<p>int8</p>
+<p><strong>100 MB</strong></p>
+<p>Raw contiguous array storage in decimal MB, excluding additional metadata and object overhead.</p>
+<p>Selecting a suitable numerical representation can substantially reduce memory consumption.</p>
+<p>This same principle applies to LLM weight quantization and embedding storage.</p>
+<h2 id="s33-34"><span class="sec-num">33.34</span> Process only required columns</h2>
+<p>Less efficient:</p>
+<pre class="code" data-lang="python"><code>df = pd.read_parquet(
+    "judgments.parquet")</code></pre>
+<p>If you only need court names and judgment years:</p>
+<pre class="code" data-lang="python"><code>df = pd.read_parquet(
+    "judgments.parquet",
+    columns=[
+        "court",
+        "year"
+    ])</code></pre>
+<p>Parquet's column-oriented representation allows compatible readers to avoid decoding unnecessary columns.</p>
+<p>This is relevant to your work with the approximately 3 GB Allahabad High Court Parquet dataset.</p>
+<h2 id="s33-35"><span class="sec-num">33.35</span> Pandas vs Polars vs DuckDB vs Dask</h2>
+<div class="tbl"><table><thead><tr><th>Technology</th><th>Best suited for</th></tr></thead><tbody><tr><td>Pandas</td><td>General-purpose in-memory data analysis</td></tr><tr><td>NumPy</td><td>Numerical array computation</td></tr><tr><td>Polars</td><td>Optimized column-oriented DataFrame processing</td></tr><tr><td>DuckDB</td><td>Analytical SQL over files and structured datasets</td></tr><tr><td>Dask</td><td>Partitioned and potentially distributed Python workloads</td></tr><tr><td>PySpark</td><td>Large-scale distributed data processing</td></tr><tr><td>PyArrow</td><td>Columnar data representation and interchange</td></tr></tbody></table></div>
+<p>For a large Parquet file, DuckDB can execute analytical SQL directly without first constructing an entire Pandas DataFrame.</p>
+<pre class="code" data-lang="python"><code>import duckdb
+result = duckdb.sql("""    SELECT        court,        COUNT(*) AS document_count    FROM read_parquet('judgments.parquet')    GROUP BY court""").df()</code></pre>
+<p>Only the aggregated result is converted into a DataFrame.</p>
+<p>The column names here are illustrative; use the actual dataset schema.</p>
+<div class="ch-part" id="c33-pi"><span class="ch-part-label">Part I</span> Caching and Memoization</div>
+<h2 id="s33-36"><span class="sec-num">33.36</span> What is caching?</h2>
+<p>Caching stores previously computed or retrieved information so it can be reused instead of repeating an expensive operation.</p>
+<pre class="code" data-lang="text"><code>Incoming Request
+       ↓
+Check Cache
+       │
+       ├── Cache Hit → Return Stored Result
+       │
+       └── Cache Miss
+                ↓
+         Execute Operation
+                ↓
+         Store Result
+                ↓
+          Return Result</code></pre>
+<p>Examples in AI applications include cached document extraction, embeddings, retrieval results, LLM responses, configuration information and database query results.</p>
+<h2 id="s33-37"><span class="sec-num">33.37</span> What is memoization?</h2>
+<p>Memoization is a form of caching that stores function results based on their input arguments.</p>
+<pre class="code" data-lang="python"><code>from functools import lru_cache
+@lru_cache(maxsize=128)
+def fibonacci(n):
+    if n &lt; 2:
+        return n
+    return (
+        fibonacci(n - 1)
+        + fibonacci(n - 2)
+    )</code></pre>
+<p>Without memoization, this recursive implementation repeatedly calculates the same Fibonacci values.</p>
+<p>With sufficient cache capacity, the number of distinct calculations becomes linear for a single increasing Fibonacci computation.</p>
+<h2 id="s33-38"><span class="sec-num">33.38</span> <code>lru_cache</code> vs <code>cache</code></h2>
+<pre class="code" data-lang="python"><code>from functools import lru_cache
+@lru_cache(maxsize=1000)
+def normalize_court_name(name):
+    return name.strip().casefold()</code></pre>
+<p><code>LRU</code> stands for <strong>Least Recently Used</strong>.</p>
+<p>When the bounded cache becomes full, less recently used entries are evicted.</p>
+<pre class="code" data-lang="python"><code>from functools import cache
+@cache
+def calculate(value):
+    return expensive_operation(value)</code></pre>
+<p><code>cache</code> is an unbounded memoization cache.</p>
+<div class="tbl"><table><thead><tr><th><code>lru_cache</code></th><th><code>cache</code></th></tr></thead><tbody><tr><td>Can limit stored entries</td><td>Unbounded</td></tr><tr><td>Evicts least recently used entries when bounded</td><td>No automatic size-based eviction</td></tr><tr><td>Suitable for controlled caches</td><td>Suitable for finite or controlled input spaces</td></tr></tbody></table></div>
+<p>Inspect cache statistics:</p>
+<pre class="code" data-lang="python"><code>print(
+    normalize_court_name.cache_info())</code></pre>
+<p>Clear cache:</p>
+<pre class="code" data-lang="text"><code>normalize_court_name.cache_clear()</code></pre>
+<p>Do not directly apply ordinary <code>lru_cache</code> to an asynchronous function expecting its awaited result to be cached correctly. It would cache coroutine objects rather than resolved results.</p>
+<h2 id="s33-39"><span class="sec-num">33.39</span> In-memory cache vs Redis cache</h2>
+<div class="tbl"><table><thead><tr><th>In-memory cache</th><th>Redis cache</th></tr></thead><tbody><tr><td>Stored within application process</td><td>Stored in external Redis service</td></tr><tr><td>Very low access overhead</td><td>Network and serialization overhead</td></tr><tr><td>Separate cache per process</td><td>Can be shared across instances</td></tr><tr><td>Lost when process restarts</td><td>Persistence depends on configuration</td></tr><tr><td>Suitable for small local caches</td><td>Suitable for distributed applications</td></tr></tbody></table></div>
+<p>For your Django and FastAPI architecture, Redis can share cached document metadata and suitable processing results across services.</p>
+<h2 id="s33-40"><span class="sec-num">33.40</span> Cache eviction policies</h2>
+<div class="tbl"><table><thead><tr><th>Policy</th><th>Meaning</th></tr></thead><tbody><tr><td>LRU</td><td>Evict least recently used entries</td></tr><tr><td>LFU</td><td>Evict least frequently used entries</td></tr><tr><td>FIFO</td><td>Evict according to insertion order</td></tr><tr><td>TTL-based expiration</td><td>Expire entries after a configured lifetime</td></tr><tr><td>Random eviction</td><td>Remove selected random entries</td></tr></tbody></table></div>
+<p>TTL stands for <strong>Time to Live</strong>.</p>
+<p>It limits how long an entry remains eligible for reuse.</p>
+<h2 id="s33-41"><span class="sec-num">33.41</span> Cache-aside vs write-through vs write-behind</h2>
+<div class="tbl"><table><thead><tr><th>Strategy</th><th>Working</th></tr></thead><tbody><tr><td>Cache-aside</td><td>Application checks cache, loads missing data and populates cache</td></tr><tr><td>Read-through</td><td>Caching layer loads missing data through an integrated mechanism</td></tr><tr><td>Write-through</td><td>Updates are propagated to authoritative storage as part of the cache write workflow</td></tr><tr><td>Write-behind</td><td>Updates are written to authoritative storage asynchronously</td></tr><tr><td>Write-around</td><td>Writes go directly to authoritative storage without necessarily populating the cache</td></tr></tbody></table></div>
+<p>Write-behind can improve write latency, but it introduces durability and consistency considerations.</p>
+<h2 id="s33-42"><span class="sec-num">33.42</span> What is cache invalidation?</h2>
+<p>Cache invalidation ensures outdated results are no longer reused when the underlying data changes.</p>
+<p>Suppose a user uploads an updated rental agreement.</p>
+<p>The previous cached extraction may no longer match the current document.</p>
+<p>A suitable extraction cache identity might include:</p>
+<pre class="code" data-lang="python"><code>import hashlib
+import json
+def build_cache_key(
+    tenant_id,
+    document_hash,
+    parser_version,
+    model_id,
+    prompt_version):
+    payload = {
+        "tenant_id": tenant_id,
+        "document_hash": document_hash,
+        "parser_version": parser_version,
+        "model_id": model_id,
+        "prompt_version": prompt_version
+    }
+    serialized = json.dumps(
+        payload,
+        sort_keys=True
+    )
+    digest = hashlib.sha256(
+        serialized.encode()
+    ).hexdigest()
+    return f"extraction:{digest}"</code></pre>
+<p>A real cache key should include every configuration dimension that materially affects its result.</p>
+<p>Authorization must still be verified before returning cached content.</p>
+<h2 id="s33-43"><span class="sec-num">33.43</span> Cache stampede, penetration and avalanche</h2>
+<p>These are common distributed caching interview questions.</p>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Meaning</th><th>Possible solution</th></tr></thead><tbody><tr><td>Cache stampede</td><td>Many requests simultaneously recompute one expired result</td><td>Single-flight coordination, locks or stale-while-revalidate</td></tr><tr><td>Cache penetration</td><td>Repeated requests for nonexistent information bypass useful caching</td><td>Short-lived negative caching and input validation</td></tr><tr><td>Cache avalanche</td><td>Many cache entries expire at approximately the same time</td><td>Randomized expiration times and controlled refresh</td></tr></tbody></table></div>
+<h3>Cache stampede example</h3>
+<pre class="code" data-lang="text"><code>Cached document extraction expires
+              ↓
+100 users request the same document
+              ↓
+100 workers detect cache miss
+              ↓
+100 expensive LLM calls</code></pre>
+<p>With single-flight coordination:</p>
+<pre class="code" data-lang="text"><code>100 requests
+      ↓
+One worker recalculates result
+      ↓
+Other requests wait or use permitted stale data
+      ↓
+Reuse newly cached result</code></pre>
+<p>For expensive LLM operations, cache stampedes can produce significant unnecessary expenditure.</p>
+<h2 id="s33-44"><span class="sec-num">33.44</span> Interactive cache efficiency calculator</h2>
+<p>Suppose your application handles repeated document-analysis requests.</p>
+<h3>LLM caching impact simulator</h3>
+<p>Illustrative model assuming valid cache hits, one cache lookup per request and one LLM call per miss. Excludes Redis infrastructure, writes, retries and other overhead.</p>
+<div class="ch-part" id="c33-pj"><span class="ch-part-label">Part J</span> Memory Mapping and Large File Processing</div>
+<h2 id="s33-45"><span class="sec-num">33.45</span> What is memory mapping?</h2>
+<p>Memory mapping associates file contents with a process's virtual address space.</p>
+<p>The operating system loads relevant file pages as they are accessed, rather than requiring the application to eagerly read the entire file into an ordinary Python object.</p>
+<pre class="code" data-lang="text"><code>Large File on Disk
+        ↓
+Virtual Memory Mapping
+        ↓
+Access Required Region
+        ↓
+Operating System Loads Relevant Pages</code></pre>
+<h2 id="s33-46"><span class="sec-num">33.46</span> NumPy memory mapping</h2>
+<pre class="code" data-lang="python"><code>import numpy as np
+array = np.memmap(
+    "embeddings.dat",
+    dtype="float32",
+    mode="r",
+    shape=(1
+_000
+_000, 768))
+first_embedding = array[0]</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>This assumes the file contains raw float32 values in the specified shape.</p>
+<p>The complete array does not need to be eagerly copied into a conventional in-memory NumPy allocation.</p>
+<h3>Advantages and limitations</h3>
+<div class="tbl"><table><thead><tr><th>Advantages</th><th>Limitations</th></tr></thead><tbody><tr><td>Access large datasets incrementally</td><td>Access speed depends on storage and page cache</td></tr><tr><td>Avoid eagerly copying entire files</td><td>Random access can generate heavy page faults</td></tr><tr><td>Useful for large embeddings</td><td>Does not eliminate physical memory requirements</td></tr><tr><td>Can benefit shared file-backed data</td><td>Write and concurrency semantics require care</td></tr></tbody></table></div>
+<h2 id="s33-47"><span class="sec-num">33.47</span> How mmap relates to OfflineLM</h2>
+<p>Local inference runtimes can use memory mapping to access model weights stored in compatible files such as GGUF.</p>
+<pre class="code" data-lang="text"><code>GGUF Model File
+      ↓
+Memory-Mapped Weight Representation
+      ↓
+CPU Access / GPU Offloading
+      ↓
+LLM Inference</code></pre>
+<p>Memory mapping can improve model-loading behaviour and reduce unnecessary copies.</p>
+<p>However, it does not mean a model requiring substantial active memory can run efficiently on arbitrarily small RAM.</p>
+<p>If model access causes constant paging, inference performance may deteriorate significantly.</p>
+<h2 id="s33-48"><span class="sec-num">33.48</span> Memory estimation for LLM weights</h2>
+<p>The theoretical raw weight size is approximately:</p>
+<tex-block>Memory=\frac{Parameters\times BitsPerWeight}{8}</tex-block>
+<h3>LLM weight memory estimator</h3>
+<p>Actual inference memory is higher or different because of quantization metadata, mixed precision, KV cache, runtime buffers and hardware-specific allocations.</p>
+<p>This is particularly important when implementing automatic model compatibility checks in OfflineLM.</p>
+<div class="ch-part" id="c33-pk"><span class="ch-part-label">Part K</span> Python GIL, Parallelism and Native Compilation</div>
+

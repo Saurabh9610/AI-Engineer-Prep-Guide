@@ -1,0 +1,1060 @@
+<aside class="callout tip" data-title="What interviewers expect">
+<p>Large language models are among the most important topics in an AI Engineer interview. Be ready to explain not only how to integrate an LLM through an API, but also how it works internally, what its limitations are and how to use it efficiently in business applications.</p>
+</aside>
+
+<h2 id="s2-1"><span class="sec-num">2.1</span> What is a Large Language Model (LLM)?</h2>
+
+<aside class="callout key">
+<p>A <dfn>Large Language Model</dfn> is a deep learning model trained on large amounts of data to understand, process and generate human-like language.</p>
+</aside>
+
+<p>Most modern generative LLMs are based on the <strong>Transformer architecture</strong> and learn to predict the next token in a sequence.</p>
+
+<p>Examples include:</p>
+
+<div class="tbl"><table>
+<thead><tr><th>LLM</th><th>Developed by</th></tr></thead>
+<tbody>
+<tr><td>GPT</td><td>OpenAI</td></tr>
+<tr><td>Claude</td><td>Anthropic</td></tr>
+<tr><td>Gemini</td><td>Google</td></tr>
+<tr><td>Llama</td><td>Meta</td></tr>
+<tr><td>DeepSeek</td><td>DeepSeek</td></tr>
+<tr><td>Mistral</td><td>Mistral AI</td></tr>
+<tr><td>Nemotron</td><td>NVIDIA</td></tr>
+<tr><td>Qwen</td><td>Alibaba</td></tr>
+</tbody>
+</table></div>
+
+<h3>Why is it called a Large Language Model?</h3>
+
+<ul>
+<li><strong>Large:</strong> Contains millions or billions of learned parameters and is typically trained on substantial datasets.</li>
+<li><strong>Language:</strong> Processes and generates language.</li>
+<li><strong>Model:</strong> A mathematical system that learns patterns from data.</li>
+</ul>
+
+<h2 id="s2-2"><span class="sec-num">2.2</span> How does an LLM work internally?</h2>
+
+<p>Suppose you provide the following input:</p>
+
+<blockquote><p>The capital of India is</p></blockquote>
+
+<p>The model calculates probabilities for possible next tokens.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Possible next token</th><th class="num">Illustrative probability</th></tr></thead>
+<tbody>
+<tr><td>New</td><td class="num">94%</td></tr>
+<tr><td>Mumbai</td><td class="num">3%</td></tr>
+<tr><td>Delhi</td><td class="num">2%</td></tr>
+<tr><td>Other</td><td class="num">1%</td></tr>
+</tbody>
+</table></div>
+
+<p>The model selects a token according to its decoding configuration.</p>
+
+<pre class="code" data-lang="text"><code>The capital of India is New</code></pre>
+
+<p>It repeats the process.</p>
+
+<pre class="code" data-lang="text"><code>The capital of India is New Delhi</code></pre>
+
+<p>This process continues until the model generates a stopping token, reaches a configured stopping condition or exceeds its output token limit.</p>
+
+<p>This is known as <strong>autoregressive generation</strong>.</p>
+
+<h3>Complete internal flow</h3>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>User Input</li>
+    <li>Tokenization</li>
+    <li>Token IDs</li>
+    <li>Token Embeddings</li>
+    <li>Positional Information</li>
+    <li class="group"><span class="group-title">Transformer Layers</span>
+      <ul class="chips"><li>Self-Attention</li><li>Feed-Forward Network</li><li>Normalization</li><li>Residual Connections</li></ul></li>
+    <li>Output Logits</li>
+    <li>Probability Distribution</li>
+    <li>Token Selection</li>
+    <li>Repeat Until Completion</li>
+    <li>Final Response</li>
+  </ol>
+  <figcaption>Complete internal flow of an LLM, from user input to final response</figcaption>
+</figure>
+
+<p>Tokenization, embeddings and the transformer architecture are explored in detail in <a class="xref" href="#ch3">Chapter 3</a>.</p>
+
+<h2 id="s2-3"><span class="sec-num">2.3</span> What are model parameters?</h2>
+
+<aside class="callout key">
+<p><dfn>Parameters</dfn> are numerical values learned by the model during training. They primarily consist of weights and, where applicable, biases within the neural network.</p>
+</aside>
+
+<p>Consider a simplified mathematical model:</p>
+
+<pre class="code" data-lang="python"><code>output = weight * input + bias</code></pre>
+
+<p>Here, <code>weight</code> and <code>bias</code> are parameters.</p>
+
+<p>An LLM contains billions of such learned values distributed across its neural network.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Model size</th><th class="num">Number of parameters</th></tr></thead>
+<tbody>
+<tr><td>1B</td><td class="num">1 billion</td></tr>
+<tr><td>3B</td><td class="num">3 billion</td></tr>
+<tr><td>7B</td><td class="num">7 billion</td></tr>
+<tr><td>8B</td><td class="num">8 billion</td></tr>
+<tr><td>14B</td><td class="num">14 billion</td></tr>
+<tr><td>70B</td><td class="num">70 billion</td></tr>
+<tr><td>120B</td><td class="num">120 billion</td></tr>
+</tbody>
+</table></div>
+
+<h3>Does a larger model always perform better?</h3>
+
+<p>No.</p>
+
+<p>Performance also depends on training data quality, architecture, training methodology, reasoning capabilities, domain specialization and post-training techniques.</p>
+
+<p>A specialized 7B model may outperform a general-purpose 70B model on a particular extraction task.</p>
+
+<h3>Parameters vs hyperparameters</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Parameters</th><th>Hyperparameters</th></tr></thead>
+<tbody>
+<tr><td>Learned during training</td><td>Configured before or during training</td></tr>
+<tr><td>Weights and biases</td><td>Learning rate</td></tr>
+<tr><td>Stored within the model</td><td>Batch size</td></tr>
+<tr><td>Updated through optimization</td><td>Number of layers</td></tr>
+<tr><td>Determine learned behavior</td><td>Training epochs</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout remember">
+<p>Temperature and top-p are examples of <strong>inference-time generation settings</strong>, rather than learned model parameters.</p>
+</aside>
+
+<h2 id="s2-4"><span class="sec-num">2.4</span> How are LLMs trained?</h2>
+
+<p>LLM development typically involves multiple stages.</p>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>Raw Training Data</li>
+    <li>Cleaning and Preprocessing</li>
+    <li>Pretraining</li>
+    <li>Base Language Model</li>
+    <li>Supervised Fine-Tuning</li>
+    <li>Preference Alignment</li>
+    <li>Evaluation and Safety Testing</li>
+    <li>Deployment</li>
+  </ol>
+  <figcaption>Typical LLM development pipeline</figcaption>
+</figure>
+
+<h3>Stage 1: Pretraining</h3>
+
+<p>During pretraining, a generative language model learns language patterns, relationships, grammar and factual associations from large datasets.</p>
+
+<h4>Example</h4>
+
+<p>Training sentence:</p>
+
+<pre class="code" data-lang="text"><code>Python is a popular programming language.</code></pre>
+
+<p>The model learns predictions such as:</p>
+
+<pre class="code" data-lang="text"><code>Python → is
+Python is → a
+Python is a → popular
+Python is a popular → programming
+Python is a popular programming → language</code></pre>
+
+<p>This is called <strong>self-supervised learning</strong> because training targets can be generated from the text itself.</p>
+
+<h4>What happens when the prediction is wrong?</h4>
+
+<p>The model calculates a loss that measures the difference between its prediction and the expected token.</p>
+
+<p>Using backpropagation and an optimizer, it adjusts its weights to reduce future prediction errors.</p>
+
+<figure class="fig">
+  <ol class="flow h">
+    <li>Input Data</li>
+    <li>Model Prediction</li>
+    <li>Calculate Loss</li>
+    <li>Backpropagation</li>
+    <li>Update Weights</li>
+    <li>Repeat</li>
+  </ol>
+  <figcaption>The training loop: predict, measure loss, backpropagate, update, repeat</figcaption>
+</figure>
+
+<h3>Stage 2: Supervised Fine-Tuning (SFT)</h3>
+
+<p>A pretrained model can predict language but may not reliably follow user instructions.</p>
+
+<p>Supervised fine-tuning teaches the model how to respond to instructions using curated input-output examples.</p>
+
+<p>Example training data:</p>
+
+<pre class="code" data-lang="json"><code>{
+  "instruction": "Extract invoice details",
+  "input": "Invoice INV-101 for Rs. 5000",
+  "output": {
+    "invoice_number": "INV-101",
+    "amount": 5000,
+    "currency": "INR"
+  }
+}</code></pre>
+
+<p>Fine-tuning can help the model learn specific response formats, terminology and task behavior.</p>
+
+<h3>Stage 3: Preference Alignment</h3>
+
+<p>Preference alignment helps models generate responses that are more useful, appropriate and consistent with desired behavior.</p>
+
+<h4>RLHF — Reinforcement Learning from Human Feedback</h4>
+
+<p>A simplified RLHF process:</p>
+
+<figure class="fig">
+  <ol class="flow h">
+    <li>Generate Multiple Responses</li>
+    <li>Humans Rank Responses</li>
+    <li>Train Reward Model</li>
+    <li>Optimize Language Model</li>
+  </ol>
+  <figcaption>Simplified RLHF process</figcaption>
+</figure>
+
+<p>Suppose a model generates two answers.</p>
+
+<div class="compare">
+<div class="card good"><h4>Response A</h4><p>Accurate, clear and concise.</p></div>
+<div class="card bad"><h4>Response B</h4><p>Incorrect and unnecessarily complicated.</p></div>
+</div>
+
+<p>Human preference data helps the training system favor responses similar to Response A.</p>
+
+<h4>DPO — Direct Preference Optimization</h4>
+
+<p>DPO uses preferred and rejected response pairs to directly optimize the language model without requiring a separate reward-model training stage and reinforcement-learning loop.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>RLHF</th><th>DPO</th></tr></thead>
+<tbody>
+<tr><td>Commonly uses a reward model</td><td>Directly uses preference pairs</td></tr>
+<tr><td>Involves reinforcement learning</td><td>Uses direct optimization</td></tr>
+<tr><td>More complex training pipeline</td><td>Comparatively simpler pipeline</td></tr>
+<tr><td>Optimizes preferred behavior</td><td>Optimizes preferred behavior</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s2-5"><span class="sec-num">2.5</span> What is inference?</h2>
+
+<aside class="callout key">
+<p><dfn>Inference</dfn> is the process of using a trained model to generate predictions or responses.</p>
+</aside>
+
+<p>When you call Claude, GPT or a local LLM, you are performing inference.</p>
+
+<pre class="code" data-lang="python"><code>response = client.messages.create(
+    model=MODEL_ID,
+    max_tokens=1000,
+    messages=[
+        {
+            "role": "user",
+            "content": "Summarize this business report."
+        }
+    ]
+)</code></pre>
+
+<p>During normal inference, the model's weights are not updated.</p>
+
+<h3>Training vs inference</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Feature</th><th>Training</th><th>Inference</th></tr></thead>
+<tbody>
+<tr><td>Purpose</td><td>Teach the model</td><td>Use the model</td></tr>
+<tr><td>Weights updated</td><td>Yes</td><td>Normally no</td></tr>
+<tr><td>Computational requirement</td><td>Very high</td><td>Comparatively lower</td></tr>
+<tr><td>Input</td><td>Training dataset</td><td>User prompt</td></tr>
+<tr><td>Output</td><td>Trained model</td><td>Generated response</td></tr>
+<tr><td>Duration</td><td>Hours, days or months</td><td>Typically milliseconds to minutes</td></tr>
+</tbody>
+</table></div>
+
+<h3>Does an LLM learn from every conversation?</h3>
+
+<p>Not in the sense of immediately updating its model weights.</p>
+
+<p>It can use previous messages as context, or an application can store information in external memory, but this is different from training.</p>
+
+<h2 id="s2-6"><span class="sec-num">2.6</span> Two phases of LLM inference</h2>
+
+<aside class="callout tip" data-title="Connect to your experience">
+<p>This is an important technical concept for performance-optimization discussions, and particularly for your <strong>OfflineLM project</strong>.</p>
+</aside>
+
+<h3>Phase 1: Prefill</h3>
+
+<p>The model processes the input prompt and prepares the internal representations required for generation.</p>
+
+<p>For example:</p>
+
+<pre class="code" data-lang="text"><code>Analyze this 50-page business report and identify revenue trends.</code></pre>
+
+<p>The complete input must be processed before the model begins generating its response.</p>
+
+<p>Longer inputs generally increase prefill processing requirements.</p>
+
+<h3>Phase 2: Decode</h3>
+
+<p>The model generates output tokens sequentially.</p>
+
+<pre class="code" data-lang="text"><code>The
+The revenue
+The revenue increased
+The revenue increased by
+The revenue increased by 15%</code></pre>
+
+<div class="tbl"><table>
+<thead><tr><th>Prefill</th><th>Decode</th></tr></thead>
+<tbody>
+<tr><td>Processes input tokens</td><td>Generates output tokens</td></tr>
+<tr><td>Can process prompt tokens in parallel</td><td>Standard autoregressive generation is sequential</td></tr>
+<tr><td>Affects time to first token</td><td>Affects generation speed</td></tr>
+<tr><td>Large prompts increase workload</td><td>Long responses increase workload</td></tr>
+</tbody>
+</table></div>
+
+<h3>Important performance metrics</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Metric</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>TTFT</td><td>Time to First Token</td></tr>
+<tr><td>TPS</td><td>Tokens Per Second</td></tr>
+<tr><td>TPOT</td><td>Time Per Output Token</td></tr>
+<tr><td>End-to-end latency</td><td>Total response completion time</td></tr>
+<tr><td>Throughput</td><td>Total workload processed per unit of time</td></tr>
+</tbody>
+</table></div>
+
+<h3>What is KV cache?</h3>
+
+<p>KV stands for <strong>Key-Value Cache</strong>.</p>
+
+<p>During transformer-based generation, attention uses key and value representations of previously processed tokens.</p>
+
+<p>Instead of recalculating these representations for every generated token, the model stores and reuses them.</p>
+
+<div class="compare">
+<div class="card bad"><h4>Without KV cache</h4>
+<pre class="code" data-lang="text"><code>Generate Token 1 → Process previous sequence
+Generate Token 2 → Reprocess previous sequence
+Generate Token 3 → Reprocess previous sequence</code></pre></div>
+<div class="card good"><h4>With KV cache</h4>
+<pre class="code" data-lang="text"><code>Process Prompt → Store Keys and Values
+Generate Token 1 → Reuse Cache
+Generate Token 2 → Reuse and Extend Cache
+Generate Token 3 → Reuse and Extend Cache</code></pre></div>
+</div>
+
+<p>KV caching improves generation efficiency but consumes additional memory.</p>
+
+<aside class="callout prod">
+<p>This is particularly important when running models locally on machines with limited RAM or VRAM.</p>
+</aside>
+
+<h2 id="s2-7"><span class="sec-num">2.7</span> What is a context window?</h2>
+
+<aside class="callout key">
+<p>A <dfn>context window</dfn> is the maximum amount of tokenized information a model can consider within a request or generation sequence, subject to the model's specific limits.</p>
+</aside>
+
+<p>The context can include:</p>
+
+<ul>
+<li>System instructions.</li>
+<li>Conversation history.</li>
+<li>User prompts.</li>
+<li>Retrieved documents.</li>
+<li>Tool definitions and tool results.</li>
+<li>Generated output.</li>
+</ul>
+
+<p>Suppose a model has a context window of 32,000 tokens.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Component</th><th class="num">Tokens</th></tr></thead>
+<tbody>
+<tr><td>System prompt</td><td class="num">2,000</td></tr>
+<tr><td>Conversation history</td><td class="num">5,000</td></tr>
+<tr><td>Documents</td><td class="num">20,000</td></tr>
+<tr><td>User question</td><td class="num">500</td></tr>
+<tr><td>Available context budget for response</td><td class="num">4,500</td></tr>
+<tr><td><strong>Total</strong></td><td class="num"><strong>32,000</strong></td></tr>
+</tbody>
+</table></div>
+
+<p>The actual output may also be restricted by a separate model-specific output limit.</p>
+
+<h3>What happens when the context window is exceeded?</h3>
+
+<p>Depending on the application and provider, the request may be rejected, truncated or processed using a context-management strategy.</p>
+
+<h3>How can you handle large documents?</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Technique</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Chunking</td><td>Divide documents into smaller pieces</td></tr>
+<tr><td>RAG</td><td>Retrieve only relevant information</td></tr>
+<tr><td>Summarization</td><td>Reduce the amount of input information</td></tr>
+<tr><td>Sliding window</td><td>Process overlapping text sections</td></tr>
+<tr><td>Map-Reduce</td><td>Analyze sections and combine results</td></tr>
+<tr><td>Conversation compression</td><td>Summarize previous messages</td></tr>
+<tr><td>External memory</td><td>Store information outside the model context</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout tip" data-title="Connect to your experience">
+<p>You can connect this directly to your <strong>Interact module</strong>, where you handle large documents using retrieval, chunking, overlapping tokens and batch processing.</p>
+</aside>
+
+<h3>Context window vs max output tokens</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Context Window</th><th>Max Output Tokens</th></tr></thead>
+<tbody>
+<tr><td>Overall token capacity</td><td>Maximum generated response length</td></tr>
+<tr><td>Includes input and generated context</td><td>Restricts generation</td></tr>
+<tr><td>Model-specific limitation</td><td>Often configurable within model limits</td></tr>
+<tr><td>Affects how much information is available</td><td>Affects how long the answer can be</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s2-8"><span class="sec-num">2.8</span> Important LLM configuration settings</h2>
+
+<h3>A. Temperature</h3>
+
+<p>Temperature controls how sharply or broadly the model samples from its next-token probability distribution.</p>
+
+<p>Consider the following prompt:</p>
+
+<pre class="code" data-lang="text"><code>Suggest a name for a business analytics application.</code></pre>
+
+<div class="tbl"><table>
+<thead><tr><th>Temperature</th><th>Typical behavior</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>Greedy or highly deterministic selection, depending on implementation</td></tr>
+<tr><td>0.2</td><td>Focused and consistent</td></tr>
+<tr><td>0.5</td><td>Balanced</td></tr>
+<tr><td>0.8</td><td>More varied</td></tr>
+<tr><td>1.0</td><td>Greater sampling diversity</td></tr>
+<tr><td>Above 1.0</td><td>Flatter probability distribution</td></tr>
+</tbody>
+</table></div>
+
+<h4>When should you use different temperatures?</h4>
+
+<div class="tbl"><table>
+<thead><tr><th>Use case</th><th class="num">Suggested starting temperature</th></tr></thead>
+<tbody>
+<tr><td>Invoice extraction</td><td class="num">0–0.2</td></tr>
+<tr><td>Document classification</td><td class="num">0–0.2</td></tr>
+<tr><td>SQL generation</td><td class="num">0–0.2</td></tr>
+<tr><td>Financial report generation</td><td class="num">0–0.3</td></tr>
+<tr><td>Customer support</td><td class="num">0.2–0.5</td></tr>
+<tr><td>Brainstorming</td><td class="num">0.7–1.0</td></tr>
+<tr><td>Creative writing</td><td class="num">0.7–1.0</td></tr>
+</tbody>
+</table></div>
+
+<p>These are starting points, not universal rules. Some models do not expose temperature or support different ranges.</p>
+
+<aside class="callout tip" data-title="Interview Trap">
+<p><strong>Does setting temperature to zero eliminate hallucination?</strong></p>
+<p>No. Lower temperature reduces sampling randomness but does not guarantee factual accuracy or fully reproducible responses.</p>
+</aside>
+
+<h3>B. Top-K</h3>
+
+<p>Top-K restricts token selection to the K most probable candidate tokens.</p>
+
+<p>Consider this probability distribution:</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Token</th><th class="num">Probability</th></tr></thead>
+<tbody>
+<tr><td>Good</td><td class="num">40%</td></tr>
+<tr><td>Great</td><td class="num">25%</td></tr>
+<tr><td>Excellent</td><td class="num">15%</td></tr>
+<tr><td>Nice</td><td class="num">10%</td></tr>
+<tr><td>Amazing</td><td class="num">6%</td></tr>
+<tr><td>Wonderful</td><td class="num">4%</td></tr>
+</tbody>
+</table></div>
+
+<p>If <code>top_k = 3</code>, only these tokens remain eligible:</p>
+
+<pre class="code" data-lang="text"><code>Good
+Great
+Excellent</code></pre>
+
+<p>The remaining probabilities are normalized before selection.</p>
+
+<h3>C. Top-P (nucleus sampling)</h3>
+
+<p>Top-P considers the smallest set of highest-probability tokens whose cumulative probability reaches or exceeds the configured threshold.</p>
+
+<p>Using the same example:</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Token</th><th class="num">Probability</th><th class="num">Cumulative probability</th></tr></thead>
+<tbody>
+<tr><td>Good</td><td class="num">40%</td><td class="num">40%</td></tr>
+<tr><td>Great</td><td class="num">25%</td><td class="num">65%</td></tr>
+<tr><td>Excellent</td><td class="num">15%</td><td class="num">80%</td></tr>
+<tr><td>Nice</td><td class="num">10%</td><td class="num">90%</td></tr>
+<tr><td>Amazing</td><td class="num">6%</td><td class="num">96%</td></tr>
+<tr><td>Wonderful</td><td class="num">4%</td><td class="num">100%</td></tr>
+</tbody>
+</table></div>
+
+<p>If <code>top_p = 0.8</code>, eligible tokens are:</p>
+
+<pre class="code" data-lang="text"><code>Good
+Great
+Excellent</code></pre>
+
+<h3>Temperature vs Top-K vs Top-P</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Setting</th><th>Controls</th></tr></thead>
+<tbody>
+<tr><td>Temperature</td><td>Shape of probability distribution</td></tr>
+<tr><td>Top-K</td><td>Maximum number of candidate tokens</td></tr>
+<tr><td>Top-P</td><td>Cumulative probability of candidate tokens</td></tr>
+<tr><td>Max tokens</td><td>Maximum response length</td></tr>
+<tr><td>Stop sequences</td><td>Conditions that terminate generation</td></tr>
+<tr><td>Repetition penalty</td><td>Repeated token generation</td></tr>
+<tr><td>Seed</td><td>Random sampling initialization, where supported</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s2-9"><span class="sec-num">2.9</span> What are LLM hallucinations?</h2>
+
+<aside class="callout key">
+<p><dfn>Hallucination</dfn> occurs when an LLM generates incorrect, fabricated or unsupported information and presents it as a valid answer.</p>
+</aside>
+
+<h3>Why do hallucinations occur?</h3>
+
+<p>An LLM is fundamentally trained to generate plausible token sequences. Its generation mechanism does not inherently guarantee that every statement is factually correct.</p>
+
+<p>Common causes include insufficient context, ambiguous prompts, incorrect retrieval, outdated training information and requests for information the model does not know.</p>
+
+<h3>Business example</h3>
+
+<p>Suppose the available sales data is:</p>
+
+<pre class="code" data-lang="json"><code>{
+  "january_revenue": 1000000,
+  "february_revenue": 1200000
+}</code></pre>
+
+<p>You ask:</p>
+
+<blockquote><p>Why did February revenue increase?</p></blockquote>
+
+<div class="compare">
+<div class="card bad"><h4>Model response (hallucinated)</h4><p>Revenue increased because of a successful marketing campaign and increased customer acquisition.</p></div>
+<div class="card good"><h4>Better response</h4><p>Revenue increased by 20%. The underlying reasons cannot be determined from the available data.</p></div>
+</div>
+
+<p>No marketing or customer acquisition data was provided, so the first explanation is a hallucination or unsupported inference.</p>
+
+<h3>How to reduce hallucinations</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Technique</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>RAG</td><td>Provide relevant source information</td></tr>
+<tr><td>Tool calling</td><td>Retrieve authoritative information</td></tr>
+<tr><td>Structured output</td><td>Enforce response format</td></tr>
+<tr><td>Output validation</td><td>Verify generated information</td></tr>
+<tr><td>Source citations</td><td>Make claims traceable</td></tr>
+<tr><td>Deterministic calculations</td><td>Use Python or SQL for numerical results</td></tr>
+<tr><td>Prompt constraints</td><td>Restrict unsupported assumptions</td></tr>
+<tr><td>Human review</td><td>Validate high-risk outputs</td></tr>
+<tr><td>Evaluation framework</td><td>Measure factual accuracy systematically</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout warn">
+<p>Structured output ensures format compliance but does not independently ensure factual correctness.</p>
+</aside>
+
+<h2 id="s2-10"><span class="sec-num">2.10</span> Fine-tuning vs RAG vs prompt engineering</h2>
+
+<p>This is one of the most frequently discussed concepts in LLM application development.</p>
+
+<p>Suppose a company wants to build an AI assistant that answers questions about its internal HR policies.</p>
+
+<h3>Approach 1: Prompt engineering</h3>
+
+<p>Provide the relevant policy directly in the prompt.</p>
+
+<pre class="code" data-lang="text"><code>Use the following company policy to answer the question.
+
+Company policy:
+Employees receive 20 annual paid leaves.
+
+Question:
+How many paid leaves do employees receive?</code></pre>
+
+<p>Suitable when the required information is small and readily available.</p>
+
+<h3>Approach 2: RAG</h3>
+
+<p>Store company policies in a searchable knowledge base.</p>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>Employee Question</li>
+    <li>Search Knowledge Base</li>
+    <li>Retrieve Relevant Policy</li>
+    <li>Provide Policy to LLM</li>
+    <li>Generate Grounded Answer</li>
+  </ol>
+  <figcaption>Answering an HR policy question with RAG</figcaption>
+</figure>
+
+<p>Suitable when information is large, frequently updated or requires source citations.</p>
+
+<h3>Approach 3: Fine-tuning</h3>
+
+<p>Train the model further using examples of company-specific tasks or desired response behavior.</p>
+
+<p>Suitable when the objective is to improve task performance, terminology, consistency or specialized behavior.</p>
+
+<h3>Comparison</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Feature</th><th>Prompt Engineering</th><th>RAG</th><th>Fine-Tuning</th></tr></thead>
+<tbody>
+<tr><td>Changes model weights</td><td>No</td><td>No</td><td>Yes</td></tr>
+<tr><td>Requires training</td><td>No</td><td>No</td><td>Yes</td></tr>
+<tr><td>Supports updated information</td><td>Yes</td><td>Yes</td><td>Requires additional training or external context</td></tr>
+<tr><td>Suitable for large knowledge bases</td><td>Limited</td><td>Yes</td><td>Not ideal as a knowledge database</td></tr>
+<tr><td>Response behavior customization</td><td>Moderate</td><td>Moderate</td><td>High</td></tr>
+<tr><td>Implementation complexity</td><td>Low</td><td>Medium</td><td>High</td></tr>
+<tr><td>Initial cost</td><td>Low</td><td>Low to medium</td><td>Medium to high</td></tr>
+<tr><td>Source citations</td><td>Possible</td><td>Well suited</td><td>Not inherent</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout tip" data-title="Interview Answer">
+<p>I would generally start with prompt engineering, introduce RAG when external knowledge is required, and consider fine-tuning when evaluations show that specialized behavior or task performance cannot be sufficiently achieved through prompting and retrieval.</p>
+</aside>
+
+<h2 id="s2-11"><span class="sec-num">2.11</span> What is quantization?</h2>
+
+<aside class="callout key">
+<p><dfn>Quantization</dfn> reduces the numerical precision used to represent model weights and, in some implementations, activations or cache values.</p>
+</aside>
+
+<p>This reduces memory consumption and can make local inference more practical.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Precision</th><th class="num">Bits per weight</th><th class="num">Approximate weight memory for 7B model</th></tr></thead>
+<tbody>
+<tr><td>FP32</td><td class="num">32</td><td class="num">28 GB</td></tr>
+<tr><td>FP16</td><td class="num">16</td><td class="num">14 GB</td></tr>
+<tr><td>INT8</td><td class="num">8</td><td class="num">7 GB</td></tr>
+<tr><td>INT4</td><td class="num">4</td><td class="num">3.5 GB</td></tr>
+</tbody>
+</table></div>
+
+<p>These are theoretical weight-only estimates. Actual runtime memory includes KV cache, quantization metadata, intermediate tensors and runtime overhead.</p>
+
+<h3>Common quantization-related terms</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>GGUF</td><td>Model file format commonly used by llama.cpp</td></tr>
+<tr><td>GPTQ</td><td>Post-training weight quantization method</td></tr>
+<tr><td>AWQ</td><td>Activation-aware weight quantization method</td></tr>
+<tr><td>Q4_K_M</td><td>A mixed quantization variant commonly used in GGUF models</td></tr>
+<tr><td>Q8_0</td><td>An 8-bit quantization variant</td></tr>
+<tr><td>BF16</td><td>16-bit floating-point representation</td></tr>
+</tbody>
+</table></div>
+
+<div class="compare">
+<div class="card good"><h4>Advantages</h4><p>Reduced RAM and VRAM requirements, easier local deployment and potentially faster inference on supported hardware.</p></div>
+<div class="card bad"><h4>Disadvantages</h4><p>Potential accuracy degradation, hardware-dependent performance and possible quality loss at lower precision.</p></div>
+</div>
+
+<aside class="callout tip" data-title="Connect to your experience">
+<p>Quantization is especially relevant to your <strong>OfflineLM project</strong>, where the application needs to select models based on available system resources.</p>
+</aside>
+
+<h2 id="s2-12"><span class="sec-num">2.12</span> Dense models vs Mixture of Experts (MoE)</h2>
+
+<h3>Dense model</h3>
+
+<p>In a dense transformer, the standard feed-forward layers use their shared parameters for processing each token.</p>
+
+<figure class="fig">
+  <ol class="flow h">
+    <li>Input Token</li>
+    <li>Transformer Layers</li>
+    <li>Output</li>
+  </ol>
+  <figcaption>Dense model: every token passes through the same dense layers</figcaption>
+</figure>
+
+<h3>Mixture of Experts</h3>
+
+<p>An MoE model contains multiple expert networks and a router that selects a subset of experts for processing each token.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 520 290" role="img" aria-label="Mixture of Experts: an input token goes to a router, which sends it to a subset of experts (E2 and E3 selected out of E1 to E4); the selected experts' outputs are combined into the output." style="width:100%;max-width:520px;display:block;margin:0 auto;font-family:inherit">
+  <defs>
+    <marker id="moe-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+  </defs>
+  <g fill="none" stroke="currentColor" stroke-width="1.5">
+    <rect x="195" y="10" width="130" height="38" rx="8"/>
+    <rect x="195" y="82" width="130" height="38" rx="8"/>
+    <rect x="40" y="160" width="80" height="38" rx="8" stroke-dasharray="4 4" opacity="0.5"/>
+    <rect x="160" y="160" width="80" height="38" rx="8" stroke="#0d9488" stroke-width="2.5" fill="#0d9488" fill-opacity="0.15"/>
+    <rect x="280" y="160" width="80" height="38" rx="8" stroke="#0d9488" stroke-width="2.5" fill="#0d9488" fill-opacity="0.15"/>
+    <rect x="400" y="160" width="80" height="38" rx="8" stroke-dasharray="4 4" opacity="0.5"/>
+    <rect x="195" y="242" width="130" height="38" rx="8"/>
+    <line x1="260" y1="48" x2="260" y2="80" marker-end="url(#moe-arrow)"/>
+    <line x1="260" y1="120" x2="80" y2="158" stroke-dasharray="4 4" opacity="0.5"/>
+    <line x1="260" y1="120" x2="200" y2="158" stroke="#0d9488" stroke-width="2" marker-end="url(#moe-arrow)"/>
+    <line x1="260" y1="120" x2="320" y2="158" stroke="#0d9488" stroke-width="2" marker-end="url(#moe-arrow)"/>
+    <line x1="260" y1="120" x2="440" y2="158" stroke-dasharray="4 4" opacity="0.5"/>
+    <line x1="200" y1="198" x2="250" y2="240" stroke="#0d9488" stroke-width="2" marker-end="url(#moe-arrow)"/>
+    <line x1="320" y1="198" x2="270" y2="240" stroke="#0d9488" stroke-width="2" marker-end="url(#moe-arrow)"/>
+  </g>
+  <g fill="currentColor" font-size="14" text-anchor="middle">
+    <text x="260" y="34">Input Token</text>
+    <text x="260" y="106">Router</text>
+    <text x="80" y="184" opacity="0.6">E1</text>
+    <text x="200" y="184" font-weight="700">E2</text>
+    <text x="320" y="184" font-weight="700">E3</text>
+    <text x="440" y="184" opacity="0.6">E4</text>
+    <text x="260" y="266">Output</text>
+    <text x="440" y="226" font-size="12" opacity="0.75">Highlighted =</text>
+    <text x="440" y="241" font-size="12" opacity="0.75">selected experts</text>
+  </g>
+</svg>
+  <figcaption>Mixture of Experts: the router activates only selected experts for each token</figcaption>
+</figure>
+
+<p>For example, a hypothetical model may have:</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Metric</th><th class="num">Parameters</th></tr></thead>
+<tbody>
+<tr><td>Total parameters</td><td class="num">120B</td></tr>
+<tr><td>Active parameters per token</td><td class="num">12B</td></tr>
+</tbody>
+</table></div>
+
+<p>Only a subset of expert parameters is activated for each token, along with the model's shared components.</p>
+
+<p>This can reduce computation relative to a similarly sized dense model, although storing or loading the complete model may still require substantial memory.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Dense</th><th>MoE</th></tr></thead>
+<tbody>
+<tr><td>Shared dense computation</td><td>Selective expert computation</td></tr>
+<tr><td>Simpler architecture</td><td>Requires routing mechanism</td></tr>
+<tr><td>More predictable computation</td><td>Routing-dependent computation</td></tr>
+<tr><td>Parameters broadly participate</td><td>Only selected experts participate per token</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s2-13"><span class="sec-num">2.13</span> How to select an LLM for a business application</h2>
+
+<p>You should not select a model solely based on its popularity or parameter count.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Factor</th><th>What to evaluate</th></tr></thead>
+<tbody>
+<tr><td>Accuracy</td><td>Does it perform the required task correctly?</td></tr>
+<tr><td>Cost</td><td>What is the cost per completed task?</td></tr>
+<tr><td>Latency</td><td>How quickly does it respond?</td></tr>
+<tr><td>Context window</td><td>Can it handle the required input size?</td></tr>
+<tr><td>Privacy</td><td>Can confidential information be processed safely?</td></tr>
+<tr><td>Structured output</td><td>Can it reliably return machine-readable data?</td></tr>
+<tr><td>Tool calling</td><td>Can it interact with external systems?</td></tr>
+<tr><td>Deployment</td><td>Cloud, on-premises or local device</td></tr>
+<tr><td>Multimodality</td><td>Does it support images and documents?</td></tr>
+<tr><td>Scalability</td><td>Can it handle concurrent users?</td></tr>
+<tr><td>Licensing</td><td>Is commercial use permitted?</td></tr>
+<tr><td>Reliability</td><td>Does it consistently meet business requirements?</td></tr>
+</tbody>
+</table></div>
+
+<h3>Cloud LLM vs local LLM</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Cloud LLM</th><th>Local LLM</th></tr></thead>
+<tbody>
+<tr><td>API-based access</td><td>Runs on your infrastructure or device</td></tr>
+<tr><td>Minimal hardware setup</td><td>Requires suitable hardware</td></tr>
+<tr><td>Often usage-based pricing</td><td>Hardware and operational costs</td></tr>
+<tr><td>Requires network access</td><td>Can operate offline</td></tr>
+<tr><td>Provider manages infrastructure</td><td>You manage infrastructure</td></tr>
+<tr><td>Data sent to external service</td><td>Data can remain within local environment</td></tr>
+<tr><td>Easier initial scaling</td><td>Scaling requires infrastructure planning</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s2-14"><span class="sec-num">2.14</span> Practical example: AI-powered business reporting</h2>
+
+<p>Suppose the interviewer asks:</p>
+
+<blockquote><p><strong>How would you use an LLM to automate monthly sales reporting?</strong></p></blockquote>
+
+<p>A good solution separates data processing from language generation.</p>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>Excel / Database / REST API</li>
+    <li>Python Extraction</li>
+    <li>Pandas Data Cleaning</li>
+    <li>KPI Calculation</li>
+    <li>Generate Structured JSON</li>
+    <li>LLM Analysis</li>
+    <li>Validate Responses</li>
+    <li>Dashboard / Report</li>
+    <li>Management Distribution</li>
+  </ol>
+  <figcaption>Monthly sales reporting: deterministic data processing first, LLM interpretation second</figcaption>
+</figure>
+
+<h3>Python implementation</h3>
+
+<pre class="code" data-lang="python" data-file="monthly_report.py"><code>import pandas as pd
+import json
+
+df = pd.DataFrame({
+    "month": ["January", "February", "March"],
+    "revenue": [1000000, 1200000, 900000],
+    "expenses": [700000, 800000, 800000]
+})
+
+df["profit"] = df["revenue"] - df["expenses"]
+
+df["revenue_growth_pct"] = (
+    df["revenue"].pct_change() * 100
+).round(2)
+
+df["profit_margin_pct"] = (
+    df["profit"] / df["revenue"] * 100
+).round(2)
+
+business_data = df.to_json(orient="records")
+
+prompt = f"""
+You are a business data analyst.
+
+Analyze the following verified business metrics.
+
+Data:
+{business_data}
+
+Generate:
+1. Executive summary
+2. Revenue trends
+3. Profitability analysis
+4. Potential business risks
+5. Recommended investigation areas
+
+Rules:
+- Use only the supplied data.
+- Do not invent facts or business events.
+- Clearly distinguish facts from hypotheses.
+- Do not claim causation without supporting evidence.
+"""
+
+# Pass the prompt to the selected LLM.</code></pre>
+
+<h3>Expected output</h3>
+
+<pre class="code" data-lang="json"><code>{
+  "executive_summary": "March experienced a decline in revenue and profitability.",
+  "revenue_growth_pct": -25,
+  "profit_decline_pct": 75,
+  "risk_level": "high",
+  "findings": [
+    "Revenue declined compared with February.",
+    "Expenses remained unchanged.",
+    "Profit margin decreased significantly."
+  ],
+  "recommendations": [
+    "Investigate declining sales.",
+    "Review operating expenses.",
+    "Analyze product-level revenue."
+  ]
+}</code></pre>
+
+<aside class="callout prod">
+<p>The recommended production approach is to calculate and validate all numerical metrics using Python and use the LLM for interpretation and communication.</p>
+</aside>
+
+<h2 id="s2-15"><span class="sec-num">2.15</span> Interview questions and answers</h2>
+
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q2-1" data-level="Beginner">
+  <summary><span class="q-num">Q1</span><span class="q-text">How does an LLM generate text?</span></summary>
+  <div class="ans"><p>An LLM tokenizes the input, converts tokens into embeddings and processes them through transformer layers. It generates a probability distribution for the next token and selects a token using its decoding strategy. This process repeats until a stopping condition is reached.</p></div>
+</details>
+
+<details class="qa" id="q2-2" data-level="Beginner">
+  <summary><span class="q-num">Q2</span><span class="q-text">What is the difference between pretraining and fine-tuning?</span></summary>
+  <div class="ans"><p>Pretraining teaches the model general language patterns and representations using large datasets. Fine-tuning adapts a pretrained model to specific tasks, domains or desired behaviors using additional training examples.</p></div>
+</details>
+
+<details class="qa" id="q2-3" data-level="Intermediate">
+  <summary><span class="q-num">Q3</span><span class="q-text">Why do LLMs hallucinate?</span></summary>
+  <div class="ans"><p>LLMs optimize for plausible token generation rather than guaranteed factual correctness. Without sufficient grounding or validation, they can generate unsupported information. Retrieval, tool calling and verification can reduce this risk.</p></div>
+</details>
+
+<details class="qa" id="q2-4" data-level="Intermediate">
+  <summary><span class="q-num">Q4</span><span class="q-text">What is the difference between temperature and top-p?</span></summary>
+  <div class="ans"><p>Temperature adjusts the shape of the token probability distribution, while top-p limits sampling to a dynamically selected set of tokens based on cumulative probability.</p></div>
+</details>
+
+<details class="qa" id="q2-5" data-level="Advanced">
+  <summary><span class="q-num">Q5</span><span class="q-text">Can we achieve 100% deterministic output by setting temperature to zero?</span></summary>
+  <div class="ans"><p>Not necessarily. Temperature zero typically enables greedy decoding, but infrastructure differences, numerical precision and provider implementations can still introduce variation.</p></div>
+</details>
+
+<details class="qa" id="q2-6" data-level="Intermediate">
+  <summary><span class="q-num">Q6</span><span class="q-text">What is the difference between RAG and fine-tuning?</span></summary>
+  <div class="ans"><p>RAG retrieves external information at inference time without modifying model weights. Fine-tuning modifies model weights to improve specialized behavior or task performance.</p></div>
+</details>
+
+<details class="qa" id="q2-7" data-level="Production">
+  <summary><span class="q-num">Q7</span><span class="q-text">How would you reduce LLM API costs?</span></summary>
+  <div class="ans">
+    <p>I would use smaller models for simpler tasks, remove unnecessary prompt content, retrieve only relevant document chunks, limit output lengths, use caching where appropriate and leverage batch processing for non-interactive workloads.</p>
+    <p>I would evaluate the resulting cost savings against accuracy and latency requirements.</p>
+  </div>
+</details>
+
+<details class="qa" id="q2-8" data-level="Scenario-based">
+  <summary><span class="q-num">Q8</span><span class="q-text">How would you process a document larger than the model's context window?</span></summary>
+  <div class="ans"><p>I would divide the document into manageable chunks and choose between retrieval-based processing and hierarchical analysis depending on the task. For comprehensive analysis, I would process sections independently and consolidate the results.</p></div>
+</details>
+
+<details class="qa" id="q2-9" data-level="Intermediate">
+  <summary><span class="q-num">Q9</span><span class="q-text">What is the difference between streaming and batch processing?</span></summary>
+  <div class="ans">
+    <div class="tbl"><table>
+    <thead><tr><th>Streaming</th><th>Batch processing</th></tr></thead>
+    <tbody>
+    <tr><td>Delivers partial output as generated</td><td>Processes requests in grouped workloads</td></tr>
+    <tr><td>Suitable for interactive applications</td><td>Suitable for non-interactive bulk processing</td></tr>
+    <tr><td>Improves perceived responsiveness</td><td>Can improve throughput and reduce costs</td></tr>
+    <tr><td>Example: AI chatbot</td><td>Example: analyzing thousands of invoices</td></tr>
+    </tbody>
+    </table></div>
+  </div>
+</details>
+
+<details class="qa" id="q2-10" data-level="Advanced">
+  <summary><span class="q-num">Q10</span><span class="q-text">What is the difference between KV cache, prompt caching and semantic caching?</span></summary>
+  <div class="ans">
+    <div class="tbl"><table>
+    <thead><tr><th>Cache</th><th>Stores</th></tr></thead>
+    <tbody>
+    <tr><td>KV cache</td><td>Internal attention key-value representations</td></tr>
+    <tr><td>Prompt caching</td><td>Reusable computation for matching prompt prefixes</td></tr>
+    <tr><td>Semantic caching</td><td>Previously generated responses for semantically similar requests</td></tr>
+    </tbody>
+    </table></div>
+    <p>Semantic caching requires careful similarity thresholds, access controls and invalidation strategies to avoid returning irrelevant or unauthorized answers.</p>
+  </div>
+</details>
+
+<details class="qa" id="q2-11" data-level="Intermediate">
+  <summary><span class="q-num">Q11</span><span class="q-text">What is LoRA?</span></summary>
+  <div class="ans"><p>LoRA stands for Low-Rank Adaptation. It is a parameter-efficient fine-tuning technique that freezes the original model weights and trains smaller low-rank matrices to adapt the model's behavior.</p></div>
+</details>
+
+<details class="qa" id="q2-12" data-level="Advanced">
+  <summary><span class="q-num">Q12</span><span class="q-text">What is QLoRA?</span></summary>
+  <div class="ans"><p>QLoRA combines a quantized, frozen base model with trainable low-rank adapters. This reduces memory requirements during fine-tuning compared with conventional full-model fine-tuning.</p></div>
+</details>
+
+<details class="qa" id="q2-13" data-level="Production">
+  <summary><span class="q-num">Q13</span><span class="q-text">How do you evaluate an LLM for information extraction?</span></summary>
+  <div class="ans"><p>I would prepare a representative dataset containing expected outputs and measure field-level accuracy, precision, recall, F1 score, JSON validity, hallucination rate, latency and cost per document.</p></div>
+</details>
+
+<details class="qa" id="q2-14" data-level="Experience">
+  <summary><span class="q-num">Q14</span><span class="q-text">How would you explain your experience working with LLMs?</span></summary>
+  <div class="ans">
+    <p>You can structure your answer using your existing professional experience:</p>
+    <blockquote class="sample">
+      <p>I have worked with LLM-powered document interaction systems using Python, FastAPI, Django, AWS Bedrock and Anthropic Claude.</p>
+      <p>My responsibilities include retrieval-based document analysis, structured information extraction, prompt engineering, asynchronous inference, streaming responses and batch processing.</p>
+      <p>For large documents, I have implemented chunking and overlapping strategies to manage context limitations. I have also worked with citation-backed responses, token usage tracking and different execution strategies based on workload requirements.</p>
+      <p>My approach is to combine deterministic Python processing with LLM capabilities to build scalable and reliable AI applications.</p>
+    </blockquote>
+    <aside class="callout warn">
+      <p>Use this answer as a starting point and include only the implementation details and results you can confidently explain during the interview.</p>
+    </aside>
+  </div>
+</details>
+
+<h2 id="s2-16"><span class="sec-num">2.16</span> Revision cheat sheet</h2>
+
+<div class="tbl revision-block"><table>
+<thead><tr><th>Term</th><th>One-line explanation</th></tr></thead>
+<tbody>
+<tr><td>LLM</td><td>Large neural language model</td></tr>
+<tr><td>Parameters</td><td>Learned numerical weights</td></tr>
+<tr><td>Pretraining</td><td>Learning general patterns from large datasets</td></tr>
+<tr><td>SFT</td><td>Learning desired behavior from examples</td></tr>
+<tr><td>RLHF</td><td>Aligning behavior using human preferences and reinforcement learning</td></tr>
+<tr><td>DPO</td><td>Direct optimization using preference pairs</td></tr>
+<tr><td>Inference</td><td>Using a trained model</td></tr>
+<tr><td>Prefill</td><td>Processing input tokens</td></tr>
+<tr><td>Decode</td><td>Generating output tokens</td></tr>
+<tr><td>KV Cache</td><td>Reusing attention representations</td></tr>
+<tr><td>Context Window</td><td>Token capacity available to the model</td></tr>
+<tr><td>Temperature</td><td>Controls sampling distribution</td></tr>
+<tr><td>Top-K</td><td>Limits the number of token candidates</td></tr>
+<tr><td>Top-P</td><td>Limits candidates by cumulative probability</td></tr>
+<tr><td>Hallucination</td><td>Unsupported or fabricated information</td></tr>
+<tr><td>Quantization</td><td>Reducing numerical precision</td></tr>
+<tr><td>MoE</td><td>Selective activation of expert networks</td></tr>
+<tr><td>LoRA</td><td>Parameter-efficient fine-tuning</td></tr>
+<tr><td>QLoRA</td><td>LoRA with a quantized base model</td></tr>
+<tr><td>RAG</td><td>Retrieval-augmented generation</td></tr>
+<tr><td>TTFT</td><td>Time to first token</td></tr>
+<tr><td>TPS</td><td>Tokens per second</td></tr>
+<tr><td>SLM</td><td>Small Language Model</td></tr>
+<tr><td>Autoregressive</td><td>Generating tokens conditioned on previous tokens</td></tr>
+<tr><td>Logits</td><td>Raw model scores before probability normalization</td></tr>
+</tbody>
+</table></div>

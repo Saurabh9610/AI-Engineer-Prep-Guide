@@ -1,0 +1,372 @@
+<h2 id="s34-30"><span class="sec-num">34.30</span> Linting vs formatting vs static type checking</h2>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>Purpose</th><th>Example tools</th></tr></thead><tbody><tr><td>Linting</td><td>Detect potential programming and style issues</td><td>Ruff, Pylint</td></tr><tr><td>Formatting</td><td>Standardize code appearance</td><td>Black, Ruff formatter</td></tr><tr><td>Type checking</td><td>Detect incompatible type usage</td><td>MyPy, Pyright</td></tr><tr><td>Security scanning</td><td>Detect selected insecure patterns and dependencies</td><td>Bandit, pip-audit</td></tr><tr><td>Testing</td><td>Verify runtime behaviour</td><td>Pytest</td></tr></tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install ruff mypy pytest</code></pre>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>ruff check .
+ruff format --check .
+mypy app/
+pytest</code></pre>
+<h3>Static type checking example</h3>
+<pre class="code" data-lang="python"><code>def calculate_profit(
+    revenue: float,
+    expenses: float) -&gt; float:
+    return revenue - expenses</code></pre>
+<p>Incorrect call:</p>
+<pre class="code" data-lang="text"><code>calculate_profit("100000", 70000)</code></pre>
+<p>A suitable static type checker can identify the incompatible argument before runtime.</p>
+<p>Python type hints themselves do not automatically enforce runtime types.</p>
+<h2 id="s34-31"><span class="sec-num">34.31</span> What are pre-commit hooks?</h2>
+<p>Pre-commit hooks execute configured checks before a Git commit is accepted locally.</p>
+<pre class="code" data-lang="text"><code>Developer Writes Code
+        ↓
+git commit
+        ↓
+Formatting Check
+        ↓
+Linting Check
+        ↓
+Optional Security Checks
+        ↓
+Commit</code></pre>
+<p>They help catch simple problems before changes enter the shared repository.</p>
+<p>CI should still independently enforce important checks because local hooks can be bypassed.</p>
+<div class="ch-part" id="c34-pg"><span class="ch-part-label">Part G</span> Git and Version Control</div>
+<h2 id="s34-32"><span class="sec-num">34.32</span> What is Git?</h2>
+<p>Git is a distributed version-control system that tracks changes to source code.</p>
+<div class="tbl"><table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody><tr><td>Repository</td><td>Project and its version history</td></tr><tr><td>Commit</td><td>Recorded snapshot of changes</td></tr><tr><td>Branch</td><td>Independent development history</td></tr><tr><td>Merge</td><td>Combine development histories</td></tr><tr><td>Rebase</td><td>Replay commits on another base</td></tr><tr><td>Pull request</td><td>Proposed changes for review</td></tr><tr><td>Tag</td><td>Named reference to a particular commit</td></tr><tr><td>Stash</td><td>Temporarily store working changes</td></tr></tbody></table></div>
+<h2 id="s34-33"><span class="sec-num">34.33</span> Common Git workflow</h2>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>git checkout -b feature/document-processing
+
+git add .
+
+git commit -m "Add document extraction service"
+
+git push origin feature/document-processing</code></pre>
+<p>A pull request then undergoes review and automated testing before merging.</p>
+<h2 id="s34-34"><span class="sec-num">34.34</span> Merge vs rebase</h2>
+<h4>Merge</h4>
+<p>Combines histories, potentially creating a merge commit.</p>
+<h4>Rebase</h4>
+<p>Replays changes onto a new base, creating new commit identities.</p>
+<p>Avoid rebasing shared public branches without coordination because it rewrites commit history.</p>
+<h2 id="s34-35"><span class="sec-num">34.35</span> Git reset vs revert</h2>
+<div class="tbl"><table><thead><tr><th>Git reset</th><th>Git revert</th></tr></thead><tbody><tr><td>Moves a branch reference</td><td>Creates a new commit reversing changes</td></tr><tr><td>Can rewrite local history</td><td>Preserves existing history</td></tr><tr><td>Some modes discard working changes</td><td>Useful for reversing shared commits</td></tr></tbody></table></div>
+<p>For reverting a problematic commit on a shared branch:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>git revert &lt;commit-id&gt;</code></pre>
+<p>Reverting application code is not necessarily sufficient to revert database migrations or external infrastructure changes.</p>
+<div class="ch-part" id="c34-ph"><span class="ch-part-label">Part H</span> DevOps and CI/CD</div>
+<h2 id="s34-36"><span class="sec-num">34.36</span> What is DevOps?</h2>
+<p>DevOps combines development and operations practices to improve software delivery, deployment reliability and operational collaboration.</p>
+<pre class="code" data-lang="text"><code>Plan → Code → Build → Test → Release
+  ↑                            ↓
+Monitor ← Operate ← Deploy ← Deliver</code></pre>
+<p>DevOps involves automation, infrastructure management, monitoring, version control and continuous improvement.</p>
+<h2 id="s34-37"><span class="sec-num">34.37</span> What is CI/CD?</h2>
+<p>CI/CD stands for Continuous Integration and Continuous Delivery or Continuous Deployment.</p>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th></tr></thead><tbody><tr><td>Continuous Integration</td><td>Frequently integrate code changes and run automated checks</td></tr><tr><td>Continuous Delivery</td><td>Keep changes in a deployable state, often with release approval</td></tr><tr><td>Continuous Deployment</td><td>Automatically release changes that pass required checks</td></tr></tbody></table></div>
+<h3>CI/CD pipeline</h3>
+<figure class="fig"><ol class="flow"><li><strong>Developer pushes code</strong><br>Git repository</li><li><strong>Code quality checks</strong><br>Linting, formatting and type checks</li><li><strong>Automated testing</strong><br>Unit, integration and regression tests</li><li><strong>AI evaluation</strong><br>Accuracy, groundedness, latency and cost</li><li><strong>Build artifact</strong><br>Versioned Docker image</li><li><strong>Deploy to staging</strong><br>Smoke tests and system validation</li><li><strong>Production release</strong><br>Approval or automatic promotion</li><li><strong>Monitor deployment</strong><br>Errors, latency, quality and rollback signals</li></ol></figure>
+<h2 id="s34-38"><span class="sec-num">34.38</span> GitHub Actions</h2>
+<p>GitHub Actions automates engineering workflows triggered by repository events.</p>
+<p>Example <code>.github/workflows/ci.yml</code>:</p>
+<pre class="code" data-lang="yaml"><code>name: Python CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pytest pytest-cov ruff
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Format check
+        run: ruff format --check .
+
+      - name: Run tests
+        run: pytest --cov=app --cov-fail-under=80</code></pre>
+<p>This illustrative workflow uses established action versions rather than claiming to use the newest versions.</p>
+<p>If a required test fails, the workflow reports failure. Branch-protection rules can then prevent merging until required checks pass.</p>
+<h3>Important CI/CD practices</h3>
+<div class="tbl"><table><thead><tr><th>Practice</th><th>Benefit</th></tr></thead><tbody><tr><td>Pin dependencies</td><td>Reproducible builds</td></tr><tr><td>Required pull-request checks</td><td>Prevent broken changes from merging</td></tr><tr><td>Automated tests</td><td>Detect regressions</td></tr><tr><td>Dependency vulnerability scanning</td><td>Identify known security issues</td></tr><tr><td>Versioned build artifacts</td><td>Trace and reproduce releases</td></tr><tr><td>Deployment approvals</td><td>Control high-risk changes</td></tr><tr><td>Automated rollback policies</td><td>Limit release-related incidents</td></tr></tbody></table></div>
+<div class="ch-part" id="c34-pi"><span class="ch-part-label">Part I</span> Docker and Containerization</div>
+<h2 id="s34-39"><span class="sec-num">34.39</span> What is Docker?</h2>
+<p>Docker is a platform for packaging applications and their dependencies into container images and running them as containers.</p>
+<h3>Layman's example</h3>
+<p>Suppose your FastAPI application works on your Ubuntu machine but fails on another developer's Windows machine because of different Python versions and dependencies.</p>
+<p>Docker packages the application with a consistent runtime environment.</p>
+<pre class="code" data-lang="text"><code>Application Code
+       +
+Python Runtime
+       +
+Python Dependencies
+       +
+System Dependencies
+       ↓
+Docker Image
+       ↓
+Running Container</code></pre>
+<p>The application becomes more portable across compatible environments.</p>
+<h2 id="s34-40"><span class="sec-num">34.40</span> Virtual machine vs container</h2>
+<p><strong>Virtual machines</strong></p>
+<p>App 1</p>
+<p>Libraries</p>
+<p>Guest OS</p>
+<p>App 2</p>
+<p>Libraries</p>
+<p>Guest OS</p>
+<p>Hypervisor</p>
+<p>Hardware</p>
+<p><strong>Containers</strong></p>
+<p>App 1</p>
+<p>Libraries</p>
+<p>App 2</p>
+<p>Libraries</p>
+<p>Container runtime</p>
+<p>Host OS / kernel</p>
+<p>Hardware</p>
+<div class="tbl"><table><thead><tr><th>Virtual machine</th><th>Container</th></tr></thead><tbody><tr><td>Typically includes a guest operating system</td><td>Shares the applicable host kernel</td></tr><tr><td>Generally heavier</td><td>Generally more lightweight</td></tr><tr><td>Hardware virtualization</td><td>OS-level isolation</td></tr><tr><td>Usually slower startup</td><td>Usually faster startup</td></tr><tr><td>Can run separate operating systems</td><td>Requires compatible kernel infrastructure</td></tr></tbody></table></div>
+<p>Containers are not automatically equivalent to virtual machines in terms of security isolation.</p>
+<h2 id="s34-41"><span class="sec-num">34.41</span> Important Docker concepts</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th></tr></thead><tbody><tr><td>Dockerfile</td><td>Instructions for building an image</td></tr><tr><td>Image</td><td>Packaged application filesystem and configuration</td></tr><tr><td>Container</td><td>Running or stopped instance of an image</td></tr><tr><td>Registry</td><td>Stores container images</td></tr><tr><td>Volume</td><td>Persistent storage managed outside the container's writable layer</td></tr><tr><td>Network</td><td>Communication between containers</td></tr><tr><td>Build context</td><td>Files available during image building</td></tr><tr><td>Layer</td><td>Reusable filesystem changes in an image</td></tr></tbody></table></div>
+<h2 id="s34-42"><span class="sec-num">34.42</span> Create a Dockerfile for FastAPI</h2>
+<pre class="code" data-lang="text"><code>FROM python:3.12-slim
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir \
+    -r requirements.txt
+
+RUN useradd --create-home appuser
+
+COPY --chown=appuser:appuser . .
+
+USER appuser
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", \
+     "--host", "0.0.0.0", "--port", "8000"]</code></pre>
+<h3>Understand every instruction</h3>
+<div class="tbl"><table><thead><tr><th>Instruction</th><th>Purpose</th></tr></thead><tbody><tr><td><code>FROM</code></td><td>Select the base image</td></tr><tr><td><code>WORKDIR</code></td><td>Set the working directory</td></tr><tr><td><code>ENV</code></td><td>Configure environment variables</td></tr><tr><td><code>COPY</code></td><td>Copy project files into the image</td></tr><tr><td><code>RUN</code></td><td>Execute commands during image building</td></tr><tr><td><code>USER</code></td><td>Select the user running the application</td></tr><tr><td><code>EXPOSE</code></td><td>Document the intended network port</td></tr><tr><td><code>CMD</code></td><td>Define the default startup command</td></tr></tbody></table></div>
+<p>Build:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>docker build -t ai-service:1.0 .</code></pre>
+<p>Run:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>docker run --rm -p 8000:8000 ai-service:1.0</code></pre>
+<p>The application becomes accessible through the mapped host port.</p>
+<h2 id="s34-43"><span class="sec-num">34.43</span> Docker layer caching</h2>
+<p>Notice the order:</p>
+<pre class="code" data-lang="text"><code>COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY . .</code></pre>
+<p>Dependencies are installed before copying frequently changing application code.</p>
+<p>If only your Python source changes, Docker may reuse the existing dependency-installation layer.</p>
+<p>This makes subsequent image builds faster.</p>
+<h2 id="s34-44"><span class="sec-num">34.44</span> CMD vs ENTRYPOINT</h2>
+<div class="tbl"><table><thead><tr><th>CMD</th><th>ENTRYPOINT</th></tr></thead><tbody><tr><td>Provides a default command or arguments</td><td>Defines the main executable behaviour</td></tr><tr><td>More easily overridden at runtime</td><td>Typically remains the primary executable</td></tr><tr><td>Suitable for configurable startup commands</td><td>Suitable for containers acting as dedicated executables</td></tr></tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="text"><code>ENTRYPOINT ["python"]
+CMD ["main.py"]</code></pre>
+<p>By default, the container executes:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>python main.py</code></pre>
+<p>Runtime arguments can replace the default <code>CMD</code>.</p>
+<h2 id="s34-45"><span class="sec-num">34.45</span> What is <code>.dockerignore</code>?</h2>
+<p>It prevents unnecessary files from entering the Docker build context.</p>
+<pre class="code" data-lang="text"><code>.git
+.venv
+__pycache__
+.pytest_cache
+.env
+*.log
+node_modules
+models/</code></pre>
+<p>For OfflineLM-related services, excluding large local GGUF files may prevent unnecessarily enormous build contexts when models are distributed independently.</p>
+<h2 id="s34-46"><span class="sec-num">34.46</span> Docker image optimization</h2>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>Benefit</th></tr></thead><tbody><tr><td>Slim base images</td><td>Reduce image size</td></tr><tr><td>Multi-stage builds</td><td>Exclude unnecessary build dependencies</td></tr><tr><td>Layer caching</td><td>Faster rebuilding</td></tr><tr><td><code>.dockerignore</code></td><td>Reduce build context</td></tr><tr><td>Pin dependencies</td><td>Improve reproducibility</td></tr><tr><td>Non-root user</td><td>Reduce privileges</td></tr><tr><td>Remove unnecessary packages</td><td>Reduce attack surface</td></tr><tr><td>Image scanning</td><td>Identify known vulnerabilities</td></tr></tbody></table></div>
+<p>A small image is useful, but required libraries for OCR, PDF rendering and model execution must still be included.</p>
+<div class="ch-part" id="c34-pj"><span class="ch-part-label">Part J</span> Docker Compose</div>
+<h2 id="s34-47"><span class="sec-num">34.47</span> What is Docker Compose?</h2>
+<p>Docker Compose allows multiple related containers to be defined and managed together.</p>
+<p>For your AI application:</p>
+<pre class="code" data-lang="text"><code>Docker Compose
+│
+├── Django API
+├── FastAPI AI Service
+├── PostgreSQL
+├── Redis
+├── Background Worker
+└── Scheduler</code></pre>
+<h2 id="s34-48"><span class="sec-num">34.48</span> Docker Compose example</h2>
+<pre class="code" data-lang="yaml"><code>services:
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ai_app
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser -d ai_app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:</code></pre>
+<p>Start:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>docker compose up --build -d</code></pre>
+<p>Inspect logs:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>docker compose logs -f api</code></pre>
+<p>Stop:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>docker compose down</code></pre>
+<p>The database and Redis services do not need publicly exposed ports for the API container to communicate with them.</p>
+<h3>Important interview question</h3>
+<p>Why does the API use <code>redis://redis:6379</code> rather than <code>localhost:6379</code>?</p>
+<p>Inside the API container, <code>localhost</code> refers to the API container itself.</p>
+<p>Docker Compose provides service-name-based network discovery, allowing the API to reach the Redis service using its name.</p>
+<h2 id="s34-49"><span class="sec-num">34.49</span> Containers are disposable; data is not</h2>
+<p>A container can be replaced or removed.</p>
+<p>Important information must survive appropriately configured container replacement.</p>
+<div class="tbl"><table><thead><tr><th>Data</th><th>Suitable persistence</th></tr></thead><tbody><tr><td>PostgreSQL records</td><td>Database volume or managed RDS</td></tr><tr><td>Uploaded PDFs</td><td>S3</td></tr><tr><td>AI-generated reports</td><td>Object storage</td></tr><tr><td>Job states</td><td>PostgreSQL</td></tr><tr><td>Model files</td><td>Persistent volume or model storage</td></tr><tr><td>Temporary processing files</td><td>Controlled temporary storage</td></tr><tr><td>Logs</td><td>Centralized logging infrastructure</td></tr></tbody></table></div>
+<p>Containerization alone does not guarantee durable storage, backups or disaster recovery.</p>
+<div class="ch-part" id="c34-pk"><span class="ch-part-label">Part K</span> Cloud Deployment — AWS EC2, ECS and Kubernetes</div>
+<h2 id="s34-50"><span class="sec-num">34.50</span> Important AWS deployment services</h2>
+<div class="tbl"><table><thead><tr><th>AWS service</th><th>Purpose</th></tr></thead><tbody><tr><td>EC2</td><td>Virtual servers</td></tr><tr><td>ECS</td><td>Container orchestration</td></tr><tr><td>ECR</td><td>Container image registry</td></tr><tr><td>Fargate</td><td>Managed compute for supported container workloads</td></tr><tr><td>EKS</td><td>Managed Kubernetes</td></tr><tr><td>RDS</td><td>Managed relational databases</td></tr><tr><td>ElastiCache</td><td>Managed caching infrastructure</td></tr><tr><td>S3</td><td>Object storage</td></tr><tr><td>SQS</td><td>Message queues</td></tr><tr><td>Lambda</td><td>Event-driven function execution</td></tr><tr><td>ALB</td><td>Application load balancing</td></tr><tr><td>CloudWatch</td><td>Logs, metrics and alarms</td></tr><tr><td>Secrets Manager</td><td>Secure secret management</td></tr><tr><td>IAM</td><td>Identity and access management</td></tr><tr><td>EventBridge</td><td>Event routing and scheduled execution</td></tr></tbody></table></div>
+<h2 id="s34-51"><span class="sec-num">34.51</span> EC2 vs ECS vs Fargate vs EKS</h2>
+<div class="tbl"><table><thead><tr><th>Technology</th><th>What it provides</th><th>Suitable example</th></tr></thead><tbody><tr><td>EC2</td><td>Virtual machine infrastructure</td><td>Custom scraper server</td></tr><tr><td>ECS</td><td>AWS container orchestration</td><td>FastAPI services and document workers</td></tr><tr><td>Fargate</td><td>Managed container compute</td><td>Containerized workers without managing servers directly</td></tr><tr><td>EKS</td><td>Managed Kubernetes control plane</td><td>Kubernetes-based multi-service infrastructure</td></tr></tbody></table></div>
+<p>ECS can use different compute capacity options, including EC2 and Fargate. Fargate is therefore not simply an alternative container orchestrator to ECS.</p>
+<p>For your existing AWS-oriented judicial processing architecture, ECS and SQS are reasonable starting points.</p>
+<h2 id="s34-52"><span class="sec-num">34.52</span> AWS ECR</h2>
+<p>ECR stands for Elastic Container Registry.</p>
+<pre class="code" data-lang="text"><code>Developer Code
+      ↓
+CI Pipeline
+      ↓
+Build Docker Image
+      ↓
+Push Versioned Image to ECR
+      ↓
+ECS Retrieves Image
+      ↓
+Deploy New Application Version</code></pre>
+<p>Use immutable image identifiers or uniquely versioned tags to make deployments traceable.</p>
+<h2 id="s34-53"><span class="sec-num">34.53</span> What is Kubernetes?</h2>
+<p>Kubernetes manages containerized applications across a cluster of machines.</p>
+<p>It handles workload scheduling, service discovery, replica management, rolling deployments and related infrastructure operations.</p>
+<h3>Important Kubernetes concepts</h3>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th></tr></thead><tbody><tr><td>Cluster</td><td>Managed collection of compute resources</td></tr><tr><td>Node</td><td>Machine participating in the cluster</td></tr><tr><td>Pod</td><td>Smallest deployable workload unit</td></tr><tr><td>Deployment</td><td>Manages desired application replicas</td></tr><tr><td>Service</td><td>Stable network access to selected workloads</td></tr><tr><td>Ingress</td><td>Defines supported external HTTP routing</td></tr><tr><td>ConfigMap</td><td>Non-secret configuration</td></tr><tr><td>Secret</td><td>Sensitive configuration resource</td></tr><tr><td>PersistentVolume</td><td>Persistent storage resource</td></tr><tr><td>Job</td><td>Run-to-completion workload</td></tr><tr><td>CronJob</td><td>Scheduled job creation</td></tr><tr><td>Horizontal Pod Autoscaler</td><td>Adjusts replicas using configured metrics</td></tr></tbody></table></div>
+<h3>Docker vs Kubernetes</h3>
+<p>Docker-related tools package and run containers. Kubernetes coordinates containerized workloads across infrastructure.</p>
+<p>For a small AI application, Kubernetes may introduce unnecessary operational complexity. Use it when the scale, deployment requirements and organizational infrastructure justify it.</p>
+<div class="ch-part" id="c34-pl"><span class="ch-part-label">Part L</span> Production Application Architecture</div>
+<h2 id="s34-54"><span class="sec-num">34.54</span> Deploying your AI application</h2>
+<p>A proposed production deployment based on your existing stack could look like this:</p>
+<p>Simplified proposed deployment. Authentication, network isolation, storage permissions, monitoring and persistent execution state apply across services.</p>
+<p>A complete production deployment should additionally implement secure networking, database migrations, backups, service discovery, authorization, secret management, logging and deployment health checks.</p>
+<h2 id="s34-55"><span class="sec-num">34.55</span> Health checks</h2>
+<p>Health checks determine whether an application is functioning or ready to receive requests.</p>
+<pre class="code" data-lang="python"><code>from fastapi import FastAPI
+app = FastAPI()
+@app.get("/health/live")
+def liveness():
+    return {"status": "alive"}</code></pre>
+<h3>Liveness vs readiness vs startup checks</h3>
+<div class="tbl"><table><thead><tr><th>Check</th><th>Question answered</th></tr></thead><tbody><tr><td>Liveness</td><td>Is the application process functioning?</td></tr><tr><td>Readiness</td><td>Can the application currently accept traffic?</td></tr><tr><td>Startup</td><td>Has initialization completed?</td></tr></tbody></table></div>
+<p>For example, OfflineLM or a model-serving container may require considerable time to initialize its model before becoming ready.</p>
+<p>Avoid calling an expensive LLM on every health check. This creates unnecessary costs and may make health checks themselves unreliable.</p>
+<h2 id="s34-56"><span class="sec-num">34.56</span> Load balancing</h2>
+<p>A load balancer distributes incoming requests among available application instances.</p>
+<pre class="code" data-lang="text"><code>                  Users
+                    ↓
+              Load Balancer
+                    │
+      ┌─────────────┼─────────────┐
+      ↓             ↓             ↓
+   API 1          API 2          API 3
+      │             │             │
+      └─────────────┼─────────────┘
+                    ↓
+          Shared Database / Redis</code></pre>
+<p>This is why application state should generally not depend exclusively on a particular worker's local memory.</p>
+<p>For example, an Interact session started on API instance 1 may receive a cancellation request through API instance 3.</p>
+<h2 id="s34-57"><span class="sec-num">34.57</span> Stateless vs stateful applications</h2>
+<div class="tbl"><table><thead><tr><th>Stateless</th><th>Stateful</th></tr></thead><tbody><tr><td>No required persistent local request state</td><td>Maintains relevant state across operations</td></tr><tr><td>Easier to replace individual API instances</td><td>Requires coordinated state management</td></tr><tr><td>Common for scalable HTTP services</td><td>Common for databases and storage systems</td></tr></tbody></table></div>
+<p>An AI application can have stateless API instances while keeping conversation history and processing state in PostgreSQL and Redis.</p>
+<div class="ch-part" id="c34-pm"><span class="ch-part-label">Part M</span> Deployment Strategies</div>
+<h2 id="s34-58"><span class="sec-num">34.58</span> Rolling deployment</h2>
+<p>A rolling deployment gradually replaces old application instances with new ones.</p>
+<p>Before</p>
+<p>v1</p>
+<p>v1</p>
+<p>v1</p>
+<p>v1</p>
+<p>Step 1</p>
+<p>v2</p>
+<p>v1</p>
+<p>v1</p>
+<p>v1</p>
+<p>Step 2</p>
+<p>v2</p>
+<p>v2</p>
+<p>v1</p>
+<p>v1</p>
+<p>Step 3</p>
+<p>v2</p>
+<p>v2</p>
+<p>v2</p>
+<p>v1</p>
+<p>After</p>
+<p>v2</p>
+<p>v2</p>
+<p>v2</p>
+<p>v2</p>
+<p>New instances gradually replace old instances. Availability depends on capacity, health checks and deployment configuration.</p>
+<p>Advantages include controlled replacement and potentially uninterrupted service.</p>
+<p>Both application versions may operate simultaneously, so API and database compatibility are important.</p>
+

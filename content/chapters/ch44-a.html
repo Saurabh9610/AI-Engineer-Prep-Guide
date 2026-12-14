@@ -1,0 +1,398 @@
+<p>In the previous topics, we learned how to calculate business KPIs, perform statistical analysis, build interactive dashboards and integrate AI into business analytics.</p>
+<p>Now we will learn how to automate the entire reporting process.</p>
+<p>Suppose a company's management team requires a report every Monday containing revenue, expenses, profitability, departmental performance, outstanding tasks, charts and an executive summary.</p>
+<p>Instead of having an employee manually prepare this report every week, you can build a Python-based reporting engine that automatically collects data, calculates metrics, generates visualizations, creates professional reports and distributes them.</p>
+<p>This is one of the most directly relevant topics for your AI Engineer interview because the role specifically involves <strong>automating repetitive reporting and MIS activities using Python and AI.</strong></p>
+<div class="ch-part" id="c44-pa"><span class="ch-part-label">Part A</span> Reporting Automation Fundamentals</div>
+<h2 id="s44-1"><span class="sec-num">44.1</span> What is automated reporting?</h2>
+<p>Automated reporting is the process of programmatically collecting, processing, analyzing, formatting and distributing information without requiring repeated manual intervention.</p>
+<p><strong>Manual reporting</strong></p>
+<p>Download data</p>
+<p>Clean Excel files</p>
+<p>Calculate formulas</p>
+<p>Create charts</p>
+<p>Write summary</p>
+<p>Prepare and send report</p>
+<p><strong>Automated reporting</strong></p>
+<p>Scheduled trigger</p>
+<p>ETL and validation</p>
+<p>Python KPI engine</p>
+<p>Chart generation</p>
+<p>AI summary</p>
+<p>Automatic distribution</p>
+<p>Automation converts a repetitive manual process into a reusable, monitored workflow.</p>
+<h2 id="s44-2"><span class="sec-num">44.2</span> Types of automated reports</h2>
+<div class="tbl"><table><thead><tr><th>Report type</th><th>Example</th><th>Frequency</th></tr></thead><tbody><tr><td>Financial report</td><td>Revenue, expenses and profit</td><td>Monthly</td></tr><tr><td>Sales report</td><td>Sales targets and conversion</td><td>Daily or weekly</td></tr><tr><td>Operational report</td><td>Processing status and failures</td><td>Daily</td></tr><tr><td>Executive MIS</td><td>Organization-wide performance</td><td>Weekly or monthly</td></tr><tr><td>Exception report</td><td>Abnormal transactions or overdue tasks</td><td>Event-driven</td></tr><tr><td>Compliance report</td><td>Regulatory obligations</td><td>Periodic</td></tr><tr><td>AI usage report</td><td>Tokens, requests, latency and costs</td><td>Daily or monthly</td></tr><tr><td>Model evaluation report</td><td>Accuracy and extraction quality</td><td>Per model release</td></tr><tr><td>Audit report</td><td>User activity and system changes</td><td>On demand</td></tr><tr><td>Forecasting report</td><td>Expected future business performance</td><td>Monthly</td></tr></tbody></table></div>
+<h2 id="s44-3"><span class="sec-num">44.3</span> Reporting formats</h2>
+<div class="tbl"><table><thead><tr><th>Format</th><th>Best suited for</th></tr></thead><tbody><tr><td>Excel</td><td>Detailed data, formulas and financial analysis</td></tr><tr><td>PDF</td><td>Professional, fixed-layout management reports</td></tr><tr><td>CSV</td><td>Data exchange and further processing</td></tr><tr><td>HTML</td><td>Browser-based reports and email summaries</td></tr><tr><td>JSON</td><td>API integrations and structured analytical results</td></tr><tr><td>DOCX</td><td>Editable business documents</td></tr><tr><td>PowerPoint</td><td>Executive presentations</td></tr><tr><td>Interactive dashboard</td><td>Continuous monitoring and investigation</td></tr></tbody></table></div>
+<p>A mature reporting system can generate multiple formats from the same validated analytical dataset.</p>
+<h2 id="s44-4"><span class="sec-num">44.4</span> Python reporting libraries</h2>
+<div class="tbl"><table><thead><tr><th>Library</th><th>Responsibility</th></tr></thead><tbody><tr><td>Pandas</td><td>Data processing and aggregation</td></tr><tr><td>NumPy</td><td>Numerical calculations</td></tr><tr><td>OpenPyXL</td><td>Create and modify Excel workbooks</td></tr><tr><td>XlsxWriter</td><td>Generate formatted Excel reports</td></tr><tr><td>ReportLab</td><td>Programmatically generate PDFs</td></tr><tr><td>Jinja2</td><td>Dynamic document and HTML templates</td></tr><tr><td>WeasyPrint</td><td>Convert HTML and CSS into PDF</td></tr><tr><td>Playwright</td><td>Browser-based HTML-to-PDF rendering</td></tr><tr><td>Matplotlib</td><td>Static chart generation</td></tr><tr><td>Plotly</td><td>Interactive charts and static exports</td></tr><tr><td>python-docx</td><td>Generate editable Word documents</td></tr><tr><td>APScheduler</td><td>Scheduled application tasks</td></tr><tr><td>Celery</td><td>Distributed background processing</td></tr><tr><td>Boto3</td><td>AWS S3 and other AWS integrations</td></tr><tr><td>smtplib</td><td>SMTP email communication</td></tr></tbody></table></div>
+<div class="ch-part" id="c44-pb"><span class="ch-part-label">Part B</span> End-to-End Reporting Architecture</div>
+<h2 id="s44-5"><span class="sec-num">44.5</span> Automated reporting pipeline</h2>
+<figure class="fig"><ol class="flow"><li><strong>Trigger</strong><br>Cron, scheduled job, user request or business event</li><li><strong>Data extraction</strong><br>PostgreSQL, APIs, Excel, CSV and S3</li><li><strong>Data validation</strong><br>Schema, duplicates, completeness and reconciliation</li><li><strong>Business analytics</strong><br>KPIs, trends, comparisons and exceptions</li><li><strong>AI analysis</strong><br>Grounded executive summaries and recommendations</li><li><strong>Report rendering</strong><br>Excel, PDF and HTML templates</li><li><strong>Report validation</strong><br>Verify calculations, structure and output integrity</li><li><strong>Storage and distribution</strong><br>S3, email, dashboard and authorized downloads</li><li><strong>Monitoring and audit</strong><br>Job status, errors, delivery and report history</li></ol></figure>
+<h2 id="s44-6"><span class="sec-num">44.6</span> Separate calculation from presentation</h2>
+<p>One of the most important software design principles in reporting systems is separating business calculations from report formatting.</p>
+<p>Incorrect architecture:</p>
+<pre class="code" data-lang="text"><code>Excel generator calculates revenue
+PDF generator independently calculates revenue
+Dashboard independently calculates revenue
+AI agent independently estimates revenue</code></pre>
+<p>This can produce inconsistent results.</p>
+<p>Better architecture:</p>
+<pre class="code" data-lang="text"><code>               Source data
+                    |
+              KPI calculation
+                    |
+          Validated report dataset
+                    |
+     +--------------+--------------+
+     |              |              |
+   Excel           PDF          Dashboard
+                    |
+              AI explanation</code></pre>
+<p>All outputs should use the same approved KPI definitions and analytical snapshot.</p>
+<h2 id="s44-7"><span class="sec-num">44.7</span> Report data contract</h2>
+<p>A reporting engine should receive a standardized structured payload.</p>
+<pre class="code" data-lang="json"><code>{
+  "report_id": "MIS-2026-11",
+  "report_type": "monthly_financial",
+  "period": {
+    "start": "2026-11-01",
+    "end_exclusive": "2026-12-01"
+  },
+  "currency": "INR",
+  "metrics": {
+    "revenue": 3500000,
+    "expenses": 3100000,
+    "profit": 400000,
+    "profit_margin_pct": 11.4286,
+    "revenue_growth_pct": -30
+  },
+  "data_version": "snapshot-001",
+  "warnings": []
+}</code></pre>
+<p>The same payload can be supplied to Excel, PDF, HTML and AI summary generators.</p>
+<div class="ch-part" id="c44-pc"><span class="ch-part-label">Part C</span> Preparing Data for Automated Reports</div>
+<h2 id="s44-8"><span class="sec-num">44.8</span> Create a sample business dataset</h2>
+<p>We will use the following dataset throughout this topic.</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th>Region</th><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Target</th></tr></thead><tbody><tr><td>October</td><td>West</td><td class="num">₹25L</td><td class="num">₹15L</td><td class="num">₹26L</td></tr><tr><td>October</td><td>South</td><td class="num">₹15L</td><td class="num">₹9L</td><td class="num">₹16L</td></tr><tr><td>October</td><td>North</td><td class="num">₹10L</td><td class="num">₹6L</td><td class="num">₹10L</td></tr><tr><td>November</td><td>West</td><td class="num">₹14L</td><td class="num">₹16L</td><td class="num">₹28L</td></tr><tr><td>November</td><td>South</td><td class="num">₹12L</td><td class="num">₹9L</td><td class="num">₹17L</td></tr><tr><td>November</td><td>North</td><td class="num">₹9L</td><td class="num">₹6L</td><td class="num">₹10L</td></tr></tbody></table></div>
+<p>Python implementation:</p>
+<pre class="code" data-lang="python"><code>import pandas as pd
+df = pd.DataFrame({
+    "month": [
+        "2026-10", "2026-10", "2026-10",
+        "2026-11", "2026-11", "2026-11"
+    ],
+    "region": [
+        "West", "South", "North",
+        "West", "South", "North"
+    ],
+    "revenue": [
+        2500000, 1500000, 1000000,
+        1400000, 1200000, 900000
+    ],
+    "expenses": [
+        1500000, 900000, 600000,
+        1600000, 900000, 600000
+    ],
+    "target": [
+        2600000, 1600000, 1000000,
+        2800000, 1700000, 1000000
+    ]})</code></pre>
+<h2 id="s44-9"><span class="sec-num">44.9</span> Build a reusable report preparation function</h2>
+<pre class="code" data-lang="python"><code>import numpy as np
+def prepare_report_data(df):
+    monthly = (
+        df.groupby("month", as_index=False)
+        [["revenue", "expenses", "target"]]
+        .sum()
+        .sort_values("month")
+    )
+    monthly["profit"] = (
+        monthly["revenue"]
+        - monthly["expenses"]
+    )
+    monthly["profit_margin"] = (
+        monthly["profit"]
+        / monthly["revenue"].replace(0, np.nan)
+    ) * 100
+    monthly["target_achievement"] = (
+        monthly["revenue"]
+        / monthly["target"].replace(0, np.nan)
+    ) * 100
+    monthly["revenue_growth"] = (
+        monthly["revenue"]
+        .pct_change(fill_method=None)
+        * 100
+    )
+    return monthly</code></pre>
+<p>Expected output:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>October</th><th class="num">November</th></tr></thead><tbody><tr><td>Revenue</td><td>₹50L</td><td class="num">₹35L</td></tr><tr><td>Expenses</td><td>₹30L</td><td class="num">₹31L</td></tr><tr><td>Profit</td><td>₹20L</td><td class="num">₹4L</td></tr><tr><td>Profit margin</td><td>40%</td><td class="num">11.43%</td></tr><tr><td>Target</td><td>₹52L</td><td class="num">₹55L</td></tr><tr><td>Target achievement</td><td>96.15%</td><td class="num">63.64%</td></tr><tr><td>Revenue growth</td><td>N/A</td><td class="num">-30%</td></tr></tbody></table></div>
+<p>The reporting function should calculate these values once and pass the results to all report generators.</p>
+<div class="ch-part" id="c44-pd"><span class="ch-part-label">Part D</span> Automated Excel Report Generation</div>
+<h2 id="s44-10"><span class="sec-num">44.10</span> OpenPyXL vs XlsxWriter</h2>
+<p>We studied Excel automation in <a class="xref" href="#ch29">Chapter 29</a>. Here, we will focus on professional report generation and production reporting pipelines.</p>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>OpenPyXL</th><th>XlsxWriter</th></tr></thead><tbody><tr><td>Create new Excel workbook</td><td>Yes</td><td>Yes</td></tr><tr><td>Read existing workbook</td><td>Yes</td><td>No</td></tr><tr><td>Modify existing workbook</td><td>Yes</td><td>No</td></tr><tr><td>Formatting</td><td>Yes</td><td>Yes</td></tr><tr><td>Charts</td><td>Yes</td><td>Yes</td></tr><tr><td>Formulas</td><td>Yes</td><td>Yes</td></tr><tr><td>Conditional formatting</td><td>Yes</td><td>Yes</td></tr><tr><td>Large-file processing</td><td>Read-only and write-only modes</td><td>Constant-memory mode</td></tr><tr><td>Best use case</td><td>Existing workbook automation</td><td>Generating new formatted reports</td></tr></tbody></table></div>
+<p>For generating a new monthly MIS workbook, XlsxWriter is a suitable choice. For updating an existing company-provided Excel template, OpenPyXL is generally more appropriate.</p>
+<h2 id="s44-11"><span class="sec-num">44.11</span> Generate a basic multi-sheet Excel report</h2>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install pandas openpyxl xlsxwriter</code></pre>
+<pre class="code" data-lang="python"><code>monthly = prepare_report_data(df)
+with pd.ExcelWriter(
+    "monthly_mis.xlsx",
+    engine="xlsxwriter") as writer:
+    monthly.to_excel(
+        writer,
+        sheet_name="Executive Summary",
+        index=False
+    )
+    df.to_excel(
+        writer,
+        sheet_name="Regional Performance",
+        index=False
+    )</code></pre>
+<p>The generated workbook contains separate worksheets for summarized and detailed information.</p>
+<h2 id="s44-12"><span class="sec-num">44.12</span> Recommended Excel workbook structure</h2>
+<p>A professional management report could contain six worksheets.</p>
+<div class="tbl plain"><table><caption>Monthly_MIS_November_2026.xlsx — illustrative workbook structure</caption><thead><tr><th>Worksheet</th><th>Contents</th></tr></thead><tbody><tr><td>01 — Executive Summary</td><td>Primary KPIs and management insights</td></tr><tr><td>02 — Financial Performance</td><td>Revenue, expenses, profitability and growth</td></tr><tr><td>03 — Regional Analysis</td><td>Region-wise revenue and target achievement</td></tr><tr><td>04 — Charts</td><td>Financial trends and comparisons</td></tr><tr><td>05 — Exceptions</td><td>Loss-making regions and performance alerts</td></tr><tr><td>06 — Source Data</td><td>Authorized underlying business records</td></tr></tbody></table></div>
+
+<h2 id="s44-13"><span class="sec-num">44.13</span> Advanced Excel formatting</h2>
+<pre class="code" data-lang="python"><code>import xlsxwriter
+workbook = xlsxwriter.Workbook(
+    "financial_report.xlsx")
+worksheet = workbook.add_worksheet(
+    "Executive Summary")
+title_format = workbook.add_format({
+    "bold": True,
+    "font_size": 18,
+    "font_color": "#FFFFFF",
+    "bg_color": "#17365D"})
+header_format = workbook.add_format({
+    "bold": True,
+    "bg_color": "#DCE6F1",
+    "border": 1})
+currency_format = workbook.add_format({
+    "num_format": '"INR" #,##0.00'})
+percentage_format = workbook.add_format({
+    "num_format": "0.00%"})
+worksheet.merge_range(
+    "A1:D1",
+    "Monthly Business Performance",
+    title_format)</code></pre>
+<p>Important distinction: Excel percentage formatting expects fractional values. To display 11.43%, store approximately <code>0.1143</code>, not <code>11.43</code>.</p>
+<h2 id="s44-14"><span class="sec-num">44.14</span> Conditional formatting</h2>
+<p>Conditional formatting automatically changes the appearance of cells based on their values.</p>
+<pre class="code" data-lang="python"><code>negative_format = workbook.add_format({
+    "font_color": "#9C0006",
+    "bg_color": "#FFC7CE"})
+positive_format = workbook.add_format({
+    "font_color": "#006100",
+    "bg_color": "#C6EFCE"})
+worksheet.conditional_format(
+    "D2:D100",
+    {
+        "type": "cell",
+        "criteria": "&lt;",
+        "value": 0,
+        "format": negative_format
+    })
+worksheet.conditional_format(
+    "D2:D100",
+    {
+        "type": "cell",
+        "criteria": "&gt;=",
+        "value": 0,
+        "format": positive_format
+    })</code></pre>
+<p>Illustrative result:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th>Revenue</th><th>Expenses</th><th>Profit</th><th>Target achievement</th></tr></thead><tbody><tr><td>West</td><td>₹14L</td><td>₹16L</td><td>-₹2L</td><td>50%</td></tr><tr><td>South</td><td>₹12L</td><td>₹9L</td><td>₹3L</td><td>70.59%</td></tr><tr><td>North</td><td>₹9L</td><td>₹6L</td><td>₹3L</td><td>90%</td></tr><tr><td><strong>Total</strong></td><td><strong>₹35L</strong></td><td><strong>₹31L</strong></td><td><strong>₹4L</strong></td><td><strong>63.64%</strong></td></tr></tbody></table></div>
+<p>The financial figures and performance thresholds are illustrative.</p>
+<h2 id="s44-15"><span class="sec-num">44.15</span> Excel formulas vs precomputed values</h2>
+<p>You can insert formulas programmatically.</p>
+<pre class="code" data-lang="text"><code>worksheet.write_formula(    "D2",    "=B2-C2")worksheet.write_formula(    "E2",    '=IF(B2=0,"",D2/B2)',    percentage_format)</code></pre>
+<div class="tbl"><table><thead><tr><th>Excel formulas</th><th>Precomputed values</th></tr></thead><tbody><tr><td>Users can modify inputs</td><td>Values represent a fixed snapshot</td></tr><tr><td>Useful for financial modeling</td><td>Useful for audited reports</td></tr><tr><td>Recalculates in compatible spreadsheet software</td><td>Does not require recalculation</td></tr><tr><td>Can be inspected by analysts</td><td>Calculated by the backend</td></tr></tbody></table></div>
+<p>XlsxWriter and OpenPyXL are not general-purpose Excel formula calculation engines.</p>
+<p>When using XlsxWriter, you can provide a known formula result:</p>
+<pre class="code" data-lang="text"><code>worksheet.write_formula(    "D2",    "=B2-C2",    currency_format,    -200000)</code></pre>
+<p>This is useful when a downstream application reads cached formula values without opening Excel.</p>
+<h2 id="s44-16"><span class="sec-num">44.16</span> Embed native Excel charts</h2>
+<pre class="code" data-lang="python"><code>chart = workbook.add_chart({
+    "type": "column"})
+chart.add_series({
+    "name": "Revenue",
+    "categories": [
+        "Financial Performance",
+        1, 0, 2, 0
+    ],
+    "values": [
+        "Financial Performance",
+        1, 1, 2, 1
+    ]})
+chart.set_title({
+    "name": "Monthly Revenue"})
+chart.set_y_axis({
+    "name": "Revenue (INR)"})
+worksheet.insert_chart(
+    "D3",
+    chart)</code></pre>
+<p>Native Excel charts are editable and can remain connected to worksheet data.</p>
+<p>Alternatively, you can insert static Matplotlib or Plotly images when the exact visual presentation must remain consistent.</p>
+<p>XlsxWriter supports native charts, formulas, formatting and integration with Pandas. </p>
+<p>XlsxWriter</p>
+<h2 id="s44-17"><span class="sec-num">44.17</span> Other professional Excel features</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>XlsxWriter method</th></tr></thead><tbody><tr><td>Freeze headers</td><td><code>freeze_panes()</code></td></tr><tr><td>Filter records</td><td><code>autofilter()</code></td></tr><tr><td>Merge title cells</td><td><code>merge_range()</code></td></tr><tr><td>Add Excel table</td><td><code>add_table()</code></td></tr><tr><td>Set column widths</td><td><code>set_column()</code></td></tr><tr><td>Add images</td><td><code>insert_image()</code></td></tr><tr><td>Add charts</td><td><code>insert_chart()</code></td></tr><tr><td>Add validation</td><td><code>data_validation()</code></td></tr><tr><td>Add hyperlinks</td><td><code>write_url()</code></td></tr><tr><td>Protect worksheet</td><td><code>protect()</code></td></tr><tr><td>Configure printing</td><td><code>set_landscape()</code></td></tr><tr><td>Repeat printed headers</td><td><code>repeat_rows()</code></td></tr></tbody></table></div>
+<p>Worksheet protection is primarily an editing restriction, not a substitute for encryption or access control.</p>
+<div class="ch-part" id="c44-pe"><span class="ch-part-label">Part E</span> PDF Report Generation</div>
+<h2 id="s44-18"><span class="sec-num">44.18</span> Why generate PDF reports?</h2>
+<p>PDF is commonly used for management reports, invoices, legal documents, audit reports, compliance statements and formal business communication.</p>
+<p>Unlike Excel, PDF emphasizes consistent presentation rather than interactive numerical editing.</p>
+<h2 id="s44-19"><span class="sec-num">44.19</span> Python PDF-generation approaches</h2>
+<div class="tbl"><table><thead><tr><th>Approach</th><th>Technology</th><th>Suitable use case</th></tr></thead><tbody><tr><td>Coordinate-based rendering</td><td>ReportLab Canvas</td><td>Certificates, labels, fixed forms</td></tr><tr><td>Flow-based rendering</td><td>ReportLab Platypus</td><td>Multipage business reports</td></tr><tr><td>HTML-to-PDF</td><td>WeasyPrint</td><td>Styled reports using HTML and CSS</td></tr><tr><td>Browser rendering</td><td>Playwright</td><td>Complex web-based report layouts</td></tr><tr><td>Document templates</td><td>DOCX generation and conversion</td><td>Editable business documents</td></tr></tbody></table></div>
+<p>For automated business reports, ReportLab Platypus and HTML-to-PDF are particularly useful.</p>
+<h2 id="s44-20"><span class="sec-num">44.20</span> ReportLab Canvas</h2>
+<p>Install:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install reportlab</code></pre>
+<pre class="code" data-lang="python"><code>from reportlab.pdfgen import canvas
+from reportlab.lib.pagesizes import A4
+pdf = canvas.Canvas(
+    "monthly_report.pdf",
+    pagesize=A4)
+width, height = A4
+pdf.setFont("Helvetica-Bold", 20)
+pdf.drawString(
+    50,
+    height - 60,
+    "Monthly MIS Report")
+pdf.setFont("Helvetica", 12)
+pdf.drawString(
+    50,
+    height - 110,
+    "Revenue: INR 35,00,000")
+pdf.drawString(
+    50,
+    height - 135,
+    "Profit: INR 4,00,000")
+pdf.showPage()
+pdf.save()</code></pre>
+<p>Canvas uses explicit page coordinates.</p>
+<p>ReportLab's default Canvas coordinate origin is at the bottom-left of the page. Measurements are generally expressed in points.</p>
+<h2 id="s44-21"><span class="sec-num">44.21</span> What is ReportLab Platypus?</h2>
+<p>Platypus stands for <strong>Page Layout and Typography Using Scripts</strong>.</p>
+<p>It provides higher-level components that automatically flow through pages.</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Purpose</th></tr></thead><tbody><tr><td><code>SimpleDocTemplate</code></td><td>Basic document configuration</td></tr><tr><td><code>Paragraph</code></td><td>Styled text</td></tr><tr><td><code>Table</code></td><td>Tabular information</td></tr><tr><td><code>LongTable</code></td><td>Longer tabular content</td></tr><tr><td><code>Image</code></td><td>Embedded images</td></tr><tr><td><code>Spacer</code></td><td>Vertical spacing</td></tr><tr><td><code>PageBreak</code></td><td>Explicit page break</td></tr><tr><td><code>KeepTogether</code></td><td>Keep related content together where possible</td></tr><tr><td><code>TableOfContents</code></td><td>Automatically generated contents</td></tr><tr><td><code>PageTemplate</code></td><td>Custom page structures</td></tr></tbody></table></div>
+<p>Platypus uses flowable objects to organize document content inside page frames. </p>
+<p>ReportLab Docs</p>
+<h2 id="s44-22"><span class="sec-num">44.22</span> Generate a structured PDF report</h2>
+<pre class="code" data-lang="python"><code>from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle)
+from reportlab.lib import colors
+from reportlab.lib.styles import (
+    getSampleStyleSheet)
+from reportlab.lib.pagesizes import A4
+styles = getSampleStyleSheet()
+document = SimpleDocTemplate(
+    "management_report.pdf",
+    pagesize=A4)
+story = []
+story.append(
+    Paragraph(
+        "Monthly Management Report",
+        styles["Title"]
+    ))
+story.append(
+    P
+aragraph(
+        "November 2026",
+        styles["Heading2"]</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>The report layout is calculated by the document engine.</p>
+<p>Unlike Canvas, you do not need to manually specify the coordinates of every paragraph.</p>
+<h2 id="s44-23"><span class="sec-num">44.23</span> Canvas vs Platypus</h2>
+<div class="tbl"><table><thead><tr><th>Canvas</th><th>Platypus</th></tr></thead><tbody><tr><td>Coordinate-based</td><td>Flow-based</td></tr><tr><td>Precise placement</td><td>Automatic content positioning</td></tr><tr><td>Manual page breaks</td><td>Automatic pagination</td></tr><tr><td>Suitable for fixed templates</td><td>Suitable for variable-length reports</td></tr><tr><td>More layout calculations</td><td>More reusable document components</td></tr></tbody></table></div>
+<p>For your automated AI reporting project, Platypus is usually more convenient when AI-generated content has variable length.</p>
+<div class="ch-part" id="c44-pf"><span class="ch-part-label">Part F</span> Professional PDF Formatting</div>
+<h2 id="s44-24"><span class="sec-num">44.24</span> Headers and footers</h2>
+<p>Business reports generally require repeated headers and footers.</p>
+<pre class="code" data-lang="python"><code>from reportlab.lib import colors
+def draw_header_footer(canvas, doc):
+    canvas.saveState()
+    width, height = doc.pagesize
+    canvas.setFont(
+        "Helvetica-Bold", 10
+    )
+    canvas.drawString(
+        40,
+        height - 30,
+        "Business Intelligence Report"
+    )
+    canvas.setStrokeColor(
+        colors.lightgrey
+    )
+    canvas.line(
+        40,
+        height - 40,
+        width - 40,
+        height - 40
+    )
+    canvas.setFont(
+        "Helvetica", 9
+    )
+    c
+a
+n
+v
+a
+s.d
+r
+a
+w
+S
+t
+r
+ing(
+        40,</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>Apply the function:</p>
+<pre class="code" data-lang="text"><code>document.build(    story,    onFirstPage=draw_header_footer,    onLaterPages=draw_header_footer)</code></pre>
+<p>Reserve sufficient top and bottom margins when configuring the document.</p>
+<h2 id="s44-25"><span class="sec-num">44.25</span> Page numbers: Page X vs Page X of Y</h2>
+<p>Generating the current page number is straightforward.</p>
+<p>Generating the total number of pages may require multiple rendering passes or a custom Canvas implementation because the final number of pages might not be known during initial rendering.</p>
+<h2 id="s44-26"><span class="sec-num">44.26</span> Multipage tables</h2>
+<p>Suppose your report contains 10,000 transaction records.</p>
+<p>You should not attempt to manually fit every row on a single page.</p>
+<pre class="code" data-lang="python"><code>from reportlab.platypus import LongTable
+table = LongTable(
+    table_data,
+    repeatRows=1)
+story.append(table)</code></pre>
+<p>The <code>repeatRows</code> parameter allows the table header to be repeated when the table splits across pages.</p>
+<p>ReportLab also supports custom table styles and splitting behaviour. </p>
+<p>ReportLab Docs</p>
+<h2 id="s44-27"><span class="sec-num">44.27</span> Page breaks and grouping</h2>
+<pre class="code" data-lang="text"><code>from reportlab.platypus import (    PageBreak,    KeepTogether)story.append(    Paragraph(        "Executive Summary",        styles["Heading1"]    ))story.append(PageBreak())story.append(    KeepTogether([        Paragraph(            "Regional Analysis",            styles["Heading2"]        ),        Spacer(1, 10),        regional_table    ]))</code></pre>
+<p>Use <code>KeepTogether</code> for short related blocks. A section larger than a page still requires appropriate splitting behaviour.</p>
+<h2 id="s44-28"><span class="sec-num">44.28</span> Interactive table of contents</h2>
+<p>A professional report or handbook may require clickable chapter references.</p>
+<p>This is also relevant to the interview-preparation handbook you are compiling.</p>
+<p>ReportLab supports automatic tables of contents through <code>TableOfContents</code>, heading notifications and multipass document generation using <code>multiBuild()</code>. </p>
+<p>ReportLab Docs</p>
+<p>Conceptual implementation:</p>
+<pre class="code" data-lang="python"><code>from reportlab.platypus.tableofcontents import (
+    TableOfContents)
+toc = TableOfContents()
+story.append(
+    Paragraph(
+        "Table of Contents",
+        styles["Title"]
+    ))
+story.append(toc)
+story.append(PageBreak())</code></pre>
+<p>A complete implementation also needs a document template that registers headings through <code>afterFlowable()</code>, generates destination bookmarks and notifies the table of contents.</p>
+<p>Then:</p>
+<pre class="code" data-lang="text"><code>document.multiBuild(story)</code></pre>
+

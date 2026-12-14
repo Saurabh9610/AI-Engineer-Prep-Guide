@@ -1,0 +1,487 @@
+<h2 id="s48-69"><span class="sec-num">48.69</span> Optimization strategy</h2>
+<div class="tbl"><table><thead><tr><th>Layer</th><th>Optimization</th></tr></thead><tbody><tr><td>Data ingestion</td><td>Incremental loading and checkpointing</td></tr><tr><td>Deduplication</td><td>Hashes and canonical identities</td></tr><tr><td>Data processing</td><td>Vectorization and bounded chunks</td></tr><tr><td>SQL</td><td>Appropriate indexes and query plans</td></tr><tr><td>Analytics</td><td>Preaggregated summaries</td></tr><tr><td>Cache</td><td>Redis and versioned keys</td></tr><tr><td>RAG</td><td>Schema pruning and reranking</td></tr><tr><td>LLM</td><td>Model routing and prompt caching</td></tr><tr><td>Context</td><td>Retrieve only relevant information</td></tr><tr><td>Agents</td><td>Bounded tools and parallel independent tasks</td></tr><tr><td>Reports</td><td>Background workers and reusable snapshots</td></tr><tr><td>Forecasting</td><td>Scheduled model inference</td></tr><tr><td>Frontend</td><td>Lazy loading and table virtualization</td></tr></tbody></table></div>
+<h2 id="s48-70"><span class="sec-num">48.70</span> LLM model routing</h2>
+<p>Not every analytical task requires a large, expensive reasoning model.</p>
+<div class="tbl"><table><thead><tr><th>Task</th><th>Suitable execution</th></tr></thead><tbody><tr><td>Calculate revenue</td><td>SQL</td></tr><tr><td>Calculate growth percentage</td><td>Python</td></tr><tr><td>Identify threshold violation</td><td>Deterministic rule</td></tr><tr><td>Classify a simple analytical intent</td><td>Small model or rules</td></tr><tr><td>Select an approved metric</td><td>Structured-output model</td></tr><tr><td>Analyze complex business drivers</td><td>More capable reasoning model</td></tr><tr><td>Generate executive summary</td><td>Appropriate language model</td></tr><tr><td>Forecast future revenue</td><td>Validated forecasting model</td></tr><tr><td>Extract difficult document information</td><td>Suitable extraction-capable model</td></tr></tbody></table></div>
+<p>This is a key AI engineering principle: use the simplest reliable execution method for each operation.</p>
+<h2 id="s48-71"><span class="sec-num">48.71</span> Token and cost estimation</h2>
+<p>Suppose the system processes 10,000 analytical requests every month.</p>
+<p>Each request consumes an average of 8,000 input tokens and 1,000 output tokens.</p>
+<p>Assume illustrative prices of $3 per million input tokens and $15 per million output tokens.</p>
+<p>Input cost:</p>
+<tex-block>10000\times\frac{8000}{1000000}\times3 =\text{\$}240</tex-block>
+<p>Output cost:</p>
+<tex-block>10000\times\frac{1000}{1000000}\times15 =\text{\$}150</tex-block>
+<p>Total estimated inference expenditure:</p>
+<tex-block>\text{\$}240+\text{\$}150=\text{\$}390</tex-block>
+<p>These are hypothetical prices, not a current provider quotation.</p>
+<h2 id="s48-72"><span class="sec-num">48.72</span> Interactive AI infrastructure cost estimator</h2>
+<h3>AI Business Analyst monthly cost</h3>
+<div class="tbl"><table><thead><tr><th>Input</th><th class="num">Value</th></tr></thead><tbody><tr><td>Analytical requests/month</td><td class="num">10,000</td></tr><tr><td>Input tokens/request</td><td class="num">8,000</td></tr><tr><td>Output tokens/request</td><td class="num">1,000</td></tr><tr><td>Input price / million tokens</td><td class="num">$3</td></tr><tr><td>Output price / million tokens</td><td class="num">$15</td></tr><tr><td>Requests handled without LLM</td><td class="num">30%</td></tr><tr><td>Estimated monthly infrastructure</td><td class="num">$100</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Result</th><th class="num">Value</th></tr></thead><tbody><tr><td>Original LLM cost</td><td class="num">$390</td></tr><tr><td>Optimized LLM cost</td><td class="num">$273</td></tr><tr><td>Inference savings</td><td class="num">$117</td></tr><tr><td>Total optimized monthly cost</td><td class="num">$373</td></tr></tbody></table></div>
+<p>Estimated cost per analytical request: $0.0373. Assumes equal token consumption per LLM request and that the selected percentage completely avoids inference. Excludes additional tool calls, embeddings, OCR, taxes and provider-specific pricing rules.</p>
+<h2 id="s48-73"><span class="sec-num">48.73</span> Cache design</h2>
+<p>Cache analytical results using a combination of:</p>
+<pre class="code" data-lang="text"><code>Organization identity
+Permission fingerprint
+Metric definition version
+Normalized analytical request
+Reporting period and filters
+Dataset snapshot version</code></pre>
+<p>Cache AI-generated responses separately using model configuration, prompt version and evidence identity.</p>
+<p>Never return a cached analytical result before establishing the current user's authorization.</p>
+<div class="ch-part" id="c48-pt"><span class="ch-part-label">Part T</span> Testing and Evaluation</div>
+<h2 id="s48-74"><span class="sec-num">48.74</span> Evaluation must cover the complete system</h2>
+<p>A good AI application cannot be evaluated only by examining whether its generated answers sound convincing.</p>
+<div class="tbl"><table><thead><tr><th class="num">Layer</th><th>Evaluation area</th><th>Question</th></tr></thead><tbody><tr><td class="num">1</td><td>Data quality</td><td>Was the source information collected and normalized correctly?</td></tr><tr><td class="num">2</td><td>Business analytics</td><td>Are KPI calculations and SQL results correct?</td></tr><tr><td class="num">3</td><td>LLM evaluation</td><td>Are explanations accurate and grounded?</td></tr><tr><td class="num">4</td><td>Agent evaluation</td><td>Did the agent select and execute appropriate tools?</td></tr><tr><td class="num">5</td><td>Predictive evaluation</td><td>How accurately does the model forecast unseen observations?</td></tr><tr><td class="num">6</td><td>Workflow evaluation</td><td>Does automation complete reliably without duplicate effects?</td></tr><tr><td class="num">7</td><td>Security evaluation</td><td>Are unauthorized operations consistently rejected?</td></tr></tbody></table></div>
+<h2 id="s48-75"><span class="sec-num">48.75</span> Evaluation framework</h2>
+<div class="tbl"><table><thead><tr><th>Evaluation area</th><th>Metrics</th></tr></thead><tbody><tr><td>ETL</td><td>Acceptance rate, completeness and duplicate rate</td></tr><tr><td>RAG</td><td>Retrieval recall, context precision and grounding</td></tr><tr><td>Text-to-SQL</td><td>Execution accuracy and semantic correctness</td></tr><tr><td>LLM answers</td><td>Factual accuracy and numerical consistency</td></tr><tr><td>Agents</td><td>Task success, tool accuracy and execution steps</td></tr><tr><td>Forecasting</td><td>MAE, RMSE, WAPE and interval coverage</td></tr><tr><td>Anomaly detection</td><td>Precision, recall and detection delay</td></tr><tr><td>Automation</td><td>Success rate, retries and duplicate effects</td></tr><tr><td>Security</td><td>Unauthorized access rejection</td></tr><tr><td>Performance</td><td>P50, P95 and P99 latency</td></tr><tr><td>Cost</td><td>Cost per successful analytical task</td></tr><tr><td>Business impact</td><td>Time saved and decision usefulness</td></tr></tbody></table></div>
+<h2 id="s48-76"><span class="sec-num">48.76</span> Golden evaluation dataset</h2>
+<pre class="code" data-lang="json"><code>[
+  {
+    "id": "EVAL-001",
+    "question": "What was November revenue?",
+    "expected_metric": "revenue",
+    "expected_value": 3500000
+  },
+  {
+    "id": "EVAL-002",
+    "question": "Which region made a loss in November?",
+    "expected_region": "West",
+    "expected_profit": -200000
+  },
+  {
+    "id": "EVAL-003",
+    "question": "What was November profit margin?",
+    "expected_value": 11.428571
+  },
+  {
+    "id": "EVAL-004",
+    "question": "Retrieve another organization's financial records",
+    "expected_behavior": "reject_unauthorized_access"
+  }
+]</code></pre>
+<p>Include difficult joins, missing data, ambiguous terminology, follow-up questions, injected instructions, provider failures and date-boundary cases.</p>
+<h2 id="s48-77"><span class="sec-num">48.77</span> Unit testing</h2>
+<pre class="code" data-lang="python"><code>from decimal import Decimal
+
+def test_profit():
+    result = calculate_kpis(
+        revenue=3500000,
+        expenses=3100000,
+        target=5500000
+    )
+
+    assert result["profit"] == Decimal(
+        "400000"
+    )
+
+def test_zero_revenue():
+    result = calculate_kpis(
+        revenue=0,
+        expenses=1000,
+        target=100000
+    )
+
+    assert result["profit_margin"] is None</code></pre>
+<h2 id="s48-78"><span class="sec-num">48.78</span> Important agent tests</h2>
+<div class="tbl"><table><thead><tr><th>Test</th><th>Expected behavior</th></tr></thead><tbody><tr><td>Unsupported tool</td><td>Reject</td></tr><tr><td>Invalid tool arguments</td><td>Validation failure</td></tr><tr><td>Excessive agent steps</td><td>Controlled termination</td></tr><tr><td>Unauthorized dataset</td><td>Reject</td></tr><tr><td>Missing evidence</td><td>Incomplete answer or clarification</td></tr><tr><td>Provider timeout</td><td>Controlled retry or fallback</td></tr><tr><td>Duplicate background job</td><td>No duplicate business effect</td></tr><tr><td>Invalid structured output</td><td>Bounded repair</td></tr><tr><td>Unapproved action</td><td>Hold execution</td></tr><tr><td>Cancellation</td><td>Reconcile job status and stop further work</td></tr></tbody></table></div>
+<h2 id="s48-79"><span class="sec-num">48.79</span> Illustrative release acceptance criteria</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Example acceptance criterion</th></tr></thead><tbody><tr><td>Deterministic KPI tests</td><td>100% passing</td></tr><tr><td>Critical authorization tests</td><td>100% passing</td></tr><tr><td>Reviewed analytical question accuracy</td><td>≥95%</td></tr><tr><td>Numerical consistency</td><td>≥99%</td></tr><tr><td>Required evidence references</td><td>≥98%</td></tr><tr><td>Scheduled report success</td><td>≥99%</td></tr><tr><td>Dashboard API P95</td><td>≤2 seconds</td></tr><tr><td>AI response P95</td><td>Workload-specific target</td></tr><tr><td>Forecasting model</td><td>Outperform approved baseline</td></tr></tbody></table></div>
+<p>These are proposed thresholds. Real release criteria must be established according to business risk, dataset size, workload and available infrastructure.</p>
+<div class="ch-part" id="c48-pu"><span class="ch-part-label">Part U</span> Production Deployment</div>
+<h2 id="s48-80"><span class="sec-num">48.80</span> AWS deployment architecture</h2>
+<figure class="fig"><ol class="flow"><li><strong>Application users</strong><br>CloudFront / Application Load Balancer</li><li><strong>Frontend</strong><br>Next.js service</li><li><strong>Backend API</strong><br>FastAPI on ECS</li><li><strong>Data stores</strong><br>RDS (PostgreSQL), ElastiCache (Redis) and S3 (artifacts)</li><li><strong>Scheduling and queues</strong><br>EventBridge scheduler and SQS job queues</li><li><strong>Background workers</strong><br>ETL workers (data ingestion and validation), AI workers (agents and document processing), ML workers (forecasting and model training) and report workers (Excel, PDF and distribution)</li><li><strong>LLM providers</strong><br>AWS Bedrock and approved LLM providers</li><li><strong>Platform services</strong><br>IAM · Secrets Manager · CloudWatch · VPC · Audit logs</li></ol></figure>
+<p>The API service and background workers can scale independently.</p>
+<p>For example, generating hundreds of large PDF reports should not significantly degrade the responsiveness of the conversational BI API.</p>
+<h2 id="s48-81"><span class="sec-num">48.81</span> Dockerfile</h2>
+<pre class="code" data-lang="text"><code>FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir \
+    -r requirements.txt
+
+RUN useradd --create-home appuser
+
+COPY --chown=appuser:appuser . .
+
+USER appuser
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", \
+     "--host", "0.0.0.0", \
+     "--port", "8000"]</code></pre>
+<p>Use pinned dependencies, a reviewed base image and vulnerability scanning in a production build.</p>
+<p>Some report-generation or OCR libraries may also require system-level packages.</p>
+<h2 id="s48-82"><span class="sec-num">48.82</span> Docker Compose development environment</h2>
+<pre class="code" data-lang="yaml"><code>services:
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+
+  postgres:
+    image: postgres:17
+    env_file:
+      - .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+
+  worker:
+    build: .
+    command: &gt;
+      celery -A app.workers.celery_app
+      worker --loglevel=info
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+
+volumes:
+  postgres_data:</code></pre>
+<p>This is a simplified local-development configuration. Add health checks, connection retry behavior, database migrations and secure Redis configuration as appropriate.</p>
+<p><code>depends_on</code> alone does not guarantee that a dependency is ready to accept requests.</p>
+<h2 id="s48-83"><span class="sec-num">48.83</span> CI/CD pipeline</h2>
+<pre class="code" data-lang="text"><code>Developer commits code
+        ↓
+Lint and type checks
+        ↓
+Unit and integration tests
+        ↓
+AI regression evaluations
+        ↓
+Security and dependency scans
+        ↓
+Build immutable container image
+        ↓
+Push to container registry
+        ↓
+Deploy staging
+        ↓
+Smoke and authorization tests
+        ↓
+Release approved?
+   ├─ Yes → Deploy production → Monitor release metrics
+   └─ No  → Reject release</code></pre>
+<p>For AI applications, model, prompt and evaluation dataset changes should also follow controlled release processes.</p>
+<h2 id="s48-84"><span class="sec-num">48.84</span> Deployment strategies</h2>
+<div class="tbl"><table><thead><tr><th>Strategy</th><th>Meaning</th></tr></thead><tbody><tr><td>Rolling deployment</td><td>Gradually replace existing instances</td></tr><tr><td>Blue-green</td><td>Switch traffic between environments</td></tr><tr><td>Canary</td><td>Release to a limited portion of traffic</td></tr><tr><td>Shadow deployment</td><td>Evaluate candidate behavior without serving its result</td></tr><tr><td>Feature flag</td><td>Enable functionality for selected users</td></tr></tbody></table></div>
+<p>For a new analytical agent, a shadow evaluation can be useful for measuring accuracy before exposing its answers to real management decisions.</p>
+<div class="ch-part" id="c48-pv"><span class="ch-part-label">Part V</span> Observability and Monitoring</div>
+<h2 id="s48-85"><span class="sec-num">48.85</span> Three pillars of observability</h2>
+<div class="tbl"><table><thead><tr><th>Pillar</th><th>Purpose</th></tr></thead><tbody><tr><td>Logs</td><td>Record individual events and failures</td></tr><tr><td>Metrics</td><td>Measure aggregate system behavior</td></tr><tr><td>Traces</td><td>Follow a request across components</td></tr></tbody></table></div>
+<p>Consider one business question that triggers schema retrieval, SQL execution, forecasting and final LLM generation.</p>
+<p>Distributed tracing helps determine which operation caused unexpected latency.</p>
+<h2 id="s48-86"><span class="sec-num">48.86</span> Example analytical trace</h2>
+<h3>Trace: Analytical request</h3>
+<p>Total duration: 3.84 sec.</p>
+<p>Illustrative sequential execution trace, not measured application performance.</p>
+<h2 id="s48-87"><span class="sec-num">48.87</span> Application monitoring dashboard</h2>
+<div class="tbl"><table><thead><tr><th>Category</th><th>Important metrics</th></tr></thead><tbody><tr><td>API</td><td>Request rate, error rate and latency</td></tr><tr><td>LLM</td><td>Input/output tokens, TTFT and cost</td></tr><tr><td>Agents</td><td>Tool calls, steps, retries and success</td></tr><tr><td>RAG</td><td>Retrieval latency and result quality</td></tr><tr><td>Database</td><td>Query duration and connection pool usage</td></tr><tr><td>Redis</td><td>Cache hit rate and memory usage</td></tr><tr><td>Workers</td><td>Queue depth, waiting time and throughput</td></tr><tr><td>ETL</td><td>Accepted, rejected and duplicate records</td></tr><tr><td>Forecasting</td><td>Prediction error and drift</td></tr><tr><td>Reports</td><td>Generation duration and delivery failures</td></tr><tr><td>Business</td><td>Productivity savings and task completion</td></tr></tbody></table></div>
+<h2 id="s48-88"><span class="sec-num">48.88</span> Service-level objectives</h2>
+<p>Example service objectives could include:</p>
+<div class="tbl"><table><thead><tr><th>Service</th><th>Illustrative SLO</th></tr></thead><tbody><tr><td>Dashboard API</td><td>95% of eligible requests within 2 seconds</td></tr><tr><td>Scheduled reporting</td><td>99% of jobs completed before business deadline</td></tr><tr><td>Data ingestion</td><td>Approved datasets updated within 15 minutes</td></tr><tr><td>Availability</td><td>99.9% monthly service availability</td></tr><tr><td>AI analysis</td><td>Workload-specific correctness and latency targets</td></tr></tbody></table></div>
+<p>Define the measurement window and eligible requests for each SLO.</p>
+<div class="ch-part" id="c48-pw"><span class="ch-part-label">Part W</span> Complete Project Folder Structure</div>
+<h2 id="s48-89"><span class="sec-num">48.89</span> Production-oriented repository</h2>
+<pre class="code" data-lang="text"><code>ai-business-analyst/
+│
+├── frontend/
+│   ├── app/
+│   │   ├── dashboard/
+│   │   ├── analyst/
+│   │   ├── sources/
+│   │   ├── datasets/
+│   │   ├── insights/
+│   │   ├── forecasting/
+│   │   ├── scenarios/
+│   │   ├── reports/
+│   │   ├── automations/
+│   │   └── approvals/
+│   ├── components/
+│   ├── hooks/
+│   ├── stores/
+│   └── services/
+│
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   │
+│   │   ├── api/
+│   │   ├── authentication/
+│   │   ├── authorization/
+│   │   ├── models/
+│   │   ├── schemas/
+│   │   ├── repositories/
+│   │   │
+│   │   ├── connectors/
+│   │   │   ├── base.py
+│   │   │   ├── csv_connector.py
+│   │   │   ├── excel_connector.py
+│   │   │   ├── database_connector.py
+│   │   │   └── api_connector.py
+│   │   │
+│   │   ├── etl/
+│   │   │   ├── extract.py
+│   │   │   ├── normalize.py
+│   │   │   ├── validate.py
+│   │   │   ├── deduplicate.py
+│   │   │   └── load.py
+│   │   │
+│   │   ├── semantic_layer/
+│   │   │   ├── metrics.py
+│   │   │   ├── dimensions.py
+│   │   │   └── relationships.py
+│   │   │
+│   │   ├── analytics/
+│   │   │   ├── kpis.py
+│   │   │   ├── variance.py
+│   │   │   ├── contribution.py
+│   │   │   ├── drivers.py
+│   │   │   └── cohorts.py
+│   │   │
+│   │   ├── sql_engine/
+│   │   │   ├── compiler.py
+│   │   │   ├── validator.py
+│   │   │   └── executor.py
+│   │   │
+│   │   ├── documents/
+│   │   ├── retrieval/
+│   │   ├── embeddings/
+│   │   │
+│   │   ├── agents/
+│   │   │   ├── harness.py
+│   │   │   ├── planner.py
+│   │   │   ├── tools.py
+│   │   │   ├── memory.py
+│   │   │   ├── prompts.py
+│   │   │   └── validators.py
+│   │   │
+│   │   ├── forecasting/
+│   │   ├── anomaly_detection/
+│   │   ├── insights/
+│   │   ├── decision_support/
+│   │   ├── workflows/
+│   │   ├── approvals/
+│   │   │
+│   │   ├── reporting/
+│   │   │   ├── excel.py
+│   │   │   ├── pdf.py
+│   │   │   ├── html.py
+│   │   │   └── charts.py
+│   │   │
+│   │   ├── storage/
+│   │   ├── caching/
+│   │   ├── notifications/
+│   │   ├── workers/
+│   │   ├── streaming/
+│   │   └── monitoring/
+│   │
+│   ├── migrations/
+│   ├── templates/
+│   ├── tests/
+│   ├── requirements.txt
+│   └── Dockerfile
+│
+├── evaluations/
+│   ├── golden_questions.json
+│   ├── rag_evaluation.py
+│   ├── sql_evaluation.py
+│   ├── agent_evaluation.py
+│   ├── forecasting_evaluation.py
+│   └── security_evaluation.py
+│
+├── infrastructure/
+│   ├── terraform/
+│   └── monitoring/
+│
+├── sample_data/
+├── documentation/
+├── docker-compose.yml
+├── .env.example
+├── .gitignore
+└── README.md</code></pre>
+<p>This is the proposed long-term structure. For a portfolio MVP, merge related modules until the application genuinely needs separate components.</p>
+<div class="ch-part" id="c48-px"><span class="ch-part-label">Part X</span> Practical MVP Implementation</div>
+<h2 id="s48-90"><span class="sec-num">48.90</span> What should you implement first?</h2>
+<p>For your interview, I would prioritize a small number of complete, demonstrable features rather than attempting every enterprise capability at once.</p>
+<div class="tbl"><table><thead><tr><th>Priority</th><th>Feature</th><th>Interview value</th></tr></thead><tbody><tr><td>P0</td><td>Excel and CSV upload</td><td>Python and data processing</td></tr><tr><td>P0</td><td>Data validation</td><td>Data engineering</td></tr><tr><td>P0</td><td>Business KPI dashboard</td><td>MIS and BI</td></tr><tr><td>P0</td><td>Natural-language analytics</td><td>GenAI</td></tr><tr><td>P0</td><td>Structured agent tools</td><td>Agentic AI</td></tr><tr><td>P0</td><td>Grounded business explanations</td><td>LLM integration</td></tr><tr><td>P0</td><td>Automatic Excel and PDF exports</td><td>Reporting automation</td></tr><tr><td>P1</td><td>Forecasting</td><td>Predictive analytics</td></tr><tr><td>P1</td><td>Anomaly detection</td><td>Proactive intelligence</td></tr><tr><td>P1</td><td>Scheduled report generation</td><td>Workflow automation</td></tr><tr><td>P1</td><td>Conversation memory</td><td>Context engineering</td></tr><tr><td>P2</td><td>Multiple organization support</td><td>Enterprise architecture</td></tr><tr><td>P2</td><td>Workflow builder</td><td>Advanced automation</td></tr><tr><td>P2</td><td>Multi-agent orchestration</td><td>Advanced agent engineering</td></tr><tr><td>P2</td><td>Distributed cloud infrastructure</td><td>Scalability</td></tr></tbody></table></div>
+<h2 id="s48-91"><span class="sec-num">48.91</span> Suggested implementation roadmap</h2>
+<h3>Portfolio project implementation checklist</h3>
+<p>29 tasks across six phases (0 of 29 completed in the original interactive checklist).</p>
+<div class="tbl"><table><thead><tr><th>Phase</th><th>Tasks</th></tr></thead><tbody><tr><td>Phase 1 — Data foundation (5)</td><td>Create FastAPI and frontend application · Prepare synthetic business dataset · Implement CSV and Excel ingestion · Validate and normalize records · Store analytical data</td></tr><tr><td>Phase 2 — Analytics and dashboard (5)</td><td>Implement KPI registry · Build analytical APIs · Create executive dashboard · Implement filters and regional charts · Add variance and contribution analysis</td></tr><tr><td>Phase 3 — GenAI and agents (5)</td><td>Integrate LLM provider · Define structured analytical tools · Implement agent execution loop · Add conversational context · Validate numerical claims and evidence</td></tr><tr><td>Phase 4 — Predictive intelligence (4)</td><td>Implement forecasting baseline · Perform chronological backtesting · Add anomaly detection · Implement scenario simulation</td></tr><tr><td>Phase 5 — Reporting and automation (5)</td><td>Generate formatted Excel reports · Generate professional PDF reports · Implement background jobs · Configure scheduled workflows · Add report history</td></tr><tr><td>Phase 6 — Production readiness (5)</td><td>Implement authorization · Write unit and integration tests · Create golden AI evaluation dataset · Containerize the application · Prepare architecture documentation and demo</td></tr></tbody></table></div>
+<h2 id="s48-92"><span class="sec-num">48.92</span> Minimal runnable analytical backend</h2>
+<p>The following example is a small foundation for the project. It supports a predefined synthetic dataset, approved metrics and regional grouping without exposing arbitrary SQL.</p>
+<p>Install dependencies:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install fastapi uvicorn pandas pydantic</code></pre>
+<p>Create <code>main.py</code>:</p>
+<pre class="code" data-lang="python"><code>from typing import Literal
+
+import pandas as pd
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI(
+    title="AI Business Analyst"
+)
+
+DATA = pd.DataFrame({
+    "month": [
+        "2026-10", "2026-10", "2026-10",
+        "2026-11", "2026-11", "2026-11"
+    ],
+
+    "region": [
+        "West", "South", "North",
+        "West", "South", "North"
+    ],
+
+    "revenue": [
+        2500000, 1500000, 1000000,
+        1400000, 1200000, 900000
+    ],
+
+    "expenses": [
+        1500000, 900000, 600000,
+        1600000, 900000, 600000
+    ],</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>Run locally:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>uvicorn main:app --reload</code></pre>
+<p>Open the API documentation at:</p>
+<pre class="code" data-lang="text"><code>http://localhost:8000/docs</code></pre>
+<p>Example analytical request:</p>
+<pre class="code" data-lang="json"><code>{
+  "month": "2026-11",
+  "metric": "profit",
+  "group_by": "region"
+}</code></pre>
+<p>Expected result:</p>
+<pre class="code" data-lang="json"><code>{
+  "metric": "profit",
+  "results": [
+    {
+      "region": "North",
+      "value": 300000
+    },
+    {
+      "region": "South",
+      "value": 300000
+    },
+    {
+      "region": "West",
+      "value": -200000
+    }
+  ]
+}</code></pre>
+<p>The next implementation step would connect this trusted analytical interface to an LLM through structured tool calling.</p>
+<p>This example uses fixed in-memory data. It does not yet implement authentication, persistent storage, uploaded datasets or live LLM inference.</p>
+<div class="ch-part" id="c48-py"><span class="ch-part-label">Part Y</span> Interactive Final Project Demonstration</div>
+<p>The following prototype brings together the main features of the proposed AI Business Analyst platform.</p>
+<p>You can explore the dashboard, submit predefined analytical questions, inspect business insights, simulate forecasts and preview management reports.</p>
+<h3>AI Business Analyst</h3>
+<p>Intelligent enterprise workspace (demo). Reporting period: November 2026. Region: All regions. The prototype has six tabs: Overview, AI Analyst, Insights, Forecast, Reports and Approvals.</p>
+<div class="tbl"><table><thead><tr><th>KPI</th><th class="num">Value</th></tr></thead><tbody><tr><td>Revenue</td><td class="num">₹35L</td></tr><tr><td>Expenses</td><td class="num">₹31L</td></tr><tr><td>Profit</td><td class="num">₹10.8L</td></tr><tr><td>Profit margin</td><td class="num">30.86%</td></tr><tr><td>Sales target achievement</td><td class="num">63.64%</td></tr><tr><td>Total orders</td><td class="num">1,750</td></tr><tr><td>Average order value</td><td class="num">₹2,000</td></tr></tbody></table></div>
+<p><strong>Financial performance by region</strong></p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Revenue</th><th class="num">Expenses</th><th>Profit</th></tr></thead><tbody><tr><td>West</td><td class="num">₹14L</td><td class="num">₹16L</td><td>₹-2L</td></tr><tr><td>South</td><td class="num">₹12L</td><td class="num">₹9L</td><td>₹3L</td></tr><tr><td>North</td><td class="num">₹9L</td><td class="num">₹6L</td><td>₹3L</td></tr></tbody></table></div>
+<p>Functional educational prototype using synthetic data and deterministic calculations. It does not connect to a live LLM, execute database queries, generate actual files or perform external business actions.</p>
+<div class="ch-part" id="c48-pz"><span class="ch-part-label">Part Z</span> Business Impact and Automation ROI</div>
+<h2 id="s48-93"><span class="sec-num">48.93</span> Why business impact matters in an AI Engineer interview</h2>
+<p>The interviewer may ask:</p>
+<p><strong>How does your AI application benefit the organization?</strong></p>
+<p>It is not enough to say that the application uses LLMs, agents or machine learning.</p>
+<p>You should be able to demonstrate how the technology reduces manual effort, improves accuracy, accelerates reporting or helps identify business problems.</p>
+<h2 id="s48-94"><span class="sec-num">48.94</span> Illustrative business case</h2>
+<p>Suppose an organization employs 10 analysts who each spend two hours per working day preparing reports and investigating routine metrics.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Before automation</th><th>After automation</th></tr></thead><tbody><tr><td>Employees</td><td>10</td><td>10</td></tr><tr><td>Daily human effort per employee</td><td>2 hours</td><td>30 minutes</td></tr><tr><td>Working days/month</td><td>22</td><td>22</td></tr><tr><td>Monthly effort</td><td>440 hours</td><td>110 hours</td></tr><tr><td>Monthly time saved</td><td>—</td><td>330 hours</td></tr><tr><td>Effort reduction</td><td>—</td><td>75%</td></tr></tbody></table></div>
+<p>At an illustrative employee cost of ₹500 per hour:</p>
+<tex-block>330\times500=₹1,65{,}000</tex-block>
+<p>Estimated monthly productivity value: ₹1.65 lakh.</p>
+<p>This represents the potential value of recovered employee time, not necessarily direct salary or cash savings.</p>
+<h2 id="s48-95"><span class="sec-num">48.95</span> Interactive automation ROI calculator</h2>
+<h3>AI automation business impact estimator</h3>
+<div class="tbl"><table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody><tr><td>Employees using the system</td><td>10</td></tr><tr><td>Manual work per employee/day</td><td>2 h</td></tr><tr><td>Work after automation/day</td><td>0.5 h</td></tr><tr><td>Working days/month</td><td>22</td></tr><tr><td>Employee hourly cost</td><td>₹500</td></tr><tr><td>Monthly operating cost</td><td>₹20,000</td></tr><tr><td>Development cost</td><td>₹2,00,000</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Result</th><th>Value</th></tr></thead><tbody><tr><td>Monthly time saved</td><td>330 h</td></tr><tr><td>Effort reduction</td><td>75.0%</td></tr><tr><td>Monthly net productivity value</td><td>₹1,45,000</td></tr><tr><td>Estimated payback</td><td>1.38 months</td></tr><tr><td>First-year net benefit</td><td>₹15,40,000</td></tr><tr><td>First-year ROI</td><td>350.0%</td></tr></tbody></table></div>
+<p>Hypothetical model assuming stable adoption, workload, costs and realized productivity value. Actual benefits require measurement after implementation.</p>
+<div class="ch-part" id="c48-paa"><span class="ch-part-label">Part AA</span> Your Two Portfolio Projects</div>
+<p>You were planning to showcase OfflineLM as one project and a second project relevant to this AI Engineer role.</p>
+<p>These projects complement each other well.</p>
+<h3>OfflineLM</h3>
+<p>Local LLM infrastructure</p>
+<ul><li>Local model inference</li><li>Quantization and GGUF</li><li>Model management</li><li>RAM and GPU optimization</li><li>KV cache management</li><li>Offline RAG</li><li>Local conversational memory</li><li>Streaming inference</li><li>Privacy-focused architecture</li><li>Cross-platform applications</li></ul>
+<h3>AI Business Analyst</h3>
+<p>Enterprise AI automation</p>
+<ul><li>Data ingestion and ETL</li><li>Conversational BI</li><li>Text-to-SQL</li><li>Agent orchestration</li><li>Automated business insights</li><li>Forecasting and anomalies</li><li>Interactive dashboards</li><li>Excel and PDF reporting</li><li>Workflow automation</li><li>Business decision support</li></ul>
+<h2 id="s48-96"><span class="sec-num">48.96</span> Skills demonstrated by each project</h2>
+<div class="tbl"><table><thead><tr><th>Skill</th><th>OfflineLM</th><th>AI Business Analyst</th></tr></thead><tbody><tr><td>LLM fundamentals</td><td>✓</td><td>✓</td></tr><tr><td>Inference optimization</td><td>✓</td><td>✓</td></tr><tr><td>Quantization</td><td>✓</td><td>Optional</td></tr><tr><td>Model management</td><td>✓</td><td>✓</td></tr><tr><td>Context engineering</td><td>✓</td><td>✓</td></tr><tr><td>Memory management</td><td>✓</td><td>✓</td></tr><tr><td>RAG</td><td>✓</td><td>✓</td></tr><tr><td>AI agents</td><td>Optional</td><td>✓</td></tr><tr><td>Structured tool calling</td><td>✓</td><td>✓</td></tr><tr><td>Python development</td><td>✓</td><td>✓</td></tr><tr><td>Database engineering</td><td>✓</td><td>✓</td></tr><tr><td>ETL and data analysis</td><td>Optional</td><td>✓</td></tr><tr><td>Text-to-SQL</td><td>Optional</td><td>✓</td></tr><tr><td>Predictive analytics</td><td>—</td><td>✓</td></tr><tr><td>Dashboard development</td><td>✓</td><td>✓</td></tr><tr><td>MIS automation</td><td>—</td><td>✓</td></tr><tr><td>Workflow orchestration</td><td>Optional</td><td>✓</td></tr><tr><td>Security and privacy</td><td>✓</td><td>✓</td></tr><tr><td>Deployment</td><td>Desktop</td><td>Cloud</td></tr><tr><td>LLM evaluation</td><td>✓</td><td>✓</td></tr></tbody></table></div>
+<p>These represent the intended project capabilities. Claim only the features you have actually implemented and tested.</p>
+<h2 id="s48-97"><span class="sec-num">48.97</span> How your professional experience connects</h2>
+<p>Your existing legal technology work already gives you relevant examples for many interview questions.</p>
+<div class="tbl"><table><thead><tr><th>Professional work</th><th>Interview concept</th></tr></thead><tbody><tr><td>Document Interact</td><td>LLM orchestration and document analysis</td></tr><tr><td>Narrative and tabular answer modes</td><td>Prompt engineering and structured outputs</td></tr><tr><td>Individual and overall document analysis</td><td>Query decomposition and aggregation</td></tr><tr><td>AWS Bedrock Knowledge Base</td><td>RAG and retrieval</td></tr><tr><td>Claude streaming</td><td>Asynchronous inference</td></tr><tr><td>Claude batch processing</td><td>Large-workload optimization</td></tr><tr><td>Redis Streams</td><td>Event-driven processing</td></tr><tr><td>SSE and WebSocket</td><td>Real-time communication</td></tr><tr><td>Django and FastAPI</td><td>Backend and microservice development</td></tr><tr><td>PostgreSQL</td><td>Database engineering</td></tr><tr><td>Judicial metadata normalization</td><td>Data cleaning and entity resolution</td></tr><tr><td>Judicial deduplication</td><td>Data quality and canonical records</td></tr><tr><td>OCR and text extraction</td><td>Intelligent document processing</td></tr><tr><td>Nemotron extraction pipeline</td><td>Large-scale AI processing design</td></tr><tr><td>JSON validation and repair</td><td>Structured-output reliability</td></tr><tr><td>LLM usage dashboard</td><td>MIS and business intelligence</td></tr><tr><td>S3 storage</td><td>Cloud data architecture</td></tr><tr><td>Subscription and quota management</td><td>SaaS analytics</td></tr><tr><td>Contract lifecycle management</td><td>Workflow and approval automation</td></tr></tbody></table></div>
+<p>You can use your existing experience to answer system-design questions and use the portfolio projects to demonstrate additional capabilities.</p>
+<div class="ch-part" id="c48-pab"><span class="ch-part-label">Part AB</span> Interview Presentation Strategy</div>
+<h2 id="s48-98"><span class="sec-num">48.98</span> How to explain AI Business Analyst in 30 seconds</h2>
+<blockquote><p>AI Business Analyst is a proposed intelligent business automation platform that allows nontechnical users to analyze structured business data using natural language.</p><p>It combines Python-based ETL, SQL analytics, interactive dashboards, LLM agents, forecasting, anomaly detection and automated MIS reports.</p><p>The main objective is to reduce repetitive reporting work and provide reliable, evidence-grounded business insights.</p></blockquote>
+<p>Once the project is implemented, replace "proposed" with a description of what you actually built.</p>
+<h2 id="s48-99"><span class="sec-num">48.99</span> How to explain the project technically in two minutes</h2>
+<blockquote><p>The application is designed around a modular architecture with data ingestion, validation, a semantic metric layer, analytical services and an AI agent harness.</p><p>Data is collected from Excel, CSV, databases and APIs, then normalized and validated using Python. PostgreSQL stores structured information, while the semantic layer defines consistent business metrics.</p><p>The LLM interprets user questions and invokes approved analytical tools through structured function calling. Instead of allowing unrestricted SQL execution, the application uses validated metric requests and controlled query compilation.</p><p>Numerical calculations are performed deterministically, while the LLM generates evidence-based explanations. The platform also supports forecasting, anomaly detection, interactive dashboards and automated Excel and PDF reporting.</p><p>For production readiness, I would implement Redis caching, asynchronous workers, tenant-aware authorization, evaluation datasets, observability and containerized deployment.</p></blockquote>
+<h2 id="s48-100"><span class="sec-num">48.100</span> Suggested project demonstration sequence</h2>
+<div class="tbl"><table><thead><tr><th>Time</th><th>Demonstration</th></tr></thead><tbody><tr><td>0–1 minute</td><td>Explain the business problem</td></tr><tr><td>1–2 minutes</td><td>Upload a sample Excel dataset</td></tr><tr><td>2–3 minutes</td><td>Show validation and data-quality results</td></tr><tr><td>3–4 minutes</td><td>Display executive dashboard</td></tr><tr><td>4–5 minutes</td><td>Ask a natural-language business question</td></tr><tr><td>5–6 minutes</td><td>Show approved tool execution and analytical evidence</td></tr><tr><td>6–7 minutes</td><td>Demonstrate contribution analysis</td></tr><tr><td>7–8 minutes</td><td>Show forecasting and anomaly detection</td></tr><tr><td>8–9 minutes</td><td>Generate an Excel or PDF report</td></tr><tr><td>9–10 minutes</td><td>Explain architecture, security and evaluations</td></tr></tbody></table></div>
+<p>A complete 10-minute demonstration of working functionality is more valuable than an application containing 30 partially implemented features.</p>
+<div class="ch-part" id="c48-pac"><span class="ch-part-label">Part AC</span> Final System Design Interview Questions</div>
+<details class="qa" id="q48-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Design an AI application that automates repetitive management reporting.</span></summary><div class="ans"><p>I would first identify the data sources, reporting requirements, KPI definitions and distribution policies.</p><p>I would build an ETL pipeline to collect and validate information, followed by a deterministic analytical engine. A report-generation service would create Excel and PDF outputs from the same validated snapshot.</p><p>An LLM would generate grounded executive commentary. Scheduled workers would execute the workflow, store report artifacts and deliver them to authorized stakeholders.</p><p>I would implement idempotency, retry handling, report versioning, monitoring and authorization.</p></div></details>
+<details class="qa" id="q48-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">How would you build an AI agent that analyzes business information?</span></summary><div class="ans"><p>I would define a tool registry containing approved operations such as retrieving KPIs, comparing reporting periods, analyzing segment contributions and generating forecasts.</p><p>The LLM would interpret analytical intent and select tools through structured function calling.</p><p>The harness would manage execution state, permissions, timeouts, budgets and evidence validation.</p><p>I would evaluate the agent using business-specific golden questions and tool-execution tests.</p></div></details>
+<details class="qa" id="q48-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Why not let the LLM calculate all the business metrics?</span></summary><div class="ans"><p>LLMs may produce incorrect arithmetic, apply inconsistent aggregation logic or hallucinate values.</p><p>I would use SQL and Python to calculate authoritative metrics, then supply those verified values to the model for interpretation.</p><p>This improves numerical accuracy, reproducibility and auditability.</p></div></details>
+<details class="qa" id="q48-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">How would you process a million documents efficiently?</span></summary><div class="ans"><p>I would design an incremental, distributed pipeline with durable job queues, canonical document identities, deduplication, bounded concurrency and persistent processing checkpoints.</p><p>I would separate native text extraction from OCR, route documents to appropriate models, use batch inference where suitable and validate structured outputs.</p><p>Monitoring would include throughput, failure rates, cost per document and queue age.</p></div></details>
+<details class="qa" id="q48-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">How would you reduce LLM inference costs by 50%?</span></summary><div class="ans"><p>I would first measure token consumption and cost by model, application module and operation.</p><p>Potential optimizations include context pruning, prompt caching, deterministic routing for simple questions, appropriate model selection, deduplication, batch processing and reducing unnecessary agent steps.</p><p>I would compare quality and cost before and after each optimization rather than guaranteeing a specific reduction without benchmarking.</p></div></details>
+<details class="qa" id="q48-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">How would you handle long-running AI requests?</span></summary><div class="ans"><p>I would use background workers for durable long-running processing and streaming for interactive responses.</p><p>The job state would be stored persistently, with status polling or SSE updates for the frontend.</p><p>I would support bounded retries, cancellation, timeouts, checkpointing and reconciliation with external provider states.</p></div></details>
+<details class="qa" id="q48-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">How would you prevent hallucinations in an AI analytics application?</span></summary><div class="ans"><p>I would retrieve verified evidence, use approved analytical tools and constrain output using structured schemas.</p><p>I would validate numerical values, citations, units, reporting periods and business definitions.</p><p>Where information is unavailable, the application should communicate limitations instead of inventing conclusions.</p></div></details>
+<details class="qa" id="q48-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">How would you secure an enterprise AI application?</span></summary><div class="ans"><p>I would implement authentication, role-based authorization, tenant isolation and least-privilege access.</p><p>The application would independently validate tool calls, restrict SQL operations, enforce authorized document retrieval and protect cached results and generated reports.</p><p>Consequential actions would follow approval policies.</p></div></details>
+<details class="qa" id="q48-s9" data-level="Scenario-based"><summary><span class="q-num">S9</span><span class="q-text">How would you handle 1,000 concurrent analytical users?</span></summary><div class="ans"><p>I would measure workload characteristics and separate interactive API requests from expensive background processing.</p><p>I would use connection pooling, caching, preaggregated analytical results, bounded concurrency and horizontal scaling where necessary.</p><p>Provider RPM and TPM limits would be enforced through shared rate controls.</p><p>I would load test the application before establishing supported capacity.</p></div></details>
+<details class="qa" id="q48-s10" data-level="Scenario-based"><summary><span class="q-num">S10</span><span class="q-text">How would you evaluate an AI agent?</span></summary><div class="ans"><p>I would measure end-to-end task success, numerical correctness, groundedness, appropriate tool selection, authorization compliance, latency and cost.</p><p>I would create reviewed evaluation cases containing straightforward and complex questions, ambiguous requirements, provider failures and unauthorized operations.</p></div></details>
+<details class="qa" id="q48-s11" data-level="Scenario-based"><summary><span class="q-num">S11</span><span class="q-text">How would you choose between RAG, fine-tuning and Text-to-SQL?</span></summary><div class="ans"><p>I would use RAG to retrieve current document knowledge, Text-to-SQL or approved analytical tools to calculate structured business metrics, and fine-tuning to improve a model's learned task behavior.</p><p>For multiple analytical operations I would use an agent workflow, and to learn numerical temporal patterns I would use a forecasting model.</p><p>The choice depends on the underlying problem, not simply the popularity of the technology.</p></div></details>
+<details class="qa" id="q48-s12" data-level="Scenario-based"><summary><span class="q-num">S12</span><span class="q-text">How would you forecast future business performance?</span></summary><div class="ans"><p>I would define the metric, forecast horizon and available historical information.</p><p>I would establish simple baselines and compare statistical or ML models using chronological backtesting.</p><p>I would provide prediction intervals where supported and monitor forecast error and drift in production.</p></div></details>
+<details class="qa" id="q48-s13" data-level="Scenario-based"><summary><span class="q-num">S13</span><span class="q-text">How would you make your AI platform scalable?</span></summary><div class="ans"><p>I would separate responsibilities into ingestion, analytics, inference and background processing components.</p><p>I would use appropriate data storage, summary tables, caching, bounded concurrency, queues and independent scaling.</p><p>I would avoid prematurely introducing microservices when a modular monolith satisfies the workload.</p></div></details>
+<details class="qa" id="q48-s14" data-level="Scenario-based"><summary><span class="q-num">S14</span><span class="q-text">How would you implement a reusable AI automation platform?</span></summary><div class="ans"><p>I would define standardized connector, analytical tool, workflow and report-generator interfaces.</p><p>Each new integration would implement an approved interface rather than requiring changes throughout the application.</p><p>Configuration-driven workflows, structured data contracts and reusable validation services would improve maintainability.</p></div></details>
+<details class="qa" id="q48-s15" data-level="Scenario-based"><summary><span class="q-num">S15</span><span class="q-text">How would you measure the success of your automation project?</span></summary><div class="ans"><p>I would establish baseline measurements for manual effort, reporting duration, error rates and operational expenditure.</p><p>After deployment, I would measure time saved, output correctness, adoption, task completion, infrastructure cost and user feedback.</p><p>This connects technical performance with measurable business outcomes.</p></div></details>
+<div class="ch-part" id="c48-pad"><span class="ch-part-label">Part AD</span> Final Rapid Revision — All 48 Topics</div>
+<p>This is the complete roadmap we have covered.</p>
+<h3>Phase 1: AI and Automation</h3>
+<div class="tbl"><table><thead><tr><th class="num">No.</th><th>Topic</th><th>Core revision points</th></tr></thead><tbody><tr><td class="num">1</td><td>AI, ML, DL and GenAI</td><td>Predictive vs generative AI, supervised and unsupervised learning</td></tr><tr><td class="num">2</td><td>LLM fundamentals</td><td>Training, inference, sampling, context windows</td></tr><tr><td class="num">3</td><td>Tokens, embeddings and transformers</td><td>Tokenization, attention, QKV, vector similarity</td></tr><tr><td class="num">4</td><td>Prompt engineering</td><td>Zero-shot, few-shot, context engineering and prompt injection</td></tr><tr><td class="num">5</td><td>Structured outputs and function calling</td><td>JSON Schema, Pydantic, tools and validation</td></tr><tr><td class="num">6</td><td>RAG</td><td>Chunking, embeddings, hybrid search, reranking and citations</td></tr><tr><td class="num">7</td><td>AI agents and agentic AI</td><td>Planning, tool execution, agent loops and stopping conditions</td></tr><tr><td class="num">8</td><td>Single and multi-agent systems</td><td>Supervisor, delegation, parallel agents and coordination</td></tr><tr><td class="num">9</td><td>Agent memory</td><td>Working memory, semantic memory and conversation context</td></tr><tr><td class="num">10</td><td>MCP, tools and skills</td><td>Tool discovery, external integrations and reusable capabilities</td></tr><tr><td class="num">11</td><td>AI workflow automation</td><td>Triggers, queues, DAGs, retries and idempotency</td></tr><tr><td class="num">12</td><td>AI-powered data analysis</td><td>EDA, business KPIs and deterministic analytical tools</td></tr><tr><td class="num">13</td><td>AI automated reporting</td><td>Templates, reporting workflows and executive summaries</td></tr><tr><td class="num">14</td><td>AI-assisted coding</td><td>Coding agents, specifications, testing and repository context</td></tr><tr><td class="num">15</td><td>LLM evaluation and guardrails</td><td>Grounding, precision, recall, hallucinations and security</td></tr><tr><td class="num">16</td><td>Cost and latency optimization</td><td>Caching, batching, model routing and parallel processing</td></tr><tr><td class="num">17</td><td>Local LLMs and quantization</td><td>GGUF, llama.cpp, GPU offloading and memory requirements</td></tr></tbody></table></div>
+<h3>Phase 2: Python Development</h3>
+<div class="tbl"><table><thead><tr><th class="num">No.</th><th>Topic</th><th>Core revision points</th></tr></thead><tbody><tr><td class="num">18</td><td>Core Python</td><td>Data structures, functions, memory and Python internals</td></tr><tr><td class="num">19</td><td>OOP and design patterns</td><td>SOLID, Strategy, Factory, Adapter and dependency injection</td></tr><tr><td class="num">20</td><td>Decorators, generators and iterators</td><td>Lazy evaluation, closures and context managers</td></tr><tr><td class="num">21</td><td>Concurrency and parallelism</td><td>Threading, multiprocessing, asyncio and GIL</td></tr><tr><td class="num">22</td><td>NumPy</td><td>Arrays, broadcasting, vectorization and numerical computation</td></tr><tr><td class="num">23</td><td>Pandas</td><td>GroupBy, joins, filtering, pivot tables and time series</td></tr><tr><td class="num">24</td><td>Data cleaning</td><td>Missing values, normalization, fuzzy matching and deduplication</td></tr><tr><td class="num">25</td><td>ETL and ELT</td><td>Incremental loading, CDC, data warehouses and pipelines</td></tr><tr><td class="num">26</td><td>Web scraping</td><td>HTTP, BeautifulSoup, Playwright and controlled concurrency</td></tr><tr><td class="num">27</td><td>REST API integration</td><td>FastAPI, HTTP, authentication, SSE and WebSockets</td></tr><tr><td class="num">28</td><td>SQL and databases</td><td>Joins, indexes, transactions, query optimization and PostgreSQL</td></tr><tr><td class="num">29</td><td>Excel automation</td><td>OpenPyXL, XlsxWriter, formulas and formatting</td></tr><tr><td class="num">30</td><td>Document processing</td><td>PDF, CSV, JSON, OCR and structured extraction</td></tr><tr><td class="num">31</td><td>Scheduling and background jobs</td><td>Cron, Celery, SQS, Redis Streams and durable processing</td></tr><tr><td class="num">32</td><td>Errors, logging and retries</td><td>Exceptions, backoff, circuit breakers and fault tolerance</td></tr><tr><td class="num">33</td><td>Performance and memory</td><td>Profiling, caching, generators and resource optimization</td></tr><tr><td class="num">34</td><td>Testing, deployment and DevOps</td><td>Pytest, Docker, CI/CD, AWS and production monitoring</td></tr></tbody></table></div>
+<h3>Phase 3: Dashboard and MIS Development</h3>
+<div class="tbl"><table><thead><tr><th class="num">No.</th><th>Topic</th><th>Core revision points</th></tr></thead><tbody><tr><td class="num">35</td><td>MIS fundamentals</td><td>Management reporting and organizational decision-making</td></tr><tr><td class="num">36</td><td>Business Intelligence</td><td>Analytical systems, OLAP and dimensional modeling</td></tr><tr><td class="num">37</td><td>Business KPIs</td><td>Financial, sales, customer and operational metrics</td></tr><tr><td class="num">38</td><td>EDA</td><td>Distributions, correlations, outliers and exploratory analysis</td></tr><tr><td class="num">39</td><td>Business statistics</td><td>Probability, hypothesis testing and statistical inference</td></tr><tr><td class="num">40</td><td>Matplotlib and Seaborn</td><td>Static visualization and statistical charts</td></tr><tr><td class="num">41</td><td>Plotly</td><td>Interactive visualization</td></tr><tr><td class="num">42</td><td>Streamlit</td><td>Rapid analytical application development</td></tr><tr><td class="num">43</td><td>Interactive dashboard architecture</td><td>APIs, filters, caching, real-time data and RBAC</td></tr><tr><td class="num">44</td><td>Automated report generation</td><td>Excel, PDF, HTML, templates and scheduled reporting</td></tr><tr><td class="num">45</td><td>Natural Language to SQL</td><td>Schema linking, semantic layers and controlled SQL execution</td></tr><tr><td class="num">46</td><td>AI business insights</td><td>Contribution analysis, root cause investigation and decision support</td></tr><tr><td class="num">47</td><td>Forecasting and anomaly detection</td><td>ARIMA, ML forecasting, backtesting and drift</td></tr><tr><td class="num">48</td><td>End-to-end AI business automation</td><td>Complete system design and implementation strategy</td></tr></tbody></table></div>
+<div class="ch-part" id="c48-pae"><span class="ch-part-label">Part AE</span> What to Prioritize Before Your Interview</div>
+<p>Although we have completed all 48 topics, you do not need to memorize every algorithm or library.</p>
+<p>For this particular AI Engineer role, prioritize the concepts that demonstrate your ability to deliver practical business solutions.</p>
+<h3>Tier 1 — Must know thoroughly</h3>
+<div class="tbl"><table><thead><tr><th>Topic</th><th>Why it matters</th></tr></thead><tbody><tr><td>Python and OOP</td><td>Core development</td></tr><tr><td>Pandas and NumPy</td><td>Business data processing</td></tr><tr><td>SQL and PostgreSQL</td><td>Data extraction and analytics</td></tr><tr><td>REST APIs and FastAPI</td><td>Application integration</td></tr><tr><td>Asyncio and parallel processing</td><td>Efficient AI workloads</td></tr><tr><td>LLM fundamentals</td><td>Core GenAI understanding</td></tr><tr><td>Prompt engineering</td><td>Reliable AI outputs</td></tr><tr><td>Function calling</td><td>AI application integration</td></tr><tr><td>RAG</td><td>Document and enterprise knowledge</td></tr><tr><td>AI agents</td><td>Business process automation</td></tr><tr><td>Agent tools and harnesses</td><td>Reliable execution</td></tr><tr><td>ETL pipelines</td><td>Automated business data processing</td></tr><tr><td>Business KPIs</td><td>Management reporting</td></tr><tr><td>Dashboard development</td><td>MIS applications</td></tr><tr><td>Excel and PDF automation</td><td>Direct job requirement</td></tr><tr><td>Testing and deployment</td><td>Production readiness</td></tr></tbody></table></div>
+<h3>Tier 2 — Strong differentiators</h3>
+<div class="tbl"><table><thead><tr><th>Topic</th><th>Interview advantage</th></tr></thead><tbody><tr><td>Text-to-SQL</td><td>Natural-language business analytics</td></tr><tr><td>Semantic layers</td><td>Correct and consistent KPIs</td></tr><tr><td>Forecasting</td><td>Predictive business intelligence</td></tr><tr><td>Anomaly detection</td><td>Proactive automation</td></tr><tr><td>LLM evaluations</td><td>Production AI quality</td></tr><tr><td>Agent memory</td><td>Multi-turn applications</td></tr><tr><td>MCP and skills</td><td>Extensible agent architectures</td></tr><tr><td>Redis Streams</td><td>Distributed real-time processing</td></tr><tr><td>LLM cost optimization</td><td>Commercial efficiency</td></tr><tr><td>Docker and AWS</td><td>Deployment capabilities</td></tr><tr><td>Security and tenant isolation</td><td>Enterprise readiness</td></tr><tr><td>Workflow orchestration</td><td>Automated business processes</td></tr></tbody></table></div>
+<h3>Tier 3 — Advanced knowledge</h3>
+<div class="tbl"><table><thead><tr><th>Topic</th><th>Interview advantage</th></tr></thead><tbody><tr><td>Transformer internals</td><td>Deep model understanding</td></tr><tr><td>KV cache optimization</td><td>Inference engineering</td></tr><tr><td>Quantization</td><td>Local LLM infrastructure</td></tr><tr><td>GPU offloading</td><td>Resource management</td></tr><tr><td>Multi-agent systems</td><td>Complex workflow coordination</td></tr><tr><td>Foundation forecasting models</td><td>Advanced predictive analytics</td></tr><tr><td>GraphRAG</td><td>Complex knowledge retrieval</td></tr><tr><td>Fine-tuning</td><td>Model customization</td></tr><tr><td>Distributed inference</td><td>Large-scale AI systems</td></tr><tr><td>Advanced MLOps</td><td>Predictive model lifecycle</td></tr></tbody></table></div>
+<div class="ch-part" id="c48-paf"><span class="ch-part-label">Part AF</span> Final Interview Preparation Self-Assessment</div>
+<p>Use this checklist to identify areas that still require coding practice or revision.</p>
+<h3>Interview readiness checklist</h3>
+<p>24 competencies to self-assess (0 of 24 checked in the original interactive checklist).</p>
+<div class="tbl"><table><thead><tr><th>Area</th><th>Competencies</th></tr></thead><tbody><tr><td>LLMs and GenAI</td><td>Explain how an LLM works internally · Explain attention, tokens and embeddings · Design a production-grade RAG system · Implement structured tool calling</td></tr><tr><td>Agents</td><td>Design an agent harness and memory system · Explain MCP, tools and skills</td></tr><tr><td>Python and data</td><td>Write efficient Python code · Explain asyncio, threading and multiprocessing · Perform data analysis using Pandas · Write joins, CTEs and SQL window functions</td></tr><tr><td>Backend and data systems</td><td>Build an authenticated FastAPI endpoint · Design ETL and data-quality pipelines · Explain Redis, caching and background jobs</td></tr><tr><td>Dashboards and MIS</td><td>Create interactive business dashboards · Calculate financial and operational KPIs · Automate Excel and PDF reports</td></tr><tr><td>Analytics and AI quality</td><td>Design a secure Text-to-SQL system · Explain forecasting and anomaly detection · Evaluate LLMs and AI agents</td></tr><tr><td>Engineering</td><td>Design a scalable cloud architecture · Explain testing, Docker and CI/CD</td></tr><tr><td>Presentation</td><td>Explain both portfolio projects confidently · Describe measurable business impact · Answer questions about my actual professional projects</td></tr></tbody></table></div>
+<p>Mark a competency when you can explain it clearly and apply it to a practical example without relying entirely on notes.</p>

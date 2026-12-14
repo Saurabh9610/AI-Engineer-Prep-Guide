@@ -1,0 +1,404 @@
+<p>This is the final topic of <strong>Phase 2: Python Development</strong>.</p>
+<p>An AI Engineer is not only responsible for writing prompts, integrating LLMs and developing Python applications. They should also understand how to test, deploy, monitor, maintain and continuously improve production applications.</p>
+<p>This topic is particularly relevant to your Django, FastAPI, Next.js, PostgreSQL, Redis, AWS Bedrock, Claude and ECS architecture.</p>
+<p>We will cover software testing, automated deployment, containerization, cloud infrastructure, DevOps, MLOps and LLMOps.</p>
+<div class="ch-part" id="c34-pa"><span class="ch-part-label">Part A</span> Software Testing Fundamentals</div>
+<h2 id="s34-1"><span class="sec-num">34.1</span> What is software testing?</h2>
+<p>Software testing is the process of verifying that an application behaves according to its requirements.</p>
+<p>Consider your Interact feature. Testing should establish whether:</p>
+<ul><li>Users can upload and analyze documents.</li><li>Narrative and tabular modes work correctly.</li><li>Citations correspond to the original documents.</li><li>Token usage is calculated accurately.</li><li>Cancellation works correctly.</li><li>Failed requests are handled appropriately.</li><li>Users cannot access another organization's documents.</li></ul>
+<p>Testing verifies functionality, reliability, security, performance and correctness.</p>
+<h2 id="s34-2"><span class="sec-num">34.2</span> Manual testing vs automated testing</h2>
+<div class="tbl"><table><thead><tr><th>Manual testing</th><th>Automated testing</th></tr></thead><tbody><tr><td>Human executes test cases</td><td>Code executes test cases</td></tr><tr><td>Useful for exploratory testing</td><td>Useful for repetitive verification</td></tr><tr><td>Suitable for subjective UI evaluation</td><td>Suitable for regression testing</td></tr><tr><td>Difficult to scale</td><td>Can execute thousands of tests</td></tr><tr><td>Requires repeated human effort</td><td>Can run automatically on every code change</td></tr></tbody></table></div>
+<p>Both approaches are important.</p>
+<p>For example, determining whether a marketing website's call-to-action button is visually appealing may require human evaluation. Verifying whether clicking that button opens the correct page can be automated.</p>
+<h2 id="s34-3"><span class="sec-num">34.3</span> Types of software testing</h2>
+<div class="tbl"><table><thead><tr><th>Testing type</th><th>Purpose</th></tr></thead><tbody><tr><td>Unit testing</td><td>Test individual functions or classes</td></tr><tr><td>Integration testing</td><td>Verify communication between components</td></tr><tr><td>End-to-end testing</td><td>Verify complete user workflows</td></tr><tr><td>Regression testing</td><td>Ensure existing functionality still works</td></tr><tr><td>Smoke testing</td><td>Verify critical functionality after a change</td></tr><tr><td>Sanity testing</td><td>Verify a specific change or fix</td></tr><tr><td>Functional testing</td><td>Verify business requirements</td></tr><tr><td>Performance testing</td><td>Measure speed and resource consumption</td></tr><tr><td>Security testing</td><td>Identify security weaknesses</td></tr><tr><td>Acceptance testing</td><td>Verify business and user expectations</td></tr><tr><td>Chaos testing</td><td>Evaluate behaviour during failures</td></tr><tr><td>LLM evaluation</td><td>Measure AI response quality</td></tr></tbody></table></div>
+<h2 id="s34-4"><span class="sec-num">34.4</span> The testing pyramid</h2>
+<p>A common testing strategy: many fast unit tests, fewer integration tests and a smaller set of expensive end-to-end tests.</p>
+<p>For AI applications, add model evaluation datasets and quality checks alongside this conventional testing pyramid.</p>
+<div class="ch-part" id="c34-pb"><span class="ch-part-label">Part B</span> Unit Testing with Pytest</div>
+<h2 id="s34-5"><span class="sec-num">34.5</span> What is unit testing?</h2>
+<p>Unit testing verifies a small piece of application behaviour independently.</p>
+<p>Suppose your MIS application contains the following function.</p>
+<pre class="code" data-lang="python"><code>def calculate_profit(revenue, expenses):
+    return revenue - expenses</code></pre>
+<p>A unit test verifies that the function produces the expected result.</p>
+<pre class="code" data-lang="python"><code>def test_calculate_profit():
+    assert calculate_profit(100000, 70000) == 30000</code></pre>
+<h2 id="s34-6"><span class="sec-num">34.6</span> What is Pytest?</h2>
+<p>Pytest is a Python testing framework supporting test discovery, assertions, fixtures, parameterized tests and plugins.</p>
+<p>Installation:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install pytest</code></pre>
+<p>Example project:</p>
+<pre class="code" data-lang="text"><code>project/
+├── app/
+│   ├── __init__.py
+│   └── analytics.py
+└── tests/
+    └── test_analytics.py</code></pre>
+<p>Run tests:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>python -m pytest</code></pre>
+<p>Common options:</p>
+<div class="tbl"><table><thead><tr><th>Command</th><th>Purpose</th></tr></thead><tbody><tr><td><code>pytest -v</code></td><td>Verbose output</td></tr><tr><td><code>pytest -q</code></td><td>Reduced output</td></tr><tr><td><code>pytest -x</code></td><td>Stop after the first failure</td></tr><tr><td><code>pytest -k profit</code></td><td>Run matching tests</td></tr><tr><td><code>pytest --lf</code></td><td>Run previously failed tests</td></tr><tr><td><code>pytest -s</code></td><td>Disable ordinary output capture</td></tr></tbody></table></div>
+<h2 id="s34-7"><span class="sec-num">34.7</span> Arrange, Act, Assert pattern</h2>
+<p>A well-structured unit test commonly follows three stages.</p>
+<pre class="code" data-lang="python"><code>def test_calculate_profit():
+    # Arrange    revenue = 100000    expenses = 70000    # Act    profit = calculate_profit(revenue, expenses)    # Assert    assert profit == 30000</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<div class="tbl"><table><thead><tr><th>Stage</th><th>Purpose</th></tr></thead><tbody><tr><td>Arrange</td><td>Prepare inputs and dependencies</td></tr><tr><td>Act</td><td>Execute the functionality</td></tr><tr><td>Assert</td><td>Verify the outcome</td></tr></tbody></table></div>
+<p>This is known as the <strong>AAA pattern</strong>.</p>
+<h2 id="s34-8"><span class="sec-num">34.8</span> Parameterized testing</h2>
+<p>Suppose you want to test profit calculations across different business scenarios.</p>
+<pre class="code" data-lang="python"><code>import pytest
+@pytest.mark.parametrize(
+    "revenue,expenses,expected",
+    [
+        (100000, 70000, 30000),
+        (50000, 70000, -20000),
+        (50000, 50000, 0),
+        (0, 10000, -10000),
+        (0, 0, 0),
+    ])
+def test_calculate_profit(
+    revenue,
+    expenses,
+    expected):
+    assert calculate_profit(
+        revenue,
+        expenses
+    ) == expected</code></pre>
+<p>Pytest executes five independent test cases.</p>
+<p>This avoids writing a separate test function for every possible input.</p>
+<h2 id="s34-9"><span class="sec-num">34.9</span> Testing exceptions</h2>
+<p>Suppose your document service rejects unsupported file formats.</p>
+<pre class="code" data-lang="python"><code>def validate_file(filename):
+    if not filename.lower().endswith(".pdf"):
+        raise ValueError("Unsupported file format")</code></pre>
+<p>Test:</p>
+<pre class="code" data-lang="python"><code>def test_invalid_file():
+    with pytest.raises(
+        ValueError,
+        match="Unsupported file format"
+    ):
+        validate_file("document.exe")</code></pre>
+<p>The test succeeds only if the expected exception is raised.</p>
+<p>Remember to test failure scenarios, not only successful ones.</p>
+<h2 id="s34-10"><span class="sec-num">34.10</span> Testing edge cases</h2>
+<div class="tbl"><table><thead><tr><th>Functionality</th><th>Important edge cases</th></tr></thead><tbody><tr><td>Profit margin</td><td>Zero revenue, negative profit</td></tr><tr><td>Document upload</td><td>Empty file, oversized file, corrupted file</td></tr><tr><td>Date processing</td><td>Invalid date, leap year, timezone boundaries</td></tr><tr><td>Token allocation</td><td>Zero remaining tokens, concurrent deductions</td></tr><tr><td>LLM extraction</td><td>Empty response, invalid JSON, missing fields</td></tr><tr><td>Document retrieval</td><td>No matching documents</td></tr><tr><td>Search</td><td>Empty query, unusual characters</td></tr><tr><td>Batch processing</td><td>Empty batch, partial failure</td></tr><tr><td>User access</td><td>Missing permissions, expired authentication</td></tr></tbody></table></div>
+<p>Edge-case testing is particularly important in financial and legal applications.</p>
+<div class="ch-part" id="c34-pc"><span class="ch-part-label">Part C</span> Fixtures, Mocking and Asynchronous Testing</div>
+<h2 id="s34-11"><span class="sec-num">34.11</span> What is a fixture?</h2>
+<p>A fixture provides reusable resources or initial data required by tests.</p>
+<p>Suppose several tests require the same business dataset.</p>
+<pre class="code" data-lang="python"><code>import pytest
+@pytest.fixture
+def sales_data():
+    return [
+        {"revenue": 100000, "expenses": 70000},
+        {"revenue": 200000, "expenses": 120000},
+        {"revenue": 50000, "expenses": 60000}
+    ]</code></pre>
+<p>Use the fixture:</p>
+<pre class="code" data-lang="python"><code>def test_total_revenue(sales_data):
+    total = sum(
+        row["revenue"]
+        for row in sales_data
+    )
+    assert total == 350000</code></pre>
+<pre class="code" data-lang="python"><code>def test_total_expenses(sales_data):
+    total = sum(
+        row["expenses"]
+        for row in sales_data
+    )
+    assert total == 250000</code></pre>
+<p>The fixture name is supplied as an argument to the test function, and Pytest resolves it automatically.</p>
+<h2 id="s34-12"><span class="sec-num">34.12</span> Fixture scopes</h2>
+<div class="tbl"><table><thead><tr><th>Scope</th><th>Fixture lifetime</th></tr></thead><tbody><tr><td><code>function</code></td><td>Individual test function</td></tr><tr><td><code>class</code></td><td>Test class</td></tr><tr><td><code>module</code></td><td>Python test module</td></tr><tr><td><code>package</code></td><td>Test package</td></tr><tr><td><code>session</code></td><td>Entire test session</td></tr></tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>@pytest.fixture(scope="session")
+def application_config():
+    return {
+        "environment": "testing",
+        "max_retries": 3
+    }</code></pre>
+<p>Use broader fixture scopes for expensive resources when sharing them does not compromise test isolation.</p>
+<h2 id="s34-13"><span class="sec-num">34.13</span> Fixture setup and teardown</h2>
+<pre class="code" data-lang="python"><code>@pytest.fixture
+def temporary_document(tmp_path):
+    path = tmp_path / "document.txt"
+    path.write_text(
+        "Sample rental agreement",
+        encoding="utf-8"
+    )
+    yield path
+    path.unlink(missing_ok=True)</code></pre>
+<p>Execution:</p>
+<pre class="code" data-lang="text"><code>Create Test Resource
+        ↓
+Execute Test
+        ↓
+Clean Up Resource</code></pre>
+<p>This is useful for database connections, temporary PDFs, test directories and mock services.</p>
+<h2 id="s34-14"><span class="sec-num">34.14</span> What is mocking?</h2>
+<p>Mocking replaces a real dependency with a controlled simulated dependency.</p>
+<p>Suppose your application calls Claude for document analysis.</p>
+<p>Without mocking:</p>
+<pre class="code" data-lang="text"><code>Run Test
+    ↓
+Real Claude API
+    ↓
+Pay Inference Cost
+    ↓
+Wait for Response
+    ↓
+Potentially Different Output</code></pre>
+<p>With mocking:</p>
+<pre class="code" data-lang="text"><code>Run Test
+    ↓
+Mock Claude Client
+    ↓
+Return Predetermined Response
+    ↓
+Verify Application Behaviour</code></pre>
+<p>Mocking enables faster, cheaper and more reproducible software tests.</p>
+<h2 id="s34-15"><span class="sec-num">34.15</span> Mock vs stub vs fake vs spy</h2>
+<div class="tbl"><table><thead><tr><th>Test double</th><th>Purpose</th></tr></thead><tbody><tr><td>Stub</td><td>Returns predefined responses</td></tr><tr><td>Mock</td><td>Simulates behaviour and verifies interactions</td></tr><tr><td>Fake</td><td>Working simplified implementation, such as an in-memory repository</td></tr><tr><td>Spy</td><td>Records calls to a dependency</td></tr><tr><td>Dummy</td><td>Placeholder object that is not meaningfully used</td></tr></tbody></table></div>
+<p>The terminology can overlap depending on the testing framework.</p>
+<h2 id="s34-16"><span class="sec-num">34.16</span> Mock, MagicMock and AsyncMock</h2>
+<p>Python provides these through <code>unittest.mock</code>.</p>
+<div class="tbl"><table><thead><tr><th>Class</th><th>Suitable use</th></tr></thead><tbody><tr><td><code>Mock</code></td><td>Simulate ordinary objects and functions</td></tr><tr><td><code>MagicMock</code></td><td>Mock objects requiring special methods</td></tr><tr><td><code>AsyncMock</code></td><td>Mock asynchronous functions</td></tr></tbody></table></div>
+<h3>Ordinary mock</h3>
+<pre class="code" data-lang="python"><code>from unittest.mock import Mock
+provider = Mock()
+provider.generate.return_value = (
+    "The agreement expires in December.")
+result = provider.generate("Analyze document")
+assert result == "The agreement expires in December."
+provider.generate.assert_called_once_with(
+    "Analyze document")</code></pre>
+<h3>AsyncMock</h3>
+<p>This is especially important for your <code>AsyncAnthropic</code> and FastAPI integrations.</p>
+<pre class="code" data-lang="python"><code>from unittest.mock import AsyncMock
+import pytest
+@pytest.mark.asyncio
+async def test_llm_analysis():
+    provider = AsyncMock()
+    provider.generate.return_value = {
+        "answer": "Lease duration is 12 months"
+    }
+    result = await provider.generate(
+        "Extract lease duration"
+    )
+    assert result["answer"] == (
+        "Lease duration is 12 months"
+    )
+    provider.generate.assert_awaited_once()</code></pre>
+<p>Install asynchronous test support:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install pytest-asyncio</code></pre>
+<h2 id="s34-17"><span class="sec-num">34.17</span> Mocking exceptions with <code>side_effect</code></h2>
+<p>Suppose you want to test whether your retry mechanism handles temporary provider failures correctly.</p>
+<pre class="code" data-lang="python"><code>from unittest.mock import AsyncMock
+provider = AsyncMock()
+provider.generate.side_effect = [
+    TimeoutError("First attempt failed"),
+    TimeoutError("Second attempt failed"),
+    {"answer": "Success"}]</code></pre>
+<p>The first two calls fail, and the third succeeds.</p>
+<p>You can use this to test retry policies without deliberately interrupting an actual LLM provider.</p>
+<h2 id="s34-18"><span class="sec-num">34.18</span> What is patching?</h2>
+<p>Patching temporarily replaces an object or function during a test.</p>
+<pre class="code" data-lang="python"><code>from unittest.mock import patch
+with patch("app.analytics.fetch_revenue") as mock_fetch:
+    mock_fetch.return_value = 100000
+    result = generate_report()
+    assert result is not None</code></pre>
+<p><strong>Important interview concept:</strong> Patch the dependency where it is looked up by the code under test, not necessarily where it was originally defined.</p>
+<div class="ch-part" id="c34-pd"><span class="ch-part-label">Part D</span> Testing APIs, Databases and Distributed Workflows</div>
+<h2 id="s34-19"><span class="sec-num">34.19</span> Integration testing</h2>
+<p>Integration testing verifies that multiple components work correctly together.</p>
+<p>Examples include:</p>
+<div class="tbl"><table><thead><tr><th>Integration</th><th>What to verify</th></tr></thead><tbody><tr><td>FastAPI and PostgreSQL</td><td>Records are persisted correctly</td></tr><tr><td>Django and Redis</td><td>Session events are published</td></tr><tr><td>Worker and S3</td><td>Documents are downloaded successfully</td></tr><tr><td>LLM adapter and provider</td><td>Requests and responses follow the expected contract</td></tr><tr><td>API and authentication</td><td>Permissions are enforced</td></tr><tr><td>Queue and worker</td><td>Jobs are received and acknowledged</td></tr></tbody></table></div>
+<p>Unlike a pure unit test, an integration test may use actual infrastructure in an isolated testing environment.</p>
+<h2 id="s34-20"><span class="sec-num">34.20</span> Testing FastAPI endpoints</h2>
+<p>Example application:</p>
+<pre class="code" data-lang="python"><code>from fastapi import FastAPI, HTTPException
+app = FastAPI()
+@app.get("/profit")
+def get_profit(
+    revenue: float,
+    expenses: float):
+    if revenue &lt; 0 or expenses &lt; 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid financial values"
+        )
+    return {
+        "profit": revenue - expenses
+    }</code></pre>
+<p>Test using FastAPI's TestClient:</p>
+<pre class="code" data-lang="python"><code>from fastapi.testclient import TestClient
+client = TestClient(app)
+def test_profit_endpoint():
+    response = client.get(
+        "/profit?revenue=100000&amp;expenses=70000"
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "profit": 30000
+    }</code></pre>
+<p>Failure scenario:</p>
+<pre class="code" data-lang="python"><code>def test_invalid_revenue():
+    response = client.get(
+        "/profit?revenue=-100&amp;expenses=50"
+    )
+    assert response.status_code == 400</code></pre>
+<p>The floating-point values simplify this educational example. Real financial calculations should use an appropriate exact decimal representation.</p>
+<h2 id="s34-21"><span class="sec-num">34.21</span> Asynchronous API testing</h2>
+<p>For asynchronous integration tests, HTTPX can send requests directly to an ASGI application.</p>
+<pre class="code" data-lang="python"><code>import httpx
+import pytest
+@pytest.mark.asyncio
+async def test_profit_api_async():
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(
+        transport=transport,
+        base_url="http://test"
+    ) as client:
+        response = await client.get(
+            "/profit",
+            params={
+                "revenue": 100000,
+                "expenses": 70000
+            }
+        )
+    assert response.status_code == 200
+    assert response.json()["profit"] == 30000</code></pre>
+<p>If your application depends on startup and shutdown lifecycle events, manage that lifespan explicitly in the test environment.</p>
+<h2 id="s34-22"><span class="sec-num">34.22</span> Testing database operations</h2>
+<p>Database tests should generally use an isolated database.</p>
+<pre class="code" data-lang="text"><code>Production Database
+        ✕
+Never run destructive automated tests here
+
+Test Database
+        ✓
+Create test records
+Execute test
+Rollback or clean up</code></pre>
+<p>A Django example:</p>
+<pre class="code" data-lang="python"><code>from django.test import TestCase
+from app.models import Document
+class DocumentTests(TestCase):
+    def test_document_creation(self):
+        document = Document.objects.create(
+            name="Rental Agreement"
+        )
+        self.assertEqual(
+            document.name,
+            "Rental Agreement"
+        )
+        self.assertTrue(
+            Document.objects.filter(
+                id=document.id
+            ).exists()
+        )</code></pre>
+<p>Use actual PostgreSQL integration tests when testing PostgreSQL-specific features such as JSONB, transactions, row locks or vector search.</p>
+<p>SQLite may not reproduce the same database behaviour.</p>
+<h2 id="s34-23"><span class="sec-num">34.23</span> Testing distributed workers</h2>
+<p>For your judicial processing architecture, important test scenarios include duplicate queue delivery, worker crashes, expired leases, provider timeouts and cancellation during active processing.</p>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>def test_duplicate_job_does_not_repeat_inference():
+    service.process("JOB101")
+    service.process("JOB101")
+    provider.generate.assert_called_once()</code></pre>
+<p>Here, <code>service</code> and <code>provider</code> represent test fixtures for the actual job-processing implementation.</p>
+<p>This verifies idempotency: the same logical job should not unnecessarily repeat completed work.</p>
+<h2 id="s34-24"><span class="sec-num">34.24</span> Testing streaming responses</h2>
+<p>Your Interact SSE implementation requires additional tests.</p>
+<div class="tbl"><table><thead><tr><th>Test case</th><th>Expected result</th></tr></thead><tbody><tr><td>Successful stream</td><td>All expected events are received</td></tr><tr><td>Provider interruption</td><td>Session is not falsely marked completed</td></tr><tr><td>User cancellation</td><td>Appropriate cancellation state is persisted</td></tr><tr><td>Browser reconnect</td><td>Available events resume from the last event ID</td></tr><tr><td>Duplicate event</td><td>Frontend does not duplicate content</td></tr><tr><td>Expired stream history</td><td>Client recovers using persistent session state</td></tr><tr><td>Unauthorized subscription</td><td>Access is rejected</td></tr><tr><td>Final usage event</td><td>Token consumption is recorded correctly</td></tr></tbody></table></div>
+<p>Streaming tests should verify event ordering and terminal states, not just HTTP status codes.</p>
+<div class="ch-part" id="c34-pe"><span class="ch-part-label">Part E</span> End-to-End Testing</div>
+<h2 id="s34-25"><span class="sec-num">34.25</span> What is end-to-end testing?</h2>
+<p>End-to-end testing verifies the complete application workflow from the user's perspective.</p>
+<pre class="code" data-lang="text"><code>Browser
+    ↓
+Next.js Frontend
+    ↓
+Django Backend
+    ↓
+FastAPI AI Service
+    ↓
+Redis / PostgreSQL / Model Provider
+    ↓
+Response Displayed in Browser</code></pre>
+<p>For your contract management application, an end-to-end test could verify the complete lifecycle from contract creation through review, approval and execution.</p>
+<h2 id="s34-26"><span class="sec-num">34.26</span> Playwright</h2>
+<p>Playwright supports browser automation for end-to-end testing.</p>
+<p>A Python example:</p>
+<pre class="code" data-lang="python"><code>from playwright.sync_api import sync_playwright
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch()
+    page = browser.new_page()
+    page.goto("http://localhost:3000/login")
+    page.get_by_label("Email").fill(
+        "test@example.com"
+    )
+    page.get_by_label("Password").fill(
+        "test-password"
+    )
+    page.get_by_role(
+        "button",
+        name="Sign in"
+    ).click()
+    page.get_by_role(
+        "heading",
+        name="Dashboard"
+    ).wait_for()
+    browser.close()</code></pre>
+<p>The URL, labels and credentials are illustrative test values.</p>
+<h3>Application to your QA bug list</h3>
+<div class="tbl"><table><thead><tr><th>Previously identified issue</th><th>Automated test</th></tr></thead><tbody><tr><td>Recents creates duplicate history</td><td>Reopen session and verify history count</td></tr><tr><td>Interact follow-up displays only citations</td><td>Verify answer and citation events</td></tr><tr><td>OTP verification not enforced</td><td>Verify save remains blocked before verification</td></tr><tr><td>Private space access issue</td><td>Verify unauthorized user cannot view the space</td></tr><tr><td>Billing upgrade resets usage</td><td>Verify consumed quota remains unchanged</td></tr><tr><td>Contract role selection invalid</td><td>Verify form validation</td></tr><tr><td>Stop and retry causes error</td><td>Verify complete cancellation and retry workflow</td></tr></tbody></table></div>
+<p>Converting previously discovered bugs into automated regression tests prevents the same issues from silently returning.</p>
+<div class="ch-part" id="c34-pf"><span class="ch-part-label">Part F</span> Test Coverage, TDD and Code Quality</div>
+<h2 id="s34-27"><span class="sec-num">34.27</span> What is test coverage?</h2>
+<p>Test coverage measures which parts of your application are executed during automated tests.</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install pytest-cov</code></pre>
+<p>Run:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pytest --cov=app --cov-report=term-missing</code></pre>
+<p>Common coverage types:</p>
+<div class="tbl"><table><thead><tr><th>Coverage type</th><th>Measures</th></tr></thead><tbody><tr><td>Statement coverage</td><td>Executed code statements</td></tr><tr><td>Branch coverage</td><td>Executed conditional branches</td></tr><tr><td>Function coverage</td><td>Executed functions</td></tr><tr><td>Line coverage</td><td>Executed source-code lines</td></tr></tbody></table></div>
+<h3>Does 100% coverage mean bug-free software?</h3>
+<p>No.</p>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>def calculate_profit(revenue, expenses):
+    return revenue + expenses</code></pre>
+<p>Incorrect test:</p>
+<pre class="code" data-lang="python"><code>def test_profit():
+    assert calculate_profit(
+        100, 70
+    ) == 170</code></pre>
+<p>The function can have 100% line coverage while both the implementation and test contain incorrect business logic.</p>
+<p><strong>Coverage measures execution, not correctness.</strong></p>
+<h2 id="s34-28"><span class="sec-num">34.28</span> What is TDD?</h2>
+<p>TDD stands for <strong>Test-Driven Development</strong>.</p>
+<p>Example requirement: calculate profit margin, returning <code>None</code> when revenue is zero.</p>
+<p>First write the tests:</p>
+<pre class="code" data-lang="python"><code>def test_profit_margin():
+    assert profit_margin(100000, 70000) == 0.30
+def test_zero_revenue():
+    assert profit_margin(0, 10000) is None</code></pre>
+<p>Then implement:</p>
+<pre class="code" data-lang="python"><code>def profit_margin(revenue, expenses):
+    if revenue == 0:
+        return None
+    return (revenue - expenses) / revenue</code></pre>
+<p>Finally, improve the implementation without breaking the tests.</p>
+<h2 id="s34-29"><span class="sec-num">34.29</span> TDD vs BDD</h2>
+<div class="tbl"><table><thead><tr><th>TDD</th><th>BDD</th></tr></thead><tbody><tr><td>Test-Driven Development</td><td>Behaviour-Driven Development</td></tr><tr><td>Focuses on implementation behaviour</td><td>Focuses on business behaviour</td></tr><tr><td>Commonly uses unit tests</td><td>Commonly uses business-readable scenarios</td></tr><tr><td>Red, Green, Refactor</td><td>Given, When, Then</td></tr></tbody></table></div>
+<p>BDD example for billing:</p>
+<pre class="code" data-lang="text"><code>Given an organization has 1000 available tokens
+When a user consumes 700 tokens
+Then the organization should have 300 available tokens</code></pre>
+<p>This makes requirements understandable to developers, QA engineers and product teams.</p>
+

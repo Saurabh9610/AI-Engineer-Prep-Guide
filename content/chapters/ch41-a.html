@@ -1,0 +1,277 @@
+<p>In the previous topic, we learned how Matplotlib and Seaborn help us create statistical visualizations and automated reports.</p>
+<p>Now we will learn <strong>Plotly</strong>, which allows users to interact with charts, apply filters, hover over observations, zoom into data and explore business performance dynamically.</p>
+<p>This is particularly important for your AI Engineer interview because interactive dashboard development is one of the key responsibilities of your target role.</p>
+<p>We will also cover Plotly integration with FastAPI, Next.js, AI agents and automated business intelligence applications.</p>
+<div class="ch-part" id="c41-pa"><span class="ch-part-label">Part A</span> Plotly Fundamentals</div>
+<h2 id="s41-1"><span class="sec-num">41.1</span> What is Plotly?</h2>
+<p>Plotly is a visualization library that enables developers to create interactive charts for web applications, analytical dashboards and data exploration.</p>
+<p>Unlike an ordinary static image, an interactive Plotly chart allows users to inspect underlying values, zoom into specific regions, hide data series and explore information without generating a new chart for every operation.</p>
+<p>RevenueExpensesProfit</p>
+<p>₹0L₹15L₹30L₹45L₹60LAugSepOctNov</p>
+<p>Illustrative interactive financial chart. Revenue and profitability declined in November despite increasing expenses.</p>
+<h2 id="s41-2"><span class="sec-num">41.2</span> Matplotlib vs Seaborn vs Plotly</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Matplotlib</th><th>Seaborn</th><th>Plotly</th></tr></thead><tbody><tr><td>Primary purpose</td><td>General visualization</td><td>Statistical visualization</td><td>Interactive visualization</td></tr><tr><td>Default output</td><td>Usually static</td><td>Usually static</td><td>Interactive</td></tr><tr><td>Hover information</td><td>Limited by default</td><td>Limited by default</td><td>Built-in</td></tr><tr><td>Zoom and pan</td><td>Backend-dependent</td><td>Backend-dependent</td><td>Built-in</td></tr><tr><td>Browser integration</td><td>Requires additional integration</td><td>Requires additional integration</td><td>Native web rendering</td></tr><tr><td>PDF reporting</td><td>Excellent</td><td>Excellent</td><td>Supported</td></tr><tr><td>Dashboard development</td><td>Possible</td><td>Possible</td><td>Highly suitable</td></tr><tr><td>Customization</td><td>Extensive</td><td>High-level statistical styling</td><td>Extensive</td></tr><tr><td>Main use case</td><td>Automated reports</td><td>EDA</td><td>Interactive business applications</td></tr></tbody></table></div>
+<p>A production AI analytics application can use Plotly for its web dashboard and Matplotlib for scheduled static reports.</p>
+<h2 id="s41-3"><span class="sec-num">41.3</span> Plotly ecosystem</h2>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Responsibility</th></tr></thead><tbody><tr><td>Plotly.js</td><td>JavaScript chart-rendering library</td></tr><tr><td>Plotly.py</td><td>Python interface for creating Plotly figures</td></tr><tr><td>Plotly Express</td><td>High-level Python plotting API</td></tr><tr><td>Graph Objects</td><td>Detailed Python figure-building API</td></tr><tr><td>Dash</td><td>Framework for interactive analytical web applications</td></tr><tr><td>Kaleido</td><td>Static image export</td></tr><tr><td>React Plotly.js</td><td>React integration for Plotly charts</td></tr></tbody></table></div>
+<h2 id="s41-4"><span class="sec-num">41.4</span> How Plotly works internally</h2>
+<figure class="fig"><ol class="flow"><li><strong>Business dataset</strong><br>Pandas DataFrame, SQL results or NumPy arrays</li><li><strong>Plotly Python API</strong><br>Plotly Express or Graph Objects</li><li><strong>Figure specification</strong><br>Data traces, layout and optional animation frames</li><li><strong>Plotly.js</strong><br>Browser-side JavaScript rendering engine</li><li><strong>Interactive visualization</strong><br>Hover, zoom, selection, legends and user events</li></ol></figure>
+<p>This architecture is useful because your Python backend can generate a figure specification and your Next.js frontend can render it.</p>
+<p>The frontend does not need to independently reproduce every analytical calculation.</p>
+<div class="ch-part" id="c41-pb"><span class="ch-part-label">Part B</span> Getting Started with Plotly</div>
+<h2 id="s41-5"><span class="sec-num">41.5</span> Installation</h2>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install plotly pandas numpy</code></pre>
+<p>For dashboard development and static image exports:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install dash kaleido</code></pre>
+<h2 id="s41-6"><span class="sec-num">41.6</span> Create a sample business dataset</h2>
+<p>We will reuse the business performance example from our previous lessons.</p>
+<pre class="code" data-lang="python"><code>import pandas as pd
+df = pd.DataFrame({
+    "month": [
+        "August",
+        "September",
+        "October",
+        "November"
+    ],
+    "revenue": [40, 45, 50, 35],
+    "expenses": [25, 28, 30, 31],
+    "target": [45, 48, 52, 55]})
+df["profit"] = (
+    df["revenue"] - df["expenses"])
+df["profit_margin"] = (
+    df["profit"] / df["revenue"]) * 100
+df["target_achievement"] = (
+    df["revenue"] / df["target"]) * 100</code></pre>
+<p>All monetary values are measured in lakh rupees.</p>
+<h2 id="s41-7"><span class="sec-num">41.7</span> Your first Plotly chart</h2>
+<pre class="code" data-lang="python"><code>import plotly.express as px
+fig = px.line(
+    df,
+    x="month",
+    y="revenue",
+    markers=True,
+    title="Monthly Revenue Trend")
+fig.show()</code></pre>
+<p>₹30L₹36L₹42L₹48L₹54LAugustSeptemberOctoberNovember</p>
+<p>Plotly automatically provides interactive capabilities without requiring you to manually implement hover behaviour or zoom controls.</p>
+<div class="ch-part" id="c41-pc"><span class="ch-part-label">Part C</span> Plotly Express and Graph Objects</div>
+<h2 id="s41-8"><span class="sec-num">41.8</span> What is Plotly Express?</h2>
+<p>Plotly Express, commonly imported as <code>px</code>, is a high-level interface that allows developers to create complete interactive visualizations with minimal code.</p>
+<pre class="code" data-lang="python"><code>import plotly.express as px
+fig = px.bar(
+    df,
+    x="month",
+    y="revenue",
+    color="month",
+    title="Monthly Revenue")
+fig.show()</code></pre>
+<p>Plotly Express automatically handles many aspects of chart construction, including grouping, legends, axis labels and color mapping.</p>
+<h2 id="s41-9"><span class="sec-num">41.9</span> What are Graph Objects?</h2>
+<p>Graph Objects, commonly imported as <code>go</code>, provide more detailed control over the individual components of a visualization.</p>
+<pre class="code" data-lang="python"><code>import plotly.graph_objects as go
+fig = go.Figure()
+fig.add_trace(
+    go.Bar(
+        x=df["month"],
+        y=df["revenue"],
+        name="Revenue"
+    ))
+fig.update_layout(
+    title="Monthly Revenue",
+    xaxis_title="Month",
+    yaxis_title="Revenue (INR lakh)")
+fig.show()</code></pre>
+<p>Both Plotly Express and Graph Objects produce <code>plotly.graph_objects.Figure</code> objects. You can create a chart using Plotly Express and subsequently customize it using Graph Objects. </p>
+<h2 id="s41-10"><span class="sec-num">41.10</span> Plotly Express vs Graph Objects</h2>
+<div class="tbl"><table><thead><tr><th>Plotly Express</th><th>Graph Objects</th></tr></thead><tbody><tr><td>High-level API</td><td>Lower-level API</td></tr><tr><td>Requires less code</td><td>Requires more explicit configuration</td></tr><tr><td>Automatic chart construction</td><td>Manual trace construction</td></tr><tr><td>Convenient for DataFrames</td><td>Supports detailed chart composition</td></tr><tr><td>Suitable for rapid development</td><td>Suitable for highly customized dashboards</td></tr><tr><td><code>px.bar()</code></td><td><code>go.Bar()</code></td></tr><tr><td><code>px.line()</code></td><td><code>go.Scatter(mode="lines")</code></td></tr><tr><td><code>px.scatter()</code></td><td><code>go.Scatter(mode="markers")</code></td></tr></tbody></table></div>
+<p>For most analytical applications, start with Plotly Express and use Graph Objects when additional customization is necessary.</p>
+<h2 id="s41-11"><span class="sec-num">41.11</span> Understanding traces, layout and frames</h2>
+<p>A Plotly figure contains three principal sections.</p>
+<p><strong>Plotly Figure</strong></p>
+<div class="tbl"><table><thead><tr><th>Section</th><th>Contains</th></tr></thead><tbody><tr><td>Data</td><td>Traces, chart types, X and Y values</td></tr><tr><td>Layout</td><td>Titles, axes, legends, styling</td></tr><tr><td>Frames</td><td>Optional animation states</td></tr></tbody></table></div>
+<p>A <strong>trace</strong> represents an individual graphical data series.</p>
+<p>For example, a financial chart containing revenue, expenses and profit may contain three traces.</p>
+<pre class="code" data-lang="python"><code>fig = go.Figure()
+fig.add_trace(
+    go.Scatter(
+        x=df["month"],
+        y=df["revenue"],
+        mode="lines+markers",
+        name="Revenue"
+    ))
+fig.add_trace(
+    go.Scatter(
+        x=df["month"],
+        y=df["expenses"],
+        mode="lines+markers",
+        name="Expenses"
+    ))
+fig.add_trace(
+    go.Scatter(
+        x=df["month"],
+        y=df["profit"],
+        mode="lines+markers",
+        name="Profit"
+    ))
+fig.update_layout(
+    title="Financial Performance",
+    hovermode="x unified")
+fig.show()</code></pre>
+<h2 id="s41-12"><span class="sec-num">41.12</span> Plotly figure as JSON</h2>
+<p>Internally, Plotly figures can be serialized into JSON for browser-side rendering. </p>
+<p>A simplified figure specification looks like this:</p>
+<pre class="code" data-lang="json"><code>{
+  "data": [
+    {
+      "type": "bar",
+      "x": ["October", "November"],
+      "y": [50, 35],
+      "name": "Revenue"
+    }
+  ],
+  "layout": {
+    "title": {
+      "text": "Monthly Revenue"
+    },
+    "yaxis": {
+      "title": {
+        "text": "Revenue (INR lakh)"
+      }
+    }
+  }
+}</code></pre>
+<p>This is particularly important when integrating Plotly with FastAPI, Django, Redis caching and Next.js.</p>
+<div class="ch-part" id="c41-pd"><span class="ch-part-label">Part D</span> Essential Plotly Charts</div>
+<h2 id="s41-13"><span class="sec-num">41.13</span> Line chart</h2>
+<pre class="code" data-lang="python"><code>fig = px.line(
+    df,
+    x="month",
+    y=["revenue", "expenses", "profit"],
+    markers=True,
+    title="Monthly Financial Performance")
+fig.show()</code></pre>
+<p>Suitable for revenue trends, daily active users, historical token consumption and processing throughput.</p>
+<h2 id="s41-14"><span class="sec-num">41.14</span> Grouped bar chart</h2>
+<pre class="code" data-lang="python"><code>fig = px.bar(
+    df,
+    x="month",
+    y=["revenue", "target"],
+    barmode="group",
+    title="Actual Revenue vs Target")
+fig.show()</code></pre>
+<p>Actual revenue (₹L)</p>
+<p>Target (₹L)</p>
+<p>015304560AugSepOctNov</p>
+<h2 id="s41-15"><span class="sec-num">41.15</span> Stacked bar chart</h2>
+<pre class="code" data-lang="python"><code>usage = pd.DataFrame({
+    "module": ["Ask", "Interact", "Draft"],
+    "input_tokens": [24000, 120000, 18000],
+    "output_tokens": [6000, 23000, 6000]})
+fig = px.bar(
+    usage,
+    x="module",
+    y=["input_tokens", "output_tokens"],
+    barmode="stack",
+    title="Module-wise Token Consumption")
+fig.show()</code></pre>
+<p>Useful <code>barmode</code> values:</p>
+<div class="tbl"><table><thead><tr><th>Mode</th><th>Behaviour</th></tr></thead><tbody><tr><td><code>group</code></td><td>Display bars beside one another</td></tr><tr><td><code>stack</code></td><td>Stack bars on top of one another</td></tr><tr><td><code>overlay</code></td><td>Overlay bars</td></tr><tr><td><code>relative</code></td><td>Stack positive and negative values relative to zero</td></tr></tbody></table></div>
+<h2 id="s41-16"><span class="sec-num">41.16</span> Pie and donut charts</h2>
+<pre class="code" data-lang="python"><code>usage["total_tokens"] = (
+    usage["input_tokens"]
+    + usage["output_tokens"])
+fig = px.pie(
+    usage,
+    names="module",
+    values="total_tokens",
+    hole=0.5,
+    title="Token Consumption by Module")
+fig.show()</code></pre>
+<p>Ask</p>
+<p>Draft</p>
+<p>Interact</p>
+<h2 id="s41-17"><span class="sec-num">41.17</span> Statistical visualization functions</h2>
+<div class="tbl"><table><thead><tr><th>Visualization</th><th>Plotly function</th></tr></thead><tbody><tr><td>Histogram</td><td><code>px.histogram()</code></td></tr><tr><td>Scatter plot</td><td><code>px.scatter()</code></td></tr><tr><td>Box plot</td><td><code>px.box()</code></td></tr><tr><td>Violin plot</td><td><code>px.violin()</code></td></tr><tr><td>Density heatmap</td><td><code>px.density_heatmap()</code></td></tr><tr><td>Scatter matrix</td><td><code>px.scatter_matrix()</code></td></tr><tr><td>Matrix heatmap</td><td><code>px.imshow()</code></td></tr><tr><td>Area chart</td><td><code>px.area()</code></td></tr></tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>fig = px.scatter(
+    request_data,
+    x="input_tokens",
+    y="latency_ms",
+    color="model",
+    size="output_tokens",
+    hover_data=["module", "status"],
+    title="LLM Tokens vs Latency")
+fig.show()</code></pre>
+<p>Here, <code>request_data</code> represents a request-level dataset containing the specified columns.</p>
+<p>This chart displays several variables simultaneously:</p>
+<div class="tbl"><table><thead><tr><th>Visual property</th><th>Business variable</th></tr></thead><tbody><tr><td>X-axis</td><td>Input tokens</td></tr><tr><td>Y-axis</td><td>Response latency</td></tr><tr><td>Color</td><td>Model</td></tr><tr><td>Marker size</td><td>Output tokens</td></tr><tr><td>Hover information</td><td>Module and status</td></tr></tbody></table></div>
+<div class="ch-part" id="c41-pe"><span class="ch-part-label">Part E</span> Interactive Chart Features</div>
+<h2 id="s41-18"><span class="sec-num">41.18</span> Hover tooltips</h2>
+<p>Hover tooltips display additional information when users move their pointer over an observation.</p>
+<pre class="code" data-lang="python"><code>fig = px.bar(
+    df,
+    x="month",
+    y="revenue",
+    hover_data={
+        "expenses": True,
+        "profit": True,
+        "profit_margin": ":.2f",
+        "target_achievement": ":.2f"
+    })
+fig.show()</code></pre>
+<p>Custom hover formatting:</p>
+<pre class="code" data-lang="text"><code>fig.update_traces(    hovertemplate=(        "Month: %{x}&lt;br&gt;"        "Revenue: ₹%{y:.2f} lakh"        "&lt;extra&gt;&lt;/extra&gt;"    ))</code></pre>
+<p>Important hover parameters:</p>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th>Purpose</th></tr></thead><tbody><tr><td><code>hover_name</code></td><td>Main hover label</td></tr><tr><td><code>hover_data</code></td><td>Additional columns</td></tr><tr><td><code>hovertemplate</code></td><td>Custom tooltip format</td></tr><tr><td><code>customdata</code></td><td>Additional trace data available to events</td></tr><tr><td><code>hovermode</code></td><td>Controls how hovering behaves</td></tr></tbody></table></div>
+<p><strong>Security consideration:</strong> Hover information and <code>customdata</code> are sent to the browser. Never include confidential information that a user is not authorized to access, even if it is hidden from the visible chart.</p>
+<h2 id="s41-19"><span class="sec-num">41.19</span> Zooming, panning and modebar</h2>
+<p>Plotly charts can include built-in controls for interacting with the visualization.</p>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Purpose</th></tr></thead><tbody><tr><td>Zoom</td><td>Inspect a smaller data region</td></tr><tr><td>Pan</td><td>Move around the chart</td></tr><tr><td>Autoscale</td><td>Automatically determine axis ranges</td></tr><tr><td>Reset axes</td><td>Restore the original view</td></tr><tr><td>Box select</td><td>Select observations within a rectangle</td></tr><tr><td>Lasso select</td><td>Select observations within a drawn region</td></tr><tr><td>Download</td><td>Export the chart as an image</td></tr></tbody></table></div>
+<p>Configure these behaviours using <code>config</code>.</p>
+<pre class="code" data-lang="text"><code>fig.show(    config={        "scrollZoom": True,        "displaylogo": False,        "responsive": True    })</code></pre>
+<h2 id="s41-20"><span class="sec-num">41.20</span> Interactive legends</h2>
+<p>By default, Plotly legends allow users to toggle the visibility of supported traces.</p>
+<p>For example, users could hide revenue and expenses to concentrate on profit.</p>
+<pre class="code" data-lang="text"><code>fig.update_layout(    legend={        "orientation": "h",        "itemclick": "toggle",        "itemdoubleclick": "toggleothers"    })</code></pre>
+<p>Interactive legends make complex financial charts easier to explore.</p>
+<h2 id="s41-21"><span class="sec-num">41.21</span> Dropdown filters</h2>
+<p>Plotly supports figure-level dropdown controls using <code>updatemenus</code>.</p>
+<pre class="code" data-lang="python"><code>fig = go.Figure()
+for metric in ["revenue", "expenses", "profit"]:
+    fig.add_trace(
+        go.Bar(
+            x=df["month"],
+            y=df[metric],
+            name=metric.title(),
+            visible=(metric == "revenue")
+        )
+    )
+fig.update_layout(
+    updatemenus=[
+        {
+            "buttons": [
+                {
+                    "label": "Revenue",
+                    "method": "update",
+                    "args": [
+                        {"visible": [True, False, False]},
+                        {"title": "Revenue"}
+                    ]
+                },
+                {
+                    "label": "Expenses",
+                    "method": "update",
+                    "args": [
+                        {"visible": [False, True, False]},
+                        {"title": "Expenses"}
+                    ]
+                },
+                {
+                    "label": "Profit",
+                    "method": "update",</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<h3>Interactive financial metric selector</h3>
+<p>Illustrative equivalent of a Plotly dropdown-controlled figure.</p>
+<p>Figure-level dropdowns are useful when the necessary data is already available in the browser.</p>
+<p>If changing a dropdown requires querying PostgreSQL or calling an analytical API, use application-level callbacks or frontend event handlers instead.</p>
+

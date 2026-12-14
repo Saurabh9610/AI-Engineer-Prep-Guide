@@ -1,0 +1,142 @@
+[
+ {
+  "term": "Data visualization",
+  "aliases": [],
+  "def": "Graphical representation of information to communicate trends, relationships and findings.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "Matplotlib",
+  "aliases": [],
+  "def": "A Python library for creating customizable visualizations.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "Seaborn",
+  "aliases": [],
+  "def": "A high-level statistical visualization library built on Matplotlib.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "Figure",
+  "aliases": [],
+  "def": "The complete visualization canvas.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "Axes",
+  "aliases": [],
+  "def": "An individual plotting area within a Figure.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "Artist",
+  "aliases": [],
+  "def": "A drawable object in Matplotlib.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "Backend",
+  "aliases": [],
+  "def": "The rendering or display implementation used by Matplotlib.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "Scatter plot",
+  "aliases": [],
+  "def": "A visualization of relationships between two numerical variables.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "Box plot",
+  "aliases": [],
+  "def": "A summary of quartiles, median, whiskers and potential outliers.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "Violin plot",
+  "aliases": [],
+  "def": "A visualization combining estimated density and distribution summaries.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "KDE",
+  "aliases": [],
+  "def": "Kernel Density Estimation, a method for estimating probability density.",
+  "ref": "s40-1",
+  "cs": true
+ },
+ {
+  "term": "Heatmap",
+  "aliases": [],
+  "def": "A matrix visualization encoding values through color.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "Pair plot",
+  "aliases": [],
+  "def": "A grid of pairwise variable relationships and marginal distributions.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "Waterfall chart",
+  "aliases": [],
+  "def": "A chart showing sequential positive and negative contributions to a total.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "Pareto chart",
+  "aliases": [],
+  "def": "Descending category frequencies combined with cumulative percentages.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "Funnel chart",
+  "aliases": [],
+  "def": "A chart showing progression through sequential stages.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "Default estimator in sns.barplot()",
+  "aliases": [],
+  "def": "Mean.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "GridSpec",
+  "aliases": [],
+  "def": "A mechanism for constructing flexible subplot layouts.",
+  "ref": "s40-1",
+  "cs": false
+ },
+ {
+  "term": "DPI",
+  "aliases": [],
+  "def": "Dots per inch, affecting raster rendering resolution.",
+  "ref": "s40-1",
+  "cs": true
+ },
+ {
+  "term": "BytesIO",
+  "aliases": [],
+  "def": "An in-memory binary stream.",
+  "ref": "s40-1",
+  "cs": false
+ }
+]

@@ -1,0 +1,6 @@
+[
+  {"name": "JSON Schema", "desc": "Standard for describing and validating JSON structure; used to define structured outputs and tool input schemas.", "cat": "Data validation"},
+  {"name": "Pydantic", "desc": "Python data validation and serialization library; generates JSON Schema from type-annotated models.", "cat": "Data validation"},
+  {"name": "FastAPI", "desc": "Python web framework whose request and response validation is built on Pydantic.", "cat": "Backend"},
+  {"name": "PostgreSQL", "desc": "Relational database; a typical data source behind business tools that an LLM calls.", "cat": "Database"}
+]

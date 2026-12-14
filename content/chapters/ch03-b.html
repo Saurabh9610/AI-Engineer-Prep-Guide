@@ -1,0 +1,709 @@
+<div class="ch-part" id="c3-pe"><span class="ch-part-label">Part E</span> Attention mechanism</div>
+
+<h2 id="s3-21"><span class="sec-num">3.21</span> What is attention?</h2>
+<aside class="callout key"><p><dfn>Attention</dfn> allows a model to combine information from relevant tokens when constructing contextual representations.</p></aside>
+<p>Consider the sentence:</p>
+<blockquote><p>The employee submitted the report because she had completed the analysis.</p></blockquote>
+<p>When processing the word <strong>she</strong>, the model may benefit from information associated with <strong>employee</strong>.</p>
+<p>When processing the word <strong>report</strong>, it may benefit from information associated with <strong>submitted</strong> and <strong>analysis</strong>.</p>
+<p>Attention assigns weights to token relationships and combines information accordingly.</p>
+<aside class="callout simple" data-title="Simple Explanation — Reading an annual report">
+<p>Imagine you are reading a 100-page annual business report and someone asks:</p>
+<blockquote><p>What was the company's total revenue?</p></blockquote>
+<p>You naturally focus on the financial statements and revenue sections rather than giving every paragraph equal importance.</p>
+<p>Attention provides a mathematical mechanism for weighted information selection within a model.</p>
+</aside>
+
+<h2 id="s3-22"><span class="sec-num">3.22</span> Query, Key and Value (Q, K, V)</h2>
+<p>These three concepts are central to Transformer attention.</p>
+<p>Think of searching a database. Suppose your requirement is:</p>
+<pre class="code" data-lang="text"><code>Find information about monthly sales.</code></pre>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Layman's meaning</th></tr></thead><tbody>
+<tr><td>Query (Q)</td><td>What information am I looking for?</td></tr>
+<tr><td>Key (K)</td><td>What information might this item match?</td></tr>
+<tr><td>Value (V)</td><td>What information can this item contribute?</td></tr>
+</tbody></table></div>
+<p>Consider the following analogy:</p>
+<div class="tbl"><table><thead><tr><th>Key</th><th class="num">Value</th></tr></thead><tbody>
+<tr><td>Employee salary</td><td class="num">₹50,000</td></tr>
+<tr><td>Monthly revenue</td><td class="num">₹10 lakh</td></tr>
+<tr><td>Operating expenses</td><td class="num">₹7 lakh</td></tr>
+</tbody></table></div>
+<p>Your query matches the monthly revenue key, making its associated value particularly relevant.</p>
+<aside class="callout warn"><p>Actual neural attention uses learned vectors rather than literal database keys.</p></aside>
+
+<h3>Where do Q, K and V come from?</h3>
+<p>Given an input representation matrix <tex>X</tex>:</p>
+<tex-block>Q = XW_Q \qquad K = XW_K \qquad V = XW_V</tex-block>
+<p>Here:</p>
+<div class="tbl"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><tex>X</tex></td><td>Input token representations</td></tr>
+<tr><td><tex>W_Q</tex></td><td>Learned query projection weights</td></tr>
+<tr><td><tex>W_K</tex></td><td>Learned key projection weights</td></tr>
+<tr><td><tex>W_V</tex></td><td>Learned value projection weights</td></tr>
+</tbody></table></div>
+<p>The model learns these projection weights during training.</p>
+
+<h2 id="s3-23"><span class="sec-num">3.23</span> Scaled dot-product attention</h2>
+<p>This is one of the most important Transformer formulas to remember.</p>
+<aside class="callout remember" data-title="Remember — The attention formula">
+<tex-block>\boxed{\text{Attention}(Q,K,V)=\operatorname{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V}</tex-block>
+</aside>
+<p>Let us understand every component.</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><tex>Q</tex></td><td>Query vectors</td></tr>
+<tr><td><tex>K</tex></td><td>Key vectors</td></tr>
+<tr><td><tex>K^T</tex></td><td>Transpose of the key matrix</td></tr>
+<tr><td><tex>V</tex></td><td>Value vectors</td></tr>
+<tr><td><tex>QK^T</tex></td><td>Compatibility scores</td></tr>
+<tr><td><tex>d_k</tex></td><td>Key/query vector dimension</td></tr>
+<tr><td><tex>\sqrt{d_k}</tex></td><td>Scaling factor</td></tr>
+<tr><td>Softmax</td><td>Converts scores into normalized weights</td></tr>
+</tbody></table></div>
+
+<h3>Step-by-step mathematical example</h3>
+<p>Suppose we have three tokens:</p>
+<pre class="code" data-lang="text"><code>I love Python</code></pre>
+<p>For one query, assume:</p>
+<tex-block>Q=\begin{bmatrix}1 & 0\end{bmatrix}</tex-block>
+<p>Keys:</p>
+<tex-block>K=\begin{bmatrix}1 & 0\\ 0 & 1\\ 1 & 1\end{bmatrix}</tex-block>
+<p>Values:</p>
+<tex-block>V=\begin{bmatrix}1 & 2\\ 2 & 1\\ 3 & 4\end{bmatrix}</tex-block>
+
+<h4>Step 1: Calculate attention scores</h4>
+<tex-block>QK^T=\begin{bmatrix}1 & 0 & 1\end{bmatrix}</tex-block>
+
+<h4>Step 2: Scale the scores</h4>
+<p>Since <tex>d_k=2</tex>:</p>
+<tex-block>\frac{QK^T}{\sqrt{2}}=\begin{bmatrix}0.707 & 0 & 0.707\end{bmatrix}</tex-block>
+
+<h4>Step 3: Apply softmax</h4>
+<p>The approximate result is:</p>
+<tex-block>\begin{bmatrix}0.401 & 0.198 & 0.401\end{bmatrix}</tex-block>
+<p>These are attention weights. Their sum is approximately 1.</p>
+
+<h4>Step 4: Calculate the weighted sum of values</h4>
+<tex-block>\text{Output}=0.401\begin{bmatrix}1 & 2\end{bmatrix}+0.198\begin{bmatrix}2 & 1\end{bmatrix}+0.401\begin{bmatrix}3 & 4\end{bmatrix}</tex-block>
+<tex-block>\text{Output}\approx\begin{bmatrix}2.0 & 2.604\end{bmatrix}</tex-block>
+<p>The output is a new contextual representation formed by combining the available value vectors.</p>
+
+<h2 id="s3-24"><span class="sec-num">3.24</span> Attention implementation from scratch using NumPy</h2>
+<pre class="code" data-lang="python" data-file="attention.py"><code>import numpy as np
+
+
+def softmax(x, axis=-1):
+
+    x = x - np.max(x, axis=axis, keepdims=True)
+
+    exp_x = np.exp(x)
+
+    return exp_x / np.sum(
+        exp_x,
+        axis=axis,
+        keepdims=True
+    )
+
+
+def scaled_dot_product_attention(Q, K, V):
+
+    d_k = K.shape[-1]
+
+    scores = Q @ K.T
+
+    scaled_scores = scores / np.sqrt(d_k)
+
+    attention_weights = softmax(scaled_scores)
+
+    output = attention_weights @ V
+
+    return output, attention_weights
+
+
+Q = np.array([
+    [1, 0]
+])
+
+K = np.array([
+    [1, 0],
+    [0, 1],
+    [1, 1]
+])
+
+V = np.array([
+    [1, 2],
+    [2, 1],
+    [3, 4]
+])
+
+output, weights = scaled_dot_product_attention(Q, K, V)
+
+print("Attention weights:", weights)
+print("Output:", output)</code></pre>
+<p>Approximate output:</p>
+<pre class="code" data-lang="output"><code>Attention weights:
+[[0.401 0.198 0.401]]
+
+Output:
+[[2.000 2.604]]</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The values above are rounded for readability. NumPy prints full precision on the same line as the label, e.g. <code>Attention weights: [[0.40111209 0.19777581 0.40111209]]</code> and <code>Output: [[2.         2.60444628]]</code>. The numbers agree with the hand calculation in <a class="xref" href="#s3-23">Section 3.23</a>.</p></aside>
+
+<h2 id="s3-25"><span class="sec-num">3.25</span> Why do we divide by the square root of the key dimension?</h2>
+<p>Without scaling, dot products can become large as vector dimensions increase.</p>
+<p>Large scores can cause softmax to become overly concentrated around particular values. For example:</p>
+<pre class="code" data-lang="text"><code>Scores: [100, 50, 20]
+
+Softmax: Approximately [1, 0, 0]</code></pre>
+<p>This can result in poor gradient behavior during training.</p>
+<p>Dividing by <tex>\sqrt{d_k}</tex> helps stabilize the distribution of attention scores.</p>
+
+<h2 id="s3-26"><span class="sec-num">3.26</span> What is softmax?</h2>
+<p>Softmax converts a set of numerical scores into nonnegative weights that sum to 1.</p>
+<tex-block>\operatorname{softmax}(x_i)=\frac{e^{x_i}}{\sum_j e^{x_j}}</tex-block>
+<p>Example:</p>
+<pre class="code" data-lang="python" data-file="softmax.py"><code>import numpy as np
+
+scores = np.array([2.0, 1.0, 0.1])
+
+exp_scores = np.exp(scores - scores.max())
+
+probabilities = exp_scores / exp_scores.sum()
+
+print(probabilities)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[0.6590, 0.2424, 0.0986]</code></pre>
+<p>Softmax is commonly used both in attention calculations and in converting output logits into token probability distributions.</p>
+<aside class="callout pro"><p>Subtracting the maximum score before exponentiating (as in <code>scores - scores.max()</code>) does not change the result but prevents numerical overflow. This is the standard numerically stable softmax.</p></aside>
+
+<h2 id="s3-27"><span class="sec-num">3.27</span> Self-attention vs cross-attention</h2>
+<h3>Self-attention</h3>
+<p>Queries, keys and values are derived from the same input sequence.</p>
+<pre class="code" data-lang="text"><code>Input: The employee submitted the report.
+
+Q → Input sequence
+K → Input sequence
+V → Input sequence</code></pre>
+<p>This allows tokens to incorporate information from other tokens in the same sequence.</p>
+<h3>Cross-attention</h3>
+<p>Queries come from one sequence, while keys and values come from another representation.</p>
+<p>Example: English-to-French translation.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>English Input → Encoder → Keys and Values
+                                ↓
+French Decoder → Queries → Cross-Attention</code></pre>
+<figcaption>Cross-attention in an encoder-decoder translation model</figcaption>
+</figure>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th>Self-Attention</th><th>Cross-Attention</th></tr></thead><tbody>
+<tr><td>Q, K, V from same sequence</td><td>Q from one source; K, V from another</td></tr>
+<tr><td>Understands relationships within a sequence</td><td>Connects different sequences or modalities</td></tr>
+<tr><td>Used throughout Transformer architectures</td><td>Common in encoder-decoder and multimodal architectures</td></tr>
+</tbody></table></div>
+
+<h2 id="s3-28"><span class="sec-num">3.28</span> What is multi-head attention?</h2>
+<p>A single attention operation may capture only certain kinds of relationships.</p>
+<p>Multi-head attention allows the model to learn multiple attention projections in parallel.</p>
+<p>For the sentence:</p>
+<blockquote><p>The manager approved the employee's report yesterday.</p></blockquote>
+<p>Different heads might capture relationships involving grammatical structure, entities, actions or temporal information.</p>
+<aside class="callout warn"><p>These are illustrative possibilities; individual attention heads do not necessarily have a fixed or easily interpretable role.</p></aside>
+<figure class="fig">
+<ol class="flow">
+<li>Input Representation</li>
+<li class="group"><span class="group-title">Attention heads in parallel</span>
+<ul class="chips"><li>Head 1</li><li>Head 2</li><li>Head 3</li><li>Head 4</li></ul></li>
+<li>Concatenate Head Outputs</li>
+<li>Linear Projection</li>
+<li>Final Representation</li>
+</ol>
+<figcaption>Multi-head attention</figcaption>
+</figure>
+<h3>Mathematical representation</h3>
+<tex-block>\text{MultiHead}(Q,K,V)=\text{Concat}(\text{head}_1,\ldots,\text{head}_h)\,W_O</tex-block>
+<p>Each head uses its own learned query, key and value projections.</p>
+<h3>Example</h3>
+<p>Suppose:</p>
+<div class="tbl"><table><thead><tr><th>Configuration</th><th class="num">Value</th></tr></thead><tbody>
+<tr><td>Model hidden dimension</td><td class="num">4,096</td></tr>
+<tr><td>Attention heads</td><td class="num">32</td></tr>
+<tr><td>Typical head dimension</td><td class="num">128</td></tr>
+</tbody></table></div>
+<p>Calculation:</p>
+<tex-block>4096 / 32 = 128</tex-block>
+<p>In this conventional configuration, each head operates on projected representations with a dimension of 128.</p>
+
+<h2 id="s3-29"><span class="sec-num">3.29</span> MHA vs MQA vs GQA</h2>
+<p>These are particularly important for LLM inference optimization and local model deployment.</p>
+<h3>Multi-Head Attention (MHA)</h3>
+<p>Each query head has corresponding key and value heads.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Q1 → K1, V1
+Q2 → K2, V2
+Q3 → K3, V3
+Q4 → K4, V4</code></pre>
+<figcaption>MHA: one key-value head per query head</figcaption>
+</figure>
+<p>This provides separate key-value representations but requires a larger KV cache.</p>
+<h3>Multi-Query Attention (MQA)</h3>
+<p>All query heads share a single key head and a single value head.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Q1 ──┐
+Q2 ──┤
+Q3 ──┼── Shared K, V
+Q4 ──┘</code></pre>
+<figcaption>MQA: all query heads share one key-value head</figcaption>
+</figure>
+<p>This significantly reduces KV cache memory requirements.</p>
+<h3>Grouped-Query Attention (GQA)</h3>
+<p>Groups of query heads share corresponding key-value heads.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Q1 ──┐
+Q2 ──┘── K1, V1
+
+Q3 ──┐
+Q4 ──┘── K2, V2</code></pre>
+<figcaption>GQA: each group of query heads shares one key-value head</figcaption>
+</figure>
+<p>GQA offers a compromise between the flexibility of MHA and the memory efficiency of MQA.</p>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>MHA</th><th>GQA</th><th>MQA</th></tr></thead><tbody>
+<tr><td>Query heads</td><td>Multiple</td><td>Multiple</td><td>Multiple</td></tr>
+<tr><td>KV heads</td><td>One per query head</td><td>One per group</td><td>One shared</td></tr>
+<tr><td>KV cache memory</td><td>Higher</td><td>Medium</td><td>Lower</td></tr>
+<tr><td>Inference memory bandwidth</td><td>Higher</td><td>Reduced</td><td>Lower</td></tr>
+<tr><td>Representational flexibility</td><td>Higher</td><td>Balanced</td><td>More constrained</td></tr>
+</tbody></table></div>
+<p>For example, consider a model with 32 query heads.</p>
+<div class="tbl"><table><thead><tr><th>Architecture</th><th class="num">KV heads</th></tr></thead><tbody>
+<tr><td>MHA</td><td class="num">32</td></tr>
+<tr><td>GQA</td><td class="num">8</td></tr>
+<tr><td>MQA</td><td class="num">1</td></tr>
+</tbody></table></div>
+<p>All else being equal, GQA with eight KV heads requires approximately one-quarter of the KV cache memory of MHA with 32 KV heads.</p>
+
+<h2 id="s3-30"><span class="sec-num">3.30</span> What is causal masking?</h2>
+<p>During autoregressive language generation, the model must not access future tokens.</p>
+<p>Consider:</p>
+<pre class="code" data-lang="text"><code>I love Python</code></pre>
+<p>When predicting the next token after "I", the model should not already see "love Python".</p>
+<p>A causal attention mask prevents attention to future positions.</p>
+<div class="tbl"><table><thead><tr><th>Query token</th><th>I</th><th>love</th><th>Python</th></tr></thead><tbody>
+<tr><td><strong>I</strong></td><td class="ok">Allowed</td><td class="no">Blocked</td><td class="no">Blocked</td></tr>
+<tr><td><strong>love</strong></td><td class="ok">Allowed</td><td class="ok">Allowed</td><td class="no">Blocked</td></tr>
+<tr><td><strong>Python</strong></td><td class="ok">Allowed</td><td class="ok">Allowed</td><td class="ok">Allowed</td></tr>
+</tbody></table></div>
+<p>The mask is typically added to the attention scores before applying softmax:</p>
+<tex-block>\text{Attention}=\operatorname{softmax}\left(\frac{QK^T}{\sqrt{d_k}}+M\right)V</tex-block>
+<p>Here, <tex>M</tex> contains zero for allowed positions and negative infinity (or an appropriately large negative value) for blocked positions.</p>
+<h3>Bidirectional vs causal attention</h3>
+<div class="tbl"><table><thead><tr><th>Bidirectional Attention</th><th>Causal Attention</th></tr></thead><tbody>
+<tr><td>Can access surrounding tokens</td><td>Can access current and previous tokens</td></tr>
+<tr><td>Common in encoder models</td><td>Common in decoder-only models</td></tr>
+<tr><td>Useful for contextual understanding</td><td>Useful for autoregressive generation</td></tr>
+<tr><td>Example: BERT</td><td>Example: GPT</td></tr>
+</tbody></table></div>
+
+<div class="ch-part" id="c3-pf"><span class="ch-part-label">Part F</span> Other Transformer components</div>
+
+<h2 id="s3-31"><span class="sec-num">3.31</span> Feed-forward network (FFN)</h2>
+<p>After attention combines contextual information, the feed-forward network applies nonlinear transformations to each token representation.</p>
+<p>A simplified FFN is:</p>
+<tex-block>\text{FFN}(x)=W_2\,\sigma(W_1x+b_1)+b_2</tex-block>
+<p>Here, <tex>\sigma</tex> represents an activation function.</p>
+<p>Example architecture:</p>
+<figure class="fig">
+<ol class="flow">
+<li>Input: 4096 dimensions</li>
+<li>Linear Projection</li>
+<li>Intermediate: 16384 dimensions</li>
+<li>Activation Function</li>
+<li>Linear Projection</li>
+<li>Output: 4096 dimensions</li>
+</ol>
+<figcaption>Dimension flow through a feed-forward network</figcaption>
+</figure>
+<h3>Attention vs FFN</h3>
+<div class="tbl"><table><thead><tr><th>Attention</th><th>FFN</th></tr></thead><tbody>
+<tr><td>Combines information across token positions</td><td>Transforms each token representation independently</td></tr>
+<tr><td>Captures contextual relationships</td><td>Learns nonlinear feature transformations</td></tr>
+<tr><td>Operates across the sequence</td><td>Applies shared transformations per position</td></tr>
+</tbody></table></div>
+<p>Common activation functions and gated architectures include ReLU, GELU, SiLU and SwiGLU.</p>
+
+<h2 id="s3-32"><span class="sec-num">3.32</span> Residual connections</h2>
+<p>Residual connections add a layer's input to its transformed output.</p>
+<tex-block>\text{Output}=x+F(x)</tex-block>
+<p>Instead of:</p>
+<figure class="fig">
+<ol class="flow h"><li>Input</li><li>Layer</li><li>Output</li></ol>
+<figcaption>A plain layer without a residual connection</figcaption>
+</figure>
+<p>A residual connection works like this:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Input ──────────────┐
+   ↓                │
+Transformation      │
+   ↓                │
+   + ←──────────────┘
+   ↓
+Output</code></pre>
+<figcaption>A residual (skip) connection adds the input back to the transformed output</figcaption>
+</figure>
+<p>Residual connections help preserve information and improve gradient flow in deep neural networks.</p>
+
+<h2 id="s3-33"><span class="sec-num">3.33</span> Layer normalization vs RMSNorm</h2>
+<p>Normalization helps stabilize numerical values and training behavior.</p>
+<h3>Layer normalization</h3>
+<p>Normalizes activations using their mean and variance.</p>
+<tex-block>\text{LayerNorm}(x)=\gamma\,\frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}+\beta</tex-block>
+<h3>RMSNorm</h3>
+<p>Uses root mean square normalization without explicitly subtracting the mean.</p>
+<tex-block>\text{RMSNorm}(x)=\gamma\,\frac{x}{\sqrt{\operatorname{mean}(x^2)+\epsilon}}</tex-block>
+<div class="tbl"><table><thead><tr><th>LayerNorm</th><th>RMSNorm</th></tr></thead><tbody>
+<tr><td>Uses mean and variance</td><td>Uses root mean square</td></tr>
+<tr><td>Centers and scales</td><td>Primarily scales</td></tr>
+<tr><td>More normalization operations</td><td>Comparatively simpler</td></tr>
+<tr><td>Common in traditional Transformers</td><td>Common in modern LLMs</td></tr>
+</tbody></table></div>
+
+<div class="ch-part" id="c3-pg"><span class="ch-part-label">Part G</span> Attention performance and optimization</div>
+
+<h2 id="s3-34"><span class="sec-num">3.34</span> Why is standard attention computationally expensive?</h2>
+<p>Suppose an input sequence contains <tex>n</tex> tokens.</p>
+<p>Standard self-attention computes relationships between token pairs. The attention score matrix has dimensions:</p>
+<tex-block>n\times n</tex-block>
+<p>For a fixed head dimension, the sequence-length complexity is approximately:</p>
+<tex-block>O(n^2)</tex-block>
+<div class="tbl"><table><thead><tr><th class="num">Input tokens</th><th class="num">Attention score entries per head</th></tr></thead><tbody>
+<tr><td class="num">1,000</td><td class="num">1 million</td></tr>
+<tr><td class="num">10,000</td><td class="num">100 million</td></tr>
+<tr><td class="num">100,000</td><td class="num">10 billion</td></tr>
+<tr><td class="num">1,000,000</td><td class="num">1 trillion</td></tr>
+</tbody></table></div>
+<p>A naïvely materialized attention matrix can consume enormous memory. Optimized implementations do not necessarily store the entire matrix at once.</p>
+<p>This explains why efficiently processing very large documents is a major engineering challenge.</p>
+
+<h2 id="s3-35"><span class="sec-num">3.35</span> What is FlashAttention?</h2>
+<aside class="callout key"><p><dfn>FlashAttention</dfn> is an optimized algorithm for calculating exact attention while reducing expensive memory transfers between GPU memory and faster on-chip memory.</p></aside>
+<figure class="fig">
+<div class="compare">
+<div class="card bad"><h4>Traditional attention</h4>
+<ol class="flow">
+<li>Calculate QKᵀ</li>
+<li>Store Attention Matrix</li>
+<li>Apply Softmax</li>
+<li>Store Intermediate Results</li>
+<li>Multiply by V</li>
+</ol></div>
+<div class="card good"><h4>FlashAttention</h4>
+<ol class="flow">
+<li>Divide Input into Blocks</li>
+<li>Load Blocks into Fast Memory</li>
+<li>Compute Attention Incrementally</li>
+<li>Combine Results</li>
+<li>Return Exact Attention Output</li>
+</ol></div>
+</div>
+<figcaption>Traditional attention vs FlashAttention</figcaption>
+</figure>
+<h3>Advantages</h3>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Benefit</th></tr></thead><tbody>
+<tr><td>Tiling</td><td>Processes smaller blocks</td></tr>
+<tr><td>Reduced memory transfers</td><td>Improves GPU efficiency</td></tr>
+<tr><td>Avoids full matrix materialization</td><td>Reduces memory requirements</td></tr>
+<tr><td>Kernel fusion</td><td>Reduces intermediate operations</td></tr>
+</tbody></table></div>
+<aside class="callout tip"><p>FlashAttention does not generally change dense attention's quadratic computational complexity into linear complexity. It primarily improves memory efficiency and execution performance.</p></aside>
+
+<h2 id="s3-36"><span class="sec-num">3.36</span> Sliding window attention</h2>
+<p>Instead of allowing every token to attend to every previous token, sliding window attention restricts attention to a limited local window.</p>
+<p>For a window of 4,096 tokens, each token directly attends only to a restricted set of nearby tokens.</p>
+<pre class="code" data-lang="text"><code>Full Attention:
+Token → All Eligible Previous Tokens
+
+Sliding Window:
+Token → Recent 4096 Tokens</code></pre>
+<p>For a fixed window size <tex>w</tex>, attention computation scales approximately as:</p>
+<tex-block>O(nw)</tex-block>
+<p>This reduces computation and memory requirements, but direct access to distant tokens is restricted.</p>
+<p>Some architectures combine local attention with global attention layers or other mechanisms to preserve long-range information.</p>
+<h3>Other optimization techniques</h3>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>FlashAttention</td><td>Efficient exact attention calculation</td></tr>
+<tr><td>Sliding window</td><td>Restrict attention to local context</td></tr>
+<tr><td>Sparse attention</td><td>Compute selected token relationships</td></tr>
+<tr><td>Linear attention</td><td>Use alternative formulations to reduce sequence complexity</td></tr>
+<tr><td>GQA</td><td>Reduce key-value heads</td></tr>
+<tr><td>KV cache</td><td>Reuse previous key-value representations</td></tr>
+<tr><td>PagedAttention</td><td>Manage KV cache memory efficiently</td></tr>
+</tbody></table></div>
+
+<h2 id="s3-37"><span class="sec-num">3.37</span> KV cache memory calculation</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>This is an excellent technical concept to demonstrate when discussing your OfflineLM project.</p></aside>
+<p>A simplified KV cache memory formula is:</p>
+<tex-block>\text{Memory}=2\times L\times H_{KV}\times D\times T\times B\times S</tex-block>
+<p>Here:</p>
+<div class="tbl"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>2</td><td>Keys and values</td></tr>
+<tr><td><tex>L</tex></td><td>Number of Transformer layers</td></tr>
+<tr><td><tex>H_{KV}</tex></td><td>Number of key-value heads</td></tr>
+<tr><td><tex>D</tex></td><td>Head dimension</td></tr>
+<tr><td><tex>T</tex></td><td>Cached sequence length</td></tr>
+<tr><td><tex>B</tex></td><td>Batch size</td></tr>
+<tr><td><tex>S</tex></td><td>Bytes per stored value</td></tr>
+</tbody></table></div>
+<p>Consider a hypothetical model:</p>
+<pre class="code" data-lang="python" data-file="kv_cache_memory.py"><code>layers = 32
+kv_heads = 8
+head_dim = 128
+context_length = 8192
+batch_size = 1
+bytes_per_value = 2
+
+kv_cache_bytes = (
+    2
+    * layers
+    * kv_heads
+    * head_dim
+    * context_length
+    * batch_size
+    * bytes_per_value
+)
+
+print(kv_cache_bytes / 1024**3)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>1.0 GiB</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The script prints the number only (<code>1.0</code>); "GiB" is the unit, because dividing by <code>1024**3</code> converts bytes to gibibytes. The calculation is 2 × 32 × 8 × 128 × 8,192 × 1 × 2 = 1,073,741,824 bytes = 1 GiB.</p></aside>
+<h3>Memory at different context lengths</h3>
+<p>Using the same hypothetical model configuration:</p>
+<div class="tbl"><table><thead><tr><th class="num">Context length</th><th class="num">KV cache memory</th></tr></thead><tbody>
+<tr><td class="num">4,096</td><td class="num">512 MiB</td></tr>
+<tr><td class="num">8,192</td><td class="num">1 GiB</td></tr>
+<tr><td class="num">16,384</td><td class="num">2 GiB</td></tr>
+<tr><td class="num">32,768</td><td class="num">4 GiB</td></tr>
+<tr><td class="num">65,536</td><td class="num">8 GiB</td></tr>
+<tr><td class="num">131,072</td><td class="num">16 GiB</td></tr>
+</tbody></table></div>
+<p>These calculations assume full KV caching at 16-bit precision, a batch size of one and no additional cache overhead.</p>
+<h3>Why is this important for OfflineLM?</h3>
+<p>Suppose a user has a laptop with 8 GB of RAM and downloads a quantized 7B model.</p>
+<p>Even if the model weights occupy approximately 4 GB, the application must also accommodate:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th class="num">Illustrative memory</th></tr></thead><tbody>
+<tr><td>Model weights</td><td class="num">4 GB</td></tr>
+<tr><td>KV cache</td><td class="num">1 GB</td></tr>
+<tr><td>Runtime overhead</td><td class="num">0.5 GB</td></tr>
+<tr><td>Operating system and other applications</td><td class="num">3 GB</td></tr>
+<tr><td><strong>Total</strong></td><td class="num"><strong>8.5 GB</strong></td></tr>
+</tbody></table></div>
+<p>The system may experience swapping, poor performance or out-of-memory errors.</p>
+<p>A local LLM application should therefore consider available RAM, model quantization, context length, batch size, GPU offloading and runtime overhead, rather than relying only on model file size.</p>
+<aside class="callout tip" data-title="Connect to your experience"><p>Memory-aware model selection and context limits would be a strong technical feature to discuss while presenting your OfflineLM project.</p></aside>
+
+<div class="ch-part" id="c3-ph"><span class="ch-part-label">Part H</span> Interview questions</div>
+
+<h2 id="s3-38"><span class="sec-num">3.38</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q3-1" data-level="Beginner">
+<summary><span class="q-num">Q1</span><span class="q-text">What is the difference between a token and an embedding?</span></summary>
+<div class="ans"><p>A token is a discrete unit of text represented by a numerical ID. An embedding is a continuous numerical vector representing information associated with a token, sentence or other input.</p></div>
+</details>
+
+<details class="qa" id="q3-2" data-level="Beginner">
+<summary><span class="q-num">Q2</span><span class="q-text">Why do we use embeddings in RAG?</span></summary>
+<div class="ans"><p>Embeddings allow us to retrieve relevant documents based on semantic similarity, even when the user query and the document use different words to express similar concepts.</p></div>
+</details>
+
+<details class="qa" id="q3-3" data-level="Beginner">
+<summary><span class="q-num">Q3</span><span class="q-text">What is cosine similarity?</span></summary>
+<div class="ans"><p>Cosine similarity measures the angle-based similarity between two nonzero vectors, independent of their magnitudes. It is commonly used to compare semantic embeddings.</p></div>
+</details>
+
+<details class="qa" id="q3-4" data-level="Production">
+<summary><span class="q-num">Q4</span><span class="q-text">What happens if we change the embedding model in an existing vector database?</span></summary>
+<div class="ans"><p>Generally, existing documents need to be re-embedded using the new model, because different embedding models may produce incompatible vector spaces, even if their output dimensions are identical.</p>
+<p>I would create a new index, migrate document embeddings, evaluate retrieval quality and switch traffic after validation.</p></div>
+</details>
+
+<details class="qa" id="q3-5" data-level="Intermediate">
+<summary><span class="q-num">Q5</span><span class="q-text">What are Q, K and V in a Transformer?</span></summary>
+<div class="ans"><p>Queries represent what information a token seeks, keys represent how available tokens can match those queries, and values contain the information combined according to the attention weights. All three are generated using learned projections.</p></div>
+</details>
+
+<details class="qa" id="q3-6" data-level="Intermediate">
+<summary><span class="q-num">Q6</span><span class="q-text">Explain the attention formula.</span></summary>
+<div class="ans">
+<tex-block>\text{Attention}(Q,K,V)=\operatorname{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V</tex-block>
+<p>We calculate query-key compatibility scores, scale them for numerical stability, normalize them using softmax, and calculate a weighted combination of the value vectors.</p></div>
+</details>
+
+<details class="qa" id="q3-7" data-level="Intermediate">
+<summary><span class="q-num">Q7</span><span class="q-text">Why are Transformers better than RNNs for modern LLMs?</span></summary>
+<div class="ans"><p>Transformers provide direct attention between token positions and support parallel processing during training. This makes them well suited for learning complex relationships and scaling to large datasets.</p></div>
+</details>
+
+<details class="qa" id="q3-8" data-level="Intermediate">
+<summary><span class="q-num">Q8</span><span class="q-text">Why do we use multiple attention heads?</span></summary>
+<div class="ans"><p>Multiple attention heads allow the model to learn different projections and relationships within the same input sequence, providing richer contextual representations.</p></div>
+</details>
+
+<details class="qa" id="q3-9" data-level="Beginner">
+<summary><span class="q-num">Q9</span><span class="q-text">What is the purpose of positional encoding?</span></summary>
+<div class="ans"><p>Positional encoding provides information about token ordering or relative positions, allowing the model to distinguish sequences that contain the same words in different orders.</p></div>
+</details>
+
+<details class="qa" id="q3-10" data-level="Intermediate">
+<summary><span class="q-num">Q10</span><span class="q-text">What is the difference between attention and KV cache?</span></summary>
+<div class="ans"><p>Attention calculates contextual representations using queries, keys and values. KV caching is an inference optimization that stores previously computed key-value representations to avoid recalculating them.</p></div>
+</details>
+
+<details class="qa" id="q3-11" data-level="Production">
+<summary><span class="q-num">Q11</span><span class="q-text">How would you optimize an LLM for a low-memory device?</span></summary>
+<div class="ans"><p>I would choose an appropriately sized quantized model, limit the context length, use efficient KV caching, configure batch sizes, use hardware acceleration where available and monitor memory consumption dynamically.</p></div>
+</details>
+
+<details class="qa" id="q3-12" data-level="Advanced">
+<summary><span class="q-num">Q12</span><span class="q-text">What is the difference between MHA, MQA and GQA?</span></summary>
+<div class="ans"><p>MHA uses separate key-value heads for each query head. MQA shares a single set of key-value heads across all query heads. GQA shares key-value heads within groups of query heads, balancing quality and memory efficiency.</p></div>
+</details>
+
+<details class="qa" id="q3-13" data-level="Intermediate">
+<summary><span class="q-num">Q13</span><span class="q-text">What is the difference between semantic search and attention?</span></summary>
+<div class="ans">
+<div class="tbl"><table><thead><tr><th>Semantic search</th><th>Attention</th></tr></thead><tbody>
+<tr><td>Retrieves relevant external information</td><td>Combines information within model representations</td></tr>
+<tr><td>Works across stored documents</td><td>Works across token representations</td></tr>
+<tr><td>Commonly uses document embeddings</td><td>Uses learned Q, K and V projections</td></tr>
+<tr><td>Used in RAG pipelines</td><td>Used inside Transformers</td></tr>
+</tbody></table></div></div>
+</details>
+
+<details class="qa" id="q3-14" data-level="Advanced">
+<summary><span class="q-num">Q14</span><span class="q-text">Can embeddings be converted back into the original text?</span></summary>
+<div class="ans"><p>Embeddings generally do not provide a guaranteed lossless reverse mapping to the original text. However, embedding inversion attacks can sometimes recover information about the original input, so embeddings should not be treated as automatically anonymous or privacy-safe.</p></div>
+</details>
+
+<details class="qa" id="q3-15" data-level="Intermediate">
+<summary><span class="q-num">Q15</span><span class="q-text">Does a cosine similarity of 0.9 mean a document is 90% relevant?</span></summary>
+<div class="ans"><p>No. A cosine similarity score is a mathematical similarity measure, not a calibrated probability of relevance.</p>
+<p>Thresholds should be selected based on empirical evaluation of the embedding model and the business dataset.</p></div>
+</details>
+
+<details class="qa" id="q3-16" data-level="Intermediate">
+<summary><span class="q-num">Q16</span><span class="q-text">What is the difference between retrieval top-K and LLM sampling top-K?</span></summary>
+<div class="ans"><p>Retrieval top-K determines how many candidate documents or chunks are retrieved.</p>
+<p>LLM sampling top-K limits next-token generation to the K highest-scoring candidate tokens.</p>
+<p>They are entirely different concepts despite sharing a name.</p></div>
+</details>
+
+<div class="ch-part" id="c3-pi"><span class="ch-part-label">Part I</span> Business scenario-based questions</div>
+
+<h2 id="s3-39"><span class="sec-num">3.39</span> Business scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q3-s1" data-level="Scenario-based">
+<summary><span class="q-num">S1</span><span class="q-text">Employees cannot find relevant information in thousands of business reports. How would you solve this?</span></summary>
+<div class="ans"><p>I would build a semantic or hybrid document search system using the following architecture:</p>
+<figure class="fig">
+<ol class="flow">
+<li>PDF / Excel / Word Documents</li>
+<li>Text Extraction</li>
+<li>Cleaning and Chunking</li>
+<li>Generate Embeddings</li>
+<li>Store in Vector Search System</li>
+<li>Employee Question</li>
+<li>Keyword + Vector Search</li>
+<li>Reranking</li>
+<li>Relevant Results</li>
+<li>LLM-Generated Answer</li>
+</ol>
+<figcaption>Hybrid document search architecture for business reports</figcaption>
+</figure>
+<p>I would also implement document-level permissions, metadata filtering, citations and retrieval evaluation.</p></div>
+</details>
+
+<details class="qa" id="q3-s2" data-level="Scenario-based">
+<summary><span class="q-num">S2</span><span class="q-text">Your vector search is returning irrelevant documents.</span></summary>
+<div class="ans"><p>I would investigate the following:</p>
+<div class="tbl"><table><thead><tr><th>Possible problem</th><th>Solution</th></tr></thead><tbody>
+<tr><td>Poor chunking</td><td>Improve semantic boundaries and chunk size</td></tr>
+<tr><td>Wrong embedding model</td><td>Evaluate domain-suitable models</td></tr>
+<tr><td>Missing exact keywords</td><td>Introduce hybrid search</td></tr>
+<tr><td>Too many retrieved documents</td><td>Optimize retrieval top-K</td></tr>
+<tr><td>Poor candidate ranking</td><td>Introduce reranking</td></tr>
+<tr><td>Weak similarity threshold</td><td>Calibrate using labelled examples</td></tr>
+<tr><td>Missing metadata filters</td><td>Filter by department, date or document type</td></tr>
+<tr><td>Outdated embeddings</td><td>Re-index updated documents</td></tr>
+<tr><td>Unclear queries</td><td>Apply query rewriting or clarification</td></tr>
+</tbody></table></div></div>
+</details>
+
+<details class="qa" id="q3-s3" data-level="Scenario-based">
+<summary><span class="q-num">S3</span><span class="q-text">Your LLM is very slow when analyzing large reports.</span></summary>
+<div class="ans"><p>I would first determine whether the bottleneck is retrieval, prefill, decoding, network latency or memory pressure.</p>
+<p>Then I would consider document chunking, relevant-context retrieval, prompt caching, context compression, smaller models, efficient attention implementations and batch processing for non-interactive workloads.</p></div>
+</details>
+
+<details class="qa" id="q3-s4" data-level="Scenario-based">
+<summary><span class="q-num">S4</span><span class="q-text">A local AI application crashes when users increase the context window.</span></summary>
+<div class="ans"><p>The likely cause is increased KV cache memory or other runtime memory consumption.</p>
+<p>I would calculate estimated memory requirements before loading the model, monitor available RAM and VRAM, dynamically restrict the context length when necessary and offer users compatible model recommendations.</p></div>
+</details>
+
+<h2 id="s3-40"><span class="sec-num">3.40</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Term</th><th>One-line explanation</th></tr></thead><tbody>
+<tr><td>Token</td><td>Discrete unit of input or output</td></tr>
+<tr><td>Tokenizer</td><td>Converts text into token IDs</td></tr>
+<tr><td>BPE</td><td>Repeatedly merges frequent adjacent units</td></tr>
+<tr><td>WordPiece</td><td>Learns statistically useful subword units</td></tr>
+<tr><td>Embedding</td><td>Continuous numerical representation</td></tr>
+<tr><td>Vector dimensions</td><td>Number of values in a vector</td></tr>
+<tr><td>Cosine similarity</td><td>Direction-based vector similarity</td></tr>
+<tr><td>Euclidean distance</td><td>Straight-line distance between vectors</td></tr>
+<tr><td>Dot product</td><td>Sum of corresponding component products</td></tr>
+<tr><td>ANN</td><td>Approximate nearest-neighbor search</td></tr>
+<tr><td>HNSW</td><td>Graph-based vector search index</td></tr>
+<tr><td>BM25</td><td>Keyword-based relevance ranking</td></tr>
+<tr><td>Hybrid search</td><td>Combines lexical and semantic retrieval</td></tr>
+<tr><td>Reranking</td><td>Reorders initially retrieved candidates</td></tr>
+<tr><td>Bi-encoder</td><td>Encodes inputs independently</td></tr>
+<tr><td>Cross-encoder</td><td>Processes query-document pairs jointly</td></tr>
+<tr><td>Transformer</td><td>Attention-based neural network architecture</td></tr>
+<tr><td>Query</td><td>What information is sought</td></tr>
+<tr><td>Key</td><td>Representation used for matching</td></tr>
+<tr><td>Value</td><td>Information combined by attention</td></tr>
+<tr><td>Self-attention</td><td>Attention within the same sequence</td></tr>
+<tr><td>Cross-attention</td><td>Attention between different representations</td></tr>
+<tr><td>Multi-head attention</td><td>Multiple learned attention projections</td></tr>
+<tr><td>MQA</td><td>Shared key-value heads</td></tr>
+<tr><td>GQA</td><td>Grouped sharing of key-value heads</td></tr>
+<tr><td>RoPE</td><td>Position-dependent rotation of queries and keys</td></tr>
+<tr><td>Softmax</td><td>Converts scores into normalized weights</td></tr>
+<tr><td>Causal mask</td><td>Prevents access to future tokens</td></tr>
+<tr><td>FFN</td><td>Nonlinear per-token transformation</td></tr>
+<tr><td>Residual connection</td><td>Adds input to transformed output</td></tr>
+<tr><td>RMSNorm</td><td>Root mean square normalization</td></tr>
+<tr><td>FlashAttention</td><td>Memory-efficient exact attention</td></tr>
+<tr><td>Sliding window attention</td><td>Attention within a restricted local window</td></tr>
+<tr><td>KV Cache</td><td>Stored key-value representations</td></tr>
+</tbody></table></div>
+
+<h2 id="s3-41"><span class="sec-num">3.41</span> Interview preparation priorities</h2>
+<p>Given the target role's responsibilities, you are more likely to be evaluated on practical AI implementation than on implementing a complete Transformer from scratch.</p>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Interview preparation priority</th></tr></thead><tbody>
+<tr><td>Token counting and context management</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Embeddings and semantic search</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Cosine similarity</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Vector databases</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Chunking and overlapping</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Hybrid search and reranking</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Transformer architecture</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Q, K, V and self-attention</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Attention mathematics</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>Positional encoding</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>KV cache and inference optimization</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>MHA, MQA and GQA</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>FlashAttention</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>FFN and normalization mathematics</td><td><span class="prio" data-p="Low to Medium">Low to Medium</span></td></tr>
+</tbody></table></div>
+<aside class="callout pro"><p>Understand the mathematics, but spend more preparation time on explaining how you would use these concepts to solve actual business problems.</p></aside>

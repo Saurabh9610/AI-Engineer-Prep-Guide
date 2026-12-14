@@ -1,0 +1,72 @@
+[
+ {
+  "name": "Redis",
+  "desc": "In-memory store used for session memory, TTLs and streams.",
+  "cat": "Database"
+ },
+ {
+  "name": "PostgreSQL",
+  "desc": "Durable relational database for long-term memory.",
+  "cat": "Database"
+ },
+ {
+  "name": "pgvector",
+  "desc": "PostgreSQL vector extension with HNSW indexes.",
+  "cat": "Vector search"
+ },
+ {
+  "name": "SQLite",
+  "desc": "Lightweight local persistent database for local assistants.",
+  "cat": "Database"
+ },
+ {
+  "name": "FAISS",
+  "desc": "Local vector similarity search library.",
+  "cat": "Vector search"
+ },
+ {
+  "name": "Qdrant",
+  "desc": "Dedicated vector database.",
+  "cat": "Vector search"
+ },
+ {
+  "name": "Neo4j",
+  "desc": "Graph database for relationship memory.",
+  "cat": "Database"
+ },
+ {
+  "name": "Mem0",
+  "desc": "Memory layer for AI applications.",
+  "cat": "Memory framework"
+ },
+ {
+  "name": "Zep",
+  "desc": "Temporal knowledge-graph memory and context technology.",
+  "cat": "Memory framework"
+ },
+ {
+  "name": "Letta",
+  "desc": "Stateful agents with managed memory layers.",
+  "cat": "Memory framework"
+ },
+ {
+  "name": "Sentence Transformers",
+  "desc": "Embedding model library (all-MiniLM-L6-v2 used here).",
+  "cat": "Python library"
+ },
+ {
+  "name": "NumPy",
+  "desc": "Numerical computing library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "psutil",
+  "desc": "Cross-platform system and memory monitoring library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "llama.cpp",
+  "desc": "Local LLM inference runtime using GGUF models.",
+  "cat": "Inference"
+ }
+]

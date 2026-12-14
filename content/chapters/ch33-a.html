@@ -1,0 +1,385 @@
+<p>This topic is particularly important for your AI Engineer interview because your projects involve millions of judicial documents, large PDFs, OCR, concurrent LLM requests, PostgreSQL, Redis and local LLM inference.</p>
+<p>An interviewer may ask you:</p>
+<ul><li>How would you process a 20 GB file on a machine with 8 GB RAM?</li><li>Why is your Python application consuming excessive memory?</li><li>How would you optimize a slow AI pipeline?</li><li>How would you reduce LLM latency and inference costs?</li><li>How would you identify whether your bottleneck is CPU, GPU, memory, database or network?</li></ul>
+<p>In this topic, we will learn how to identify, measure and resolve these problems.</p>
+<div class="ch-part" id="c33-pa"><span class="ch-part-label">Part A</span> Performance Engineering Fundamentals</div>
+<h2 id="s33-1"><span class="sec-num">33.1</span> What is performance optimization?</h2>
+<p>Performance optimization means improving an application's execution speed, throughput, memory consumption or resource efficiency without compromising its required correctness.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>Latency</td><td>Time required to complete an operation</td></tr><tr><td>Throughput</td><td>Number of operations completed per unit of time</td></tr><tr><td>CPU utilization</td><td>Amount of CPU capacity being used</td></tr><tr><td>GPU utilization</td><td>Amount of GPU processing capacity being used</td></tr><tr><td>Memory footprint</td><td>Amount of memory occupied</td></tr><tr><td>Network bandwidth</td><td>Data transferred per unit of time</td></tr><tr><td>Disk I/O</td><td>Storage read and write activity</td></tr><tr><td>Scalability</td><td>Ability to handle increasing workloads</td></tr><tr><td>Cost efficiency</td><td>Resources or money consumed per successful operation</td></tr></tbody></table></div>
+<h3>Latency vs throughput</h3>
+<p>Suppose two AI processing systems have the following performance.</p>
+<p><strong>System A</strong></p>
+<p>Single worker</p>
+<p>Latency per document</p>
+<p>Throughput</p>
+<p><strong>System B</strong></p>
+<p>10 concurrent workers</p>
+<p>Latency per document</p>
+<p>Throughput</p>
+<p>System A processes an individual document faster, but System B processes more documents overall under the assumed steady workload.</p>
+<p>For interactive AI applications, latency is particularly important. For historical judicial data processing, throughput and cost per document may matter more.</p>
+<h2 id="s33-2"><span class="sec-num">33.2</span> The correct optimization process</h2>
+<p>1</p>
+<p><strong>Measure</strong></p>
+<p>Establish baseline performance</p>
+<p>2</p>
+<p><strong>Profile</strong></p>
+<p>Identify CPU, memory, network and database bottlenecks</p>
+<p>3</p>
+<p><strong>Optimize</strong></p>
+<p>Improve the most expensive operations first</p>
+<p>4</p>
+<p><strong>Benchmark</strong></p>
+<p>Compare results under equivalent conditions</p>
+<p>5</p>
+<p><strong>Validate</strong></p>
+<p>Confirm correctness has not changed</p>
+<p>6</p>
+<p><strong>Monitor</strong></p>
+<p>Detect performance regressions</p>
+<p><strong>Never optimize based purely on assumptions. Measure first.</strong></p>
+<div class="ch-part" id="c33-pb"><span class="ch-part-label">Part B</span> Time and Space Complexity</div>
+<h2 id="s33-3"><span class="sec-num">33.3</span> What is time complexity?</h2>
+<p>Time complexity describes how an algorithm's computational work grows as the input size increases.</p>
+<p>Big O notation commonly describes an asymptotic upper bound on that growth.</p>
+<div class="tbl"><table><thead><tr><th>Complexity</th><th>Name</th><th>Example</th></tr></thead><tbody><tr><td>O(1)</td><td>Constant</td><td>Access a list element by index</td></tr><tr><td>O(log n)</td><td>Logarithmic</td><td>Binary search</td></tr><tr><td>O(n)</td><td>Linear</td><td>Scan a list</td></tr><tr><td>O(n log n)</td><td>Linearithmic</td><td>Efficient comparison sorting</td></tr><tr><td>O(n²)</td><td>Quadratic</td><td>Compare every document with every other document</td></tr><tr><td>O(n³)</td><td>Cubic</td><td>Naive square matrix multiplication</td></tr><tr><td>O(2ⁿ)</td><td>Exponential</td><td>Enumerate all subsets</td></tr><tr><td>O(n!)</td><td>Factorial</td><td>Enumerate all permutations</td></tr></tbody></table></div>
+<h3>How algorithms scale</h3>
+<p>O(n²)</p>
+<p>O(n log n)</p>
+<p>O(n)</p>
+<p>O(log n)</p>
+<p>Illustrative operation counts. Actual execution time depends on implementation and hardware.</p>
+<h2 id="s33-4"><span class="sec-num">33.4</span> Example: Optimize document deduplication</h2>
+<p>Suppose you have one million document identifiers.</p>
+<h3>Inefficient approach — O(n²)</h3>
+<pre class="code" data-lang="python"><code>unique = []
+for document_id in document_ids:
+    if document_id not in unique:
+        unique.append(document_id)</code></pre>
+<p>Every membership check may scan the existing list.</p>
+<h3>Optimized approach — Expected O(n)</h3>
+<pre class="code" data-lang="python"><code>seen = set()
+unique = []
+for document_id in document_ids:
+    if document_id not in seen:
+        seen.add(document_id)
+        unique.append(document_id)</code></pre>
+<p>Set membership is typically O(1) on average.</p>
+<p>Alternatively:</p>
+<pre class="code" data-lang="python"><code>unique = list(dict.fromkeys(document_ids))</code></pre>
+<p>For one million distinct identifiers, the inefficient implementation can perform approximately 500 billion membership comparisons.</p>
+<p>The set-based implementation requires approximately one million membership checks and one million insertions, assuming ordinary hash-table behaviour.</p>
+<p>This is why algorithm selection often produces much larger improvements than minor Python syntax changes.</p>
+<h2 id="s33-5"><span class="sec-num">33.5</span> What is space complexity?</h2>
+<p>Space complexity describes how memory requirements grow with the input size.</p>
+<pre class="code" data-lang="python"><code>def calculate_total(values):
+    total = 0
+    for value in values:
+        total += value
+    return total</code></pre>
+<p>Auxiliary space complexity: O(1), assuming fixed-size numerical representations.</p>
+<p>Compare:</p>
+<pre class="code" data-lang="python"><code>def calculate_squares(values):
+    return [
+        value ** 2
+        for value in values
+    ]</code></pre>
+<p>Auxiliary output space: O(n).</p>
+<h3>Time-space trade-off</h3>
+<p>Sometimes using additional memory improves execution speed.</p>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>Additional memory</th><th>Benefit</th></tr></thead><tbody><tr><td>Set-based deduplication</td><td>Hash table</td><td>Faster membership checks</td></tr><tr><td>Database indexes</td><td>Index storage</td><td>Faster queries</td></tr><tr><td>LRU cache</td><td>Cached results</td><td>Avoid repeated calculations</td></tr><tr><td>KV cache</td><td>Attention key/value tensors</td><td>Faster LLM decoding</td></tr><tr><td>Precomputed summaries</td><td>Aggregated records</td><td>Faster dashboard loading</td></tr></tbody></table></div>
+<p>Optimization does not always mean minimizing both time and memory simultaneously.</p>
+<h2 id="s33-6"><span class="sec-num">33.6</span> Python data structure complexity</h2>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>List</th><th>Set</th><th>Dictionary</th></tr></thead><tbody><tr><td>Membership lookup</td><td>O(n)</td><td>O(1) average</td><td>O(1) average for keys</td></tr><tr><td>Append</td><td>O(1) amortized</td><td>—</td><td>—</td></tr><tr><td>Insert at beginning</td><td>O(n)</td><td>—</td><td>—</td></tr><tr><td>Add key or element</td><td>—</td><td>O(1) average</td><td>O(1) average</td></tr><tr><td>Index access</td><td>O(1)</td><td>—</td><td>Key-based lookup</td></tr><tr><td>Remove first element</td><td>O(n)</td><td>—</td><td>—</td></tr></tbody></table></div>
+<p>For queue-like operations, prefer <code>collections.deque</code>.</p>
+<pre class="code" data-lang="python"><code>from collections import deque
+queue = deque()
+queue.append("DOC101")
+queue.append("DOC102")
+document = queue.popleft()</code></pre>
+<p><code>popleft()</code> is O(1), unlike removing the first element of an ordinary Python list.</p>
+<div class="ch-part" id="c33-pc"><span class="ch-part-label">Part C</span> Python Internal Working and Memory Management</div>
+<h2 id="s33-7"><span class="sec-num">33.7</span> How does Python store objects?</h2>
+<p>Consider:</p>
+<pre class="code" data-lang="text"><code>a = [10, 20, 30]b = a</code></pre>
+<p>Python does not create two independent lists.</p>
+<p>Both names reference the same list object.</p>
+<p>Therefore:</p>
+<pre class="code" data-lang="text"><code>b.append(40)print(a)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="json"><code>[10, 20, 30, 40]</code></pre>
+<p>Python variables are names referencing objects.</p>
+<h2 id="s33-8"><span class="sec-num">33.8</span> Stack vs heap memory</h2>
+<div class="tbl"><table><thead><tr><th>Stack and execution frames</th><th>Heap</th></tr></thead><tbody><tr><td>Associated with function execution</td><td>Contains dynamically allocated objects</td></tr><tr><td>Tracks execution context and local references</td><td>Stores objects such as lists and dictionaries</td></tr><tr><td>Managed through execution lifecycle</td><td>Managed through Python and underlying memory allocators</td></tr></tbody></table></div>
+<p>The exact internal representation depends on the Python implementation and version.</p>
+<p>In CPython, objects are generally allocated in heap-managed memory, while execution frames track the information required to execute functions.</p>
+<h2 id="s33-9"><span class="sec-num">33.9</span> Reference counting</h2>
+<p>CPython uses reference counting as an important part of its memory-management mechanism.</p>
+<pre class="code" data-lang="python"><code>import sys
+a = [1, 2, 3]
+b = aprint(sys.getrefcount(a))</code></pre>
+<p>The list has multiple references.</p>
+<p>Note that <code>sys.getrefcount()</code> itself introduces a temporary reference, and exact values can vary.</p>
+<p>When an ordinary object's reference count reaches zero, CPython can usually deallocate it immediately.</p>
+<pre class="code" data-lang="text"><code>del a</code></pre>
+<p>This removes the name <code>a</code>, but does not necessarily delete the underlying list because <code>b</code> still references it.</p>
+<h2 id="s33-10"><span class="sec-num">33.10</span> What is garbage collection?</h2>
+<p>Garbage collection automatically identifies and reclaims certain objects that are no longer reachable.</p>
+<p>Reference counting alone cannot always handle circular references.</p>
+<pre class="code" data-lang="python"><code>a = []
+b = []
+a.append(b)
+b.append(a)
+del a
+del b</code></pre>
+<p>The two lists still reference each other even after the external names are removed.</p>
+<p>CPython's cyclic garbage collector helps detect and reclaim unreachable reference cycles.</p>
+<pre class="code" data-lang="python"><code>import gc
+collected = gc.collect()
+print(collected)</code></pre>
+<p>Manually calling <code>gc.collect()</code> repeatedly is not a universal memory optimization technique. It can introduce unnecessary processing overhead.</p>
+<h2 id="s33-11"><span class="sec-num">33.11</span> Does deleting an object immediately reduce RAM usage?</h2>
+<p>Not necessarily.</p>
+<pre class="code" data-lang="text"><code>data = [0] * 10_000_000del data</code></pre>
+<p>Python may reclaim the object while the underlying memory allocator retains memory for future allocations.</p>
+<p>Consequently, operating-system process memory measurements may not immediately decrease.</p>
+<p>Distinguish between:</p>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th></tr></thead><tbody><tr><td>Object deallocation</td><td>Python object no longer occupies active object storage</td></tr><tr><td>Allocator reuse</td><td>Memory retained for subsequent allocations</td></tr><tr><td>RSS reduction</td><td>Memory released from the process's resident footprint</td></tr><tr><td>Memory leak</td><td>Memory remains unnecessarily retained over time</td></tr></tbody></table></div>
+<p>High RSS alone does not prove that an application has a memory leak.</p>
+<div class="ch-part" id="c33-pd"><span class="ch-part-label">Part D</span> Memory Leaks and Memory Optimization</div>
+<h2 id="s33-12"><span class="sec-num">33.12</span> What is a memory leak?</h2>
+<p>A memory leak occurs when memory remains unnecessarily occupied because resources or objects are not properly released.</p>
+<p>In Python, a common problem is retaining references to objects that are no longer needed.</p>
+<h3>Example from an AI application</h3>
+<pre class="code" data-lang="python"><code>response_history = []
+async def analyze_document(document):
+    result = await call_llm(document)
+    response_history.append(result)
+    return result</code></pre>
+<p>Every completed response remains in the global list.</p>
+<p>If one response occupies approximately 100 KB and the application processes 100,000 responses:</p>
+<tex-block>100000\times100\text{ KB}=10\text{ GB}</tex-block>
+<p>This excludes additional Python object overhead.</p>
+<h2 id="s33-13"><span class="sec-num">33.13</span> Common causes of Python memory leaks</h2>
+<div class="tbl"><table><thead><tr><th>Cause</th><th>Example</th></tr></thead><tbody><tr><td>Unbounded global collections</td><td>Store every completed LLM response</td></tr><tr><td>Unbounded caches</td><td>Cache every document permanently</td></tr><tr><td>Unclosed resources</td><td>Files, connections and response objects</td></tr><tr><td>Retained tasks</td><td>Completed asyncio tasks remain registered</td></tr><tr><td>Accumulated results</td><td>Store every batch response in memory</td></tr><tr><td>Unbounded queues</td><td>Producers overwhelm consumers</td></tr><tr><td>Retained exception objects</td><td>Tracebacks retain execution frames</td></tr><tr><td>Native library allocations</td><td>OCR or inference resources not released</td></tr><tr><td>Event subscriptions</td><td>Listeners remain registered after use</td></tr></tbody></table></div>
+<h2 id="s33-14"><span class="sec-num">33.14</span> Memory leak example from your Interact architecture</h2>
+<p>Consider your <code>RUNNING_INTERACT_TASKS</code> registry.</p>
+<pre class="code" data-lang="python"><code>RUNNING_INTERACT_TASKS = {}
+async def interact(session_id):
+    cancel_event = asyncio.Event()
+    RUNNING_INTERACT_TASKS[session_id] = cancel_event
+    await process_session(session_id)</code></pre>
+<p>If the session finishes but its entry is never removed, the registry continuously grows.</p>
+<h3>Improved implementation</h3>
+<pre class="code" data-lang="python"><code>import asyncio
+RUNNING_INTERACT_TASKS = {}
+async def interact(session_id):
+    cancel_event = asyncio.Event()
+    RUNNING_INTERACT_TASKS[session_id] = cancel_event
+    try:
+        await process_session(
+            session_id,
+            cancel_event
+        )
+    finally:
+        if RUNNING_INTERACT_TASKS.get(
+            session_id
+        ) is cancel_event:
+            RUNNING_INTERACT_TASKS.pop(
+                session_id,
+                None
+            )</code></pre>
+<p>The identity check helps avoid deleting a newer registry entry belonging to the same session ID.</p>
+<p>For distributed workers, this registry must not be treated as shared or durable state.</p>
+<h2 id="s33-15"><span class="sec-num">33.15</span> Shallow copy vs deep copy</h2>
+<pre class="code" data-lang="python"><code>import copy
+original = {
+    "documents": ["DOC101", "DOC102"]}
+shallow = copy.copy(original)
+deep = copy.deepcopy(original)</code></pre>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Behaviour</th></tr></thead><tbody><tr><td>Assignment</td><td>References the same object</td></tr><tr><td>Shallow copy</td><td>Copies the outer object; nested objects may be shared</td></tr><tr><td>Deep copy</td><td>Recursively copies supported nested objects</td></tr></tbody></table></div>
+<p>Unnecessary deep copies of large documents or DataFrames can consume substantial memory.</p>
+<pre class="code" data-lang="python"><code>copied_document = copy.deepcopy(large_document)</code></pre>
+<p>Before copying, determine whether independent mutable state is actually required.</p>
+<h2 id="s33-16"><span class="sec-num">33.16</span> <code>__slots__</code> for memory-efficient objects</h2>
+<p>Ordinary Python class instances commonly maintain an instance dictionary.</p>
+<p>For applications creating millions of small objects, <code>__slots__</code> can reduce per-instance memory overhead.</p>
+<pre class="code" data-lang="python"><code>class Document:
+    __slots__ = (
+        "document_id",
+        "court",
+        "year"
+    )
+    def __init__(self, document_id, court, year):
+        self.document_id = document_id
+        self.court = court
+        self.year = year</code></pre>
+<p>Using dataclasses:</p>
+<pre class="code" data-lang="python"><code>from dataclasses import dataclass
+@dataclass(slots=True)
+class Document:
+    document_id: str
+    court: str
+    year: int</code></pre>
+<p>This can be useful when representing large collections of judicial metadata records.</p>
+<p>However, the savings depend on object structure, and slots restrict ordinary dynamic attribute creation.</p>
+<div class="ch-part" id="c33-pe"><span class="ch-part-label">Part E</span> Performance Profiling</div>
+<h2 id="s33-17"><span class="sec-num">33.17</span> What is profiling?</h2>
+<p>Profiling measures how an application spends its execution time and resources.</p>
+<p>Suppose your judicial processing pipeline takes 100 seconds per representative batch.</p>
+<h3>Example pipeline performance breakdown</h3>
+<p>Download</p>
+<p>10s</p>
+<p>PDF parsing</p>
+<p>5s</p>
+<p>OCR</p>
+<p>40s</p>
+<p>LLM inference</p>
+<p>35s</p>
+<p>Validation</p>
+<p>7s</p>
+<p>Database writes</p>
+<p>3s</p>
+<p>OCR and inference account for 75% of execution time in this illustrative sequential workload.</p>
+<p>Optimizing database writes by 50% saves only 1.5 seconds.</p>
+<p>Optimizing OCR by 50% saves 20 seconds.</p>
+<p>Focus on the measured bottleneck.</p>
+<h2 id="s33-18"><span class="sec-num">33.18</span> Important Python profiling tools</h2>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Purpose</th></tr></thead><tbody><tr><td><code>time.perf_counter()</code></td><td>Measure elapsed time</td></tr><tr><td><code>timeit</code></td><td>Benchmark small code snippets</td></tr><tr><td><code>cProfile</code></td><td>Function-level execution profiling</td></tr><tr><td><code>pstats</code></td><td>Analyze profiling results</td></tr><tr><td><code>tracemalloc</code></td><td>Track Python memory allocations</td></tr><tr><td><code>psutil</code></td><td>Monitor process and system resources</td></tr><tr><td><code>line_profiler</code></td><td>Line-level execution profiling</td></tr><tr><td>py-spy</td><td>Sampling profiler</td></tr><tr><td>Scalene</td><td>CPU and memory profiling</td></tr><tr><td>Memray</td><td>Memory allocation profiling</td></tr><tr><td>SnakeViz</td><td>Visualize profiling results</td></tr></tbody></table></div>
+<h2 id="s33-19"><span class="sec-num">33.19</span> Measure execution time using <code>perf_counter()</code></h2>
+<pre class="code" data-lang="python"><code>import time
+start = time.perf_counter()
+r
+e
+s
+u
+l
+t = s
+u
+m(range(1
+_000
+_000))
+end = time.perf_counter()
+print(
+    f"Execution time: {end - start:.6f}s")</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p><code>perf_counter()</code> is suitable for measuring elapsed durations because it uses a high-resolution monotonic performance clock.</p>
+<h3>Reusable timing decorator</h3>
+<pre class="code" data-lang="python"><code>import time
+from functools import wraps
+def measure_time(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        try:
+            return func(*args, **kwargs)
+        finally:
+            elapsed = time.perf_counter() - start
+            print(
+                f"{func.__name__}: {elapsed:.4f}s"
+            )
+    return wrapper</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>@measure_time
+def process_documents():
+    r
+e
+t
+u
+r
+n sum(range(1
+_000
+_000))
+process_documents()</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>For asynchronous functions, the decorator must await the coroutine to measure its execution rather than merely measuring coroutine creation.</p>
+<h2 id="s33-20"><span class="sec-num">33.20</span> Benchmark small operations using <code>timeit</code></h2>
+<pre class="code" data-lang="python"><code>import timeit
+list_time = timeit.timeit(
+    "99999 in values",
+    setup="values = list(range(100000))",
+    number=1000)
+set_time = timeit.timeit(
+    "99999 in values",
+    setup="values = set(range(100000))",
+    number=1000)
+print("List:", list_time)
+print("Set:", set_time)</code></pre>
+<p>This compares repeated list and set membership operations.</p>
+<p>The setup phase is excluded from the measured operations. If your application constructs a set for every lookup, its construction cost must also be considered.</p>
+<h2 id="s33-21"><span class="sec-num">33.21</span> What is cProfile?</h2>
+<p><code>cProfile</code> measures function calls and execution time.</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>python -m cProfile -s cumulative main.py</code></pre>
+<p>Alternatively:</p>
+<pre class="code" data-lang="python"><code>import cProfile
+import pstats
+profiler = cProfile.Profile()
+profiler.enable()
+process_documents()
+profiler.disable()
+stats = pstats.Stats(profiler)
+stats.sort_stats("cumulative")
+stats.print_stats(20)</code></pre>
+<h3>Understanding cProfile output</h3>
+<div class="tbl"><table><thead><tr><th>Column</th><th>Meaning</th></tr></thead><tbody><tr><td><code>ncalls</code></td><td>Number of function calls</td></tr><tr><td><code>tottime</code></td><td>Time spent directly inside the function, excluding subcalls</td></tr><tr><td><code>percall</code></td><td>Time per call according to the corresponding time column</td></tr><tr><td><code>cumtime</code></td><td>Time spent inside the function including subcalls</td></tr><tr><td><code>filename:lineno(function)</code></td><td>Source location</td></tr></tbody></table></div>
+<p>Suppose a report shows:</p>
+<div class="tbl"><table><thead><tr><th>Function</th><th class="num">Calls</th><th class="num">Total time</th><th class="num">Cumulative time</th></tr></thead><tbody><tr><td><code>process_documents</code></td><td class="num">1</td><td class="num">0.1s</td><td class="num">100s</td></tr><tr><td><code>run_ocr</code></td><td class="num">500</td><td class="num">2s</td><td class="num">40s</td></tr><tr><td><code>call_llm</code></td><td class="num">500</td><td class="num">1s</td><td class="num">35s</td></tr><tr><td><code>validate_result</code></td><td class="num">500</td><td class="num">7s</td><td class="num">7s</td></tr></tbody></table></div>
+<p><code>process_documents()</code> has the highest cumulative time because it coordinates other operations.</p>
+<p>You should investigate expensive child operations rather than automatically optimizing the parent function.</p>
+<p>These timings are illustrative. Profiling itself also adds some overhead.</p>
+<div class="ch-part" id="c33-pf"><span class="ch-part-label">Part F</span> Memory Profiling</div>
+<h2 id="s33-22"><span class="sec-num">33.22</span> What is tracemalloc?</h2>
+<p><code>tracemalloc</code> is a built-in Python module for tracing Python memory allocations.</p>
+<pre class="code" data-lang="python"><code>import tracemalloc
+tracemalloc.start()
+data = [
+    str(i)
+    for i in r
+ange(1
+_000
+_000)]
+current, peak = tracemalloc.get_traced_memory()
+print(
+    f"Current: {current / 1024**2:.2f} MiB")
+print(
+    f"Peak: {peak / 1024**2:.2f} MiB")
+tracemalloc.stop()</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>Current memory</td><td>Currently traced allocations</td></tr><tr><td>Peak memory</td><td>Highest traced allocation total since tracking began</td></tr></tbody></table></div>
+<p><code>tracemalloc</code> does not necessarily capture every allocation made by native libraries, GPU runtimes or external subprocesses.</p>
+<h2 id="s33-23"><span class="sec-num">33.23</span> Identify growing allocations</h2>
+<pre class="code" data-lang="python"><code>import tracemalloc
+tracemalloc.start()
+before = tracemalloc.take_snapshot()
+process_documents()
+after = tracemalloc.take_snapshot()
+differences = after.compare_to(
+    before,
+    "lineno")
+for stat in differences[:10]:
+    print(stat)</code></pre>
+<p>This shows which source locations increased their traced memory allocations.</p>
+<p>For a suspected leak, take snapshots across multiple repeated processing cycles rather than relying on one isolated measurement.</p>
+<h2 id="s33-24"><span class="sec-num">33.24</span> What is psutil?</h2>
+<p><code>psutil</code> provides information about system and process resource usage.</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install psutil</code></pre>
+<pre class="code" data-lang="python"><code>import os
+import psutil
+process = psutil.Process(os.getpid())
+memory = process.memory_info()
+print(
+    "RSS:",
+    memory.rss / 1024**2,
+    "MiB")
+print(
+    "VMS:",
+    memory.vms / 1024**2,
+    "MiB")
+print(
+    "CPU:",
+    process.cpu_percent(interval=1))</code></pre>
+<h3>RSS vs VMS vs USS</h3>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>RSS</td><td>Resident physical memory associated with the process</td></tr><tr><td>VMS</td><td>Virtual memory address-space usage</td></tr><tr><td>USS</td><td>Memory unique to the process</td></tr><tr><td>PSS</td><td>Shared memory proportionally allocated among processes</td></tr></tbody></table></div>
+<p>VMS can be large without indicating equivalent physical RAM consumption.</p>
+<p>For multiprocess OCR workers, RSS values can include shared memory, so simply adding their RSS values can overestimate unique memory consumption.</p>
+

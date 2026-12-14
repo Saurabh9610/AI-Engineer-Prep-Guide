@@ -1,0 +1,780 @@
+<div class="ch-part" id="c20-pm"><span class="ch-part-label">Part M</span> Asynchronous Context Managers</div>
+<h2 id="s20-66"><span class="sec-num">20.66</span> What is an asynchronous context manager?</h2>
+<p>An asynchronous context manager supports asynchronous resource acquisition and cleanup.</p>
+<pre class="code" data-lang="python"><code>async with resource:
+
+    await perform_operation()</code></pre>
+<p>It implements:</p>
+<pre class="code" data-lang="python"><code>__aenter__()
+__aexit__()</code></pre>
+<h3>Example</h3>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+class AsyncResource:
+
+    async def __aenter__(self):
+
+        await asyncio.sleep(0.5)
+
+        print("Resource acquired")
+
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type,
+        exc_value,
+        traceback
+    ):
+
+        await asyncio.sleep(0.5)
+
+        print("Resource released")</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>async def main():
+
+    async with AsyncResource():
+
+        print("Processing")
+
+
+asyncio.run(main())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Resource acquired
+Processing
+Resource released</code></pre>
+<h2 id="s20-67"><span class="sec-num">20.67</span> <code>asynccontextmanager</code></h2>
+<pre class="code" data-lang="python"><code>from contextlib import asynccontextmanager
+
+
+@asynccontextmanager
+async def managed_connection():
+
+    connection = await create_connection()
+
+    try:
+
+        yield connection
+
+    finally:
+
+        await connection.close()</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>async with managed_connection() as connection:
+
+    result = await connection.fetch_data()</code></pre>
+<p>The actual connection methods depend on the database or service library.</p>
+<p>This pattern is particularly useful when connection initialization or cleanup requires asynchronous I/O.</p>
+<h2 id="s20-68"><span class="sec-num">20.68</span> FastAPI lifespan management</h2>
+<p>Instead of creating a new LLM client for every request, you can manage a reusable client through the application's lifespan.</p>
+<pre class="code" data-lang="python"><code>from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from anthropic import AsyncAnthropic
+
+
+@asynccontextmanager
+async def lifespan(app):
+
+    client = AsyncAnthropic()
+
+    app.state.llm_client = client
+
+    try:
+
+        yield
+
+    finally:
+
+        await client.close()
+
+
+app = FastAPI(
+    lifespan=lifespan
+)</code></pre>
+<p>Access the client:</p>
+<pre class="code" data-lang="python"><code>@app.get("/health")
+async def health(request: Request):
+
+    client = request.app.state.llm_client
+
+    return {
+
+        "client_initialized": (
+            client is not None
+        )
+    }</code></pre>
+<h3>Lifecycle</h3>
+<figure class="fig">
+<ol class="flow"><li>FastAPI Worker Starts</li><li>Initialize Shared Client</li><li>Accept Requests</li><li>Reuse Client and Connections</li><li>Application Shutdown</li><li>Close Client</li></ol>
+</figure>
+<p>Benefits include connection reuse, explicit resource ownership and predictable shutdown cleanup.</p>
+<p>Each worker process generally has its own application lifespan and client instance.</p>
+<h2 id="s20-69"><span class="sec-num">20.69</span> Useful <code>contextlib</code> utilities</h2>
+<div class="tbl"><table><thead><tr><th>Utility</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>contextmanager</code></td><td>Create a synchronous context manager from a generator</td></tr>
+<tr><td><code>asynccontextmanager</code></td><td>Create an asynchronous context manager</td></tr>
+<tr><td><code>closing</code></td><td>Call an object's <code>close()</code> when exiting</td></tr>
+<tr><td><code>aclosing</code></td><td>Call an object's <code>aclose()</code> asynchronously</td></tr>
+<tr><td><code>suppress</code></td><td>Suppress explicitly selected exceptions</td></tr>
+<tr><td><code>nullcontext</code></td><td>Provide an optional no-operation context</td></tr>
+<tr><td><code>ExitStack</code></td><td>Manage a dynamic collection of contexts</td></tr>
+<tr><td><code>AsyncExitStack</code></td><td>Manage synchronous and asynchronous contexts</td></tr>
+</tbody></table></div>
+<h3>Example: Safely stop consuming an async generator</h3>
+<pre class="code" data-lang="python"><code>from contextlib import aclosing
+
+
+async with aclosing(stream_data()) as stream:
+
+    async for chunk in stream:
+
+        print(chunk)
+
+        if should_stop(chunk):
+
+            break</code></pre>
+<p>The context manager ensures that the generator is explicitly closed when leaving the block.</p>
+<div class="ch-part" id="c20-pn"><span class="ch-part-label">Part N</span> Important Python Decorators You Already Use</div>
+<h2 id="s20-70"><span class="sec-num">20.70</span> Built-in and standard-library decorators</h2>
+<div class="tbl"><table><thead><tr><th>Decorator</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>@property</code></td><td>Attribute-style method access</td></tr>
+<tr><td><code>@classmethod</code></td><td>Bind method to class</td></tr>
+<tr><td><code>@staticmethod</code></td><td>Method without automatic instance or class binding</td></tr>
+<tr><td><code>@abstractmethod</code></td><td>Define required abstract methods</td></tr>
+<tr><td><code>@dataclass</code></td><td>Generate data-oriented class methods</td></tr>
+<tr><td><code>@lru_cache</code></td><td>Cache function results</td></tr>
+<tr><td><code>@cache</code></td><td>Unbounded memoization</td></tr>
+<tr><td><code>@wraps</code></td><td>Preserve wrapped-function metadata</td></tr>
+<tr><td><code>@contextmanager</code></td><td>Create generator-based context manager</td></tr>
+<tr><td><code>@asynccontextmanager</code></td><td>Create asynchronous context manager</td></tr>
+<tr><td><code>@singledispatch</code></td><td>Dispatch according to argument type</td></tr>
+<tr><td><code>@total_ordering</code></td><td>Generate selected comparison methods</td></tr>
+<tr><td><code>@cached_property</code></td><td>Cache a computed instance attribute</td></tr>
+</tbody></table></div>
+<h2 id="s20-71"><span class="sec-num">20.71</span> Framework-specific decorators</h2>
+<div class="tbl"><table><thead><tr><th>Decorator</th><th>Framework or application</th></tr></thead><tbody>
+<tr><td><code>@app.get()</code></td><td>Register FastAPI GET endpoint</td></tr>
+<tr><td><code>@app.post()</code></td><td>Register FastAPI POST endpoint</td></tr>
+<tr><td><code>@login_required</code></td><td>Django authentication requirement</td></tr>
+<tr><td><code>@transaction.atomic</code></td><td>Django database transaction</td></tr>
+<tr><td><code>@pytest.mark.parametrize</code></td><td>Parameterized tests</td></tr>
+<tr><td><code>@shared_task</code></td><td>Celery background task registration</td></tr>
+<tr><td><code>@tool</code></td><td>Register tools in compatible AI agent frameworks</td></tr>
+</tbody></table></div>
+<p>Not all decorators simply wrap execution. Some register functions, modify classes or attach framework-specific metadata.</p>
+<h2 id="s20-72"><span class="sec-num">20.72</span> How does <code>@app.get()</code> work conceptually?</h2>
+<pre class="code" data-lang="python"><code>@app.get("/reports")
+def get_reports():
+
+    return {"reports": []}</code></pre>
+<p>Conceptually:</p>
+<pre class="code" data-lang="python"><code>def get_reports():
+
+    return {"reports": []}
+
+
+get_reports = app.get(
+    "/reports"
+)(get_reports)</code></pre>
+<p>FastAPI's decorator registers the function as the handler for the corresponding route.</p>
+<p>A simplified implementation of a route registry could look like this:</p>
+<pre class="code" data-lang="python"><code>routes = {}
+
+
+def route(path):
+
+    def decorator(function):
+
+        routes[path] = function
+
+        return function
+
+    return decorator</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>@route("/reports")
+def get_reports():
+
+    return ["Report 1", "Report 2"]</code></pre>
+<pre class="code" data-lang="python"><code>print(
+    routes["/reports"]()
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>['Report 1', 'Report 2']</code></pre>
+<p>The decorator registers the function without necessarily changing its behaviour.</p>
+<p>This same principle can be used to create a tool registry for AI agents.</p>
+<div class="ch-part" id="c20-po"><span class="ch-part-label">Part O</span> Practical Project — Memory-Efficient Document Processing Framework</div>
+<aside class="callout tip" data-title="Connect to your experience"><p>This exercise combines the major concepts from this chapter and is relevant to your judicial document-processing pipeline.</p></aside>
+<h2 id="s20-73"><span class="sec-num">20.73</span> Problem statement</h2>
+<p>Suppose you need to process one million document metadata records.</p>
+<p>The system must read records incrementally, validate data, process bounded batches, track execution time, retry temporary failures and safely release resources.</p>
+<h3>Architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>JSONL File</li><li>Generator: Read Metadata</li><li>Generator: Validate Records</li><li>Generator: Create Batches</li><li>Async Processing Service</li><li>Concurrency Control</li><li>LLM / Extraction API</li><li>Persist Results</li></ol>
+</figure>
+<h2 id="s20-74"><span class="sec-num">20.74</span> Step 1: Read JSONL incrementally</h2>
+<pre class="code" data-lang="python"><code>import json
+
+
+def read_jsonl(file_path):
+
+    with open(
+        file_path,
+        encoding="utf-8"
+    ) as file:
+
+        for line in file:
+
+            if line.strip():
+
+                yield json.loads(line)</code></pre>
+<p>JSONL stores separate JSON objects on individual lines.</p>
+<pre class="code" data-lang="json"><code>{"id": "DOC1", "text": "First document"}
+{"id": "DOC2", "text": "Second document"}
+{"id": "DOC3", "text": "Third document"}</code></pre>
+<p>Unlike a giant JSON array, JSONL can conveniently be processed one line at a time.</p>
+<h2 id="s20-75"><span class="sec-num">20.75</span> Step 2: Validate records lazily</h2>
+<pre class="code" data-lang="python"><code>def validate_records(records):
+
+    for record in records:
+
+        if not isinstance(record, dict):
+            continue
+
+        if not record.get("id"):
+            continue
+
+        if not record.get("text"):
+            continue
+
+        yield record</code></pre>
+<p>In a production pipeline, rejected records should be recorded with failure reasons rather than silently discarded.</p>
+<h2 id="s20-76"><span class="sec-num">20.76</span> Step 3: Process bounded batches asynchronously</h2>
+<p>Using our previously defined decorators:</p>
+<pre class="code" data-lang="python"><code>@limit_concurrency(10)
+@async_retry(
+    attempts=3,
+    exceptions=(TimeoutError, ConnectionError)
+)
+@async_measure_time
+async def process_document(document):
+
+    await asyncio.sleep(0.1)
+
+    return {
+
+        "document_id": document["id"],
+
+        "status": "completed"
+    }</code></pre>
+<p>This example simulates an LLM request.</p>
+<p>The decorator ordering means:</p>
+<div class="tbl"><table><thead><tr><th>Decorator</th><th>Behaviour</th></tr></thead><tbody>
+<tr><td>Concurrency limiter</td><td>Holds a slot for the logical operation</td></tr>
+<tr><td>Retry decorator</td><td>Retries supported transient failures</td></tr>
+<tr><td>Timing decorator</td><td>Measures each individual attempt</td></tr>
+</tbody></table></div>
+<p>The semaphore remains occupied during retry backoff. In some architectures, releasing concurrency capacity between attempts may be preferable.</p>
+<h2 id="s20-77"><span class="sec-num">20.77</span> Step 4: Execute the complete pipeline</h2>
+<pre class="code" data-lang="python"><code>async def process_dataset(file_path):
+
+    records = read_jsonl(file_path)
+
+    try:
+
+        validated = validate_records(
+            records
+        )
+
+        batches = batch_iterator(
+            validated,
+            batch_size=100
+        )
+
+        for batch in batches:
+
+            results = await asyncio.gather(
+
+                *[
+                    process_document(document)
+
+                    for document in batch
+                ],
+
+                return_exceptions=True
+            )
+
+            for document, result in zip(
+                batch,
+                results,
+                strict=True
+            ):
+
+                if isinstance(
+                    result,
+                    Exception
+                ):
+
+                    print({
+                        "document_id": document["id"],
+                        "status": "failed"
+                    })
+
+                elif isinstance(
+                    result,
+                    asyncio.CancelledError
+                ):
+
+                    raise result
+
+                else:
+
+                    print(result)
+
+    finally:
+
+        records.close()</code></pre>
+<p>Execute:</p>
+<pre class="code" data-lang="python"><code>asyncio.run(
+
+    process_dataset(
+        "documents.jsonl"
+    )
+)</code></pre>
+<h3>Why is this architecture efficient?</h3>
+<p>Suppose one million documents must be processed.</p>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th class="num">Configuration</th></tr></thead><tbody>
+<tr><td>Total documents</td><td class="num">1,000,000</td></tr>
+<tr><td>Batch size</td><td class="num">100</td></tr>
+<tr><td>Maximum concurrent operations</td><td class="num">10</td></tr>
+<tr><td>Approximate batches</td><td class="num">10,000</td></tr>
+</tbody></table></div>
+<p>Instead of creating one million asynchronous tasks simultaneously, the application handles one bounded batch at a time.</p>
+<p>The source records are read lazily, and intermediate results are not retained indefinitely.</p>
+<h3>Production improvements</h3>
+<p>A real implementation would introduce persistent checkpoints, dead-letter handling, idempotency, asynchronous storage operations, distributed rate limiting, bounded queues and durable result persistence.</p>
+<div class="ch-part" id="c20-pp"><span class="ch-part-label">Part P</span> Tricky Output-Based Interview Questions</div>
+<h2 id="s20-78"><span class="sec-num">20.78</span> Tricky output-based questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q20-t1" data-level="Coding"><summary><span class="q-num">Q1</span><span class="q-text">When does generator execution begin?</span></summary><div class="ans"><pre class="code" data-lang="python"><code>def demo():
+
+    print("Started")
+
+    yield 10
+
+
+generator = demo()
+
+print("Created")
+
+print(next(generator))</code></pre>
+<p><strong>Output:</strong></p>
+<pre class="code" data-lang="output"><code>Created
+Started
+10</code></pre>
+<p>The generator body begins executing when the generator is advanced.</p></div></details>
+<details class="qa" id="q20-t2" data-level="Coding"><summary><span class="q-num">Q2</span><span class="q-text">Generator exhaustion</span></summary><div class="ans"><pre class="code" data-lang="python"><code>generator = (
+    x for x in range(3)
+)
+
+print(sum(generator))
+
+print(sum(generator))</code></pre>
+<p><strong>Output:</strong></p>
+<pre class="code" data-lang="output"><code>3
+0</code></pre>
+<p>The first <code>sum()</code> exhausts the generator.</p></div></details>
+<details class="qa" id="q20-t3" data-level="Coding"><summary><span class="q-num">Q3</span><span class="q-text"><code>return</code> inside a generator</span></summary><div class="ans"><pre class="code" data-lang="python"><code>def generate():
+
+    yield 1
+
+    return 2
+
+    yield 3
+
+
+print(list(generate()))</code></pre>
+<p><strong>Output:</strong></p>
+<pre class="code" data-lang="output"><code>[1]</code></pre>
+<p>The return value terminates the generator. It is not yielded as an element.</p></div></details>
+<details class="qa" id="q20-t4" data-level="Coding"><summary><span class="q-num">Q4</span><span class="q-text">Is <code>range()</code> a generator?</span></summary><div class="ans"><pre class="code" data-lang="python"><code>numbers = range(5)
+
+print(type(numbers))
+
+print(list(numbers))
+print(list(numbers))</code></pre>
+<p><strong>Output:</strong></p>
+<pre class="code" data-lang="output"><code>&lt;class 'range'&gt;
+[0, 1, 2, 3, 4]
+[0, 1, 2, 3, 4]</code></pre>
+<p><code>range</code> is a memory-efficient immutable sequence, not a generator.</p>
+<p>It supports indexing and repeated iteration.</p></div></details>
+<details class="qa" id="q20-t5" data-level="Coding"><summary><span class="q-num">Q5</span><span class="q-text">Generator expressions and changing variables</span></summary><div class="ans"><pre class="code" data-lang="python"><code>factor = 2
+
+generator = (
+    x * factor
+    for x in range(3)
+)
+
+factor = 10
+
+print(list(generator))</code></pre>
+<p><strong>Output:</strong></p>
+<pre class="code" data-lang="output"><code>[0, 10, 20]</code></pre>
+<p>The multiplication is evaluated when the generator produces each value.</p></div></details>
+<details class="qa" id="q20-t6" data-level="Coding"><summary><span class="q-num">Q6</span><span class="q-text">Multiple independent iterators</span></summary><div class="ans"><pre class="code" data-lang="python"><code>numbers = [1, 2, 3]
+
+a = iter(numbers)
+
+b = iter(numbers)
+
+print(next(a))
+print(next(a))
+print(next(b))</code></pre>
+<p><strong>Output:</strong></p>
+<pre class="code" data-lang="output"><code>1
+2
+1</code></pre>
+<p>Both iterators maintain independent positions.</p></div></details>
+<details class="qa" id="q20-t7" data-level="Coding"><summary><span class="q-num">Q7</span><span class="q-text"><code>iter()</code> on an existing iterator</span></summary><div class="ans"><pre class="code" data-lang="python"><code>a = iter([1, 2, 3])
+
+b = iter(a)
+
+print(a is b)
+
+print(next(a))
+
+print(next(b))</code></pre>
+<p><strong>Output:</strong></p>
+<pre class="code" data-lang="output"><code>True
+1
+2</code></pre>
+<p>An iterator's <code>__iter__()</code> method returns itself.</p></div></details>
+<details class="qa" id="q20-t8" data-level="Coding"><summary><span class="q-num">Q8</span><span class="q-text">Decorator execution time</span></summary><div class="ans"><pre class="code" data-lang="python"><code>def decorator(function):
+
+    print("Decorating")
+
+    def wrapper():
+
+        print("Executing")
+
+        function()
+
+    return wrapper
+
+
+@decorator
+def hello():
+
+    print("Hello")
+
+
+print("Ready")
+
+hello()
+hello()</code></pre>
+<p><strong>Output:</strong></p>
+<pre class="code" data-lang="output"><code>Decorating
+Ready
+Executing
+Hello
+Executing
+Hello</code></pre>
+<p>The decorator is applied once when the function is defined. The wrapper executes on each call.</p></div></details>
+<details class="qa" id="q20-t9" data-level="Coding"><summary><span class="q-num">Q9</span><span class="q-text">Missing return in a decorator</span></summary><div class="ans"><pre class="code" data-lang="python"><code>def decorator(function):
+
+    def wrapper(*args, **kwargs):
+
+        function(*args, **kwargs)
+
+    return wrapper
+
+
+@decorator
+def add(a, b):
+
+    return a + b
+
+
+print(add(10, 20))</code></pre>
+<p><strong>Output:</strong></p>
+<pre class="code" data-lang="output"><code>None</code></pre>
+<p>The wrapper does not return the original function's result.</p>
+<p>Correct implementation:</p>
+<pre class="code" data-lang="python"><code>return function(*args, **kwargs)</code></pre></div></details>
+<details class="qa" id="q20-t10" data-level="Coding"><summary><span class="q-num">Q10</span><span class="q-text">Context manager with exception</span></summary><div class="ans"><pre class="code" data-lang="python"><code>from contextlib import contextmanager
+
+
+@contextmanager
+def resource():
+
+    print("Start")
+
+    try:
+
+        yield
+
+    finally:
+
+        print("End")
+
+
+try:
+
+    with resource():
+
+        raise ValueError("Invalid")
+
+except ValueError:
+
+    print("Handled")</code></pre>
+<p><strong>Output:</strong></p>
+<pre class="code" data-lang="output"><code>Start
+End
+Handled</code></pre>
+<p>Resource cleanup occurs before the exception is handled by the outer block.</p></div></details>
+<details class="qa" id="q20-t11" data-level="Coding"><summary><span class="q-num">Q11</span><span class="q-text">Generator cleanup after early termination</span></summary><div class="ans"><pre class="code" data-lang="python"><code>def generate():
+
+    try:
+
+        yield 1
+
+        yield 2
+
+    finally:
+
+        print("Cleanup")
+
+
+generator = generate()
+
+print(next(generator))
+
+generator.close()</code></pre>
+<p><strong>Output:</strong></p>
+<pre class="code" data-lang="output"><code>1
+Cleanup</code></pre>
+<p>Explicitly closing the suspended generator triggers its cleanup logic.</p></div></details>
+<details class="qa" id="q20-t12" data-level="Coding"><summary><span class="q-num">Q12</span><span class="q-text">Timing generator creation</span></summary><div class="ans"><pre class="code" data-lang="python"><code>@measure_time
+def generate():
+
+    for i in range(1000000):
+
+        yield i</code></pre>
+<p><strong>Question:</strong> Does this decorator measure the time required to generate all one million values?</p>
+<p><strong>Answer:</strong> No. An ordinary timing decorator measures the creation of the generator object, not necessarily its later consumption.</p>
+<p>A generator-aware wrapper would need to surround iteration itself.</p>
+<pre class="code" data-lang="python"><code>def measure_generator(function):
+
+    @wraps(function)
+    def wrapper(*args, **kwargs):
+
+        started = time.perf_counter()
+
+        try:
+
+            yield from function(
+                *args,
+                **kwargs
+            )
+
+        finally:
+
+            print(
+                time.perf_counter()
+                - started
+            )
+
+    return wrapper</code></pre>
+<p>The measured duration includes time spent suspended while the consumer processes generated values.</p>
+<p>This distinction matters when measuring LLM streaming latency.</p></div></details>
+<div class="ch-part" id="c20-pq"><span class="ch-part-label">Part Q</span> Important Interview Questions and Answers</div>
+<h2 id="s20-79"><span class="sec-num">20.79</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q20-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is an iterable?</span></summary><div class="ans"><p>An object from which an iterator can be obtained.</p></div></details>
+<details class="qa" id="q20-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is an iterator?</span></summary><div class="ans"><p>An object that produces successive values and maintains iteration state.</p></div></details>
+<details class="qa" id="q20-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is the iterator protocol?</span></summary><div class="ans"><p>The behaviour defined by <code>__iter__()</code> and <code>__next__()</code> for ordinary iterators.</p></div></details>
+<details class="qa" id="q20-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">How does a for loop work?</span></summary><div class="ans"><p>Python obtains an iterator and repeatedly requests the next value until <code>StopIteration</code>.</p></div></details>
+<details class="qa" id="q20-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is StopIteration?</span></summary><div class="ans"><p>An exception indicating iterator exhaustion.</p></div></details>
+<details class="qa" id="q20-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is a generator?</span></summary><div class="ans"><p>An iterator that preserves suspended execution state and produces values lazily.</p></div></details>
+<details class="qa" id="q20-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is the difference between yield and return?</span></summary><div class="ans"><p><code>yield</code> suspends generator execution; <code>return</code> terminates execution.</p></div></details>
+<details class="qa" id="q20-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">Are all generators iterators?</span></summary><div class="ans"><p>Yes, synchronous generators implement the iterator protocol.</p></div></details>
+<details class="qa" id="q20-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">Are all iterators generators?</span></summary><div class="ans"><p>No. Iterators can be implemented using classes and other mechanisms.</p></div></details>
+<details class="qa" id="q20-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">Why are generators memory-efficient?</span></summary><div class="ans"><p>They can produce values on demand instead of materializing the complete collection.</p></div></details>
+<details class="qa" id="q20-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">Can generators be reused?</span></summary><div class="ans"><p>An exhausted generator cannot restart automatically. A new generator must be created.</p></div></details>
+<details class="qa" id="q20-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is lazy evaluation?</span></summary><div class="ans"><p>Delaying computation until the result is needed.</p></div></details>
+<details class="qa" id="q20-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is yield from?</span></summary><div class="ans"><p>Delegating iteration to another iterable or generator.</p></div></details>
+<details class="qa" id="q20-14" data-level="Intermediate"><summary><span class="q-num">Q14</span><span class="q-text">What is send()?</span></summary><div class="ans"><p>A method for sending a value into a suspended generator.</p></div></details>
+<details class="qa" id="q20-15" data-level="Intermediate"><summary><span class="q-num">Q15</span><span class="q-text">What is throw()?</span></summary><div class="ans"><p>A method for injecting an exception into a generator.</p></div></details>
+<details class="qa" id="q20-16" data-level="Intermediate"><summary><span class="q-num">Q16</span><span class="q-text">What is close()?</span></summary><div class="ans"><p>A method that requests generator termination and enables cleanup.</p></div></details>
+<details class="qa" id="q20-17" data-level="Intermediate"><summary><span class="q-num">Q17</span><span class="q-text">What is a decorator?</span></summary><div class="ans"><p>A callable that receives a function or class and returns a replacement or modified object.</p></div></details>
+<details class="qa" id="q20-18" data-level="Intermediate"><summary><span class="q-num">Q18</span><span class="q-text">What is a higher-order function?</span></summary><div class="ans"><p>A function accepting or returning other functions.</p></div></details>
+<details class="qa" id="q20-19" data-level="Intermediate"><summary><span class="q-num">Q19</span><span class="q-text">What is functools.wraps?</span></summary><div class="ans"><p>A utility that preserves selected metadata of a wrapped function.</p></div></details>
+<details class="qa" id="q20-20" data-level="Intermediate"><summary><span class="q-num">Q20</span><span class="q-text">What is the execution order of multiple decorators?</span></summary><div class="ans"><p>Applied bottom-up, with the outer wrapper normally executing first.</p></div></details>
+<details class="qa" id="q20-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">What is memoization?</span></summary><div class="ans"><p>Reusing previously calculated function results.</p></div></details>
+<details class="qa" id="q20-22" data-level="Intermediate"><summary><span class="q-num">Q22</span><span class="q-text">What is lru_cache?</span></summary><div class="ans"><p>A function-result cache with configurable least-recently-used eviction.</p></div></details>
+<details class="qa" id="q20-23" data-level="Intermediate"><summary><span class="q-num">Q23</span><span class="q-text">Does lru_cache work directly with async functions?</span></summary><div class="ans"><p>It is generally unsuitable because it caches coroutine objects rather than awaited results.</p></div></details>
+<details class="qa" id="q20-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">What is an asynchronous generator?</span></summary><div class="ans"><p>A generator that produces values through asynchronous iteration and can await operations.</p></div></details>
+<details class="qa" id="q20-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">What is async for?</span></summary><div class="ans"><p>Syntax for consuming an asynchronous iterable.</p></div></details>
+<details class="qa" id="q20-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">Can async generators return values?</span></summary><div class="ans"><p>They can terminate using bare <code>return</code>, but cannot return a nonempty value.</p></div></details>
+<details class="qa" id="q20-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">What is an asynchronous decorator?</span></summary><div class="ans"><p>A decorator that wraps coroutine execution while preserving asynchronous behaviour.</p></div></details>
+<details class="qa" id="q20-28" data-level="Advanced"><summary><span class="q-num">Q28</span><span class="q-text">What is a context manager?</span></summary><div class="ans"><p>A mechanism for managing setup and cleanup around a code block.</p></div></details>
+<details class="qa" id="q20-29" data-level="Advanced"><summary><span class="q-num">Q29</span><span class="q-text">What are <code>__enter__</code> and <code>__exit__</code>?</span></summary><div class="ans"><p>Methods controlling synchronous context entry and exit.</p></div></details>
+<details class="qa" id="q20-30" data-level="Advanced"><summary><span class="q-num">Q30</span><span class="q-text">What are <code>__aenter__</code> and <code>__aexit__</code>?</span></summary><div class="ans"><p>Methods controlling asynchronous context entry and exit.</p></div></details>
+<details class="qa" id="q20-31" data-level="Advanced"><summary><span class="q-num">Q31</span><span class="q-text">What is contextlib?</span></summary><div class="ans"><p>A standard-library module providing context-management utilities.</p></div></details>
+<details class="qa" id="q20-32" data-level="Advanced"><summary><span class="q-num">Q32</span><span class="q-text">What is asynccontextmanager?</span></summary><div class="ans"><p>A decorator for constructing an asynchronous context manager using an async generator.</p></div></details>
+<details class="qa" id="q20-33" data-level="Advanced"><summary><span class="q-num">Q33</span><span class="q-text">What is the difference between await and async for?</span></summary><div class="ans"><p><code>await</code> waits for an awaitable result; <code>async for</code> consumes successive asynchronous values.</p></div></details>
+<details class="qa" id="q20-34" data-level="Advanced"><summary><span class="q-num">Q34</span><span class="q-text">Can generators run in parallel automatically?</span></summary><div class="ans"><p>No. Lazy execution is separate from concurrency and parallelism.</p></div></details>
+<details class="qa" id="q20-35" data-level="Advanced"><summary><span class="q-num">Q35</span><span class="q-text">How would you implement LLM streaming?</span></summary><div class="ans"><p>Use an async generator to consume upstream model events and forward incremental responses through SSE or another streaming transport.</p></div></details>
+<div class="ch-part" id="c20-pr"><span class="ch-part-label">Part R</span> Scenario-Based Interview Questions</div>
+<h2 id="s20-80"><span class="sec-num">20.80</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q20-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Process a 50 GB dataset using a machine with 16 GB RAM</span></summary><div class="ans"><p><strong>Suggested answer:</strong></p>
+<p>I would avoid loading the complete dataset into memory.</p>
+<p>I would use streaming file readers, generators, incremental transformations and bounded batches. Depending on the data format, I could also use chunked Pandas processing or an analytical engine such as DuckDB.</p>
+<p>Results would be persisted incrementally rather than accumulated in a large Python list.</p></div></details>
+<details class="qa" id="q20-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Implement retry logic for every external LLM call</span></summary><div class="ans"><p>I would implement a reusable asynchronous retry decorator supporting bounded retries, exponential backoff, jitter and provider-specific transient exceptions.</p>
+<p>I would also respect rate-limit instructions and ensure that retries do not create duplicate side effects.</p>
+<p>This keeps retry behaviour separate from the business logic of individual model integrations.</p></div></details>
+<details class="qa" id="q20-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Measure how long different stages of an AI application take</span></summary><div class="ans"><p>I would use timing decorators for complete function executions and context managers for individual processing stages.</p>
+<p>For streaming inference, I would separately measure time to first token, generation duration and end-to-end stream completion instead of measuring only generator creation.</p></div></details>
+<details class="qa" id="q20-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">The user clicks Stop while an LLM response is streaming</span></summary><div class="ans"><p>I would propagate cancellation to the active execution task, close the upstream stream, persist the partial response where appropriate, update the session status and release resources.</p>
+<p>I would use asynchronous context managers and <code>try/finally</code> blocks to support reliable cleanup.</p></div></details>
+<details class="qa" id="q20-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Your FastAPI application stops responding during retries</span></summary><div class="ans"><p>I would investigate whether synchronous operations such as <code>time.sleep()</code> or blocking HTTP calls are running inside the event loop.</p>
+<p>For asynchronous retry waiting, I would use <code>await asyncio.sleep()</code> and ensure external clients provide non-blocking I/O or are safely offloaded.</p></div></details>
+<details class="qa" id="q20-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Your cache keeps consuming more memory</span></summary><div class="ans"><p>I would investigate whether an unbounded caching decorator is retaining too many arguments and results.</p>
+<p>I would introduce bounded cache sizes, expiration policies and appropriate cache invalidation. For distributed applications, I would consider an external cache such as Redis.</p></div></details>
+<details class="qa" id="q20-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">Your decorator breaks FastAPI parameter validation</span></summary><div class="ans"><p>I would inspect whether the wrapper has replaced the endpoint's function signature or metadata.</p>
+<p>I would use <code>functools.wraps</code>, preserve the original callable's introspection information and ensure the decorator maintains the endpoint's synchronous or asynchronous execution contract.</p></div></details>
+<details class="qa" id="q20-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">The application needs to process millions of documents through an LLM</span></summary><div class="ans"><p>I would construct a generator-based document ingestion pipeline, validate and deduplicate records incrementally, and create bounded processing batches.</p>
+<p>Asynchronous workers would execute LLM requests subject to concurrency and rate limits.</p>
+<p>Failed operations would be selectively retried, and successful outputs would be persisted without keeping the entire dataset in memory.</p></div></details>
+<div class="ch-part" id="c20-ps"><span class="ch-part-label">Part S</span> Connecting this chapter to real projects</div>
+<h2 id="s20-81"><span class="sec-num">20.81</span> Connecting this chapter to real projects</h2>
+<aside class="callout tip" data-title="Connect to your experience">
+<p>You have several practical examples that can help you demonstrate these concepts during the interview.</p>
+<div class="tbl"><table><thead><tr><th>Project area</th><th>Relevant Python concept</th></tr></thead><tbody>
+<tr><td>FastAPI <code>StreamingResponse</code></td><td>Generators and asynchronous generators</td></tr>
+<tr><td>Claude streaming</td><td>Async iteration</td></tr>
+<tr><td><code>streaming_response_anthrophic()</code></td><td>Incremental asynchronous generation</td></tr>
+<tr><td><code>safe_bedrock_retrieve()</code></td><td>Retry and backoff mechanisms</td></tr>
+<tr><td>Interact cancellation</td><td>Generator cleanup and task cancellation</td></tr>
+<tr><td><code>RUNNING_INTERACT_TASKS</code></td><td>Resource lifecycle management</td></tr>
+<tr><td>Redis Streams</td><td>Incremental event processing</td></tr>
+<tr><td>Judicial document ingestion</td><td>Lazy iteration</td></tr>
+<tr><td>Processing large Parquet datasets</td><td>Bounded data processing</td></tr>
+<tr><td>Claude Message Batches</td><td>Batch generators</td></tr>
+<tr><td>LLM usage tracking</td><td>Timing and logging decorators</td></tr>
+<tr><td>Django database transactions</td><td>Context managers</td></tr>
+<tr><td>FastAPI lifecycle</td><td>Asynchronous context managers</td></tr>
+<tr><td>OfflineLM model management</td><td>Resource ownership and cleanup</td></tr>
+<tr><td>Automated MIS reports</td><td>Generator-based ETL pipelines</td></tr>
+</tbody></table></div>
+<h3>How to explain an experience during the interview</h3>
+<blockquote class="sample"><p>I have worked with asynchronous Python and generator-based streaming in LLM-powered applications using FastAPI and Anthropic Claude.</p><p>Instead of waiting for the complete model response, asynchronous generators allow the application to forward incremental response events to the frontend.</p><p>For large document-processing workloads, I understand how generators and bounded batches can reduce memory consumption by avoiding unnecessary materialization of records.</p><p>I would also use reusable decorators for logging, retries, timing and monitoring, while context managers help ensure that API connections, database sessions and streaming resources are properly released.</p><p>These concepts are important for developing scalable and reliable AI applications.</p></blockquote>
+<p>Present the reusable decorators and other proposed improvements as architectural approaches unless you have already implemented them.</p>
+</aside>
+<div class="ch-part" id="c20-prev"><span class="ch-part-label">Review</span> Revision and priorities</div>
+<h2 id="s20-82"><span class="sec-num">20.82</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Concept</th><th>Remember it as</th></tr></thead><tbody>
+<tr><td>Iterable</td><td>Object that can provide an iterator</td></tr>
+<tr><td>Iterator</td><td>Object producing successive values</td></tr>
+<tr><td><code>iter()</code></td><td>Obtain an iterator</td></tr>
+<tr><td><code>next()</code></td><td>Obtain the next value</td></tr>
+<tr><td><code>StopIteration</code></td><td>Iteration completed</td></tr>
+<tr><td>Generator</td><td>Lazy iterator with suspended execution state</td></tr>
+<tr><td><code>yield</code></td><td>Produce a value and suspend</td></tr>
+<tr><td><code>return</code></td><td>Terminate execution</td></tr>
+<tr><td>Lazy evaluation</td><td>Calculate only when needed</td></tr>
+<tr><td><code>yield from</code></td><td>Delegate iteration</td></tr>
+<tr><td><code>send()</code></td><td>Send a value into generator</td></tr>
+<tr><td><code>throw()</code></td><td>Inject exception into generator</td></tr>
+<tr><td><code>close()</code></td><td>Terminate generator</td></tr>
+<tr><td><code>itertools</code></td><td>Efficient iterator operations</td></tr>
+<tr><td>Decorator</td><td>Wrap, transform or register callable</td></tr>
+<tr><td>Wrapper</td><td>Function surrounding original behaviour</td></tr>
+<tr><td><code>functools.wraps</code></td><td>Preserve function metadata</td></tr>
+<tr><td>Memoization</td><td>Cache previous function results</td></tr>
+<tr><td>LRU</td><td>Least Recently Used</td></tr>
+<tr><td><code>lru_cache</code></td><td>Configurable function-result cache</td></tr>
+<tr><td>Async generator</td><td>Asynchronously iterable generator</td></tr>
+<tr><td><code>async for</code></td><td>Consume asynchronous values</td></tr>
+<tr><td><code>anext()</code></td><td>Obtain next asynchronous value</td></tr>
+<tr><td><code>aclose()</code></td><td>Close async generator</td></tr>
+<tr><td>Context manager</td><td>Setup and cleanup around code block</td></tr>
+<tr><td><code>with</code></td><td>Synchronous context management</td></tr>
+<tr><td><code>async with</code></td><td>Asynchronous context management</td></tr>
+<tr><td><code>__enter__</code></td><td>Enter synchronous context</td></tr>
+<tr><td><code>__exit__</code></td><td>Exit synchronous context</td></tr>
+<tr><td><code>__aenter__</code></td><td>Enter asynchronous context</td></tr>
+<tr><td><code>__aexit__</code></td><td>Exit asynchronous context</td></tr>
+<tr><td>SSE</td><td>Server-Sent Events</td></tr>
+<tr><td>Backoff</td><td>Increase waiting time between retries</td></tr>
+<tr><td>Jitter</td><td>Randomize retry timing</td></tr>
+</tbody></table></div>
+<h2 id="s20-83"><span class="sec-num">20.83</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead><tbody>
+<tr><td>Iterable vs iterator</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Iterator protocol</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Generators and yield</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Lazy evaluation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Generator memory optimization</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Generator expressions</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Memory-efficient batching</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Function decorators</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Decorators with arguments</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Multiple decorator execution order</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>functools.wraps</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Retry decorators</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Async decorators</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Asynchronous generators</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>FastAPI streaming</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Context managers</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Async context managers</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Resource cleanup</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>lru_cache</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>itertools</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>yield from</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Class-based decorators</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>send(), throw(), close()</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+</tbody></table></div>
+<h3>Recommended practical exercises</h3>
+<div class="tbl"><table><thead><tr><th>Exercise</th><th>Skill demonstrated</th></tr></thead><tbody>
+<tr><td>Implement a custom iterator</td><td>Iterator protocol</td></tr>
+<tr><td>Generate an infinite Fibonacci sequence</td><td>Lazy execution</td></tr>
+<tr><td>Read a large JSONL file incrementally</td><td>Memory optimization</td></tr>
+<tr><td>Implement a generic batching generator</td><td>Large-scale processing</td></tr>
+<tr><td>Build an execution-time decorator</td><td>Performance monitoring</td></tr>
+<tr><td>Build an asynchronous retry decorator</td><td>API reliability</td></tr>
+<tr><td>Implement a caching decorator</td><td>Performance optimization</td></tr>
+<tr><td>Stream an LLM response through FastAPI</td><td>AI backend development</td></tr>
+<tr><td>Implement cancellation and cleanup</td><td>Resource management</td></tr>
+<tr><td>Create a FastAPI lifespan context</td><td>Client lifecycle management</td></tr>
+<tr><td>Build a generator-based ETL pipeline</td><td>Business automation</td></tr>
+<tr><td>Implement an AI tool registration decorator</td><td>Agent development</td></tr>
+</tbody></table></div>
+<p>The implementations in this chapter are educational examples and have not been independently executed here. Simulated API operations and placeholder functions should be replaced with your actual service implementations before production use.</p>
+<h2 id="s20-84"><span class="sec-num">20.84</span> The most important takeaway</h2>
+<p>These Python concepts solve different but complementary engineering problems.</p>
+<pre class="code" data-lang="text"><code>ITERATORS
+    Access values one at a time
+
+GENERATORS
+    Produce values lazily
+
+DECORATORS
+    Add reusable behaviour
+
+ASYNC GENERATORS
+    Stream asynchronously available information
+
+CONTEXT MANAGERS
+    Manage resource lifecycles
+
+ASYNC CONTEXT MANAGERS
+    Manage asynchronous resource lifecycles</code></pre>
+<p>Together, they form an important foundation for memory-efficient data pipelines, reliable AI agents, asynchronous APIs and production LLM applications.</p>

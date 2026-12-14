@@ -1,0 +1,254 @@
+[
+ {
+  "term": "web scraping",
+  "aliases": [],
+  "def": "Automated extraction of information from websites.",
+  "ref": "s26-1",
+  "cs": false
+ },
+ {
+  "term": "web crawling",
+  "aliases": [],
+  "def": "Automated discovery and traversal of webpages.",
+  "ref": "s26-2",
+  "cs": false
+ },
+ {
+  "term": "HTTP",
+  "aliases": [],
+  "def": "A protocol for exchanging requests and responses between clients and servers.",
+  "ref": "s26-4",
+  "cs": true
+ },
+ {
+  "term": "HTTPS",
+  "aliases": [],
+  "def": "HTTP communication protected using TLS.",
+  "ref": "s26-4",
+  "cs": true
+ },
+ {
+  "term": "HTML",
+  "aliases": [],
+  "def": "A markup language defining webpage structure.",
+  "ref": "s26-9",
+  "cs": true
+ },
+ {
+  "term": "DOM",
+  "aliases": [],
+  "def": "A tree-based representation of a webpage.",
+  "ref": "s26-10",
+  "cs": true
+ },
+ {
+  "term": "BeautifulSoup",
+  "aliases": [],
+  "def": "A Python library for parsing and navigating HTML and XML.",
+  "ref": "s26-13",
+  "cs": false
+ },
+ {
+  "term": "Requests",
+  "aliases": [],
+  "def": "A Python library for synchronous HTTP communication.",
+  "ref": "s26-12",
+  "cs": false
+ },
+ {
+  "term": "HTTPX",
+  "aliases": [],
+  "def": "An HTTP client supporting synchronous and asynchronous Python interfaces.",
+  "ref": "s26-34",
+  "cs": true
+ },
+ {
+  "term": "Selenium",
+  "aliases": [],
+  "def": "A browser automation framework.",
+  "ref": "s26-28",
+  "cs": false
+ },
+ {
+  "term": "Playwright",
+  "aliases": [],
+  "def": "A browser automation framework supporting sync and async execution.",
+  "ref": "s26-29",
+  "cs": false
+ },
+ {
+  "term": "Scrapy",
+  "aliases": [],
+  "def": "A framework for structured web crawling and scraping.",
+  "ref": "s26-33",
+  "cs": false
+ },
+ {
+  "term": "XPath",
+  "aliases": [],
+  "def": "A language for selecting elements and values from document trees.",
+  "ref": "s26-16",
+  "cs": false
+ },
+ {
+  "term": "CSS selector",
+  "aliases": [],
+  "def": "A pattern identifying elements using their names, attributes and relationships.",
+  "ref": "s26-15",
+  "cs": false
+ },
+ {
+  "term": "static website",
+  "aliases": [],
+  "def": "In scraping terminology, a website whose required content is available without further client-side execution.",
+  "ref": "s26-11",
+  "cs": false
+ },
+ {
+  "term": "dynamic website",
+  "aliases": [],
+  "def": "A website whose content may be generated or loaded dynamically.",
+  "ref": "s26-11",
+  "cs": false
+ },
+ {
+  "term": "cookies",
+  "aliases": [],
+  "def": "Information exchanged between client and server for functions such as session management.",
+  "ref": "s26-20",
+  "cs": false
+ },
+ {
+  "term": "session",
+  "aliases": [],
+  "def": "A mechanism for maintaining applicable state and client configuration across requests.",
+  "ref": "s26-19",
+  "cs": false
+ },
+ {
+  "term": "connection pooling",
+  "aliases": [],
+  "def": "Reusing compatible network connections.",
+  "ref": "s26-37",
+  "cs": false
+ },
+ {
+  "term": "pagination",
+  "aliases": [],
+  "def": "Dividing a collection into smaller result sets.",
+  "ref": "s26-23",
+  "cs": false
+ },
+ {
+  "term": "cursor pagination",
+  "aliases": [],
+  "def": "Retrieving subsequent records using continuation identifiers.",
+  "ref": "s26-26",
+  "cs": false
+ },
+ {
+  "term": "rate limiting",
+  "aliases": [],
+  "def": "Restricting request frequency within a defined policy.",
+  "ref": "s26-39",
+  "cs": false
+ },
+ {
+  "term": "exponential backoff",
+  "aliases": [],
+  "def": "Increasing delays between retry attempts.",
+  "ref": "s26-40",
+  "cs": false
+ },
+ {
+  "term": "jitter",
+  "aliases": [],
+  "def": "Random variation in retry timing.",
+  "ref": "s26-40",
+  "cs": false
+ },
+ {
+  "term": "HTTP 429",
+  "aliases": [],
+  "def": "Too Many Requests, indicating a rate-limit condition.",
+  "ref": "s26-41",
+  "cs": false
+ },
+ {
+  "term": "HTTP 403",
+  "aliases": [],
+  "def": "The server refuses the requested access.",
+  "ref": "s26-41",
+  "cs": false
+ },
+ {
+  "term": "robots.txt",
+  "aliases": [],
+  "def": "A mechanism for publishing crawler directives.",
+  "ref": "s26-43",
+  "cs": false
+ },
+ {
+  "term": "CAPTCHA",
+  "aliases": [],
+  "def": "A mechanism intended to distinguish human interactions from automation.",
+  "ref": "s26-42",
+  "cs": true
+ },
+ {
+  "term": "headless browser",
+  "aliases": [],
+  "def": "A browser running without an ordinary visible graphical window.",
+  "ref": "s26-70",
+  "cs": false
+ },
+ {
+  "term": "explicit wait",
+  "aliases": [],
+  "def": "Waiting for a specified browser condition.",
+  "ref": "s26-31",
+  "cs": false
+ },
+ {
+  "term": "incremental scraping",
+  "aliases": [],
+  "def": "Discovering and processing new or modified information.",
+  "ref": "s26-27",
+  "cs": false
+ },
+ {
+  "term": "ETag",
+  "aliases": [],
+  "def": "An HTTP validator representing a selected resource representation.",
+  "ref": "s26-8",
+  "cs": false
+ },
+ {
+  "term": "HTTP 304",
+  "aliases": [],
+  "def": "Not Modified, generally used with conditional requests.",
+  "ref": "s26-70",
+  "cs": false
+ },
+ {
+  "term": "scraper schema drift",
+  "aliases": [],
+  "def": "Changes in source structure or expected data representation.",
+  "ref": "s26-70",
+  "cs": false
+ },
+ {
+  "term": "scraper idempotency",
+  "aliases": [],
+  "def": "Repeated processing does not create unintended duplicate records.",
+  "ref": "s26-70",
+  "cs": false
+ },
+ {
+  "term": "AI extraction",
+  "aliases": [],
+  "def": "Semantic information extraction.",
+  "ref": "s26-61",
+  "cs": false
+ }
+]

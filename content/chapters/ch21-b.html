@@ -1,0 +1,1291 @@
+<h2 id="s21-42"><span class="sec-num">21.42</span> What is an event loop?</h2>
+<p>The event loop is the scheduling mechanism responsible for coordinating asynchronous tasks.</p>
+<h3>Layman's example</h3>
+<p>Imagine a restaurant waiter serving multiple tables.</p>
+<figure class="fig">
+<ol class="flow"><li>Take order from Table A</li><li>Kitchen prepares order</li><li>Take order from Table B</li><li>Serve Table C</li><li>Return to Table A when food is ready</li></ol>
+</figure>
+<p>The waiter does not stand idle while every meal is prepared.</p>
+<p>Similarly, an event loop allows other tasks to execute while one task waits for an asynchronous operation.</p>
+<h3>Execution architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                    Event Loop
+                        │
+        ┌───────────────┼───────────────┐
+        ↓               ↓               ↓
+    Coroutine A     Coroutine B     Coroutine C
+    Waiting API     Running         Waiting DB
+        │                               │
+        └──────── Resume when ready ────┘</code></pre>
+</figure>
+<p>The event loop schedules runnable tasks, handles timers and processes notifications from asynchronous I/O operations.</p>
+<h2 id="s21-43"><span class="sec-num">21.43</span> What is a coroutine?</h2>
+<p>A coroutine is an execution object that can suspend and resume its execution.</p>
+<p>An ordinary Python coroutine function is defined using <code>async def</code>.</p>
+<pre class="code" data-lang="python"><code>async def greet():
+
+    return "Hello"</code></pre>
+<p>Calling it:</p>
+<pre class="code" data-lang="python"><code>result = greet()
+
+print(result)</code></pre>
+<p>Produces a coroutine object rather than the final string.</p>
+<p>To execute it:</p>
+<pre class="code" data-lang="python"><code>import asyncio
+
+result = asyncio.run(greet())
+
+print(result)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Hello</code></pre>
+<h3>Important distinction</h3>
+<pre class="code" data-lang="python"><code>async def fetch_data():
+    ...</code></pre>
+<p>Defining an asynchronous function does not automatically make its contents concurrent.</p>
+<p>You must use appropriate scheduling and non-blocking operations.</p>
+<h2 id="s21-44"><span class="sec-num">21.44</span> What is <code>await</code>?</h2>
+<p><code>await</code> allows a coroutine to wait for an awaitable operation.</p>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+async def fetch_data():
+
+    await asyncio.sleep(2)
+
+    return "Data received"</code></pre>
+<p>When execution reaches an incomplete asynchronous operation, the coroutine can suspend, allowing the event loop to execute other tasks.</p>
+<figure class="fig">
+<ol class="flow"><li>Coroutine starts</li><li>await external operation</li><li>Coroutine suspends if necessary</li><li>Other tasks execute</li><li>External operation completes</li><li>Coroutine resumes</li></ol>
+</figure>
+<p>An <code>await</code> does not necessarily suspend execution if the awaited operation is already complete.</p>
+<h2 id="s21-45"><span class="sec-num">21.45</span> What is an awaitable?</h2>
+<p>An awaitable is an object that can be used with <code>await</code>.</p>
+<p>The three commonly encountered types are:</p>
+<div class="tbl"><table><thead><tr><th>Awaitable type</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Coroutine</td><td>Execution object returned by a coroutine function</td></tr>
+<tr><td>Task</td><td>Schedules and manages coroutine execution</td></tr>
+<tr><td>Future</td><td>Represents a result that may become available later</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<pre class="code" data-lang="python"><code>async def calculate():
+
+    return 100</code></pre>
+<pre class="code" data-lang="python"><code>coroutine = calculate()</code></pre>
+<p>This creates a coroutine object.</p>
+<pre class="code" data-lang="python"><code>result = await coroutine</code></pre>
+<p>This waits for its result.</p>
+<h2 id="s21-46"><span class="sec-num">21.46</span> Coroutine vs Task vs Future</h2>
+<h3>Coroutine</h3>
+<pre class="code" data-lang="python"><code>async def fetch():
+
+    await asyncio.sleep(2)
+
+    return "Completed"</code></pre>
+<pre class="code" data-lang="python"><code>coroutine = fetch()</code></pre>
+<p>The coroutine has been created but has not automatically been scheduled for independent execution.</p>
+<h3>Task</h3>
+<pre class="code" data-lang="python"><code>task = asyncio.create_task(fetch())</code></pre>
+<p>The coroutine is scheduled on the running event loop.</p>
+<pre class="code" data-lang="python"><code>result = await task</code></pre>
+<h3>Future</h3>
+<pre class="code" data-lang="python"><code>loop = asyncio.get_running_loop()
+
+future = loop.create_future()
+
+future.set_result("Completed")
+
+print(await future)</code></pre>
+<p>A Future provides a low-level representation of a result.</p>
+<div class="tbl"><table><thead><tr><th>Coroutine</th><th>Task</th><th>Future</th></tr></thead><tbody>
+<tr><td>Represents suspendable execution</td><td>Schedules coroutine execution</td><td>Represents eventual completion</td></tr>
+<tr><td>Created by calling <code>async def</code></td><td>Created using <code>create_task()</code></td><td>Often created by libraries/event loops</td></tr>
+<tr><td>Can be awaited</td><td>Can be awaited</td><td>Can be awaited</td></tr>
+<tr><td>Generally cannot be awaited twice after completion</td><td>Can be awaited again for its stored result</td><td>Can be awaited again</td></tr>
+</tbody></table></div>
+<div class="ch-part" id="c21-pj"><span class="ch-part-label">Part J</span> Running Multiple Async Tasks</div>
+<h2 id="s21-47"><span class="sec-num">21.47</span> Sequential async execution</h2>
+<p>A common misconception is that asynchronous functions automatically run concurrently.</p>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+async def task(name):
+
+    await asyncio.sleep(2)
+
+    return name
+
+
+async def main():
+
+    result1 = await task("A")
+
+    result2 = await task("B")
+
+    result3 = await task("C")
+
+    print(result1, result2, result3)
+
+
+asyncio.run(main())</code></pre>
+<p>Approximate execution time:</p>
+<pre class="code" data-lang="text"><code>6 seconds</code></pre>
+<p>Although every function is asynchronous, each operation is awaited before the next operation begins.</p>
+<h2 id="s21-48"><span class="sec-num">21.48</span> Concurrent execution using <code>asyncio.create_task()</code></h2>
+<pre class="code" data-lang="python"><code>async def main():
+
+    task1 = asyncio.create_task(
+        task("A")
+    )
+
+    task2 = asyncio.create_task(
+        task("B")
+    )
+
+    task3 = asyncio.create_task(
+        task("C")
+    )
+
+    results = [
+
+        await task1,
+
+        await task2,
+
+        await task3
+    ]
+
+    print(results)
+
+
+asyncio.run(main())</code></pre>
+<p>Approximate execution time:</p>
+<pre class="code" data-lang="text"><code>2 seconds</code></pre>
+<p>All three tasks are scheduled before their results are awaited.</p>
+<p>This allows their waiting periods to overlap.</p>
+<h2 id="s21-49"><span class="sec-num">21.49</span> <code>asyncio.gather()</code></h2>
+<p><code>gather()</code> provides a convenient way to execute multiple awaitables concurrently.</p>
+<pre class="code" data-lang="python"><code>async def main():
+
+    results = await asyncio.gather(
+
+        task("A"),
+
+        task("B"),
+
+        task("C")
+    )
+
+    print(results)
+
+
+asyncio.run(main())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>['A', 'B', 'C']</code></pre>
+<p>Approximate time: two seconds.</p>
+<h3>Does <code>gather()</code> preserve result order?</h3>
+<p>Yes.</p>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>async def work(name, delay):
+
+    await asyncio.sleep(delay)
+
+    print(f"{name} completed")
+
+    return name</code></pre>
+<pre class="code" data-lang="python"><code>async def main():
+
+    results = await asyncio.gather(
+
+        work("A", 3),
+
+        work("B", 1),
+
+        work("C", 2)
+    )
+
+    print(results)
+
+
+asyncio.run(main())</code></pre>
+<p>Expected output:</p>
+<pre class="code" data-lang="output"><code>B completed
+C completed
+A completed
+['A', 'B', 'C']</code></pre>
+<p>Completion order differs from returned result order.</p>
+<p>This is useful when matching LLM responses with the corresponding documents and questions.</p>
+<h2 id="s21-50"><span class="sec-num">21.50</span> Exception handling in <code>gather()</code></h2>
+<pre class="code" data-lang="python"><code>async def successful_task():
+
+    return "Success"
+
+
+async def failed_task():
+
+    raise ValueError("Invalid document")</code></pre>
+<h3>Default behaviour</h3>
+<pre class="code" data-lang="python"><code>results = await asyncio.gather(
+
+    successful_task(),
+
+    failed_task()
+)</code></pre>
+<p>The exception is propagated to the caller.</p>
+<p>Other tasks are not automatically cancelled merely because one task raised an ordinary exception.</p>
+<h3>Using <code>return_exceptions=True</code></h3>
+<pre class="code" data-lang="python"><code>results = await asyncio.gather(
+
+    successful_task(),
+
+    failed_task(),
+
+    return_exceptions=True
+)
+
+print(results)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>['Success', ValueError('Invalid document')]</code></pre>
+<p>This can be useful for bulk document processing where one failure should not invalidate every successful result.</p>
+<pre class="code" data-lang="python"><code>for result in results:
+
+    if isinstance(result, asyncio.CancelledError):
+
+        raise result
+
+    elif isinstance(result, Exception):
+
+        handle_failure(result)
+
+    else:
+
+        save_result(result)</code></pre>
+<p>Cancellation should be handled explicitly rather than silently interpreted as a normal successful result.</p>
+<h2 id="s21-51"><span class="sec-num">21.51</span> <code>asyncio.as_completed()</code></h2>
+<p>Sometimes you want to process results as soon as each operation finishes.</p>
+<pre class="code" data-lang="python"><code>async def main():
+
+    tasks = [
+
+        work("A", 3),
+
+        work("B", 1),
+
+        work("C", 2)
+    ]
+
+    for completed in asyncio.as_completed(tasks):
+
+        result = await completed
+
+        print("Received:", result)</code></pre>
+<p>Expected result order:</p>
+<pre class="code" data-lang="text"><code>Received: B
+Received: C
+Received: A</code></pre>
+<p>This is particularly useful for updating progress indicators and delivering individual completed results without waiting for an entire group.</p>
+<h3>Application to a tabular document-question mode</h3>
+<p>Suppose the user selects ten documents and asks eight questions.</p>
+<pre class="code" data-lang="text"><code>10 documents × 8 questions = 80 answer cells</code></pre>
+<p>Some cells may take two seconds to complete, while others may take ten seconds.</p>
+<p>Using completion-based processing, your application could immediately deliver each completed cell to the frontend instead of waiting for all 80 cells.</p>
+<p>Each result should carry its document and question identifiers so it can be placed in the correct table position.</p>
+<h2 id="s21-52"><span class="sec-num">21.52</span> <code>asyncio.wait()</code></h2>
+<p><code>asyncio.wait()</code> provides lower-level control over collections of tasks.</p>
+<pre class="code" data-lang="python"><code>async def main():
+
+    tasks = {
+
+        asyncio.create_task(
+            work("A", 3)
+        ),
+
+        asyncio.create_task(
+            work("B", 1)
+        )
+    }
+
+    done, pending = await asyncio.wait(
+
+        tasks,
+
+        return_when=asyncio.FIRST_COMPLETED
+    )
+
+    for task in done:
+
+        print(task.result())
+
+    # Decide what to do with unfinished tasks.
+    await asyncio.gather(*pending)</code></pre>
+<p>Supported completion conditions include:</p>
+<div class="tbl"><table><thead><tr><th>Option</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>FIRST_COMPLETED</code></td><td>Return when any task completes</td></tr>
+<tr><td><code>FIRST_EXCEPTION</code></td><td>Return when a task raises an exception, or all finish</td></tr>
+<tr><td><code>ALL_COMPLETED</code></td><td>Return when all tasks finish</td></tr>
+</tbody></table></div>
+<p>A timeout in <code>asyncio.wait()</code> returns unfinished tasks in the <code>pending</code> set rather than automatically cancelling them.</p>
+<h2 id="s21-53"><span class="sec-num">21.53</span> What is <code>asyncio.TaskGroup</code>?</h2>
+<p>Introduced in Python 3.11, <code>TaskGroup</code> provides structured concurrency.</p>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+async def main():
+
+    async with asyncio.TaskGroup() as group:
+
+        task1 = group.create_task(
+            work("A", 2)
+        )
+
+        task2 = group.create_task(
+            work("B", 1)
+        )
+
+    print(task1.result())
+
+    print(task2.result())
+
+
+asyncio.run(main())</code></pre>
+<p>When the context exits successfully, all group tasks have completed.</p>
+<p>If a child task fails with an ordinary exception, the task group cancels its remaining sibling tasks, waits for cleanup and raises the relevant grouped exceptions.</p>
+<h3>What is structured concurrency?</h3>
+<p>Structured concurrency ties concurrent tasks to an explicit execution scope.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Parent Operation
+       │
+       ├── Child Task A
+       ├── Child Task B
+       └── Child Task C
+       │
+       ↓
+All Child Tasks Completed or Cleaned Up
+       ↓
+Parent Operation Exits</code></pre>
+</figure>
+<p>This reduces the risk of untracked tasks continuing after the parent operation has failed.</p>
+<h2 id="s21-54"><span class="sec-num">21.54</span> Gather vs Wait vs TaskGroup vs As_completed</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th><code>gather()</code></th><th><code>wait()</code></th><th><code>TaskGroup</code></th><th><code>as_completed()</code></th></tr></thead><tbody>
+<tr><td>Main purpose</td><td>Collect concurrent results</td><td>Control completion conditions</td><td>Structured concurrency</td><td>Process results as they finish</td></tr>
+<tr><td>Result order</td><td>Input order</td><td>Done/pending sets</td><td>Access individual tasks</td><td>Completion order</td></tr>
+<tr><td>Failure behaviour</td><td>Configurable exception collection</td><td>Caller handles failures</td><td>Cancels siblings on ordinary failure</td><td>Caller handles failures</td></tr>
+<tr><td>Best use</td><td>Independent concurrent operations</td><td>Custom scheduling</td><td>Related dependent operations</td><td>Streaming completed results</td></tr>
+</tbody></table></div>
+<h3>Practical selection</h3>
+<div class="tbl"><table><thead><tr><th>Situation</th><th>Suitable mechanism</th></tr></thead><tbody>
+<tr><td>Extract independent fields from 10 documents</td><td><code>gather()</code> with appropriate failure handling</td></tr>
+<tr><td>Stream completed table cells</td><td><code>as_completed()</code></td></tr>
+<tr><td>Wait for the first successful source</td><td><code>wait()</code> with additional result validation</td></tr>
+<tr><td>Execute several related operations that must succeed together</td><td><code>TaskGroup</code></td></tr>
+<tr><td>Manage continuously arriving jobs</td><td>Worker queue</td></tr>
+</tbody></table></div>
+<p>Remember that <code>TaskGroup</code> cancellation does not roll back external actions that have already completed.</p>
+<div class="ch-part" id="c21-pk"><span class="ch-part-label">Part K</span> Blocking vs Non-Blocking Code</div>
+<h2 id="s21-55"><span class="sec-num">21.55</span> The biggest mistake in asynchronous Python</h2>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>import asyncio
+import time
+
+
+async def task():
+
+    time.sleep(5)
+
+    return "Completed"</code></pre>
+<p>Although the function is declared with <code>async def</code>, <code>time.sleep()</code> blocks the executing thread.</p>
+<p>If this function runs directly on an event loop, it can block unrelated asynchronous tasks.</p>
+<h3>Correct implementation</h3>
+<pre class="code" data-lang="python"><code>async def task():
+
+    await asyncio.sleep(5)
+
+    return "Completed"</code></pre>
+<p>The asynchronous sleep suspends the current task instead of blocking the event loop.</p>
+<h2 id="s21-56"><span class="sec-num">21.56</span> Blocking HTTP requests inside async functions</h2>
+<h3>Incorrect approach</h3>
+<pre class="code" data-lang="python"><code>import requests
+
+
+async def fetch_data():
+
+    response = requests.get(
+        "https://example.com"
+    )
+
+    return response.text</code></pre>
+<p><code>requests.get()</code> is synchronous.</p>
+<p>Declaring the surrounding function asynchronous does not change that behaviour.</p>
+<h3>Asynchronous approach</h3>
+<pre class="code" data-lang="python"><code>import httpx
+
+
+async def fetch_data():
+
+    async with httpx.AsyncClient() as client:
+
+        response = await client.get(
+            "https://example.com"
+        )
+
+        response.raise_for_status()
+
+        return response.text</code></pre>
+<p>For high-volume production use, create and reuse an appropriately configured client rather than establishing a new client for every request.</p>
+<h3>Common blocking operations</h3>
+<div class="tbl"><table><thead><tr><th>Blocking operation</th><th>Alternative</th></tr></thead><tbody>
+<tr><td><code>time.sleep()</code></td><td><code>await asyncio.sleep()</code></td></tr>
+<tr><td><code>requests.get()</code></td><td>Async HTTP client or thread offloading</td></tr>
+<tr><td>Synchronous database query</td><td>Async driver or appropriate thread offloading</td></tr>
+<tr><td>CPU-heavy Python function</td><td>Process pool</td></tr>
+<tr><td>Large synchronous file operation</td><td>Thread offloading or suitable file-processing architecture</td></tr>
+<tr><td>Synchronous SDK operation</td><td>Async SDK or thread pool</td></tr>
+</tbody></table></div>
+<h2 id="s21-57"><span class="sec-num">21.57</span> What is <code>asyncio.to_thread()</code>?</h2>
+<p><code>asyncio.to_thread()</code> allows an ordinary blocking function to execute in a worker thread.</p>
+<pre class="code" data-lang="python"><code>import asyncio
+import requests
+
+
+def fetch_page(url):
+
+    response = requests.get(
+        url,
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    return response.text
+
+
+async def main():
+
+    result = await asyncio.to_thread(
+
+        fetch_page,
+
+        "https://example.com"
+    )
+
+    print(result)
+
+
+asyncio.run(main())</code></pre>
+<p>This allows the event loop to remain responsive while the blocking operation executes elsewhere.</p>
+<h3>Application to AWS Bedrock</h3>
+<p>If your application uses a synchronous <code>boto3</code> client inside an asynchronous FastAPI service:</p>
+<pre class="code" data-lang="python"><code>async def retrieve_documents(question):
+
+    return await asyncio.to_thread(
+
+        bedrock_client.retrieve,
+
+        knowledgeBaseId=KB_ID,
+
+        retrievalQuery={
+            "text": question
+        }
+    )</code></pre>
+<p>This prevents the synchronous SDK call from directly blocking the event loop.</p>
+<p>You should still configure appropriate network timeouts, concurrency limits, client lifecycle management and retries.</p>
+<h3>Important limitation</h3>
+<p>Cancelling the coroutine waiting for <code>to_thread()</code> does not necessarily terminate the underlying blocking thread operation.</p>
+<h2 id="s21-58"><span class="sec-num">21.58</span> What is <code>run_in_executor()</code>?</h2>
+<p>This method allows an asyncio event loop to delegate work to an executor.</p>
+<h3>Thread executor</h3>
+<pre class="code" data-lang="python"><code>async def main():
+
+    loop = asyncio.get_running_loop()
+
+    result = await loop.run_in_executor(
+
+        None,
+
+        blocking_function
+    )
+
+    print(result)</code></pre>
+<p><code>None</code> selects the event loop's default executor.</p>
+<h3>Process executor</h3>
+<pre class="code" data-lang="python"><code>import asyncio
+
+from concurrent.futures import (
+    ProcessPoolExecutor
+)
+
+
+def cpu_heavy_function(n):
+
+    return sum(
+        x * x
+        for x in range(n)
+    )
+
+
+async def main():
+
+    loop = asyncio.get_running_loop()
+
+    with ProcessPoolExecutor(
+        max_workers=4
+    ) as executor:
+
+        result = await loop.run_in_executor(
+
+            executor,
+
+            cpu_heavy_function,
+
+            10_000_000
+        )
+
+        print(result)
+
+
+if __name__ == "__main__":
+
+    asyncio.run(main())</code></pre>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th><code>to_thread()</code></th><th><code>run_in_executor()</code></th></tr></thead><tbody>
+<tr><td>Convenient thread offloading</td><td>More configurable executor integration</td></tr>
+<tr><td>Supports passing keyword arguments directly</td><td>Keyword arguments typically require a wrapper or <code>partial()</code></td></tr>
+<tr><td>Propagates current context variables</td><td>Does not automatically provide the same context propagation</td></tr>
+<tr><td>Intended for thread execution</td><td>Supports thread and process executors</td></tr>
+</tbody></table></div>
+<p>For long-running services, manage executor creation and shutdown through the application lifecycle rather than repeatedly creating process pools.</p>
+<div class="ch-part" id="c21-pl"><span class="ch-part-label">Part L</span> Asyncio Synchronization</div>
+<h2 id="s21-59"><span class="sec-num">21.59</span> <code>asyncio.Lock</code></h2>
+<p>Although asyncio commonly uses a single event-loop thread, race conditions can still occur when multiple coroutines access shared state across suspension points.</p>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+counter = 0
+
+
+async def increment():
+
+    global counter
+
+    value = counter
+
+    await asyncio.sleep(0)
+
+    counter = value + 1
+
+
+async def main():
+
+    await asyncio.gather(
+
+        increment(),
+
+        increment(),
+
+        increment()
+    )
+
+    print(counter)
+
+
+asyncio.run(main())</code></pre>
+<p>Possible output:</p>
+<pre class="code" data-lang="text"><code>1</code></pre>
+<p>Instead of the expected three.</p>
+<p>All tasks may read the same initial value before updating it.</p>
+<h3>Correct implementation</h3>
+<pre class="code" data-lang="python"><code>counter = 0
+
+lock = asyncio.Lock()
+
+
+async def increment():
+
+    global counter
+
+    async with lock:
+
+        value = counter
+
+        await asyncio.sleep(0)
+
+        counter = value + 1</code></pre>
+<p>The protected operation is now serialized.</p>
+<h3>Threading Lock vs Asyncio Lock</h3>
+<div class="tbl"><table><thead><tr><th><code>threading.Lock</code></th><th><code>asyncio.Lock</code></th></tr></thead><tbody>
+<tr><td>Synchronizes threads</td><td>Synchronizes asyncio tasks</td></tr>
+<tr><td>Acquisition can block a thread</td><td>Waiting for acquisition suspends the task</td></tr>
+<tr><td>Uses <code>with</code></td><td>Uses <code>async with</code></td></tr>
+<tr><td>Suitable for shared threaded state</td><td>Suitable for shared event-loop state</td></tr>
+</tbody></table></div>
+<p>Asyncio synchronization primitives are not designed to synchronize arbitrary operating-system threads.</p>
+<h2 id="s21-60"><span class="sec-num">21.60</span> <code>asyncio.Semaphore</code></h2>
+<p>A semaphore limits the number of concurrent asynchronous operations.</p>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+async def process_document(
+    document_id,
+    semaphore
+):
+
+    async with semaphore:
+
+        print(f"Processing {document_id}")
+
+        await asyncio.sleep(2)
+
+        return document_id
+
+
+async def main():
+
+    semaphore = asyncio.Semaphore(5)
+
+    results = await asyncio.gather(
+
+        *[
+
+            process_document(
+                document_id,
+                semaphore
+            )
+
+            for document_id in range(20)
+        ]
+    )
+
+    print(results)
+
+
+asyncio.run(main())</code></pre>
+<p>Maximum concurrent operations: five.</p>
+<p>Approximate completion time:</p>
+<tex-block>\frac{20}{5}\times2=8\text{ seconds}</tex-block>
+<h3>Important interview distinction</h3>
+<p>A semaphore does not limit how many tasks are created.</p>
+<p>If you create one million tasks but use a semaphore of ten, you still have approximately one million scheduled task objects, most of which are waiting.</p>
+<p>To solve that problem, use a bounded queue or bounded task submission.</p>
+<h2 id="s21-61"><span class="sec-num">21.61</span> Semaphore vs rate limiter vs queue</h2>
+<div class="tbl"><table><thead><tr><th>Mechanism</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Semaphore</td><td>Limit active operations</td></tr>
+<tr><td>Rate limiter</td><td>Limit operations or tokens over time</td></tr>
+<tr><td>Bounded queue</td><td>Limit waiting workload</td></tr>
+<tr><td>Worker pool</td><td>Provide controlled processing capacity</td></tr>
+</tbody></table></div>
+<p>A production LLM application may require all four.</p>
+<figure class="fig">
+<ol class="flow"><li>Incoming Requests</li><li>Bounded Queue</li><li>Worker Pool</li><li>RPM / TPM Rate Limiter</li><li>Concurrency Control</li><li>LLM Provider</li></ol>
+</figure>
+<p>For example, ten concurrent requests could still exceed a token-per-minute quota if every request contains a very large document.</p>
+<div class="ch-part" id="c21-pm"><span class="ch-part-label">Part M</span> Task Cancellation and Timeouts</div>
+<h2 id="s21-62"><span class="sec-num">21.62</span> How do you cancel an asyncio task?</h2>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+async def long_operation():
+
+    try:
+
+        print("Operation started")
+
+        await asyncio.sleep(30)
+
+    finally:
+
+        print("Cleaning up resources")
+
+
+async def main():
+
+    task = asyncio.create_task(
+        long_operation()
+    )
+
+    await asyncio.sleep(2)
+
+    task.cancel()
+
+    try:
+
+        await task
+
+    except asyncio.CancelledError:
+
+        print("Task cancelled")
+
+
+asyncio.run(main())</code></pre>
+<p>Expected output:</p>
+<pre class="code" data-lang="output"><code>Operation started
+Cleaning up resources
+Task cancelled</code></pre>
+<p>Cancellation is cooperative. Python requests cancellation by injecting <code>CancelledError</code> into the task at an appropriate execution point.</p>
+<p>A task executing blocking synchronous code may not respond immediately.</p>
+<h2 id="s21-63"><span class="sec-num">21.63</span> Why should you re-raise <code>CancelledError</code>?</h2>
+<pre class="code" data-lang="python"><code>async def execute():
+
+    try:
+
+        await long_operation()
+
+    except asyncio.CancelledError:
+
+        print("Cancellation received")
+
+        raise
+
+    finally:
+
+        release_resources()</code></pre>
+<p>Suppressing cancellation without a deliberate reason can interfere with timeouts, task groups and application shutdown.</p>
+<p>In most application code, perform cleanup and then allow cancellation to propagate.</p>
+<h2 id="s21-64"><span class="sec-num">21.64</span> Implementing timeouts</h2>
+<h3>Using <code>asyncio.wait_for()</code></h3>
+<pre class="code" data-lang="python"><code>async def main():
+
+    try:
+
+        result = await asyncio.wait_for(
+
+            long_operation(),
+
+            timeout=5
+        )
+
+    except TimeoutError:
+
+        print("Operation timed out")</code></pre>
+<p>If the timeout expires, <code>wait_for()</code> requests cancellation of the awaited task and waits for cancellation handling.</p>
+<p>The actual duration can therefore exceed the configured timeout.</p>
+<h3>Using <code>asyncio.timeout()</code></h3>
+<pre class="code" data-lang="python"><code>async def main():
+
+    try:
+
+        async with asyncio.timeout(5):
+
+            await long_operation()
+
+    except TimeoutError:
+
+        print("Operation timed out")</code></pre>
+<p>The context manager is convenient when imposing a timeout on an entire asynchronous operation or group of operations.</p>
+<h2 id="s21-65"><span class="sec-num">21.65</span> What is <code>asyncio.shield()</code>?</h2>
+<p><code>shield()</code> protects an awaitable from cancellation propagated through a particular awaiting operation.</p>
+<pre class="code" data-lang="python"><code>task = asyncio.create_task(
+    important_operation()
+)
+
+try:
+
+    await asyncio.shield(task)
+
+except asyncio.CancelledError:
+
+    print("Caller cancelled")</code></pre>
+<p>The outer caller can still receive cancellation, while the shielded task may continue.</p>
+<h3>When is it useful?</h3>
+<p>Certain controlled cleanup or persistence operations may need protection from caller cancellation.</p>
+<p>However, shielding does not make a task durable, protect it from process termination or automatically guarantee completion.</p>
+<p>For critical business operations, use persistent job records, transactions and recoverable worker architecture.</p>
+<h2 id="s21-66"><span class="sec-num">21.66</span> Designing a Stop button for streaming responses</h2>
+<p>A robust cancellation architecture could look like this:</p>
+<figure class="fig">
+<ol class="flow"><li>User Clicks Stop</li><li>POST Cancellation API</li><li>Validate User and Session</li><li>Locate Execution Owner</li><li>Signal Cancellation</li><li>Cancel Async Task</li><li>Close Upstream LLM Stream</li><li>Persist Partial Response</li><li>Update Session Status</li><li>Release Resources</li></ol>
+</figure>
+<h3>In-memory cancellation registry</h3>
+<pre class="code" data-lang="python"><code>RUNNING_TASKS = {}
+
+
+async def execute_interact(session_id):
+
+    task = asyncio.current_task()
+
+    RUNNING_TASKS[session_id] = task
+
+    try:
+
+        return await process_interact(
+            session_id
+        )
+
+    except asyncio.CancelledError:
+
+        await record_stopped_session(
+            session_id
+        )
+
+        raise
+
+    finally:
+
+        if RUNNING_TASKS.get(session_id) is task:
+
+            RUNNING_TASKS.pop(
+                session_id,
+                None
+            )</code></pre>
+<p>Cancellation function:</p>
+<pre class="code" data-lang="python"><code>def cancel_session(session_id):
+
+    task = RUNNING_TASKS.get(
+        session_id
+    )
+
+    if task is None:
+
+        return False
+
+    task.cancel()
+
+    return True</code></pre>
+<h3>What happens with multiple FastAPI workers?</h3>
+<pre class="code" data-lang="text"><code>Worker 1
+RUNNING_TASKS = {session_A}
+
+Worker 2
+RUNNING_TASKS = {session_B}</code></pre>
+<p>If a cancellation request for <code>session_A</code> reaches Worker 2, its local dictionary cannot locate the task.</p>
+<p>This is why a distributed application may require a shared cancellation signal, execution ownership tracking and appropriate worker coordination.</p>
+<p>Redis can be used as part of that architecture.</p>
+<p>Stopping the frontend stream alone does not guarantee that the upstream model operation has stopped.</p>
+<div class="ch-part" id="c21-pn"><span class="ch-part-label">Part N</span> Producer-Consumer Architecture</div>
+<h2 id="s21-67"><span class="sec-num">21.67</span> What is the producer-consumer pattern?</h2>
+<p>The producer-consumer pattern separates the creation of work from its execution.</p>
+<h3>Layman's example</h3>
+<p>A restaurant cashier receives customer orders.</p>
+<p>Kitchen staff prepare the orders.</p>
+<figure class="fig">
+<ol class="flow"><li>Cashier</li><li>Order Queue</li><li>Kitchen Workers</li></ol>
+</figure>
+<p>The cashier is the producer.</p>
+<p>The kitchen workers are consumers.</p>
+<h3>AI engineering example</h3>
+<figure class="fig">
+<ol class="flow"><li>Document Discovery</li><li>Document Job Queue</li><li>LLM Processing Workers</li><li>Result Database</li></ol>
+</figure>
+<p>The producer discovers documents. Consumers process them.</p>
+<p>The two operations can run independently at controlled speeds.</p>
+<h2 id="s21-68"><span class="sec-num">21.68</span> What is a thread-safe queue?</h2>
+<p>Python's <code>queue.Queue</code> provides a synchronized queue for communication between threads.</p>
+<pre class="code" data-lang="python"><code>from queue import Queue
+
+from threading import Thread
+
+
+queue = Queue(maxsize=10)
+
+
+def worker():
+
+    while True:
+
+        item = queue.get()
+
+        try:
+
+            if item is None:
+
+                return
+
+            print("Processing:", item)
+
+        finally:
+
+            queue.task_done()</code></pre>
+<p>Start workers:</p>
+<pre class="code" data-lang="python"><code>workers = [
+
+    Thread(target=worker)
+
+    for _ in range(3)
+]
+
+for thread in workers:
+
+    thread.start()</code></pre>
+<p>Submit work:</p>
+<pre class="code" data-lang="python"><code>for item in range(20):
+
+    queue.put(item)</code></pre>
+<p>Wait for completion and stop workers:</p>
+<pre class="code" data-lang="python"><code>queue.join()
+
+for _ in workers:
+
+    queue.put(None)
+
+for thread in workers:
+
+    thread.join()</code></pre>
+<p><code>None</code> acts as a sentinel value indicating that the worker should terminate.</p>
+<h2 id="s21-69"><span class="sec-num">21.69</span> What is <code>asyncio.Queue</code>?</h2>
+<p><code>asyncio.Queue</code> supports communication between asynchronous tasks within an event loop.</p>
+<pre class="code" data-lang="python"><code>queue = asyncio.Queue(
+    maxsize=100
+)</code></pre>
+<p>Common methods:</p>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>await queue.put(item)</code></td><td>Add an item, waiting if necessary</td></tr>
+<tr><td><code>await queue.get()</code></td><td>Retrieve an item, waiting if necessary</td></tr>
+<tr><td><code>queue.task_done()</code></td><td>Mark retrieved work as finished</td></tr>
+<tr><td><code>await queue.join()</code></td><td>Wait for all queued work to be marked finished</td></tr>
+<tr><td><code>queue.qsize()</code></td><td>Get current queue size</td></tr>
+</tbody></table></div>
+<p>The queue's unfinished-task counter is used by <code>join()</code>. It does not independently establish that an operation succeeded or that its result was durably saved.</p>
+<h2 id="s21-70"><span class="sec-num">21.70</span> What is backpressure?</h2>
+<p>Backpressure prevents producers from overwhelming consumers.</p>
+<p>Suppose:</p>
+<pre class="code" data-lang="text"><code>Producer speed: 1,000 documents/sec
+
+Consumer speed: 100 documents/sec</code></pre>
+<p>Without a capacity limit, the backlog grows by approximately 900 documents every second.</p>
+<p>After one minute:</p>
+<tex-block>900\times60=54{,}000</tex-block>
+<p>Approximately 54,000 documents may be waiting in memory.</p>
+<h3>Bounded queue solution</h3>
+<pre class="code" data-lang="python"><code>queue = asyncio.Queue(
+    maxsize=500
+)</code></pre>
+<p>When the queue is full:</p>
+<pre class="code" data-lang="python"><code>await queue.put(document)</code></pre>
+<p>The producer suspends until capacity becomes available.</p>
+<figure class="fig">
+<ol class="flow"><li>Fast Producer</li><li>Bounded Queue — FULL</li><li>Producer Pauses</li><li>Consumer Processes Item</li><li>Queue Capacity Available</li><li>Producer Resumes</li></ol>
+</figure>
+<p>Backpressure is fundamental to stable high-volume data processing.</p>
+<div class="ch-part" id="c21-po"><span class="ch-part-label">Part O</span> Practical Project — Concurrent Processing of One Million Documents</div>
+<aside class="callout tip" data-title="Connect to your experience"><p>This is a particularly relevant exercise for your judicial data processing experience.</p></aside>
+<h2 id="s21-71"><span class="sec-num">21.71</span> Problem statement</h2>
+<p>Design a Python application that processes one million document records without:</p>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Risk</th></tr></thead><tbody>
+<tr><td>Creating one million tasks simultaneously</td><td>Memory exhaustion</td></tr>
+<tr><td>Overloading the LLM provider</td><td>Rate-limit failures</td></tr>
+<tr><td>Losing successful results when one task fails</td><td>Unnecessary reprocessing</td></tr>
+<tr><td>Blocking the event loop</td><td>Poor responsiveness</td></tr>
+<tr><td>Ignoring cancellation</td><td>Resource wastage</td></tr>
+<tr><td>Accumulating results indefinitely</td><td>Memory growth</td></tr>
+</tbody></table></div>
+<h3>Proposed architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                   Document Source
+                          ↓
+                    Async Producer
+                          ↓
+                    Bounded Queue
+                     (500 jobs)
+                          ↓
+       ┌──────────┬───────┼───────┬──────────┐
+       ↓          ↓       ↓       ↓          ↓
+    Worker 1   Worker 2  ...   Worker 9   Worker 10
+       └──────────┴───────┼───────┴──────────┘
+                          ↓
+                     Rate Limiter
+                          ↓
+                     LLM Request
+                          ↓
+                    JSON Validation
+                          ↓
+                   Persist Each Result</code></pre>
+</figure>
+<h2 id="s21-72"><span class="sec-num">21.72</span> Step 1: Define a document source</h2>
+<p>For demonstration, generate document IDs lazily.</p>
+<pre class="code" data-lang="python"><code>def generate_documents(total):
+
+    for index in range(total):
+
+        yield {
+
+            "id": f"DOC_{index}",
+
+            "text": f"Document content {index}"
+        }</code></pre>
+<p>In production, this could be replaced by an S3 object listing, database cursor or incremental JSONL reader.</p>
+<h2 id="s21-73"><span class="sec-num">21.73</span> Step 2: Define the producer</h2>
+<pre class="code" data-lang="python"><code>async def producer(
+    queue,
+    documents,
+    worker_count
+):
+
+    for document in documents:
+
+        await queue.put(document)
+
+    for _ in range(worker_count):
+
+        await queue.put(None)</code></pre>
+<p>The producer automatically waits when the bounded queue becomes full.</p>
+<p>It also adds one termination sentinel per worker.</p>
+<h2 id="s21-74"><span class="sec-num">21.74</span> Step 3: Define the processing function</h2>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+async def analyze_document(document):
+
+    # Simulated external API request.
+
+    await asyncio.sleep(0.1)
+
+    return {
+
+        "document_id": document["id"],
+
+        "status": "completed"
+    }</code></pre>
+<p>The simulated delay represents an asynchronous LLM API request.</p>
+<h2 id="s21-75"><span class="sec-num">21.75</span> Step 4: Implement worker tasks</h2>
+<pre class="code" data-lang="python"><code>async def worker(
+    worker_id,
+    queue
+):
+
+    while True:
+
+        document = await queue.get()
+
+        try:
+
+            if document is None:
+
+                return
+
+            try:
+
+                result = await analyze_document(
+                    document
+                )
+
+                print(
+
+                    f"Worker {worker_id}:",
+
+                    result
+                )
+
+            except asyncio.CancelledError:
+
+                raise
+
+            except Exception as exc:
+
+                print({
+
+                    "document_id": document["id"],
+
+                    "status": "failed",
+
+                    "error": str(exc)
+                })
+
+        finally:
+
+            queue.task_done()</code></pre>
+<p>For production, save results and failure records durably before acknowledging completed work.</p>
+<h2 id="s21-76"><span class="sec-num">21.76</span> Step 5: Assemble the pipeline</h2>
+<pre class="code" data-lang="python"><code>async def main():
+
+    worker_count = 10
+
+    queue = asyncio.Queue(
+        maxsize=500
+    )
+
+    documents = generate_documents(
+        total=1000
+    )
+
+    async with asyncio.TaskGroup() as group:
+
+        for worker_id in range(worker_count):
+
+            group.create_task(
+
+                worker(
+                    worker_id,
+                    queue
+                )
+            )
+
+        group.create_task(
+
+            producer(
+                queue,
+                documents,
+                worker_count
+            )
+        )
+
+
+if __name__ == "__main__":
+
+    asyncio.run(main())</code></pre>
+<h3>Why is this efficient?</h3>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th class="num">Configuration</th></tr></thead><tbody>
+<tr><td>Potential input records</td><td class="num">1,000,000</td></tr>
+<tr><td>Active worker tasks</td><td class="num">10</td></tr>
+<tr><td>Maximum queued records</td><td class="num">500</td></tr>
+<tr><td>Producer tasks</td><td class="num">1</td></tr>
+<tr><td>Maximum active document operations</td><td class="num">10</td></tr>
+</tbody></table></div>
+<p>Instead of creating one million asynchronous tasks, the application maintains ten long-lived worker tasks and a bounded queue.</p>
+<p>Its memory consumption is primarily related to active and queued records, rather than the total dataset size.</p>
+<p>However, this assumes the document source itself is lazy, individual document sizes are controlled and completed results are not retained indefinitely.</p>
+<h3>Production improvements</h3>
+<p>The example uses an in-memory queue and simulated API calls. A real million-document system should add durable job storage, retries, token-aware rate limiting, database persistence, idempotency, failure classification and restart recovery.</p>
+<p>For large PDFs, queue lightweight document identifiers instead of entire document contents whenever practical.</p>
+<div class="ch-part" id="c21-pp"><span class="ch-part-label">Part P</span> Async Database Operations</div>
+<h2 id="s21-77"><span class="sec-num">21.77</span> What is an asynchronous database driver?</h2>
+<p>An asynchronous database driver allows a coroutine to wait for database responses without blocking the entire event loop.</p>
+<h3>Example using asyncpg</h3>
+<pre class="code" data-lang="python"><code>import asyncpg
+
+
+async def get_document_count(pool):
+
+    async with pool.acquire() as connection:
+
+        count = await connection.fetchval(
+
+            "SELECT COUNT(*) FROM documents"
+        )
+
+        return count</code></pre>
+<h3>Connection pooling</h3>
+<p>Instead of creating a new database connection for every request:</p>
+<figure class="fig">
+<ol class="flow"><li>Request</li><li>Create Database Connection</li><li>Execute Query</li><li>Close Connection</li></ol>
+</figure>
+<p>A connection pool maintains reusable connections.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Application
+      ↓
+Database Connection Pool
+      │
+      ├── Connection 1
+      ├── Connection 2
+      ├── Connection 3
+      └── Connection 4</code></pre>
+</figure>
+<p>This reduces connection-establishment overhead and controls database concurrency.</p>
+<h2 id="s21-78"><span class="sec-num">21.78</span> SQLAlchemy AsyncSession</h2>
+<p>A simplified example:</p>
+<pre class="code" data-lang="python"><code>from sqlalchemy.ext.asyncio import (
+
+    create_async_engine,
+
+    async_sessionmaker
+)
+
+
+engine = create_async_engine(
+    DATABASE_URL
+)
+
+AsyncSessionLocal = async_sessionmaker(
+    engine,
+    expire_on_commit=False
+)</code></pre>
+<p>Database operation:</p>
+<pre class="code" data-lang="python"><code>from sqlalchemy import select
+
+
+async def get_document(document_id):
+
+    async with AsyncSessionLocal() as session:
+
+        result = await session.execute(
+
+            select(Document).where(
+
+                Document.id == document_id
+            )
+        )
+
+        return result.scalar_one_or_none()</code></pre>
+<h3>Can multiple concurrent tasks share the same AsyncSession?</h3>
+<p>Generally, no.</p>
+<p>An <code>AsyncSession</code> is a stateful object representing a database transaction and related ORM state.</p>
+<p>Avoid:</p>
+<pre class="code" data-lang="python"><code>await asyncio.gather(
+
+    update_document_a(session),
+
+    update_document_b(session)
+)</code></pre>
+<p>Prefer separate sessions for independent concurrent operations.</p>
+<pre class="code" data-lang="python"><code>async def update_document(document_id):
+
+    async with AsyncSessionLocal() as session:
+
+        async with session.begin():
+
+            await update_record(
+                session,
+                document_id
+            )</code></pre>
+<p>Each task gets its own appropriately scoped session.</p>
+<p>If operations must participate in one atomic transaction, coordinate them within that transaction instead of arbitrarily creating independent sessions.</p>
+<h2 id="s21-79"><span class="sec-num">21.79</span> What is the MissingGreenlet error?</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>This is particularly relevant because you encountered this error in your asynchronous SQLAlchemy implementation.</p></aside>
+<p><code>MissingGreenlet</code> can occur when SQLAlchemy attempts asynchronous database I/O from a context where that I/O cannot properly be awaited.</p>
+<p>A common cause is implicit ORM loading.</p>
+<pre class="code" data-lang="python"><code>document = await get_document(document_id)
+
+print(document.related_records)</code></pre>
+<p>If <code>related_records</code> is an unloaded relationship, accessing it may attempt an implicit database query.</p>
+<h3>Possible solutions</h3>
+<p>Use explicit asynchronous queries, eager loading, appropriately configured relationships or supported awaitable attribute mechanisms.</p>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>from sqlalchemy.orm import selectinload
+
+
+statement = (
+
+    select(Document)
+
+    .options(
+
+        selectinload(
+            Document.related_records
+        )
+    )
+
+    .where(
+        Document.id == document_id
+    )
+)</code></pre>
+<p>The related data is loaded explicitly as part of the asynchronous query process.</p>
+<p>Using <code>AsyncSessionLocal</code> is important, but merely creating an asynchronous session does not automatically eliminate all implicit-I/O problems.</p>
+<div class="ch-part" id="c21-pq"><span class="ch-part-label">Part Q</span> Distributed Concurrency and Background Workers</div>
+<h2 id="s21-80"><span class="sec-num">21.80</span> Why isn't asyncio enough for every workload?</h2>
+<p>Suppose your FastAPI application starts processing 100,000 documents using asyncio.</p>
+<p>Halfway through, the server crashes or is restarted.</p>
+<p>If all job information exists only in memory, unfinished work may be lost.</p>
+<p>Asyncio provides execution concurrency. It does not automatically provide durable task execution.</p>
+<p>For long-running business processes, you generally need persistent job coordination.</p>
+<h2 id="s21-81"><span class="sec-num">21.81</span> In-memory queue vs distributed queue</h2>
+<div class="tbl"><table><thead><tr><th>In-memory queue</th><th>Distributed queue</th></tr></thead><tbody>
+<tr><td>Exists within one process</td><td>Accessible across workers or services</td></tr>
+<tr><td>Fast local operations</td><td>Network communication required</td></tr>
+<tr><td>Lost when process terminates</td><td>Can support persistence and recovery</td></tr>
+<tr><td>Suitable for local task coordination</td><td>Suitable for durable distributed workloads</td></tr>
+<tr><td>Example: <code>asyncio.Queue</code></td><td>Example: AWS SQS, RabbitMQ, Redis Streams</td></tr>
+</tbody></table></div>
+<p>Durability guarantees depend on the selected queue system and its configuration.</p>
+<h2 id="s21-82"><span class="sec-num">21.82</span> What is Celery?</h2>
+<p>Celery is a distributed task-processing framework commonly used in Python applications.</p>
+<h3>Architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>Django / FastAPI</li><li>Submit Task</li><li>Message Broker</li><li>Celery Worker</li><li>Execute Operation</li><li>Optional Result Backend</li></ol>
+</figure>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Producer</td><td>Submits jobs</td></tr>
+<tr><td>Broker</td><td>Transports task messages</td></tr>
+<tr><td>Worker</td><td>Executes jobs</td></tr>
+<tr><td>Result backend</td><td>Optionally stores task results</td></tr>
+<tr><td>Scheduler</td><td>Submits recurring tasks</td></tr>
+</tbody></table></div>
+<h3>Suitable use cases</h3>
+<p>Long-running reports, bulk document extraction, scheduled business processing, email delivery and recoverable background tasks.</p>
+<p>Celery tasks are not automatically equivalent to ordinary asyncio coroutines. Worker pool selection and asynchronous integration require appropriate implementation decisions.</p>

@@ -1,0 +1,149 @@
+[
+ {
+  "term": "Iterable",
+  "aliases": [],
+  "def": "Iterable: object that can provide an iterator.",
+  "ref": "s20-2",
+  "cs": false
+ },
+ {
+  "term": "Iterator",
+  "aliases": [],
+  "def": "Iterator: object producing successive values.",
+  "ref": "s20-3",
+  "cs": false
+ },
+ {
+  "term": "StopIteration",
+  "aliases": [],
+  "def": "StopIteration: iteration completed.",
+  "ref": "s20-6",
+  "cs": true
+ },
+ {
+  "term": "Generator",
+  "aliases": [],
+  "def": "Generator: lazy iterator with suspended execution state.",
+  "ref": "s20-9",
+  "cs": false
+ },
+ {
+  "term": "Lazy evaluation",
+  "aliases": [],
+  "def": "Lazy evaluation: calculate only when needed.",
+  "ref": "s20-13",
+  "cs": false
+ },
+ {
+  "term": "yield from",
+  "aliases": [],
+  "def": "yield from: delegate iteration.",
+  "ref": "s20-16",
+  "cs": true
+ },
+ {
+  "term": "itertools",
+  "aliases": [],
+  "def": "itertools: efficient iterator operations.",
+  "ref": "s20-26",
+  "cs": true
+ },
+ {
+  "term": "Decorator",
+  "aliases": [],
+  "def": "Decorator: wrap, transform or register callable.",
+  "ref": "s20-31",
+  "cs": false
+ },
+ {
+  "term": "functools.wraps",
+  "aliases": [],
+  "def": "functools.wraps: preserve function metadata.",
+  "ref": "s20-35",
+  "cs": true
+ },
+ {
+  "term": "Memoization",
+  "aliases": [],
+  "def": "Memoization: cache previous function results.",
+  "ref": "s20-40",
+  "cs": false
+ },
+ {
+  "term": "LRU",
+  "aliases": [],
+  "def": "LRU: least Recently Used.",
+  "ref": "s20-41",
+  "cs": true
+ },
+ {
+  "term": "lru_cache",
+  "aliases": [],
+  "def": "lru_cache: configurable function-result cache.",
+  "ref": "s20-41",
+  "cs": true
+ },
+ {
+  "term": "Async generator",
+  "aliases": [],
+  "def": "Async generator: asynchronously iterable generator.",
+  "ref": "s20-52",
+  "cs": false
+ },
+ {
+  "term": "Context manager",
+  "aliases": [],
+  "def": "Context manager: setup and cleanup around code block.",
+  "ref": "s20-60",
+  "cs": false
+ },
+ {
+  "term": "__enter__",
+  "aliases": [],
+  "def": "__enter__: enter synchronous context.",
+  "ref": "s20-62",
+  "cs": true
+ },
+ {
+  "term": "__exit__",
+  "aliases": [],
+  "def": "__exit__: exit synchronous context.",
+  "ref": "s20-63",
+  "cs": true
+ },
+ {
+  "term": "__aenter__",
+  "aliases": [],
+  "def": "__aenter__: enter asynchronous context.",
+  "ref": "s20-66",
+  "cs": true
+ },
+ {
+  "term": "__aexit__",
+  "aliases": [],
+  "def": "__aexit__: exit asynchronous context.",
+  "ref": "s20-66",
+  "cs": true
+ },
+ {
+  "term": "SSE",
+  "aliases": [],
+  "def": "SSE: server-Sent Events.",
+  "ref": "s20-22",
+  "cs": true
+ },
+ {
+  "term": "Backoff",
+  "aliases": [],
+  "def": "Backoff: increase waiting time between retries.",
+  "ref": "s20-38",
+  "cs": false
+ },
+ {
+  "term": "Jitter",
+  "aliases": [],
+  "def": "Jitter: randomize retry timing.",
+  "ref": "s20-38",
+  "cs": false
+ }
+]

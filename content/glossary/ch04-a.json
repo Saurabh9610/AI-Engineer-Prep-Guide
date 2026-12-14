@@ -1,0 +1,21 @@
+[
+  {"term": "Prompt Engineering", "aliases": ["prompt engineering"], "def": "Designing, structuring, testing and optimizing the instructions and context given to an AI model to get accurate, relevant and reliable outputs, without changing the model's weights.", "ref": "s4-1", "cs": false},
+  {"term": "System Prompt", "aliases": ["system prompts"], "def": "Application-level instructions that define how the model should behave across all user requests. It guides behavior but is not a security mechanism on its own.", "ref": "s4-3", "cs": false},
+  {"term": "Prompt Template", "aliases": ["prompt templates"], "def": "A reusable prompt containing dynamic variables (e.g. department, period, data) that are filled in at runtime.", "ref": "s4-4", "cs": false},
+  {"term": "Zero-shot Prompting", "aliases": ["zero-shot"], "def": "Asking a model to perform a task without providing any demonstration examples.", "ref": "s4-5", "cs": false},
+  {"term": "One-shot Prompting", "aliases": ["one-shot"], "def": "Providing a single demonstration example of the expected input and output.", "ref": "s4-6", "cs": false},
+  {"term": "Few-shot Prompting", "aliases": ["few-shot"], "def": "Providing multiple demonstration examples, including edge cases, to show the expected behavior and output format.", "ref": "s4-7", "cs": false},
+  {"term": "In-context Learning", "aliases": ["in-context learning"], "def": "Adapting model behavior using examples and information supplied in the current context, without changing the model's weights.", "ref": "s4-7", "cs": false},
+  {"term": "Role Prompting", "aliases": ["role prompting"], "def": "Assigning a perspective or expertise to the model (e.g. 'You are a senior financial analyst') to shape framing and style; it adds no factual knowledge.", "ref": "s4-8", "cs": false},
+  {"term": "Instruction-based Prompting", "aliases": [], "def": "Prompting with explicit processing rules, such as returning null for missing fields or normalizing dates and amounts.", "ref": "s4-9", "cs": false},
+  {"term": "Delimiters", "aliases": ["delimiter"], "def": "Markers such as XML tags, Markdown headings or JSON objects that separate instructions, context and input data in a prompt. They improve clarity but do not prevent prompt injection on their own.", "ref": "s4-10", "cs": false},
+  {"term": "Chain-of-Thought", "aliases": ["chain-of-thought prompting"], "def": "Prompting that encourages intermediate reasoning steps for complex problems; in production, ask for formulas, evidence and verifiable results.", "ref": "s4-11", "cs": false},
+  {"term": "CoT", "aliases": [], "def": "Abbreviation of chain-of-thought: an intermediate reasoning approach.", "ref": "s4-11", "cs": true},
+  {"term": "Self-consistency", "aliases": [], "def": "Generating multiple independent candidate solutions and selecting the final answer by agreement or evaluation. Agreement does not guarantee correctness.", "ref": "s4-12", "cs": false},
+  {"term": "Least-to-most Prompting", "aliases": ["least-to-most"], "def": "Breaking a complex problem into simpler subproblems and solving them progressively.", "ref": "s4-13", "cs": false},
+  {"term": "Tree of Thoughts", "aliases": [], "def": "Exploring multiple alternative reasoning paths, evaluating them and selecting promising ones; a full implementation needs an external controller for search and backtracking.", "ref": "s4-14", "cs": false},
+  {"term": "ReAct", "aliases": [], "def": "Reasoning and Acting: combining model-guided decisions with external tool actions and observations. A foundation for AI agents.", "ref": "s4-15", "cs": true},
+  {"term": "Reflexion", "aliases": [], "def": "An agent technique that stores feedback from previous attempts and reuses it to improve subsequent attempts.", "ref": "s4-16", "cs": false},
+  {"term": "Self-refinement", "aliases": [], "def": "Having an LLM system review its initial output and revise it; not a substitute for deterministic validation or human review.", "ref": "s4-16", "cs": false},
+  {"term": "Meta-prompting", "aliases": [], "def": "Using an LLM to generate, evaluate or improve prompts.", "ref": "s4-17", "cs": false}
+]

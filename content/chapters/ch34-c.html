@@ -1,0 +1,395 @@
+<h2 id="s34-59"><span class="sec-num">34.59</span> Blue-green deployment</h2>
+<p>Blue-green deployment maintains two application environments.</p>
+<p>Load balancer</p>
+<p><strong>Blue</strong></p>
+<p>Version 1</p>
+<p>Previous environment</p>
+<p><strong>Green</strong></p>
+<p>Version 2</p>
+<p>New environment</p>
+<p>Validate the green environment and switch production traffic when it is ready. Retain blue for an eligible rollback.</p>
+<p>Rollback may involve switching traffic back to the previous environment, provided database and external-state compatibility has been maintained.</p>
+<h2 id="s34-60"><span class="sec-num">34.60</span> Canary deployment</h2>
+<p>A canary deployment initially sends a small portion of production traffic to the new application version.</p>
+<h3>Canary deployment simulator</h3>
+<p>Assume 10,000 incoming requests are distributed according to configured traffic weights.</p>
+<p>Monitor error rate, latency, resource consumption and AI response quality before increasing traffic.</p>
+<h2 id="s34-61"><span class="sec-num">34.61</span> Rolling vs blue-green vs canary</h2>
+<div class="tbl"><table><thead><tr><th>Rolling</th><th>Blue-green</th><th>Canary</th></tr></thead><tbody><tr><td>Gradually replace instances</td><td>Maintain separate environments</td><td>Gradually increase new-version traffic</td></tr><tr><td>Efficient infrastructure usage</td><td>Potentially higher infrastructure cost</td><td>Limits initial release exposure</td></tr><tr><td>Requires compatible versions</td><td>Traffic switching can simplify rollback</td><td>Requires detailed monitoring</td></tr><tr><td>Good for ordinary updates</td><td>Good for controlled environment switching</td><td>Good for higher-risk changes</td></tr></tbody></table></div>
+<p>For LLM prompt changes, model upgrades and retrieval changes, canary releases can help detect quality regressions before exposing every user to the new behaviour.</p>
+<div class="ch-part" id="c34-pn"><span class="ch-part-label">Part N</span> Configuration, Security and Infrastructure</div>
+<h2 id="s34-62"><span class="sec-num">34.62</span> Environment management</h2>
+<p>A production application commonly maintains separate environments.</p>
+<div class="tbl"><table><thead><tr><th>Environment</th><th>Purpose</th></tr></thead><tbody><tr><td>Development</td><td>Local feature development</td></tr><tr><td>Testing</td><td>Automated verification</td></tr><tr><td>Staging</td><td>Production-like validation</td></tr><tr><td>Production</td><td>Real users and data</td></tr></tbody></table></div>
+<p>Each environment should have appropriately isolated credentials, databases, storage and configuration.</p>
+<h2 id="s34-63"><span class="sec-num">34.63</span> Environment variables and secrets</h2>
+<p>Avoid hardcoding credentials:</p>
+<pre class="code" data-lang="text"><code>API_KEY = "actual-secret-key"</code></pre>
+<p>Instead:</p>
+<pre class="code" data-lang="python"><code>import os
+api_key = os.environ["ANTHROPIC_API_KEY"]</code></pre>
+<p>For production AWS services, prefer appropriate IAM roles and managed secret services where applicable.</p>
+<div class="tbl"><table><thead><tr><th>Information</th><th>Storage approach</th></tr></thead><tbody><tr><td>Application configuration</td><td>Environment variables or configuration services</td></tr><tr><td>Database password</td><td>Secret management service</td></tr><tr><td>AWS service permissions</td><td>IAM roles</td></tr><tr><td>Anthropic API key</td><td>Secret management service</td></tr><tr><td>Feature flags</td><td>Configuration or feature-flag service</td></tr><tr><td>Prompt versions</td><td>Version-controlled registry</td></tr></tbody></table></div>
+<p>Never commit actual <code>.env</code> files containing credentials to Git.</p>
+<h2 id="s34-64"><span class="sec-num">34.64</span> Infrastructure as Code</h2>
+<p>Infrastructure as Code, or IaC, defines infrastructure using version-controlled configuration.</p>
+<p>Common tools include Terraform, AWS CloudFormation and AWS CDK.</p>
+<pre class="code" data-lang="text"><code>Infrastructure Configuration
+           ↓
+Review Proposed Changes
+           ↓
+Automated Provisioning
+           ↓
+EC2 / ECS / RDS / SQS / S3</code></pre>
+<p>Instead of manually creating every AWS resource, the organization can reproduce infrastructure through controlled deployment workflows.</p>
+<h2 id="s34-65"><span class="sec-num">34.65</span> Database migration strategies</h2>
+<p>Suppose your InteractContext model needs a new field.</p>
+<p>An unsafe release might rename or remove an existing database column while old application instances still depend on it.</p>
+<p>A safer approach is the expand-and-contract pattern:</p>
+<pre class="code" data-lang="text"><code>Release 1: Add new column
+        ↓
+Release 2: Support old and new schema
+        ↓
+Backfill existing records
+        ↓
+Release 3: Switch application to new column
+        ↓
+Release 4: Remove obsolete column</code></pre>
+<p>This is particularly important for rolling and canary deployments.</p>
+<h2 id="s34-66"><span class="sec-num">34.66</span> Zero-downtime deployment</h2>
+<p>Zero-downtime deployment attempts to release application changes without interrupting ordinary service availability.</p>
+<p>It requires coordination between load balancing, health checks, compatible database migrations, graceful shutdown, worker draining and sufficient capacity.</p>
+<p>Long-running AI jobs require special handling so that deployments do not silently abandon active document processing.</p>
+<div class="ch-part" id="c34-po"><span class="ch-part-label">Part O</span> MLOps, LLMOps and AgentOps</div>
+<p>This is one of the most important sections for your AI Engineer interview.</p>
+<h2 id="s34-67"><span class="sec-num">34.67</span> What is MLOps?</h2>
+<p>MLOps stands for Machine Learning Operations.</p>
+<p>It applies software engineering and operational practices to the machine-learning lifecycle.</p>
+<pre class="code" data-lang="text"><code>Collect Data
+      ↓
+Validate Dataset
+      ↓
+Train Model
+      ↓
+Evaluate Model
+      ↓
+Register Model
+      ↓
+Deploy Model
+      ↓
+Monitor Performance
+      ↓
+Retrain When Justified</code></pre>
+<p>Important MLOps concepts include dataset versioning, experiment tracking, reproducible training, model registries, model serving, drift detection and continuous evaluation.</p>
+<h2 id="s34-68"><span class="sec-num">34.68</span> What is LLMOps?</h2>
+<p>LLMOps focuses on the lifecycle and operational management of LLM-powered applications.</p>
+<p>Unlike traditional machine-learning applications, many LLM applications do not train their foundation models.</p>
+<p>Instead, developers manage prompts, retrieval pipelines, tool definitions, model configurations, conversation context, embeddings and evaluation datasets.</p>
+<pre class="code" data-lang="text"><code>Prompt + Model + Retrieval + Tools
+                 ↓
+            Evaluation
+                 ↓
+        Versioned Configuration
+                 ↓
+             Deployment
+                 ↓
+      Quality, Cost and Latency
+                 ↓
+         Continuous Improvement</code></pre>
+<h2 id="s34-69"><span class="sec-num">34.69</span> DevOps vs MLOps vs LLMOps vs AgentOps</h2>
+<div class="tbl"><table><thead><tr><th>DevOps</th><th>MLOps</th><th>LLMOps</th><th>AgentOps</th></tr></thead><tbody><tr><td>Software lifecycle</td><td>ML model lifecycle</td><td>LLM application lifecycle</td><td>Agent execution lifecycle</td></tr><tr><td>Code versioning</td><td>Dataset and model versioning</td><td>Prompt and model configuration versioning</td><td>Agent, tool and workflow versioning</td></tr><tr><td>Software testing</td><td>Model performance evaluation</td><td>Response and retrieval evaluation</td><td>Tool and task-success evaluation</td></tr><tr><td>Deployment monitoring</td><td>Model drift monitoring</td><td>Quality, token and latency monitoring</td><td>Execution and action monitoring</td></tr><tr><td>CI/CD</td><td>Training and deployment pipelines</td><td>Evaluation-driven releases</td><td>Workflow and tool safety gates</td></tr></tbody></table></div>
+<p>AgentOps additionally focuses on tool-call traces, memory behaviour, execution trajectories, loops, human approvals, termination conditions and side effects.</p>
+<h2 id="s34-70"><span class="sec-num">34.70</span> Common operational tools</h2>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Typical purpose</th></tr></thead><tbody><tr><td>MLflow</td><td>Experiment tracking and model lifecycle</td></tr><tr><td>DVC</td><td>Data and experiment versioning</td></tr><tr><td>Weights &amp; Biases</td><td>Experiment tracking and evaluation</td></tr><tr><td>Langfuse</td><td>LLM observability and evaluation</td></tr><tr><td>LangSmith</td><td>LLM and agent tracing and evaluation</td></tr><tr><td>RAGAS</td><td>RAG evaluation</td></tr><tr><td>DeepEval</td><td>LLM application evaluation</td></tr><tr><td>Promptfoo</td><td>Prompt and model evaluation</td></tr><tr><td>OpenTelemetry</td><td>General application telemetry</td></tr><tr><td>Prometheus</td><td>Metrics</td></tr><tr><td>Grafana</td><td>Monitoring dashboards</td></tr></tbody></table></div>
+<p>These are representative tools, not a requirement to introduce every one into the same application.</p>
+<div class="ch-part" id="c34-pp"><span class="ch-part-label">Part P</span> Testing LLM Applications</div>
+<h2 id="s34-71"><span class="sec-num">34.71</span> Traditional software testing vs LLM evaluation</h2>
+<p>Traditional functions often have deterministic expected outputs.</p>
+<pre class="code" data-lang="text"><code>assert calculate_profit(100, 70) == 30</code></pre>
+<p>LLMs can produce different valid responses.</p>
+<p>Question:</p>
+<pre class="code" data-lang="text"><code>What is the lease duration?</code></pre>
+<p>Possible answers:</p>
+<pre class="code" data-lang="text"><code>The lease lasts 12 months.
+
+The agreement has a one-year duration.
+
+12 months.</code></pre>
+<p>An exact string comparison would incorrectly reject some semantically equivalent answers.</p>
+<div class="tbl"><table><thead><tr><th>Traditional testing</th><th>LLM evaluation</th></tr></thead><tbody><tr><td>Often deterministic assertions</td><td>May require semantic and statistical evaluation</td></tr><tr><td>Exact expected values</td><td>Multiple acceptable answers</td></tr><tr><td>Code-path correctness</td><td>Accuracy, grounding and relevance</td></tr><tr><td>Generally reproducible inputs</td><td>Outputs may vary across executions</td></tr><tr><td>Function and integration tests</td><td>Golden datasets, rubrics and judge models</td></tr></tbody></table></div>
+<p>Use conventional testing for deterministic business logic and specialized evaluation for probabilistic AI behaviour.</p>
+<h2 id="s34-72"><span class="sec-num">34.72</span> What is a golden evaluation dataset?</h2>
+<p>A golden dataset contains representative inputs with verified expected results or evaluation criteria.</p>
+<p>For your rental agreement comparison feature:</p>
+<pre class="code" data-lang="json"><code>{
+  "test_id": "LEASE_001",
+  "document_id": "DOC101",
+  "question": "What is the lease duration?",
+  "expected_answer": {
+    "value": 12,
+    "unit": "months"
+  },
+  "expected_evidence": {
+    "page": 4
+  }
+}</code></pre>
+<p>Other test cases could cover missing information, contradictory clauses, scanned documents, multiple parties, prompt injection and unusually large documents.</p>
+<h2 id="s34-73"><span class="sec-num">34.73</span> AI evaluation metrics</h2>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Metric</th></tr></thead><tbody><tr><td>Structured extraction</td><td>Field-level exact-match accuracy</td></tr><tr><td>Document retrieval</td><td>Recall@K and Precision@K</td></tr><tr><td>Citations</td><td>Evidence correctness and coverage</td></tr><tr><td>Narrative answer</td><td>Faithfulness and relevance</td></tr><tr><td>Structured response</td><td>Schema-validation rate</td></tr><tr><td>Agent execution</td><td>Task-success rate</td></tr><tr><td>Tool usage</td><td>Correct-tool selection and argument accuracy</td></tr><tr><td>Security</td><td>Prompt-injection resistance</td></tr><tr><td>Performance</td><td>TTFT, P95 latency and throughput</td></tr><tr><td>Efficiency</td><td>Cost per successful task</td></tr></tbody></table></div>
+<p>LLM-as-a-judge can help evaluate subjective answers, but its judgments should be calibrated against human-reviewed examples.</p>
+<h2 id="s34-74"><span class="sec-num">34.74</span> Prompt versioning</h2>
+<p>Suppose you have a prompt:</p>
+<pre class="code" data-lang="text"><code>INTERACT_TABULAR_V1</code></pre>
+<p>A developer modifies the instructions:</p>
+<pre class="code" data-lang="text"><code>INTERACT_TABULAR_V2</code></pre>
+<p>The new prompt could improve JSON accuracy while accidentally reducing citation quality.</p>
+<p>Version important configuration together.</p>
+<pre class="code" data-lang="text"><code>experiment:
+  name: rental-agreement-extraction
+
+  prompt_version: v2
+
+  model_id: configured-model
+
+  schema_version: v1
+
+  retrieval_config_version: v3
+
+  dataset_version: lease-eval-v1</code></pre>
+<p>This makes evaluation results reproducible and easier to investigate.</p>
+<h2 id="s34-75"><span class="sec-num">34.75</span> Evaluation-driven deployment</h2>
+<p>Suppose you are considering a new prompt or model configuration.</p>
+<h3>Illustrative AI release evaluation</h3>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Current</th><th class="num">Candidate</th></tr></thead><tbody><tr><td>Extraction accuracy</td><td class="num">92%</td><td class="num">96%</td></tr><tr><td>Citation accuracy</td><td class="num">94%</td><td class="num">90%</td></tr><tr><td>JSON validity</td><td class="num">97%</td><td class="num">99%</td></tr><tr><td>P95 latency</td><td class="num">8.2s</td><td class="num">6.5s</td></tr><tr><td>Cost per task</td><td class="num">₹2.40</td><td class="num">₹1.90</td></tr></tbody></table></div>
+<p>Release blocked</p>
+<p>Citation quality requires investigation.</p>
+<p>Hypothetical release policy requiring citation accuracy of at least 93%.</p>
+<p>The candidate model improves accuracy, latency and cost but reduces citation accuracy below the required threshold.</p>
+<p>For a legal application, that regression may be unacceptable despite the other improvements.</p>
+<h2 id="s34-76"><span class="sec-num">34.76</span> Interactive LLM release quality gate</h2>
+<h3>AI deployment readiness simulator</h3>
+<p>Adjust candidate evaluation results to see whether an illustrative release policy passes.</p>
+<p>These thresholds are educational examples. Actual release decisions also require sufficient evaluation samples, security tests and appropriate approvals.</p>
+<h2 id="s34-77"><span class="sec-num">34.77</span> Offline vs online evaluation</h2>
+<div class="tbl"><table><thead><tr><th>Offline evaluation</th><th>Online evaluation</th></tr></thead><tbody><tr><td>Uses predefined test datasets</td><td>Uses production observations</td></tr><tr><td>Before deployment</td><td>During or after deployment</td></tr><tr><td>Controlled testing</td><td>Real-world behaviour</td></tr><tr><td>Supports regression comparisons</td><td>Detects changing usage patterns</td></tr><tr><td>Lower exposure to users</td><td>Requires privacy and safety controls</td></tr></tbody></table></div>
+<p>A reliable LLMOps strategy combines both.</p>
+<h2 id="s34-78"><span class="sec-num">34.78</span> What is drift?</h2>
+<p>Drift describes relevant changes between previously evaluated conditions and current conditions.</p>
+<div class="tbl"><table><thead><tr><th>Drift type</th><th>Example</th></tr></thead><tbody><tr><td>Data drift</td><td>Users begin uploading more scanned documents</td></tr><tr><td>Concept drift</td><td>Relationships between inputs and expected predictions change</td></tr><tr><td>Retrieval drift</td><td>Changes to the knowledge base alter retrieved evidence</td></tr><tr><td>Prompt or model behaviour drift</td><td>Responses change after configuration or provider updates</td></tr><tr><td>Usage drift</td><td>Interactive usage shifts toward much longer documents</td></tr></tbody></table></div>
+<p>Monitoring enables engineers to identify when previously acceptable behaviour no longer meets requirements.</p>
+<h2 id="s34-79"><span class="sec-num">34.79</span> A/B testing vs shadow testing</h2>
+<div class="tbl"><table><thead><tr><th>A/B testing</th><th>Shadow testing</th></tr></thead><tbody><tr><td>Different versions serve selected users</td><td>Candidate processes copies of eligible inputs</td></tr><tr><td>User receives the assigned version's output</td><td>Candidate output is not shown to the user</td></tr><tr><td>Measures comparative user outcomes</td><td>Measures candidate behaviour without directly replacing responses</td></tr><tr><td>Requires careful experimentation</td><td>Can increase processing costs</td></tr></tbody></table></div>
+<p>For a new legal extraction model, shadow testing could compare outputs against the existing model before introducing the candidate to users.</p>
+<p>Confidential document handling and model-provider authorization must still be enforced.</p>
+<div class="ch-part" id="c34-pq"><span class="ch-part-label">Part Q</span> Practical Project — Production-Ready AI Reporting Application</div>
+<p>This project combines nearly everything we have studied throughout Phases 1 and 2.</p>
+<p>It is particularly suitable as a second portfolio project alongside OfflineLM.</p>
+<h2 id="s34-80"><span class="sec-num">34.80</span> Project objective</h2>
+<p>Build an AI-powered business analytics application capable of accepting Excel and CSV files, calculating business KPIs, answering natural-language questions, generating dashboards and delivering automated MIS reports.</p>
+<h3>Proposed technology stack</h3>
+<div class="tbl"><table><thead><tr><th>Layer</th><th>Technology</th></tr></thead><tbody><tr><td>Frontend</td><td>Next.js or Streamlit</td></tr><tr><td>Backend</td><td>FastAPI</td></tr><tr><td>Data analysis</td><td>Pandas, NumPy</td></tr><tr><td>Analytical queries</td><td>PostgreSQL or DuckDB</td></tr><tr><td>AI orchestration</td><td>Tool-calling LLM or agent workflow</td></tr><tr><td>Validation</td><td>Pydantic</td></tr><tr><td>Excel exports</td><td>XlsxWriter</td></tr><tr><td>PDF exports</td><td>ReportLab or HTML-to-PDF</td></tr><tr><td>Background jobs</td><td>Celery or SQS</td></tr><tr><td>Cache</td><td>Redis</td></tr><tr><td>Unit testing</td><td>Pytest</td></tr><tr><td>API testing</td><td>HTTPX</td></tr><tr><td>Browser testing</td><td>Playwright</td></tr><tr><td>AI evaluation</td><td>Golden dataset and evaluation framework</td></tr><tr><td>Containerization</td><td>Docker</td></tr><tr><td>CI/CD</td><td>GitHub Actions</td></tr><tr><td>Cloud deployment</td><td>AWS ECS</td></tr><tr><td>Monitoring</td><td>CloudWatch or OpenTelemetry</td></tr></tbody></table></div>
+<h2 id="s34-81"><span class="sec-num">34.81</span> Project folder structure</h2>
+<pre class="code" data-lang="text"><code>ai-business-analyst/
+│
+├── app/
+│   ├── main.py
+│   ├── config.py
+│   │
+│   ├── api/
+│   │   ├── uploads.py
+│   │   ├── analytics.py
+│   │   └── reports.py
+│   │
+│   ├── services/
+│   │   ├── data_cleaning.py
+│   │   ├── kpi_calculator.py
+│   │   ├── llm_service.py
+│   │   └── report_generator.py
+│   │
+│   ├── agents/
+│   │   ├── analyst.py
+│   │   ├── tools.py
+│   │   └── prompts.py
+│   │
+│   ├── repositories/
+│   ├── schemas/
+│   └── workers/
+│
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   ├── e2e/
+│   └── fixtures/
+│
+├── evaluations/
+│   ├── golden_dataset.jsonl
+│   ├── evaluate.py
+│   └── thresholds.yaml
+│
+├── infrastructure/
+├── .github/workflows/
+├── Dockerfile
+├── compose.yaml
+├── requirements.txt
+├── .env.example
+└── README.md</code></pre>
+<h2 id="s34-82"><span class="sec-num">34.82</span> Test the deterministic analytics layer</h2>
+<pre class="code" data-lang="python"><code>from decimal import Decimal
+def calculate_metrics(revenue, expenses, target):
+    profit = revenue - expenses
+    return {
+        "revenue": revenue,
+        "expenses": expenses,
+        "profit": profit,
+        "profit_margin": (
+            profit / revenue
+            if revenue != 0 else None
+        ),
+        "target_achievement": (
+            revenue / target
+            if target != 0 else None
+        )
+    }</code></pre>
+<p>Test:</p>
+<pre class="code" data-lang="python"><code>def test_business_metrics():
+    result = calculate_metrics(
+        Decimal("3500000"),
+        Decimal("3100000"),
+        Decimal("5500000")
+    )
+    assert result["profit"] == Decimal("400000")
+    assert result["profit_margin"].quantize(
+        Decimal("0.0001")
+    ) == Decimal("0.1143")
+    assert result["target_achievement"].quantize(
+        Decimal("0.0001")
+    ) == Decimal("0.6364")</code></pre>
+<p>These tests verify the financial calculations independently of the LLM.</p>
+<h2 id="s34-83"><span class="sec-num">34.83</span> Test the AI interpretation layer</h2>
+<pre class="code" data-lang="python"><code>from unittest.mock import AsyncMock
+import pytest
+async def generate_insights(provider, metrics):
+    return await provider.analyze(metrics)
+@pytest.mark.asyncio
+async def test_ai_insight_service():
+    provider = AsyncMock()
+    provider.analyze.return_value = {
+        "summary": "Profitability has declined."
+    }
+    metrics = {
+        "revenue": 3500000,
+        "profit": 400000,
+        "profit_margin": 0.1143
+    }
+    result = await generate_insights(
+        provider,
+        metrics
+    )
+    assert "summary" in result
+    provider.analyze.assert_awaited_once_with(
+        metrics
+    )</code></pre>
+<p>This verifies application integration behaviour.</p>
+<p>A separate live-model evaluation should verify whether the generated summary is factually correct and supported by the supplied metrics.</p>
+<h2 id="s34-84"><span class="sec-num">34.84</span> Complete test strategy</h2>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Test</th></tr></thead><tbody><tr><td>Excel upload</td><td>Validate schema and file limits</td></tr><tr><td>CSV processing</td><td>Verify quoted fields and missing values</td></tr><tr><td>Data cleaning</td><td>Verify normalization and deduplication</td></tr><tr><td>KPI calculator</td><td>Compare against verified expected values</td></tr><tr><td>Database</td><td>Verify persistence and authorization</td></tr><tr><td>AI agent</td><td>Verify approved tool selection</td></tr><tr><td>LLM integration</td><td>Mock failures, retries and timeouts</td></tr><tr><td>AI-generated insight</td><td>Evaluate factual grounding</td></tr><tr><td>Excel export</td><td>Reopen workbook and verify stored results</td></tr><tr><td>PDF report</td><td>Verify required content and rendering</td></tr><tr><td>Background jobs</td><td>Verify idempotency and recovery</td></tr><tr><td>Frontend</td><td>Verify upload-to-dashboard workflow</td></tr><tr><td>Performance</td><td>Benchmark representative workloads</td></tr><tr><td>Deployment</td><td>Verify health endpoints and smoke tests</td></tr></tbody></table></div>
+<h2 id="s34-85"><span class="sec-num">34.85</span> Production release workflow</h2>
+<pre class="code" data-lang="text"><code>Develop Feature
+      ↓
+Write Unit Tests
+      ↓
+Create Pull Request
+      ↓
+Run CI Checks
+      ↓
+Run Integration Tests
+      ↓
+Run AI Evaluation Dataset
+      ↓
+Compare Quality and Cost Thresholds
+      ↓
+Build Docker Image
+      ↓
+Push Image to ECR
+      ↓
+Deploy to Staging
+      ↓
+Run Smoke Tests
+      ↓
+Canary Production Release
+      ↓
+Monitor and Promote or Roll Back</code></pre>
+<p>This would demonstrate much more engineering depth than simply creating an LLM chatbot.</p>
+<div class="ch-part" id="c34-pr"><span class="ch-part-label">Part R</span> Important Interview Questions and Answers</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q34-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is unit testing?</span></summary><div class="ans"><p>Testing individual application behaviours independently.</p></div></details>
+<details class="qa" id="q34-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is integration testing?</span></summary><div class="ans"><p>Verifying communication between components.</p></div></details>
+<details class="qa" id="q34-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is end-to-end testing?</span></summary><div class="ans"><p>Testing the complete user workflow.</p></div></details>
+<details class="qa" id="q34-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is regression testing?</span></summary><div class="ans"><p>Ensuring existing functionality remains correct after changes.</p></div></details>
+<details class="qa" id="q34-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is Pytest?</span></summary><div class="ans"><p>A Python automated testing framework.</p></div></details>
+<details class="qa" id="q34-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is a fixture?</span></summary><div class="ans"><p>A reusable resource or setup mechanism for tests.</p></div></details>
+<details class="qa" id="q34-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is mocking?</span></summary><div class="ans"><p>Replacing a dependency with controlled simulated behaviour.</p></div></details>
+<details class="qa" id="q34-8" data-level="Intermediate"><summary><span class="q-num">Q8</span><span class="q-text">Mock vs AsyncMock?</span></summary><div class="ans"><p>Mock simulates ordinary interactions; AsyncMock supports awaitable interactions.</p></div></details>
+<details class="qa" id="q34-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is test coverage?</span></summary><div class="ans"><p>Measurement of code exercised by tests.</p></div></details>
+<details class="qa" id="q34-10" data-level="Intermediate"><summary><span class="q-num">Q10</span><span class="q-text">Does 100% coverage guarantee correctness?</span></summary><div class="ans"><p>No. Tests can contain incorrect assertions or miss important requirements.</p></div></details>
+<details class="qa" id="q34-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is TDD?</span></summary><div class="ans"><p>Writing tests before implementation using Red, Green, Refactor.</p></div></details>
+<details class="qa" id="q34-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is BDD?</span></summary><div class="ans"><p>Describing and verifying application behaviour through business-readable scenarios.</p></div></details>
+<details class="qa" id="q34-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is linting?</span></summary><div class="ans"><p>Static analysis for selected code-quality and programming issues.</p></div></details>
+<details class="qa" id="q34-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is static type checking?</span></summary><div class="ans"><p>Identifying type-related problems before runtime.</p></div></details>
+<details class="qa" id="q34-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is DevOps?</span></summary><div class="ans"><p>Practices combining development and operations to improve software delivery.</p></div></details>
+<details class="qa" id="q34-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is CI?</span></summary><div class="ans"><p>Continuous Integration with automated verification.</p></div></details>
+<details class="qa" id="q34-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is CD?</span></summary><div class="ans"><p>Continuous Delivery or Continuous Deployment.</p></div></details>
+<details class="qa" id="q34-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is GitHub Actions?</span></summary><div class="ans"><p>A repository-integrated workflow automation platform.</p></div></details>
+<details class="qa" id="q34-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is Docker?</span></summary><div class="ans"><p>A platform for building and running containerized applications.</p></div></details>
+<details class="qa" id="q34-20" data-level="Intermediate"><summary><span class="q-num">Q20</span><span class="q-text">Image vs container?</span></summary><div class="ans"><p>A packaged image versus an instance created from that image.</p></div></details>
+<details class="qa" id="q34-21" data-level="Beginner"><summary><span class="q-num">Q21</span><span class="q-text">What is Docker Compose?</span></summary><div class="ans"><p>A tool for defining and managing multi-container applications.</p></div></details>
+<details class="qa" id="q34-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is a Docker volume?</span></summary><div class="ans"><p>A mechanism for persisting data independently of a container's writable layer.</p></div></details>
+<details class="qa" id="q34-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is Kubernetes?</span></summary><div class="ans"><p>A container orchestration platform.</p></div></details>
+<details class="qa" id="q34-24" data-level="Beginner"><summary><span class="q-num">Q24</span><span class="q-text">What is a Pod?</span></summary><div class="ans"><p>Kubernetes' smallest deployable workload unit.</p></div></details>
+<details class="qa" id="q34-25" data-level="Beginner"><summary><span class="q-num">Q25</span><span class="q-text">What is ECS?</span></summary><div class="ans"><p>AWS-managed container orchestration.</p></div></details>
+<details class="qa" id="q34-26" data-level="Beginner"><summary><span class="q-num">Q26</span><span class="q-text">What is Fargate?</span></summary><div class="ans"><p>Managed compute capacity for supported container workloads.</p></div></details>
+<details class="qa" id="q34-27" data-level="Beginner"><summary><span class="q-num">Q27</span><span class="q-text">What is ECR?</span></summary><div class="ans"><p>AWS container image registry.</p></div></details>
+<details class="qa" id="q34-28" data-level="Beginner"><summary><span class="q-num">Q28</span><span class="q-text">What is a health check?</span></summary><div class="ans"><p>A check determining application health or readiness.</p></div></details>
+<details class="qa" id="q34-29" data-level="Intermediate"><summary><span class="q-num">Q29</span><span class="q-text">Liveness vs readiness?</span></summary><div class="ans"><p>Whether a process is functioning versus whether it should receive traffic.</p></div></details>
+<details class="qa" id="q34-30" data-level="Beginner"><summary><span class="q-num">Q30</span><span class="q-text">What is rolling deployment?</span></summary><div class="ans"><p>Incrementally replacing application instances.</p></div></details>
+<details class="qa" id="q34-31" data-level="Beginner"><summary><span class="q-num">Q31</span><span class="q-text">What is blue-green deployment?</span></summary><div class="ans"><p>Maintaining separate release environments and switching traffic.</p></div></details>
+<details class="qa" id="q34-32" data-level="Beginner"><summary><span class="q-num">Q32</span><span class="q-text">What is canary deployment?</span></summary><div class="ans"><p>Initially routing limited production traffic to a new release.</p></div></details>
+<details class="qa" id="q34-33" data-level="Beginner"><summary><span class="q-num">Q33</span><span class="q-text">What is IaC?</span></summary><div class="ans"><p>Managing infrastructure using version-controlled configuration.</p></div></details>
+<details class="qa" id="q34-34" data-level="Beginner"><summary><span class="q-num">Q34</span><span class="q-text">What is MLOps?</span></summary><div class="ans"><p>Operational management of the ML lifecycle.</p></div></details>
+<details class="qa" id="q34-35" data-level="Beginner"><summary><span class="q-num">Q35</span><span class="q-text">What is LLMOps?</span></summary><div class="ans"><p>Operational management of LLM-powered applications.</p></div></details>
+<details class="qa" id="q34-36" data-level="Beginner"><summary><span class="q-num">Q36</span><span class="q-text">What is AgentOps?</span></summary><div class="ans"><p>Monitoring, evaluating and managing AI-agent execution.</p></div></details>
+<details class="qa" id="q34-37" data-level="Beginner"><summary><span class="q-num">Q37</span><span class="q-text">What is a golden dataset?</span></summary><div class="ans"><p>Representative evaluation inputs with verified expected results or criteria.</p></div></details>
+<details class="qa" id="q34-38" data-level="Beginner"><summary><span class="q-num">Q38</span><span class="q-text">What is prompt versioning?</span></summary><div class="ans"><p>Tracking and reproducing prompt configurations across changes.</p></div></details>
+<details class="qa" id="q34-39" data-level="Beginner"><summary><span class="q-num">Q39</span><span class="q-text">What is shadow testing?</span></summary><div class="ans"><p>Evaluating a candidate without showing its outputs to ordinary users.</p></div></details>
+<details class="qa" id="q34-40" data-level="Beginner"><summary><span class="q-num">Q40</span><span class="q-text">What is drift?</span></summary><div class="ans"><p>Relevant changes in data, behaviour or operating conditions over time.</p></div></details>
+<div class="ch-part" id="c34-ps"><span class="ch-part-label">Part S</span> Scenario-Based Interview Questions</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q34-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">How do you test an application that calls an LLM?</span></summary><div class="ans"><p>I would separate deterministic application logic from probabilistic model behaviour. I would use mocks to test API integration, retries, timeouts, structured parsing and error handling. For actual model quality, I would maintain a representative golden dataset and evaluate extraction accuracy, groundedness, citations, latency and cost.</p></div></details>
+<details class="qa" id="q34-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your new prompt improves accuracy but increases hallucinations</span></summary><div class="ans"><p>I would evaluate the change against multiple quality metrics rather than relying on overall accuracy. If the hallucination or grounding metrics violate the release requirements, I would block deployment, investigate failing examples and improve the prompt before reevaluation.</p></div></details>
+<details class="qa" id="q34-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Your application works locally but fails in production</span></summary><div class="ans"><p>I would investigate dependency versions, environment configuration, network permissions, infrastructure limits and startup logs. Containerized builds and production-like staging environments would help reduce environmental differences.</p></div></details>
+<details class="qa" id="q34-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">How would you deploy a FastAPI application on AWS?</span></summary><div class="ans"><p>I would containerize the application, configure automated CI checks, build a versioned image and publish it to ECR. I would deploy the image through ECS, configure appropriate networking, load balancing, health checks, secrets and logging, and use managed services for persistent data where appropriate.</p></div></details>
+<details class="qa" id="q34-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Production deployment interrupts active document-processing jobs</span></summary><div class="ans"><p>I would separate durable processing jobs from the API lifecycle. Workers would stop accepting new tasks during shutdown, complete or checkpoint active operations where possible, and allow unfinished jobs to be recovered through queue acknowledgement and lease mechanisms.</p></div></details>
+<details class="qa" id="q34-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Your new release introduces billing errors</span></summary><div class="ans"><p>I would halt or roll back the affected release where safe, investigate transaction and usage records, and reconcile any incorrect allocations. I would create regression tests covering subscription upgrades, concurrent quota consumption and preservation of previously consumed tokens.</p><p>Application rollback alone may not correct already-persisted billing effects.</p></div></details>
+<details class="qa" id="q34-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">How would you test multi-tenant document security?</span></summary><div class="ans"><p>I would create test users belonging to different organizations and verify that unauthorized access is rejected at the API, database, document retrieval, caching and S3 URL-generation boundaries.</p><p>I would test direct object-ID access rather than relying only on whether unauthorized information is hidden in the frontend.</p></div></details>
+<details class="qa" id="q34-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">How would you deploy a new LLM model safely?</span></summary><div class="ans"><p>I would version the model configuration, evaluate it against an existing benchmark, verify quality, security, cost and latency requirements, and introduce the candidate through shadow testing or a controlled canary release.</p><p>Production monitoring would determine whether to promote or roll back the configuration.</p></div></details>
+<details class="qa" id="q34-s9" data-level="Scenario-based"><summary><span class="q-num">S9</span><span class="q-text">Why not call the real LLM API during every unit test?</span></summary><div class="ans"><p>Real model calls introduce cost, latency, external dependencies and output variability. Mocked unit tests are faster and more reliable for application behaviour. Separate integration tests and live-model evaluations are still needed to verify real provider compatibility and response quality.</p></div></details>
+<details class="qa" id="q34-s10" data-level="Scenario-based"><summary><span class="q-num">S10</span><span class="q-text">What makes an AI application production-ready?</span></summary><div class="ans"><p>A production-ready AI application requires validated inputs, secure authorization, reliable model integration, deterministic business calculations, durable job handling, bounded retries, cancellation, monitoring, evaluation datasets, automated testing, reproducible deployment and recovery mechanisms.</p><p>A working demonstration alone is insufficient.</p></div></details>
+<div class="ch-part" id="c34-pt"><span class="ch-part-label">Part T</span> Relating This Topic to Your Professional Experience</div>
+<div class="tbl"><table><thead><tr><th>Your project or feature</th><th>Relevant engineering concept</th></tr></thead><tbody><tr><td>Django and FastAPI</td><td>API and integration testing</td></tr><tr><td>Next.js</td><td>Browser-based end-to-end testing</td></tr><tr><td>Claude asynchronous integration</td><td>AsyncMock and provider testing</td></tr><tr><td>Bedrock retrieval</td><td>Retrieval evaluation</td></tr><tr><td>Interact tabular mode</td><td>Structured extraction regression tests</td></tr><tr><td>Interact narrative mode</td><td>Groundedness evaluation</td></tr><tr><td>Citation extraction</td><td>Evidence verification tests</td></tr><tr><td>Batch audit logs</td><td>Job lifecycle integration tests</td></tr><tr><td>Session cancellation</td><td>Concurrency and failure testing</td></tr><tr><td>Judicial extraction</td><td>Golden metadata datasets</td></tr><tr><td>Nemotron JSON repair</td><td>Malformed-output regression testing</td></tr><tr><td>OCR benchmarking</td><td>Quality and performance evaluation</td></tr><tr><td>Billing and quotas</td><td>Transaction and concurrency testing</td></tr><tr><td>Private spaces</td><td>Multi-tenant security testing</td></tr><tr><td>Redis Streams</td><td>Event delivery and recovery testing</td></tr><tr><td>SQS and ECS</td><td>Distributed infrastructure deployment</td></tr><tr><td>AWS RDS</td><td>Database integration</td></tr><tr><td>OfflineLM</td><td>Cross-platform and local inference testing</td></tr><tr><td>LLM usage dashboard</td><td>Production observability</td></tr><tr><td>Contract lifecycle management</td><td>End-to-end workflow testing</td></tr></tbody></table></div>
+<h3>Interview-ready explanation</h3>
+<blockquote class="sample"><p>I have experience working with AI-powered applications involving Django, FastAPI, PostgreSQL, Redis, AWS services and external LLM providers.</p><p>I understand how to test deterministic business logic separately from probabilistic AI responses using unit tests, integration tests, mocks and specialized evaluation datasets.</p><p>For production deployment, I understand containerization, CI/CD, cloud infrastructure, secure configuration management and monitoring.</p><p>I also consider LLM-specific operational requirements such as prompt versioning, retrieval quality, citation accuracy, inference costs, model latency and safe model upgrades.</p><p>My approach is to ensure that an AI application is not only functional but also reliable, measurable, secure and maintainable.</p></blockquote>
+<p>When explaining your experience, distinguish tools and deployment practices you have implemented from those you understand or intend to introduce.</p>
+<h2 id="s34-rev"><span class="sec-num">★</span> Revision Cheat Sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Requirement</th><th>Technology or technique</th></tr></thead><tbody><tr><td>Test Python functions</td><td>Pytest</td></tr><tr><td>Reuse test resources</td><td>Fixtures</td></tr><tr><td>Test multiple inputs</td><td>Parameterization</td></tr><tr><td>Simulate external APIs</td><td>Mock</td></tr><tr><td>Simulate asynchronous APIs</td><td>AsyncMock</td></tr><tr><td>Test HTTP endpoints</td><td>TestClient / HTTPX</td></tr><tr><td>Test browser workflows</td><td>Playwright</td></tr><tr><td>Measure tested code</td><td>pytest-cov</td></tr><tr><td>Detect code issues</td><td>Ruff</td></tr><tr><td>Format code</td><td>Black / Ruff formatter</td></tr><tr><td>Check types</td><td>MyPy / Pyright</td></tr><tr><td>Track changes</td><td>Git</td></tr><tr><td>Automate checks</td><td>GitHub Actions</td></tr><tr><td>Package application</td><td>Docker</td></tr><tr><td>Manage local services</td><td>Docker Compose</td></tr><tr><td>Store container images</td><td>ECR</td></tr><tr><td>Deploy containers</td><td>ECS / Kubernetes</td></tr><tr><td>Manage infrastructure</td><td>Terraform / CloudFormation</td></tr><tr><td>Manage credentials</td><td>Secrets Manager</td></tr><tr><td>Release gradually</td><td>Canary deployment</td></tr><tr><td>Switch environments</td><td>Blue-green deployment</td></tr><tr><td>Monitor infrastructure</td><td>CloudWatch</td></tr><tr><td>Trace applications</td><td>OpenTelemetry</td></tr><tr><td>Evaluate LLM quality</td><td>Golden datasets and rubrics</td></tr><tr><td>Track AI configurations</td><td>Prompt and model versioning</td></tr><tr><td>Monitor AI applications</td><td>LLMOps</td></tr><tr><td>Monitor autonomous workflows</td><td>AgentOps</td></tr></tbody></table></div>
+<p>The code snippets in this lesson are educational and have not been independently executed here. Docker images, dependency versions, GitHub Actions versions and deployment configurations are representative choices, not verified latest releases or production-tested configurations.</p>
+<p>Overall interview preparation</p>
+<p>34 of 48 topics completed</p>
+<p>Phase 1: AI and Automation</p>
+<p><strong>17/17</strong></p>
+<p>Phase 2: Python Development</p>
+<p><strong>17/17</strong></p>
+<p>Phase 3: Dashboard and MIS</p>
+<p><strong>0/14</strong></p>
+<p>You have now completed the AI, GenAI, LLM, agent engineering and Python development portions of the preparation roadmap.</p>
+<p>The remaining 14 topics directly address the business analytics and reporting responsibilities of your target AI Engineer role.</p>
+<div class="tbl revision-block"><table><thead><tr><th class="num">Topic</th><th>Subject</th></tr></thead><tbody><tr><td class="num">35</td><td>MIS Fundamentals</td></tr><tr><td class="num">36</td><td>Business Intelligence and Data Analytics</td></tr><tr><td class="num">37</td><td>Business KPIs and Performance Metrics</td></tr><tr><td class="num">38</td><td>Exploratory Data Analysis (EDA)</td></tr><tr><td class="num">39</td><td>Statistics for Business Analytics</td></tr><tr><td class="num">40</td><td>Matplotlib and Seaborn</td></tr><tr><td class="num">41</td><td>Plotly and Interactive Visualization</td></tr><tr><td class="num">42</td><td>Streamlit Dashboard Development</td></tr><tr><td class="num">43</td><td>Interactive Business Dashboards</td></tr><tr><td class="num">44</td><td>Automated Excel and PDF MIS Reporting</td></tr><tr><td class="num">45</td><td>Natural Language to SQL</td></tr><tr><td class="num">46</td><td>AI-Generated Business Insights</td></tr><tr><td class="num">47</td><td>Forecasting and Anomaly Detection</td></tr><tr><td class="num">48</td><td>End-to-End AI-Powered MIS Project</td></tr></tbody></table></div>

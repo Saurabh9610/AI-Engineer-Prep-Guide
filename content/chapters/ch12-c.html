@@ -1,0 +1,470 @@
+<h2 id="s12-56"><span class="sec-num">12.56</span> Step 6: Connect the analytical tools to an agent</h2>
+<p>The following uses the LangChain 1.x-style agent interface discussed previously.</p>
+<pre class="code" data-lang="python"><code>from langchain.tools import tool
+
+
+@tool
+def monthly_kpis(month: str) -&gt; dict:
+    """Retrieve verified monthly KPIs."""
+
+    return get_monthly_kpis(month)
+
+
+@tool
+def monthly_comparison(
+    previous_month: str,
+    current_month: str
+) -&gt; dict:
+    """Compare two YYYY-MM reporting periods."""
+
+    return compare_months(
+        previous_month,
+        current_month
+    )
+
+
+@tool
+def regional_performance(month: str) -&gt; dict:
+    """Retrieve regional financial performance."""
+
+    return get_regional_performance(month)
+
+
+@tool
+def inspect_dataset() -&gt; dict:
+    """Retrieve the available dataset structure."""
+
+    return get_dataset_summary()</code></pre>
+<p>Configure the model:</p>
+<pre class="code" data-lang="python"><code>import os
+
+from langchain.agents import create_agent
+from langchain_anthropic import ChatAnthropic
+
+
+model = ChatAnthropic(
+    model=os.environ["ANTHROPIC_MODEL"]
+)
+
+agent = create_agent(
+
+    model=model,
+
+    tools=[
+        inspect_dataset,
+        monthly_kpis,
+        monthly_comparison,
+        regional_performance
+    ],
+
+    system_prompt="""
+    You are an enterprise business data analyst.
+
+    Use available analytical tools to retrieve
+    verified numerical results.
+
+    Rules:
+
+    - Never invent business metrics.
+    - Use Python tools for calculations.
+    - Specify reporting periods.
+    - Distinguish percentages from percentage points.
+    - Do not claim causation without evidence.
+    - Identify missing data.
+    - Recommend practical investigation areas.
+    """
+)</code></pre>
+<p>Execute:</p>
+<pre class="code" data-lang="python"><code>result = agent.invoke(
+
+    {
+        "messages": [
+            {
+                "role": "user",
+                "content": (
+                    "Investigate November profitability "
+                    "compared with October 2026."
+                )
+            }
+        ]
+    },
+
+    config={
+        "recursion_limit": 20
+    }
+)
+
+print(result["messages"][-1].text)</code></pre>
+<p>The examples use simulated data and are educational implementations; they have not been executed against a live model API here.</p>
+<h2 id="s12-57"><span class="sec-num">12.57</span> Expected analytical findings</h2>
+<h3>Overall performance</h3>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">October</th><th class="num">November</th><th class="num">Change</th></tr></thead><tbody>
+<tr><td>Revenue</td><td class="num">₹50 lakh</td><td class="num">₹35 lakh</td><td class="num">-30%</td></tr>
+<tr><td>Expenses</td><td class="num">₹30 lakh</td><td class="num">₹31 lakh</td><td class="num">+3.33%</td></tr>
+<tr><td>Profit</td><td class="num">₹20 lakh</td><td class="num">₹4 lakh</td><td class="num">-80%</td></tr>
+<tr><td>Profit margin</td><td class="num">40%</td><td class="num">11.43%</td><td class="num">-28.57 percentage points</td></tr>
+<tr><td>Orders</td><td class="num">2,500</td><td class="num">1,750</td><td class="num">-30%</td></tr>
+<tr><td>Average order value</td><td class="num">₹2,000</td><td class="num">₹2,000</td><td class="num">0%</td></tr>
+</tbody></table></div>
+<h3>Business insights</h3>
+<p><strong>Revenue decline:</strong> Revenue decreased by ₹15 lakh.</p>
+<p><strong>Order volume:</strong> Orders decreased by 30%, while average order value remained unchanged.</p>
+<p><strong>Regional performance:</strong> West contributed ₹10 lakh, or 66.67%, of the total revenue decline.</p>
+<p><strong>Profitability:</strong> West reached break-even under the supplied revenue and expense definitions.</p>
+<p><strong>Cost pressure:</strong> Overall expenses increased by ₹1 lakh despite declining revenue.</p>
+<p><strong>Recommended investigation:</strong> Examine customer acquisition, regional demand, product availability, inventory shortages and operating expense categories.</p>
+<p><strong>Missing information:</strong> The dataset does not establish why customers placed fewer orders.</p>
+<p>This is a reliable analytical approach because the numerical results come from Python rather than being invented by the LLM.</p>
+<div class="ch-part" id="c12-po"><span class="ch-part-label">Part O</span> Preventing Hallucinations in AI Data Analysis</div>
+
+<h2 id="s12-58"><span class="sec-num">12.58</span> Why do LLMs make numerical mistakes?</h2>
+<p>LLMs primarily generate language based on learned patterns and supplied context. Without appropriate computational tools, they can generate plausible but incorrect numerical results.</p>
+<p>Common mistakes include incorrect arithmetic, incorrect percentage calculations, invented trends, incorrect aggregation, confusion between units, incorrect reporting periods and unsupported explanations.</p>
+<h3>Recommended architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>User Question</li><li>LLM Understands Analytical Intent</li><li>Python / SQL Calculates Results</li><li>Application Validates Results</li><li>LLM Explains Verified Results</li><li>Final Claim Verification</li><li>Publish Answer</li></ol>
+<figcaption>Recommended architecture</figcaption>
+</figure>
+<h2 id="s12-59"><span class="sec-num">12.59</span> Percentage change vs percentage-point change</h2>
+<p>This is a common business reporting mistake.</p>
+<p>Suppose conversion rate increases from 10% to 15%.</p>
+<h3>Percentage-point change</h3>
+<tex-block>15\%-10\%=5\text{ percentage points}</tex-block>
+<h3>Relative percentage change</h3>
+<tex-block>\frac{15-10}{10}\times100=50\%</tex-block>
+<p>Both are correct, but they mean different things.</p>
+<div class="tbl"><table><thead><tr><th>Statement</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Increased by 5 percentage points</td><td>Absolute difference between rates</td></tr>
+<tr><td>Increased by 50%</td><td>Relative increase from the original rate</td></tr>
+</tbody></table></div>
+<p>Your report should identify which calculation is being used.</p>
+<h2 id="s12-60"><span class="sec-num">12.60</span> Common data analysis pitfalls</h2>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Example</th><th>Solution</th></tr></thead><tbody>
+<tr><td>Double counting</td><td>Duplicate transactions</td><td>Deduplicate using verified identifiers</td></tr>
+<tr><td>Incorrect joins</td><td>Multiplying sales records</td><td>Validate join cardinality</td></tr>
+<tr><td>Missing values</td><td>Treating unavailable revenue as zero</td><td>Preserve missing-data semantics</td></tr>
+<tr><td>Unit mismatch</td><td>Mixing rupees and lakhs</td><td>Normalize units</td></tr>
+<tr><td>Currency mismatch</td><td>Summing INR and USD</td><td>Apply approved currency conversion</td></tr>
+<tr><td>Wrong aggregation</td><td>Averaging regional profit margins</td><td>Calculate weighted or overall margins correctly</td></tr>
+<tr><td>Data leakage</td><td>Future data used for forecasting</td><td>Chronological validation</td></tr>
+<tr><td>Causal hallucination</td><td>Assuming marketing caused revenue decline</td><td>Require supporting evidence</td></tr>
+<tr><td>Division by zero</td><td>Growth from zero revenue</td><td>Return undefined or appropriate alternative</td></tr>
+<tr><td>Stale data</td><td>Using an outdated report</td><td>Track source freshness</td></tr>
+<tr><td>Incorrect comparison</td><td>Partial month vs complete month</td><td>Compare equivalent periods</td></tr>
+<tr><td>Selection bias</td><td>Analyzing only successful transactions</td><td>Verify dataset population</td></tr>
+</tbody></table></div>
+<h2 id="s12-61"><span class="sec-num">12.61</span> Why averaging percentages can be misleading</h2>
+<p>Suppose two departments have different revenue and profitability.</p>
+<div class="tbl"><table><thead><tr><th>Department</th><th class="num">Revenue</th><th class="num">Profit</th><th class="num">Margin</th></tr></thead><tbody>
+<tr><td>A</td><td class="num">₹10 lakh</td><td class="num">₹1 lakh</td><td class="num">10%</td></tr>
+<tr><td>B</td><td class="num">₹1 lakh</td><td class="num">₹50,000</td><td class="num">50%</td></tr>
+</tbody></table></div>
+<p>Incorrect overall margin:</p>
+<tex-block>\frac{10+50}{2}=30\%</tex-block>
+<p>Correct overall profit margin:</p>
+<tex-block>\frac{100000+50000}{1000000+100000}
+\times100</tex-block>
+<tex-block>=13.64\%</tex-block>
+<p>The correct company-wide margin is 13.64%, not 30%.</p>
+<p>This is an excellent example of why LLM-generated calculations should be verified against business definitions.</p>
+<div class="ch-part" id="c12-pp"><span class="ch-part-label">Part P</span> Evaluating an AI Data Analysis System</div>
+
+<h2 id="s12-62"><span class="sec-num">12.62</span> What should you evaluate?</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Intent accuracy</td><td>Whether the system understands the user's analytical request</td></tr>
+<tr><td>SQL execution accuracy</td><td>Whether generated SQL produces the correct result</td></tr>
+<tr><td>Numerical correctness</td><td>Whether calculated and reported metrics are correct</td></tr>
+<tr><td>Data coverage</td><td>Whether all required information is processed</td></tr>
+<tr><td>Insight groundedness</td><td>Whether insights are supported by data</td></tr>
+<tr><td>Chart appropriateness</td><td>Whether the selected visualization is suitable</td></tr>
+<tr><td>Causal accuracy</td><td>Whether conclusions avoid unsupported causation</td></tr>
+<tr><td>Response latency</td><td>Time required to produce results</td></tr>
+<tr><td>Cost per analysis</td><td>Model and infrastructure cost</td></tr>
+<tr><td>Security compliance</td><td>Whether unauthorized operations are prevented</td></tr>
+<tr><td>Task success rate</td><td>Whether the requested analysis is completed correctly</td></tr>
+</tbody></table></div>
+<h3>Example evaluation dataset</h3>
+<pre class="code" data-lang="json"><code>{
+  "question": "Which region had the highest November revenue?",
+  "expected_result": {
+    "region": "South",
+    "revenue": 1500000
+  },
+  "expected_operation": "regional_revenue_comparison"
+}</code></pre>
+<p>Evaluate the result against the actual dataset, not just against whether the generated explanation sounds reasonable.</p>
+<h3>Text-to-SQL evaluation</h3>
+<p>Two different SQL queries may produce the same correct result.</p>
+<p>Therefore, exact SQL string matching is not sufficient by itself. Evaluate semantic correctness, execution results and query safety.</p>
+<div class="ch-part" id="c12-pq"><span class="ch-part-label">Part Q</span> Interview questions and answers</div>
+
+<h2 id="s12-63"><span class="sec-num">12.63</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q12-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What are the four types of data analytics?</span></summary><div class="ans"><p>Descriptive analytics explains what happened. Diagnostic analytics investigates why it happened. Predictive analytics estimates what might happen in the future. Prescriptive analytics recommends actions based on the available information and constraints.</p>
+</div></details>
+
+<details class="qa" id="q12-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is EDA?</span></summary><div class="ans"><p>Exploratory Data Analysis is the process of understanding a dataset's structure, quality, distributions, relationships, missing values and unusual observations before performing further analysis.</p>
+</div></details>
+
+<details class="qa" id="q12-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is a KPI?</span></summary><div class="ans"><p>A Key Performance Indicator is a measurable indicator used to assess progress toward an important business objective.</p>
+</div></details>
+
+<details class="qa" id="q12-4" data-level="Intermediate"><summary><span class="q-num">Q4</span><span class="q-text">What is the difference between a metric and a KPI?</span></summary><div class="ans"><p>A metric measures a particular quantity or behavior. A KPI is a metric specifically associated with a significant business objective.</p>
+</div></details>
+
+<details class="qa" id="q12-5" data-level="Intermediate"><summary><span class="q-num">Q5</span><span class="q-text">What is the difference between mean and median?</span></summary><div class="ans"><p>Mean is the arithmetic average. Median is the middle value of sorted observations and is generally more robust to extreme values.</p>
+</div></details>
+
+<details class="qa" id="q12-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is standard deviation?</span></summary><div class="ans"><p>Standard deviation measures the dispersion of observations around their mean.</p>
+</div></details>
+
+<details class="qa" id="q12-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is correlation?</span></summary><div class="ans"><p>Correlation measures association between variables. Pearson correlation specifically measures linear association.</p>
+</div></details>
+
+<details class="qa" id="q12-8" data-level="Intermediate"><summary><span class="q-num">Q8</span><span class="q-text">What is the difference between correlation and causation?</span></summary><div class="ans"><p>Correlation describes an association. Causation establishes that a change in one variable produces a change in another.</p>
+</div></details>
+
+<details class="qa" id="q12-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is an outlier?</span></summary><div class="ans"><p>An outlier is an observation that differs substantially from typical observations. It may represent an error, unusual event or legitimate business activity.</p>
+</div></details>
+
+<details class="qa" id="q12-10" data-level="Production"><summary><span class="q-num">Q10</span><span class="q-text">How do you detect anomalies?</span></summary><div class="ans"><p>I would choose a method based on the dataset and business requirements, such as business thresholds, Z-score, IQR, Isolation Forest or time-series residual analysis.</p>
+</div></details>
+
+<details class="qa" id="q12-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is Text-to-SQL?</span></summary><div class="ans"><p>Text-to-SQL converts natural-language questions into SQL queries that retrieve or calculate information from a database.</p>
+</div></details>
+
+<details class="qa" id="q12-12" data-level="Production"><summary><span class="q-num">Q12</span><span class="q-text">How would you secure a Text-to-SQL system?</span></summary><div class="ans"><p>I would enforce read-only database permissions, table and column allowlists, tenant isolation, SQL parsing, query timeouts, result-size limits and audit logging.</p>
+</div></details>
+
+<details class="qa" id="q12-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is Text-to-Pandas?</span></summary><div class="ans"><p>Text-to-Pandas translates natural-language analytical requests into Pandas operations for processing and analyzing structured datasets.</p>
+</div></details>
+
+<details class="qa" id="q12-14" data-level="Intermediate"><summary><span class="q-num">Q14</span><span class="q-text">Would you execute arbitrary Python code generated by an LLM?</span></summary><div class="ans"><p>No. I would prefer predefined analytical tools or structured operation requests. For advanced code execution, I would use an isolated sandbox with strict resource and security restrictions.</p>
+</div></details>
+
+<details class="qa" id="q12-15" data-level="System design"><summary><span class="q-num">Q15</span><span class="q-text">How would you build an AI data analysis agent?</span></summary><div class="ans"><p>I would expose authorized data retrieval, aggregation, statistical analysis and visualization functions as tools. The LLM would interpret the request, select appropriate tools and explain verified analytical results.</p>
+</div></details>
+
+<details class="qa" id="q12-16" data-level="Production"><summary><span class="q-num">Q16</span><span class="q-text">How do you prevent hallucinations in numerical analysis?</span></summary><div class="ans"><p>I would perform calculations using Python or SQL, supply verified results to the LLM, require source traceability and validate important numerical claims before publishing.</p>
+</div></details>
+
+<details class="qa" id="q12-17" data-level="Debugging"><summary><span class="q-num">Q17</span><span class="q-text">What is root cause analysis?</span></summary><div class="ans"><p>Root cause analysis is the process of investigating the underlying factors responsible for an observed business or operational problem.</p>
+</div></details>
+
+<details class="qa" id="q12-18" data-level="Intermediate"><summary><span class="q-num">Q18</span><span class="q-text">What is the difference between MoM and YoY?</span></summary><div class="ans"><p>Month-over-Month compares a month with the immediately preceding month. Year-over-Year compares a reporting period with the corresponding period from the previous year.</p>
+</div></details>
+
+<details class="qa" id="q12-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is forecasting?</span></summary><div class="ans"><p>Forecasting uses historical information and statistical or machine learning methods to estimate future values.</p>
+</div></details>
+
+<details class="qa" id="q12-20" data-level="Intermediate"><summary><span class="q-num">Q20</span><span class="q-text">Can an LLM be used directly for forecasting?</span></summary><div class="ans"><p>An LLM can help interpret forecasts and generate explanations, but I would use appropriately evaluated forecasting models for numerical predictions.</p>
+</div></details>
+
+<details class="qa" id="q12-21" data-level="Beginner"><summary><span class="q-num">Q21</span><span class="q-text">What is a semantic layer?</span></summary><div class="ans"><p>A semantic layer defines approved business metrics, dimensions and relationships, allowing different applications to retrieve consistent analytical results.</p>
+</div></details>
+
+<details class="qa" id="q12-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is a moving average?</span></summary><div class="ans"><p>A moving average calculates the average across a moving window of observations to smooth short-term fluctuations.</p>
+</div></details>
+
+<details class="qa" id="q12-23" data-level="Intermediate"><summary><span class="q-num">Q23</span><span class="q-text">What is the difference between a percentage and a percentage point?</span></summary><div class="ans"><p>A percentage change measures relative change from a baseline. A percentage-point change measures the absolute difference between two percentages.</p>
+</div></details>
+
+<details class="qa" id="q12-24" data-level="Advanced"><summary><span class="q-num">Q24</span><span class="q-text">How would you analyze a 10 GB CSV file?</span></summary><div class="ans"><p>I would avoid blindly loading the entire dataset into memory. Depending on the operations, I would use chunked Pandas processing, DuckDB, Polars, Parquet conversion or a suitable distributed processing system.</p>
+</div></details>
+
+<details class="qa" id="q12-25" data-level="System design"><summary><span class="q-num">Q25</span><span class="q-text">How would you generate charts automatically using AI?</span></summary><div class="ans"><p>I would let the model select a structured chart specification, validate the requested columns and chart type, and generate the visualization deterministically using Plotly or another charting library.</p>
+</div></details>
+
+<details class="qa" id="q12-26" data-level="Beginner"><summary><span class="q-num">Q26</span><span class="q-text">What is feature engineering?</span></summary><div class="ans"><p>Feature engineering transforms raw information into meaningful variables that can improve analytical or machine learning performance.</p>
+<p>For example, creating month, weekday, previous-month sales and rolling-average features from transaction history.</p>
+</div></details>
+
+<details class="qa" id="q12-27" data-level="Beginner"><summary><span class="q-num">Q27</span><span class="q-text">What is data leakage?</span></summary><div class="ans"><p>Data leakage occurs when information unavailable at prediction time is improperly used during model training or evaluation, resulting in misleading performance estimates.</p>
+</div></details>
+
+<details class="qa" id="q12-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">What is the difference between data analysis and business intelligence?</span></summary><div class="ans"><p>Data analysis focuses on examining and interpreting information. Business intelligence focuses more broadly on delivering organized business information through dashboards, reports, analytical systems and decision-support processes.</p>
+</div></details>
+
+<details class="qa" id="q12-29" data-level="Production"><summary><span class="q-num">Q29</span><span class="q-text">How do you handle conflicting data from two business systems?</span></summary><div class="ans"><p>I would compare metric definitions, reporting periods, data freshness, filters and source authority. I would reconcile the difference rather than arbitrarily selecting one value.</p>
+</div></details>
+
+<details class="qa" id="q12-30" data-level="Advanced"><summary><span class="q-num">Q30</span><span class="q-text">What makes an AI-generated business insight useful?</span></summary><div class="ans"><p>It should be specific, supported by verified data, relevant to a business objective, clear about uncertainty and accompanied by actionable recommendations.</p>
+</div></details>
+
+<div class="ch-part" id="c12-pr"><span class="ch-part-label">Part R</span> Scenario-based interview questions</div>
+
+<h2 id="s12-64"><span class="sec-num">12.64</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q12-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Management uploads an Excel file and wants to ask questions conversationally</span></summary><div class="ans"><p><strong>Interviewer:</strong></p>
+<blockquote><p>How would you develop this application?</p></blockquote>
+<p><strong>Suggested answer:</strong></p>
+<p>I would develop a dataset ingestion and validation service using Python and Pandas. The system would inspect the schema, identify available columns and expose controlled analytical operations as tools.</p>
+<p>An LLM would interpret the user's natural-language request and select the appropriate operation. Python or SQL would perform calculations, and the model would explain the verified results.</p>
+<p>For visualizations, the LLM could generate a structured chart specification that the application renders using Plotly. I would include validation, execution limits, dataset isolation and conversation history.</p>
+</div></details>
+
+<details class="qa" id="q12-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">The CEO asks why revenue declined</span></summary><div class="ans"><p>I would not immediately ask an LLM to invent a business explanation.</p>
+<figure class="fig">
+<ol class="flow"><li>Verify Revenue Decline</li><li>Compare Equivalent Periods</li><li>Break Down by Region</li><li>Break Down by Product</li><li>Analyze Order Volume and Pricing</li><li>Investigate Customer and Inventory Metrics</li><li>Identify Supported Contributing Factors</li><li>Generate Management Summary</li></ol>
+</figure>
+<p>The agent can dynamically decide which additional information is required.</p>
+</div></details>
+
+<details class="qa" id="q12-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">The system reports an incorrect profit margin</span></summary><div class="ans"><p>Investigate whether the error came from incorrect source data, aggregation, expense definitions, duplicate records, joins or LLM-generated calculations.</p>
+<p>I would centralize the approved KPI formulas and calculate them deterministically using validated financial data.</p>
+</div></details>
+
+<details class="qa" id="q12-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">The company has 100 million transaction records</span></summary><div class="ans"><p>I would perform filtering and aggregation close to the data source using an appropriate database or analytical engine.</p>
+<p>Instead of sending millions of raw transactions to the LLM, I would retrieve relevant aggregates, samples or evidence required for the question.</p>
+<p>The LLM would receive a compact analytical representation of the results.</p>
+</div></details>
+
+<details class="qa" id="q12-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">A user wants to predict next month's sales using only two months of data</span></summary><div class="ans"><p>I would explain that two months provide insufficient information for reliably estimating trends, seasonality and forecast uncertainty.</p>
+<p>I could provide a simple illustrative baseline if appropriate, but I would clearly communicate its limitations and request more historical information before developing a reliable forecasting model.</p>
+</div></details>
+
+<details class="qa" id="q12-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">The LLM generates a destructive SQL statement</span></summary><div class="ans"><p>The database execution layer should reject unauthorized operations independently of the model.</p>
+<p>I would enforce read-only credentials, restricted tables, tenant isolation, SQL validation and execution limits.</p>
+</div></details>
+
+<details class="qa" id="q12-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">The AI system detects 500 unusual transactions</span></summary><div class="ans"><p>I would not automatically delete them.</p>
+<p>I would classify the anomalies, verify them against source records, prioritize high-impact exceptions and route ambiguous cases for review.</p>
+<p>An unusual transaction may be legitimate.</p>
+</div></details>
+
+<div class="ch-part" id="c12-ps"><span class="ch-part-label">Part S</span> Connecting this chapter to your experience</div>
+
+<h2 id="s12-65"><span class="sec-num">12.65</span> Connecting this chapter to your experience</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>Map your own projects and responsibilities onto the concepts below. The wording is illustrative; only claim work and implementation details you can substantiate.</p></aside>
+<p>Experience with the following components is transferable to AI-powered data analysis.</p>
+<div class="tbl"><table><thead><tr><th>Existing experience</th><th>Relevant data analysis concept</th></tr></thead><tbody>
+<tr><td>Judicial metadata normalization</td><td>Data cleaning</td></tr>
+<tr><td>Soundex and string matching</td><td>Entity resolution</td></tr>
+<tr><td>Document deduplication</td><td>Data quality management</td></tr>
+<tr><td>Large-scale document ingestion</td><td>ETL processing</td></tr>
+<tr><td>Structured LLM extraction</td><td>Information transformation</td></tr>
+<tr><td>Tabular document comparison</td><td>Comparative analytics</td></tr>
+<tr><td>Individual and overall document analysis</td><td>Group-level and consolidated analysis</td></tr>
+<tr><td>PostgreSQL</td><td>Structured data retrieval</td></tr>
+<tr><td>FastAPI</td><td>Analytics APIs</td></tr>
+<tr><td>Asynchronous LLM processing</td><td>Scalable AI analysis</td></tr>
+<tr><td>Batch processing</td><td>Large-volume data processing</td></tr>
+<tr><td>Citation extraction</td><td>Evidence-based insights</td></tr>
+</tbody></table></div>
+<h3>How to explain your experience in the interview</h3>
+<blockquote class="sample"><p>In my current role, I have worked with large volumes of structured and unstructured legal data using Python, PostgreSQL, FastAPI and LLM integrations.</p><p>My experience includes data extraction, normalization, deduplication, document retrieval, structured information extraction and comparative analysis.</p><p>For business analytics applications, I would apply similar principles by creating validated ETL pipelines, calculating KPIs using Pandas or SQL and using LLMs to interpret results and generate actionable insights.</p><p>I would maintain a clear separation between deterministic numerical calculations and AI-generated explanations to improve accuracy and reliability.</p></blockquote>
+<aside class="callout tip" data-title="Interview Trap"><p>Only claim the implementations you have personally completed.</p></aside>
+<div class="ch-part" id="c12-pt"><span class="ch-part-label">Part T</span> Recommended Practical Project Features</div>
+
+<p>For a second portfolio project alongside OfflineLM, the <strong>AI Business Intelligence and Conversational Data Analyst</strong> application would cover the following:</p>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Priority</th></tr></thead><tbody>
+<tr><td>CSV and Excel upload</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Automatic dataset profiling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Data cleaning and validation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Natural-language data analysis</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Pandas analytical tools</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Text-to-SQL</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Automatic KPI calculations</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Interactive dashboards</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>AI-generated insights</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Regional and departmental comparison</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Anomaly detection</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Root cause investigation agent</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Excel and PDF report generation</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Scheduled reporting</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Multi-source data integration</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Forecasting</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Conversation memory</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>Multi-agent analysis</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>MCP-based integrations</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+</tbody></table></div>
+<p>Together, the two projects could demonstrate complementary technical strengths.</p>
+<div class="tbl"><table><thead><tr><th>OfflineLM</th><th>AI Business Intelligence</th></tr></thead><tbody>
+<tr><td>Local model inference</td><td>Business automation</td></tr>
+<tr><td>Quantization</td><td>Python analytics</td></tr>
+<tr><td>Hardware resource management</td><td>Data processing</td></tr>
+<tr><td>Local RAG</td><td>Text-to-SQL</td></tr>
+<tr><td>Memory management</td><td>MIS reporting</td></tr>
+<tr><td>Model management</td><td>Interactive dashboards</td></tr>
+<tr><td>MCP and skills</td><td>AI data analysis agents</td></tr>
+<tr><td>Privacy-focused architecture</td><td>Automated business insights</td></tr>
+</tbody></table></div>
+<h2 id="s12-66"><span class="sec-num">12.66</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Term</th><th>One-line explanation</th></tr></thead><tbody>
+<tr><td>Descriptive analytics</td><td>What happened</td></tr>
+<tr><td>Diagnostic analytics</td><td>Why it happened</td></tr>
+<tr><td>Predictive analytics</td><td>What might happen next</td></tr>
+<tr><td>Prescriptive analytics</td><td>What action should be taken</td></tr>
+<tr><td>KPI</td><td>Metric associated with a business objective</td></tr>
+<tr><td>Revenue</td><td>Income from business activities</td></tr>
+<tr><td>Profit</td><td>Revenue minus applicable costs</td></tr>
+<tr><td>Profit margin</td><td>Profit relative to revenue</td></tr>
+<tr><td>CAC</td><td>Customer acquisition cost</td></tr>
+<tr><td>CLV</td><td>Customer lifetime value</td></tr>
+<tr><td>Churn</td><td>Loss of existing customers</td></tr>
+<tr><td>EDA</td><td>Exploratory Data Analysis</td></tr>
+<tr><td>Mean</td><td>Arithmetic average</td></tr>
+<tr><td>Median</td><td>Middle observation</td></tr>
+<tr><td>Standard deviation</td><td>Measure of dispersion</td></tr>
+<tr><td>Percentile</td><td>Position within a distribution</td></tr>
+<tr><td>Correlation</td><td>Association between variables</td></tr>
+<tr><td>Causation</td><td>Cause-and-effect relationship</td></tr>
+<tr><td>Confounding variable</td><td>Factor influencing an observed relationship</td></tr>
+<tr><td>Outlier</td><td>Unusual observation</td></tr>
+<tr><td>Z-score</td><td>Standardized distance from mean</td></tr>
+<tr><td>IQR</td><td>Difference between third and first quartiles</td></tr>
+<tr><td>Isolation Forest</td><td>Machine learning anomaly detection algorithm</td></tr>
+<tr><td>Fuzzy matching</td><td>Approximate string matching</td></tr>
+<tr><td>Entity resolution</td><td>Identify records referring to the same entity</td></tr>
+<tr><td>Text-to-SQL</td><td>Natural language to SQL</td></tr>
+<tr><td>Text-to-Pandas</td><td>Natural language to DataFrame operations</td></tr>
+<tr><td>Semantic layer</td><td>Approved business metric definitions</td></tr>
+<tr><td>Sandbox</td><td>Isolated execution environment</td></tr>
+<tr><td>RCA</td><td>Root Cause Analysis</td></tr>
+<tr><td>Contribution analysis</td><td>Determine components of an overall change</td></tr>
+<tr><td>MoM</td><td>Month-over-Month comparison</td></tr>
+<tr><td>YoY</td><td>Year-over-Year comparison</td></tr>
+<tr><td>Seasonality</td><td>Regularly recurring temporal patterns</td></tr>
+<tr><td>Moving average</td><td>Average across a moving window</td></tr>
+<tr><td>Forecasting</td><td>Estimate future values</td></tr>
+<tr><td>MAE</td><td>Mean Absolute Error</td></tr>
+<tr><td>RMSE</td><td>Root Mean Squared Error</td></tr>
+<tr><td>Data leakage</td><td>Improper use of unavailable predictive information</td></tr>
+<tr><td>Grounded insight</td><td>Analytical conclusion supported by evidence</td></tr>
+</tbody></table></div>
+<h2 id="s12-67"><span class="sec-num">12.67</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead><tbody>
+<tr><td>Four types of analytics</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Business KPIs and formulas</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Exploratory Data Analysis</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Pandas-based analysis</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Data cleaning and validation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Text-to-SQL</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Text-to-Pandas</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>AI data analysis agents</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Automated insight generation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Numerical hallucination prevention</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Correlation vs causation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Root cause analysis</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Chart selection</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Anomaly detection</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Statistical fundamentals</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>MoM and YoY analysis</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Semantic layers</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Sandboxed code execution</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Time-series forecasting</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Advanced statistical modeling</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<aside class="callout remember" data-title="Most important takeaway"><p></p></aside>
+<p>An AI data analyst should not use the LLM as a substitute for a database, calculator or statistical model.</p>
+<p>The correct division of responsibilities is:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>LLM       → Understand the question and explain findings
+Python    → Clean, transform and calculate
+SQL       → Retrieve and aggregate structured data
+ML Models → Predict and detect complex patterns
+Plotly    → Visualize results
+Agents    → Coordinate dynamic investigations</code></pre>
+</figure>

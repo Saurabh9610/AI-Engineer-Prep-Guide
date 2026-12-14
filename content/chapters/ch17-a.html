@@ -1,0 +1,647 @@
+<p>This is the final chapter of the <strong>AI and Automation</strong> part of the handbook and arguably the most important one for presenting a local-LLM project such as <strong>OfflineLM</strong> during an AI Engineer interview.</p>
+<p>You should be able to explain not only how a local-LLM application runs an LLM locally but also what happens internally when a model is downloaded, loaded into memory, receives a prompt and generates a response.</p>
+<p>We will cover model architecture, quantization, model file formats, inference engines, CPU and GPU execution, memory management, hardware compatibility, offline RAG and desktop application architecture.</p>
+<div class="ch-part" id="c17-pa"><span class="ch-part-label">Part A</span> Local LLM Fundamentals</div>
+
+<h2 id="s17-1"><span class="sec-num">17.1</span> What is a local LLM?</h2>
+<p>A local LLM is a large language model that executes on hardware controlled by the user or organization rather than relying on an external model inference API.</p>
+<p>The hardware could be a laptop, desktop, mobile phone, private server or dedicated GPU workstation.</p>
+<h3>Cloud LLM architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>User</li><li>Application</li><li>Internet</li><li>Cloud LLM API</li><li>Remote GPU Infrastructure</li><li>Generated Response</li></ol>
+<figcaption>Cloud LLM architecture</figcaption>
+</figure>
+<h3>Local LLM architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>User</li><li>Desktop Application</li><li>Local Inference Engine</li><li>Local Model Weights</li><li>CPU / GPU</li><li>Generated Response</li></ol>
+<figcaption>Local LLM architecture</figcaption>
+</figure>
+<p>Once the necessary models and dependencies are downloaded, a properly designed local application can operate without an internet connection.</p>
+<h2 id="s17-2"><span class="sec-num">17.2</span> Local LLM vs cloud LLM</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Local LLM</th><th>Cloud LLM</th></tr></thead><tbody>
+<tr><td>Execution</td><td>User-controlled hardware</td><td>Provider infrastructure</td></tr>
+<tr><td>Internet requirement</td><td>Not necessarily required</td><td>Generally required</td></tr>
+<tr><td>Data privacy</td><td>Greater control over data</td><td>Depends on provider policies</td></tr>
+<tr><td>API token charges</td><td>None for local inference</td><td>Generally usage-based</td></tr>
+<tr><td>Hardware investment</td><td>User's responsibility</td><td>Provider's responsibility</td></tr>
+<tr><td>Model customization</td><td>Greater flexibility with open-weight models</td><td>Provider-dependent</td></tr>
+<tr><td>Model capability</td><td>Limited by available hardware and model</td><td>Access to larger hosted models</td></tr>
+<tr><td>Maintenance</td><td>User or developer manages runtime</td><td>Provider manages infrastructure</td></tr>
+<tr><td>Offline availability</td><td>Possible</td><td>Generally unavailable</td></tr>
+<tr><td>Scalability</td><td>Limited by local resources</td><td>Provider-dependent scalability</td></tr>
+</tbody></table></div>
+<h3>Does local inference mean free inference?</h3>
+<p>Not completely.</p>
+<p>Although you may not pay an external API fee for each token, local inference still consumes:</p>
+<ul><li>Electricity.</li><li>RAM and VRAM.</li><li>CPU and GPU resources.</li><li>Storage.</li><li>Hardware investment.</li><li>Maintenance and development effort.</li></ul>
+<p>A better description is <strong>inference without external per-token API charges</strong>.</p>
+<h2 id="s17-3"><span class="sec-num">17.3</span> What is an open-weight model?</h2>
+<p>An open-weight model makes its trained model parameters available for downloading and running under an applicable license.</p>
+<p>Examples of model families with downloadable weights include Llama, Mistral, Qwen, Gemma, Phi and DeepSeek.</p>
+<h3>Open-source vs open-weight</h3>
+<div class="tbl"><table><thead><tr><th>Open-source model</th><th>Open-weight model</th></tr></thead><tbody>
+<tr><td>Availability depends on applicable open-source criteria</td><td>Trained weights are available</td></tr>
+<tr><td>May provide training and modification information</td><td>Training information may be incomplete</td></tr>
+<tr><td>Generally allows broad freedoms under its license</td><td>May impose usage or redistribution restrictions</td></tr>
+<tr><td>Not necessarily identical to open-weight</td><td>Not necessarily open-source</td></tr>
+</tbody></table></div>
+<p>Always check the actual model license before integrating or redistributing model weights in a commercial application.</p>
+<h2 id="s17-4"><span class="sec-num">17.4</span> Why are local LLMs important?</h2>
+<p>Local LLMs are particularly useful for applications involving confidential information, restricted internet connectivity, predictable workloads and hardware-controlled execution.</p>
+<div class="tbl"><table><thead><tr><th>Industry</th><th>Use case</th></tr></thead><tbody>
+<tr><td>Legal</td><td>Analyze confidential contracts locally</td></tr>
+<tr><td>Healthcare</td><td>Process authorized medical documents privately</td></tr>
+<tr><td>Banking</td><td>Analyze internal financial information</td></tr>
+<tr><td>Software development</td><td>Understand proprietary codebases</td></tr>
+<tr><td>Education</td><td>Offline learning assistants</td></tr>
+<tr><td>Manufacturing</td><td>Analyze operational documents</td></tr>
+<tr><td>Enterprise</td><td>Internal knowledge assistants</td></tr>
+</tbody></table></div>
+<p>For the OfflineLM example application, the key value proposition is allowing users to run AI models, maintain conversations and analyze local documents without necessarily sending their information to external inference providers.</p>
+<div class="ch-part" id="c17-pb"><span class="ch-part-label">Part B</span> Model Architecture and Weights</div>
+
+<h2 id="s17-5"><span class="sec-num">17.5</span> What exactly do you download when downloading an LLM?</h2>
+<p>When you download an LLM, you are not downloading a complete AI application.</p>
+<p>You are primarily downloading the trained numerical parameters and associated information required to execute the model.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Model
+├── Model weights
+├── Architecture configuration
+├── Tokenizer information
+├── Vocabulary
+├── Special tokens
+├── Chat template
+└── Generation configuration</code></pre>
+</figure>
+<p>Depending on the file format, these components may be stored together or in separate files.</p>
+<p>The inference engine interprets these files and performs the mathematical operations required for text generation.</p>
+<h2 id="s17-6"><span class="sec-num">17.6</span> What are model weights?</h2>
+<p>Model weights are learned numerical parameters that determine how information flows through a neural network.</p>
+<p>During training:</p>
+<figure class="fig">
+<ol class="flow"><li>Training Data</li><li>Forward Propagation</li><li>Calculate Loss</li><li>Backpropagation</li><li>Update Model Weights</li><li>Repeat</li></ol>
+</figure>
+<p>During inference:</p>
+<figure class="fig">
+<ol class="flow"><li>User Prompt</li><li>Load Existing Trained Weights</li><li>Perform Forward Pass</li><li>Generate Output Tokens</li></ol>
+</figure>
+<p>The original model weights generally remain unchanged during ordinary inference.</p>
+<h3>What does 7B mean?</h3>
+<p>A 7B model contains approximately seven billion parameters.</p>
+<div class="tbl"><table><thead><tr><th>Model size</th><th class="num">Approximate parameters</th></tr></thead><tbody>
+<tr><td>1B</td><td class="num">1 billion</td></tr>
+<tr><td>3B</td><td class="num">3 billion</td></tr>
+<tr><td>7B</td><td class="num">7 billion</td></tr>
+<tr><td>8B</td><td class="num">8 billion</td></tr>
+<tr><td>14B</td><td class="num">14 billion</td></tr>
+<tr><td>32B</td><td class="num">32 billion</td></tr>
+<tr><td>70B</td><td class="num">70 billion</td></tr>
+<tr><td>120B</td><td class="num">120 billion</td></tr>
+</tbody></table></div>
+<p>Parameter count alone does not determine intelligence, accuracy or inference performance. Architecture, training data, training methodology and hardware also matter.</p>
+<h2 id="s17-7"><span class="sec-num">17.7</span> Base models vs instruction-tuned models</h2>
+<h3>Base model</h3>
+<p>A base model is primarily trained to predict text continuations.</p>
+<p>Input:</p>
+<pre class="code" data-lang="text"><code>Python is a programming language that</code></pre>
+<p>Possible output:</p>
+<pre class="code" data-lang="output"><code>is widely used for software development...</code></pre>
+<h3>Instruction-tuned model</h3>
+<p>An instruction-tuned model undergoes additional training to follow user instructions.</p>
+<p>Input:</p>
+<pre class="code" data-lang="text"><code>Explain Python to a beginner in three sentences.</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Python is a programming language used to build
+software and automate tasks...</code></pre>
+<div class="tbl"><table><thead><tr><th>Base model</th><th>Instruction-tuned model</th></tr></thead><tbody>
+<tr><td>Primarily predicts continuations</td><td>Designed to follow instructions</td></tr>
+<tr><td>Useful for additional training</td><td>Suitable for chat applications</td></tr>
+<tr><td>May not follow conversational roles reliably</td><td>Generally better conversational behavior</td></tr>
+<tr><td>Requires careful prompting</td><td>Often has a predefined chat template</td></tr>
+</tbody></table></div>
+<p>For OfflineLM, instruction-tuned or chat-tuned models would generally be more appropriate than base models.</p>
+<h2 id="s17-8"><span class="sec-num">17.8</span> Dense models vs Mixture of Experts (MoE)</h2>
+<h3>Dense model</h3>
+<p>Most model parameters participate in the forward computation for each token.</p>
+<figure class="fig">
+<ol class="flow"><li>Input Token</li><li>Transformer Layers</li><li>Dense Model Computation</li><li>Output</li></ol>
+</figure>
+<h3>Mixture of Experts</h3>
+<p>An MoE architecture contains multiple expert networks, with a routing mechanism selecting a subset of experts for a particular token.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Input Token
+     ↓
+Router
+     │
+     ├── Expert 1
+     ├── Expert 2 ← Selected
+     ├── Expert 3
+     ├── Expert 4 ← Selected
+     └── Expert 5
+             ↓
+       Combined Output</code></pre>
+</figure>
+<p>Suppose a hypothetical MoE model contains 120 billion total parameters but activates approximately 12 billion parameters per token.</p>
+<p>This does not mean you only need enough memory for 12 billion parameters.</p>
+<p>The remaining expert weights generally still need to be stored and made accessible unless specialized offloading or expert placement mechanisms are used.</p>
+<div class="tbl"><table><thead><tr><th>Dense</th><th>MoE</th></tr></thead><tbody>
+<tr><td>Most parameters participate in each token computation</td><td>Selected experts participate</td></tr>
+<tr><td>More predictable computation</td><td>Routing-dependent computation</td></tr>
+<tr><td>Simpler deployment</td><td>More complex serving infrastructure</td></tr>
+<tr><td>Parameter count closely relates to computation</td><td>Active parameter count helps estimate computation</td></tr>
+</tbody></table></div>
+<p>This distinction is useful when discussing large Nemotron-class models and their hardware requirements.</p>
+<div class="ch-part" id="c17-pc"><span class="ch-part-label">Part C</span> Floating-Point Precision and Quantization</div>
+
+<h2 id="s17-9"><span class="sec-num">17.9</span> Why do LLMs require so much memory?</h2>
+<p>An LLM contains billions of numerical parameters. Each parameter requires storage.</p>
+<p>The number of bytes required depends on its numerical precision.</p>
+<div class="tbl"><table><thead><tr><th>Precision</th><th class="num">Bits</th><th class="num">Bytes per parameter</th></tr></thead><tbody>
+<tr><td>FP32</td><td class="num">32</td><td class="num">4</td></tr>
+<tr><td>FP16</td><td class="num">16</td><td class="num">2</td></tr>
+<tr><td>BF16</td><td class="num">16</td><td class="num">2</td></tr>
+<tr><td>FP8</td><td class="num">8</td><td class="num">1</td></tr>
+<tr><td>INT8</td><td class="num">8</td><td class="num">1</td></tr>
+<tr><td>INT4</td><td class="num">4</td><td class="num">0.5</td></tr>
+</tbody></table></div>
+<h3>Example: 7-billion-parameter model</h3>
+<tex-block>Memory=\frac{Parameters\times Bits}{8}</tex-block>
+<div class="tbl"><table><thead><tr><th>Precision</th><th class="num">Idealized weight memory</th></tr></thead><tbody>
+<tr><td>FP32</td><td class="num">28 GB</td></tr>
+<tr><td>FP16</td><td class="num">14 GB</td></tr>
+<tr><td>BF16</td><td class="num">14 GB</td></tr>
+<tr><td>INT8</td><td class="num">7 GB</td></tr>
+<tr><td>INT4</td><td class="num">3.5 GB</td></tr>
+</tbody></table></div>
+<p>These figures represent theoretical weight storage, excluding quantization metadata, KV cache, runtime buffers and other allocations.</p>
+<h2 id="s17-10"><span class="sec-num">17.10</span> What is FP32?</h2>
+<p>FP32 stands for <strong>32-bit floating-point precision</strong>.</p>
+<p>A standard FP32 value contains:</p>
+<pre class="code" data-lang="text"><code>1 sign bit
+8 exponent bits
+23 fraction bits</code></pre>
+<p>The sign determines whether the value is positive or negative. The exponent determines its scale. The fraction determines its numerical precision.</p>
+<p>FP32 provides relatively high numerical precision but requires considerable memory for large models.</p>
+<h2 id="s17-11"><span class="sec-num">17.11</span> FP16 vs BF16</h2>
+<p>Both formats require two bytes per value, but their internal representations differ.</p>
+<div class="tbl"><table><thead><tr><th>Property</th><th class="num">FP32</th><th class="num">FP16</th><th class="num">BF16</th></tr></thead><tbody>
+<tr><td>Total bits</td><td class="num">32</td><td class="num">16</td><td class="num">16</td></tr>
+<tr><td>Sign bits</td><td class="num">1</td><td class="num">1</td><td class="num">1</td></tr>
+<tr><td>Exponent bits</td><td class="num">8</td><td class="num">5</td><td class="num">8</td></tr>
+<tr><td>Fraction bits</td><td class="num">23</td><td class="num">10</td><td class="num">7</td></tr>
+<tr><td>Numerical range</td><td class="num">Large</td><td class="num">Smaller</td><td class="num">Similar exponent range to FP32</td></tr>
+<tr><td>Precision</td><td class="num">High</td><td class="num">Higher than BF16</td><td class="num">Lower than FP16</td></tr>
+</tbody></table></div>
+<h3>Layman's explanation</h3>
+<p>Consider two abilities:</p>
+<p><strong>Range:</strong> How large or small a number you can represent.</p>
+<p><strong>Precision:</strong> How accurately you can represent that number.</p>
+<p>FP16 provides more fraction precision than BF16, whereas BF16 provides a much larger numerical range.</p>
+<p>This makes BF16 useful for many deep learning workloads, particularly on compatible modern accelerators.</p>
+<h2 id="s17-12"><span class="sec-num">17.12</span> What is quantization?</h2>
+<p>Quantization is the process of representing numerical values using fewer bits.</p>
+<h3>Original weights</h3>
+<pre class="code" data-lang="text"><code>0.123456789
+0.987654321
+-0.456789123
+0.543216789</code></pre>
+<h3>Simplified lower-precision representation</h3>
+<pre class="code" data-lang="text"><code>0.12
+0.99
+-0.46
+0.54</code></pre>
+<p>Some numerical precision is lost, but substantially less storage may be required.</p>
+<p>Actual LLM quantization uses more sophisticated scaling, grouping and reconstruction techniques than simply rounding decimal values.</p>
+<h3>Benefits and limitations</h3>
+<div class="tbl"><table><thead><tr><th>Benefits</th><th>Limitations</th></tr></thead><tbody>
+<tr><td>Smaller model files</td><td>Potential accuracy degradation</td></tr>
+<tr><td>Lower RAM and VRAM usage</td><td>Hardware-dependent performance</td></tr>
+<tr><td>Faster model downloads</td><td>Quantization overhead</td></tr>
+<tr><td>Potentially faster inference</td><td>Some operations still need higher precision</td></tr>
+<tr><td>Ability to run larger models locally</td><td>Aggressive compression can harm reasoning</td></tr>
+</tbody></table></div>
+<h2 id="s17-13"><span class="sec-num">17.13</span> How does quantization work mathematically?</h2>
+<p>A simplified affine quantization formula is:</p>
+<tex-block>q=\text{clamp}\left(
+\text{round}\left(\frac{x}{s}\right)+z,
+q_{min},q_{max}
+\right)</tex-block>
+<p>Where:</p>
+<div class="tbl"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><tex>x</tex></td><td>Original floating-point value</td></tr>
+<tr><td><tex>q</tex></td><td>Quantized integer</td></tr>
+<tr><td><tex>s</tex></td><td>Scaling factor</td></tr>
+<tr><td><tex>z</tex></td><td>Zero point</td></tr>
+<tr><td><tex>q_{min},q_{max}</tex></td><td>Supported integer range</td></tr>
+</tbody></table></div>
+<p>To reconstruct an approximate floating-point value:</p>
+<tex-block>\hat{x}=s(q-z)</tex-block>
+<h3>Example</h3>
+<p>Suppose:</p>
+<pre class="code" data-lang="text"><code>Original value: 0.73
+Scale: 0.1
+Zero point: 0</code></pre>
+<p>Quantized value:</p>
+<tex-block>q=round(0.73/0.1)=7</tex-block>
+<p>Reconstructed value:</p>
+<tex-block>\hat{x}=7\times0.1=0.7</tex-block>
+<p>Quantization error:</p>
+<tex-block>|0.73-0.7|=0.03</tex-block>
+<p>The model stores a smaller integer representation together with the required quantization information.</p>
+<h2 id="s17-14"><span class="sec-num">17.14</span> Implement basic INT8 quantization using NumPy</h2>
+<pre class="code" data-lang="python"><code>import numpy as np
+
+
+weights = np.array(
+    [0.73, -0.48, 0.12, 0.95],
+    dtype=np.float32
+)
+
+qmax = 127
+
+scale = np.max(
+    np.abs(weights)
+) / qmax
+
+quantized = np.clip(
+
+    np.round(weights / scale),
+
+    -127,
+
+    127
+
+).astype(np.int8)
+
+dequantized = (
+    quantized.astype(np.float32)
+    * scale
+)
+
+print("Original:", weights)
+
+print("Quantized:", quantized)
+
+print("Reconstructed:", dequantized)
+
+print(
+    "Mean absolute error:",
+    np.mean(
+        np.abs(weights - dequantized)
+    )
+)</code></pre>
+<p>This demonstrates symmetric per-tensor quantization.</p>
+<p>Real LLM quantization algorithms are considerably more sophisticated and may use different scales for individual channels, groups or blocks.</p>
+<h2 id="s17-15"><span class="sec-num">17.15</span> Symmetric vs asymmetric quantization</h2>
+<h3>Symmetric quantization</h3>
+<p>Uses a representation centered around zero.</p>
+<pre class="code" data-lang="text"><code>Original range: -1.0 to +1.0
+
+Quantized range: -127 to +127
+
+Zero point: 0</code></pre>
+<h3>Asymmetric quantization</h3>
+<p>Allows a nonzero zero point to better represent an uneven numerical distribution.</p>
+<pre class="code" data-lang="text"><code>Original range: -0.2 to +1.8</code></pre>
+<div class="tbl"><table><thead><tr><th>Symmetric</th><th>Asymmetric</th></tr></thead><tbody>
+<tr><td>Generally uses zero point of zero</td><td>May use a nonzero zero point</td></tr>
+<tr><td>Simpler computation</td><td>Can better represent skewed ranges</td></tr>
+<tr><td>Common for model weights</td><td>Useful for certain weight and activation distributions</td></tr>
+</tbody></table></div>
+<h2 id="s17-16"><span class="sec-num">17.16</span> Quantization granularity</h2>
+<p>Instead of using one scaling factor for billions of parameters, models can use separate scales for smaller groups.</p>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>Scaling granularity</th></tr></thead><tbody>
+<tr><td>Per-tensor</td><td>One scale for an entire tensor</td></tr>
+<tr><td>Per-channel</td><td>Separate scale for each channel</td></tr>
+<tr><td>Group-wise</td><td>Separate scale for groups of values</td></tr>
+<tr><td>Block-wise</td><td>Separate scale for blocks of values</td></tr>
+</tbody></table></div>
+<p>Smaller quantization groups can preserve more numerical information, but additional scales and metadata increase storage overhead.</p>
+<p>This explains why a 7B 4-bit model may occupy more than the theoretical 3.5 GB.</p>
+<div class="ch-part" id="c17-pd"><span class="ch-part-label">Part D</span> Quantization Algorithms</div>
+
+<h2 id="s17-17"><span class="sec-num">17.17</span> Post-Training Quantization (PTQ)</h2>
+<p>PTQ applies quantization after model training.</p>
+<figure class="fig">
+<ol class="flow"><li>Pretrained FP16 Model</li><li>Quantization Algorithm</li><li>Lower-Precision Model</li><li>Inference</li></ol>
+</figure>
+<p>It may involve calibration data, but generally does not require retraining the complete model.</p>
+<p>Most downloadable quantized models used in local LLM applications are created using some form of post-training quantization.</p>
+<h2 id="s17-18"><span class="sec-num">17.18</span> Quantization-Aware Training (QAT)</h2>
+<p>QAT incorporates simulated quantization effects during training or fine-tuning.</p>
+<figure class="fig">
+<ol class="flow"><li>Training</li><li>Simulate Quantization</li><li>Calculate Loss</li><li>Update Weights</li><li>Repeat</li><li>Quantized Model</li></ol>
+</figure>
+<p>The model learns to adapt to lower-precision representation.</p>
+<div class="tbl"><table><thead><tr><th>PTQ</th><th>QAT</th></tr></thead><tbody>
+<tr><td>Quantize after training</td><td>Account for quantization during training</td></tr>
+<tr><td>Generally cheaper to perform</td><td>Requires additional training</td></tr>
+<tr><td>Suitable for existing pretrained models</td><td>Useful when optimizing for specific precision</td></tr>
+<tr><td>Faster deployment preparation</td><td>Potentially better quality at aggressive compression</td></tr>
+</tbody></table></div>
+<h2 id="s17-19"><span class="sec-num">17.19</span> What is GPTQ?</h2>
+<p>GPTQ is a post-training quantization method designed for large generative transformers.</p>
+<p>It uses approximate second-order information to reduce the error introduced when weights are quantized.</p>
+<h3>Layman's explanation</h3>
+<p>Instead of independently rounding every weight, GPTQ attempts to account for the impact of quantization on the layer's output.</p>
+<p>It adjusts the quantization process to preserve model behavior more effectively.</p>
+<p>GPTQ models are commonly available in low-bit weight formats and require compatible inference kernels. <a href="https://huggingface.co/docs/transformers/main/quantization/gptq" target="_blank" rel="noopener">Hugging Face</a></p>
+<h2 id="s17-20"><span class="sec-num">17.20</span> What is AWQ?</h2>
+<p>AWQ stands for <strong>Activation-Aware Weight Quantization</strong>.</p>
+<p>It uses information from model activations to identify weight channels that have greater influence on model outputs and applies scaling strategies to preserve their contribution during quantization.</p>
+<h3>Example</h3>
+<p>Imagine a model contains millions of weights, but quantization errors in some channels affect output quality more strongly than errors in others.</p>
+<p>AWQ attempts to account for these differences.</p>
+<h3>GPTQ vs AWQ</h3>
+<div class="tbl"><table><thead><tr><th>GPTQ</th><th>AWQ</th></tr></thead><tbody>
+<tr><td>Uses approximate second-order information</td><td>Uses activation statistics</td></tr>
+<tr><td>Minimizes quantization-induced reconstruction error</td><td>Protects influential weight channels through scaling</td></tr>
+<tr><td>Commonly available in 4-bit formats</td><td>Commonly available in 4-bit formats</td></tr>
+<tr><td>Performance depends on runtime support</td><td>Performance depends on runtime support</td></tr>
+</tbody></table></div>
+<p>Neither algorithm is universally better. Hardware, model architecture and inference backend determine the practical trade-off. <a href="https://huggingface.co/docs/transformers/en/quantization/selecting" target="_blank" rel="noopener">Hugging Face</a></p>
+<h2 id="s17-21"><span class="sec-num">17.21</span> What are bitsandbytes and NF4?</h2>
+<p><strong>bitsandbytes</strong> provides low-precision operations used in supported model loading, inference and fine-tuning workflows.</p>
+<p><strong>NF4</strong>, or NormalFloat4, is a 4-bit numerical representation designed for approximately normally distributed weights.</p>
+<p>It is particularly associated with QLoRA.</p>
+<h3>LoRA vs QLoRA</h3>
+<div class="tbl"><table><thead><tr><th>LoRA</th><th>QLoRA</th></tr></thead><tbody>
+<tr><td>Trains small adapter matrices</td><td>Trains adapters over a quantized base model</td></tr>
+<tr><td>Base model can use higher precision</td><td>Base model commonly uses 4-bit quantization</td></tr>
+<tr><td>Reduces trainable parameters</td><td>Also reduces base-model memory requirements</td></tr>
+<tr><td>Parameter-efficient fine-tuning</td><td>Memory-efficient parameter-efficient fine-tuning</td></tr>
+</tbody></table></div>
+<p>Quantization reduces representation size. LoRA changes how a model is adapted to a task. They are different techniques that can be combined.</p>
+<h2 id="s17-22"><span class="sec-num">17.22</span> Weight vs activation vs KV cache quantization</h2>
+<p>These three concepts are frequently confused.</p>
+<div class="tbl"><table><thead><tr><th>Quantization type</th><th>What is compressed?</th><th>Main benefit</th></tr></thead><tbody>
+<tr><td>Weight quantization</td><td>Trained model parameters</td><td>Reduce model storage and memory</td></tr>
+<tr><td>Activation quantization</td><td>Intermediate computation values</td><td>Reduce computation and bandwidth requirements</td></tr>
+<tr><td>KV cache quantization</td><td>Cached attention keys and values</td><td>Reduce context-related memory consumption</td></tr>
+</tbody></table></div>
+<p>You may see notation such as:</p>
+<div class="tbl"><table><thead><tr><th>Notation</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>W8A8</td><td>8-bit weights, 8-bit activations</td></tr>
+<tr><td>W4A16</td><td>4-bit weights, 16-bit activations</td></tr>
+<tr><td>W8A16</td><td>8-bit weights, 16-bit activations</td></tr>
+</tbody></table></div>
+<p>A model with quantized weights may still perform intermediate calculations using FP16, BF16 or other supported numerical formats.</p>
+<div class="ch-part" id="c17-pe"><span class="ch-part-label">Part E</span> Model File Formats</div>
+
+<h2 id="s17-23"><span class="sec-num">17.23</span> What is Safetensors?</h2>
+<p>Safetensors is a format for storing numerical tensors safely and efficiently.</p>
+<p>A typical Hugging Face model repository may contain:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>model/
+├── config.json
+├── tokenizer.json
+├── tokenizer_config.json
+├── generation_config.json
+├── model.safetensors
+└── README.md</code></pre>
+</figure>
+<p>Large models may divide their weights into multiple files.</p>
+<pre class="code" data-lang="text"><code>model-00001-of-00004.safetensors
+model-00002-of-00004.safetensors
+model-00003-of-00004.safetensors
+model-00004-of-00004.safetensors
+model.safetensors.index.json</code></pre>
+<h3>Why Safetensors?</h3>
+<p>Unlike formats relying on Python pickle deserialization, Safetensors is designed to store tensor data without executing arbitrary Python code during ordinary tensor loading.</p>
+<p>This improves model-loading safety, although the wider model repository and inference software must still be trusted and validated.</p>
+<h2 id="s17-24"><span class="sec-num">17.24</span> What is GGUF?</h2>
+<p>GGUF stands for <strong>GGML Universal File Format</strong>.</p>
+<p>It is a model file format commonly used by llama.cpp and compatible local inference runtimes.</p>
+<p>A GGUF model can contain:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>model.gguf
+├── File header
+├── Architecture metadata
+├── Tokenizer metadata
+├── Chat template
+├── Tensor descriptions
+├── Quantization information
+└── Model weights</code></pre>
+</figure>
+<p>Not every GGUF file contains every optional metadata field.</p>
+<h3>Why GGUF is popular for local LLMs</h3>
+<div class="tbl"><table><thead><tr><th>Advantage</th><th>Explanation</th></tr></thead><tbody>
+<tr><td>Self-contained model packaging</td><td>Can include weights and important metadata</td></tr>
+<tr><td>Quantization support</td><td>Supports numerous low-precision tensor formats</td></tr>
+<tr><td>Local inference</td><td>Suitable for compatible CPU and GPU runtimes</td></tr>
+<tr><td>Memory mapping</td><td>Can support efficient file-backed loading</td></tr>
+<tr><td>Portability</td><td>Supported by several local AI applications</td></tr>
+</tbody></table></div>
+<p>For OfflineLM, GGUF is a practical format to support for downloadable local text-generation models.</p>
+<h2 id="s17-25"><span class="sec-num">17.25</span> GGML vs GGUF</h2>
+<div class="tbl"><table><thead><tr><th>GGML</th><th>GGUF</th></tr></thead><tbody>
+<tr><td>Tensor computation library and name associated with older model formats</td><td>Model serialization format</td></tr>
+<tr><td>Provides low-level tensor operations</td><td>Stores model weights and metadata</td></tr>
+<tr><td>Used internally by llama.cpp</td><td>Read by compatible inference engines</td></tr>
+</tbody></table></div>
+<p>Do not confuse the GGML computation library with the GGUF file format.</p>
+<h2 id="s17-26"><span class="sec-num">17.26</span> GGUF vs Safetensors vs GPTQ vs AWQ</h2>
+<p>This is a particularly important interview distinction.</p>
+<div class="tbl"><table><thead><tr><th>Technology</th><th>What it actually is</th></tr></thead><tbody>
+<tr><td>GGUF</td><td>Model file format</td></tr>
+<tr><td>Safetensors</td><td>Tensor serialization format</td></tr>
+<tr><td>GPTQ</td><td>Quantization algorithm</td></tr>
+<tr><td>AWQ</td><td>Quantization algorithm</td></tr>
+<tr><td>INT4</td><td>Numerical representation category</td></tr>
+<tr><td>llama.cpp</td><td>Model inference runtime</td></tr>
+<tr><td>Hugging Face Hub</td><td>Model distribution platform</td></tr>
+</tbody></table></div>
+<p>GPTQ- and AWQ-quantized weights may be stored using Safetensors.</p>
+<p>Similarly, GGUF files can contain different quantized tensor formats.</p>
+<p><strong>File format, quantization algorithm and inference engine are three separate concepts.</strong></p>
+<div class="ch-part" id="c17-pf"><span class="ch-part-label">Part F</span> Understanding GGUF Quantization Formats</div>
+
+<h2 id="s17-27"><span class="sec-num">17.27</span> What does Q4_K_M mean?</h2>
+<p>When downloading local models, you may encounter filenames such as:</p>
+<pre class="code" data-lang="text"><code>model-Q4_0.gguf
+model-Q4_K_S.gguf
+model-Q4_K_M.gguf
+model-Q5_K_M.gguf
+model-Q6_K.gguf
+model-Q8_0.gguf
+model-F16.gguf</code></pre>
+<p>These indicate different weight representation configurations.</p>
+<div class="tbl"><table><thead><tr><th>Format</th><th>General interpretation</th></tr></thead><tbody>
+<tr><td>Q2_K</td><td>Aggressively compressed, approximately 2-bit-class quantization</td></tr>
+<tr><td>Q3_K_M</td><td>Approximately 3-bit-class mixed quantization</td></tr>
+<tr><td>Q4_0</td><td>Older 4-bit block quantization</td></tr>
+<tr><td>Q4_K_S</td><td>Smaller 4-bit-class K-quant configuration</td></tr>
+<tr><td>Q4_K_M</td><td>Mixed 4-bit-class K-quant configuration</td></tr>
+<tr><td>Q5_K_M</td><td>Mixed 5-bit-class K-quant configuration</td></tr>
+<tr><td>Q6_K</td><td>Approximately 6-bit-class K-quant configuration</td></tr>
+<tr><td>Q8_0</td><td>8-bit block quantization</td></tr>
+<tr><td>F16</td><td>Primarily 16-bit floating-point weights</td></tr>
+</tbody></table></div>
+<p>In <code>Q4_K_M</code>:</p>
+<ul><li><code>Q4</code> indicates the approximate quantization bit class.</li><li><code>K</code> identifies a family of block-based quantization formats.</li><li><code>M</code> indicates a medium mixed-precision configuration.</li></ul>
+<p>The actual file may contain tensors using different numerical representations. For example, Q4_K_M can include Q4_K and higher-precision tensors rather than storing every parameter at exactly four bits. <a href="https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENVINO.md" target="_blank" rel="noopener">GitHub</a></p>
+<h2 id="s17-28"><span class="sec-num">17.28</span> Which quantization should you choose?</h2>
+<div class="tbl"><table><thead><tr><th>Quantization</th><th>Memory usage</th><th>Typical quality trade-off</th></tr></thead><tbody>
+<tr><td>Q2_K</td><td>Very low</td><td>Greater degradation risk</td></tr>
+<tr><td>Q3_K_M</td><td>Low</td><td>Noticeable degradation possible</td></tr>
+<tr><td>Q4_K_M</td><td>Moderate</td><td>Often a reasonable size-quality balance</td></tr>
+<tr><td>Q5_K_M</td><td>Higher</td><td>Often preserves more quality</td></tr>
+<tr><td>Q6_K</td><td>Higher still</td><td>Lower quantization error in many cases</td></tr>
+<tr><td>Q8_0</td><td>High</td><td>Generally close to higher-precision weights</td></tr>
+<tr><td>F16</td><td>Very high</td><td>Higher original numerical precision</td></tr>
+</tbody></table></div>
+<p>The best choice must be determined by benchmarking the specific model and task.</p>
+<p>For example, a 4-bit model may perform well in ordinary conversation but struggle with exact information extraction, complicated coding tasks or numerical reasoning.</p>
+<h2 id="s17-29"><span class="sec-num">17.29</span> Approximate model storage by parameter count</h2>
+<p>The following figures are theoretical raw-weight estimates, excluding format overhead.</p>
+<div class="tbl"><table><thead><tr><th>Model size</th><th class="num">4-bit</th><th class="num">5-bit</th><th class="num">8-bit</th><th class="num">FP16</th></tr></thead><tbody>
+<tr><td>1B</td><td class="num">0.5 GB</td><td class="num">0.625 GB</td><td class="num">1 GB</td><td class="num">2 GB</td></tr>
+<tr><td>3B</td><td class="num">1.5 GB</td><td class="num">1.875 GB</td><td class="num">3 GB</td><td class="num">6 GB</td></tr>
+<tr><td>7B</td><td class="num">3.5 GB</td><td class="num">4.375 GB</td><td class="num">7 GB</td><td class="num">14 GB</td></tr>
+<tr><td>8B</td><td class="num">4 GB</td><td class="num">5 GB</td><td class="num">8 GB</td><td class="num">16 GB</td></tr>
+<tr><td>14B</td><td class="num">7 GB</td><td class="num">8.75 GB</td><td class="num">14 GB</td><td class="num">28 GB</td></tr>
+<tr><td>32B</td><td class="num">16 GB</td><td class="num">20 GB</td><td class="num">32 GB</td><td class="num">64 GB</td></tr>
+<tr><td>70B</td><td class="num">35 GB</td><td class="num">43.75 GB</td><td class="num">70 GB</td><td class="num">140 GB</td></tr>
+<tr><td>120B</td><td class="num">60 GB</td><td class="num">75 GB</td><td class="num">120 GB</td><td class="num">240 GB</td></tr>
+</tbody></table></div>
+<p>For a model download interface, use the actual downloadable file size rather than relying exclusively on these calculations.</p>
+<div class="ch-part" id="c17-pg"><span class="ch-part-label">Part G</span> Local LLM Inference Engines</div>
+
+<h2 id="s17-30"><span class="sec-num">17.30</span> What is an inference engine?</h2>
+<p>An inference engine is software responsible for loading a trained model and performing the mathematical operations required to generate responses.</p>
+<p>An LLM file alone cannot respond to a question.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Model File
+     +
+Inference Engine
+     +
+Tokenizer
+     +
+Hardware
+     ↓
+Working AI Application</code></pre>
+</figure>
+<h3>Popular inference technologies</h3>
+<div class="tbl"><table><thead><tr><th>Technology</th><th>Primary purpose</th></tr></thead><tbody>
+<tr><td>llama.cpp</td><td>Efficient local inference using CPU and GPU</td></tr>
+<tr><td>Ollama</td><td>Local model management and inference</td></tr>
+<tr><td>GPT4All</td><td>Local AI application and inference ecosystem</td></tr>
+<tr><td>Hugging Face Transformers</td><td>Model loading, training and inference</td></tr>
+<tr><td>vLLM</td><td>High-throughput inference serving</td></tr>
+<tr><td>TensorRT-LLM</td><td>NVIDIA GPU-optimized inference</td></tr>
+<tr><td>MLX</td><td>Machine learning on Apple silicon</td></tr>
+<tr><td>MLC LLM</td><td>Deployment across supported hardware platforms</td></tr>
+<tr><td>ONNX Runtime</td><td>Optimized execution of supported models</td></tr>
+</tbody></table></div>
+<h2 id="s17-31"><span class="sec-num">17.31</span> What is llama.cpp?</h2>
+<p>llama.cpp is a C/C++ inference runtime designed to execute supported language models efficiently across different hardware platforms.</p>
+<h3>Responsibilities</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>llama.cpp
+├── Load GGUF model
+├── Read model architecture
+├── Initialize tokenizer
+├── Allocate runtime memory
+├── Configure hardware backend
+├── Process input tokens
+├── Maintain KV cache
+├── Execute transformer layers
+├── Sample output tokens
+└── Stream generated text</code></pre>
+<figcaption>Responsibilities</figcaption>
+</figure>
+<h3>Why use llama.cpp?</h3>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Benefit</th></tr></thead><tbody>
+<tr><td>C/C++ implementation</td><td>Low-level performance control</td></tr>
+<tr><td>GGUF support</td><td>Efficient local model loading</td></tr>
+<tr><td>CPU inference</td><td>Does not require dedicated GPU</td></tr>
+<tr><td>GPU acceleration</td><td>Faster execution on compatible devices</td></tr>
+<tr><td>Quantization support</td><td>Lower memory requirements</td></tr>
+<tr><td>GPU offloading</td><td>Distribute workload across CPU and GPU</td></tr>
+<tr><td>Streaming</td><td>Generate incremental responses</td></tr>
+<tr><td>Embedding support</td><td>Enable local semantic search</td></tr>
+<tr><td>HTTP server</td><td>Integrate with frontend applications</td></tr>
+</tbody></table></div>
+<p>Its supported acceleration backends include CUDA, Metal, Vulkan and several others, depending on the build and hardware. <a href="https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md?plain=1\&amp;utm_source=chatgpt.com" target="_blank" rel="noopener">GitHub</a></p>
+<h2 id="s17-32"><span class="sec-num">17.32</span> What is Ollama?</h2>
+<p>Ollama provides a convenient interface for downloading, managing and running supported AI models locally.</p>
+<p>Without a higher-level model-management layer, you may need to manually download model files, configure the runtime and manage loading and unloading.</p>
+<p>Ollama simplifies much of that experience.</p>
+<h3>Example commands</h3>
+<p>Download a model:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>ollama pull llama3.2</code></pre>
+<p>Run a model:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>ollama run llama3.2</code></pre>
+<p>List downloaded models:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>ollama list</code></pre>
+<p>Inspect loaded models:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>ollama ps</code></pre>
+<p>Remove a model:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>ollama rm llama3.2</code></pre>
+<p>These commands use an example model name rather than a recommendation that it is the latest or best available model.</p>
+<h2 id="s17-33"><span class="sec-num">17.33</span> llama.cpp vs Ollama vs GPT4All</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>llama.cpp</th><th>Ollama</th><th>GPT4All</th></tr></thead><tbody>
+<tr><td>Primary purpose</td><td>Inference runtime</td><td>Model management and inference</td><td>Local AI application ecosystem</td></tr>
+<tr><td>Abstraction level</td><td>Low-level</td><td>Higher-level</td><td>Application and SDK</td></tr>
+<tr><td>Model management</td><td>Developer-managed</td><td>Integrated</td><td>Integrated</td></tr>
+<tr><td>Desktop GUI</td><td>Build separately for custom experience</td><td>Depends on distribution and interface</td><td>Available</td></tr>
+<tr><td>Hardware configuration</td><td>Extensive control</td><td>More abstracted</td><td>Application-dependent</td></tr>
+<tr><td>Custom application integration</td><td>Excellent</td><td>Straightforward through API</td><td>Through supported SDKs</td></tr>
+<tr><td>Development complexity</td><td>Higher</td><td>Lower</td><td>Depends on integration</td></tr>
+<tr><td>Suitable for custom OfflineLM runtime</td><td>Very suitable</td><td>Suitable as an external backend</td><td>Useful reference application</td></tr>
+</tbody></table></div>
+<h3>Which should you use for OfflineLM?</h3>
+<p>If your objective is to demonstrate deep technical knowledge, a custom application integrating llama.cpp gives you control over model loading, context size, memory management, hardware configuration and execution lifecycle.</p>
+<p>If your objective is to build a working prototype quickly, an Ollama-based backend can simplify initial development.</p>
+<p>You could also design a runtime abstraction supporting both.</p>
+<h2 id="s17-34"><span class="sec-num">17.34</span> What is Hugging Face?</h2>
+<p>Hugging Face provides an ecosystem for discovering, downloading, training, evaluating and deploying machine learning models.</p>
+<h3>Important components</h3>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Hugging Face Hub</td><td>Model and dataset distribution</td></tr>
+<tr><td>Transformers</td><td>Model loading, training and inference</td></tr>
+<tr><td>Tokenizers</td><td>Efficient text tokenization</td></tr>
+<tr><td>Datasets</td><td>Dataset management</td></tr>
+<tr><td>Safetensors</td><td>Tensor storage</td></tr>
+<tr><td>PEFT</td><td>Parameter-efficient fine-tuning</td></tr>
+<tr><td>Accelerate</td><td>Hardware-aware execution and distributed workflows</td></tr>
+<tr><td>Sentence Transformers</td><td>Embedding generation</td></tr>
+</tbody></table></div>
+<h3>Hugging Face vs llama.cpp</h3>
+<p>Hugging Face is an ecosystem for working with models.</p>
+<p>llama.cpp is an inference runtime.</p>
+<p>You could download a GGUF model from Hugging Face and execute it using llama.cpp.</p>
+<figure class="fig">
+<ol class="flow"><li>Hugging Face Hub</li><li>Download GGUF Model</li><li>Store on Local Disk</li><li>llama.cpp</li><li>Local Inference</li></ol>
+</figure>
+<div class="ch-part" id="c17-ph"><span class="ch-part-label">Part H</span> CPU, GPU, RAM and VRAM</div>
+
+<h2 id="s17-35"><span class="sec-num">17.35</span> CPU vs GPU</h2>
+<p>A CPU is designed to execute a wide variety of general-purpose tasks.</p>
+<p>A GPU is designed to perform many mathematical operations in parallel.</p>
+<h3>Layman's example</h3>
+<p>Imagine you need to calculate one million multiplication operations.</p>
+<p>A CPU has a relatively small number of powerful processing cores.</p>
+<p>A GPU contains many computational units that can process suitable operations in parallel.</p>
+<div class="tbl"><table><thead><tr><th>CPU</th><th>GPU</th></tr></thead><tbody>
+<tr><td>General-purpose processing</td><td>Highly parallel processing</td></tr>
+<tr><td>Fewer powerful cores</td><td>Many parallel computational units</td></tr>
+<tr><td>Uses system RAM</td><td>Often uses dedicated VRAM</td></tr>
+<tr><td>Suitable for general application logic</td><td>Suitable for matrix and tensor operations</td></tr>
+<tr><td>Can execute local LLMs</td><td>Often accelerates local LLMs</td></tr>
+</tbody></table></div>
+<p>LLM inference involves extensive matrix multiplication, which makes GPU acceleration valuable.</p>
+<p>However, CPU inference remains useful for laptops and systems without dedicated GPUs.</p>
+<h2 id="s17-36"><span class="sec-num">17.36</span> RAM vs VRAM vs storage</h2>
+<div class="tbl"><table><thead><tr><th>Resource</th><th>Purpose</th><th>Example</th></tr></thead><tbody>
+<tr><td>Storage</td><td>Permanently stores files</td><td>512 GB SSD</td></tr>
+<tr><td>RAM</td><td>Stores information used by active processes</td><td>16 GB system memory</td></tr>
+<tr><td>VRAM</td><td>Stores GPU-accessible data on discrete GPUs</td><td>8 GB graphics memory</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<p>You download a model occupying 5 GB.</p>
+<figure class="fig">
+<ol class="flow"><li>SSD — Stores model file permanently</li><li>RAM / VRAM — Stores weights and runtime data</li><li>CPU / GPU — Performs inference</li></ol>
+</figure>
+<p>Having 100 GB of available disk space does not mean you can comfortably run a 70 GB model.</p>
+<p>The inference workload also requires sufficient accessible working memory.</p>

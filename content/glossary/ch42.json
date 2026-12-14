@@ -1,0 +1,58 @@
+[
+ {
+  "term": "Streamlit",
+  "aliases": [],
+  "def": "A Python framework for building interactive data and AI applications.",
+  "ref": "s42-1",
+  "cs": false
+ },
+ {
+  "term": "Session State",
+  "aliases": [],
+  "def": "Session-specific storage that preserves values across reruns.",
+  "ref": "s42-1",
+  "cs": false
+ },
+ {
+  "term": "TTL",
+  "aliases": [],
+  "def": "The lifetime of a cached entry before it becomes expired.",
+  "ref": "s42-1",
+  "cs": true
+ },
+ {
+  "term": "Widget key",
+  "aliases": [],
+  "def": "An identifier used to distinguish and access widget state.",
+  "ref": "s42-1",
+  "cs": false
+ },
+ {
+  "term": "Callback",
+  "aliases": [],
+  "def": "A function executed in response to a widget event.",
+  "ref": "s42-1",
+  "cs": false
+ },
+ {
+  "term": "Form",
+  "aliases": [],
+  "def": "A container that batches input values until submission.",
+  "ref": "s42-1",
+  "cs": false
+ },
+ {
+  "term": "Fragment",
+  "aliases": [],
+  "def": "A section of an application that can rerun independently.",
+  "ref": "s42-1",
+  "cs": false
+ },
+ {
+  "term": "AppTest",
+  "aliases": [],
+  "def": "Streamlit's framework for simulated application and widget testing.",
+  "ref": "s42-1",
+  "cs": false
+ }
+]

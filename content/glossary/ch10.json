@@ -1,0 +1,155 @@
+[
+ {
+  "term": "Model Context Protocol",
+  "aliases": [
+   "MCP"
+  ],
+  "def": "An open protocol standardizing how AI applications connect to external tools, data sources and reusable prompts.",
+  "ref": "s10-1",
+  "cs": false
+ },
+ {
+  "term": "MCP host",
+  "aliases": [],
+  "def": "The AI application that manages the model, the user and its MCP clients, enforces security policy and coordinates tool execution.",
+  "ref": "s10-4",
+  "cs": false
+ },
+ {
+  "term": "MCP client",
+  "aliases": [],
+  "def": "The protocol component inside a host that talks to one MCP server.",
+  "ref": "s10-4",
+  "cs": false
+ },
+ {
+  "term": "MCP server",
+  "aliases": [],
+  "def": "A service exposing tools, resources, prompts and other capabilities over MCP.",
+  "ref": "s10-4",
+  "cs": false
+ },
+ {
+  "term": "MCP tool",
+  "aliases": [],
+  "def": "An executable operation exposed by an MCP server, described by a name, description and input schema.",
+  "ref": "s10-7",
+  "cs": false
+ },
+ {
+  "term": "MCP resource",
+  "aliases": [],
+  "def": "Read-oriented contextual data identified by a URI, such as a schema or policy document.",
+  "ref": "s10-8",
+  "cs": false
+ },
+ {
+  "term": "Resource template",
+  "aliases": [],
+  "def": "A parameterized resource URI such as sales://reports/{month}.",
+  "ref": "s10-8",
+  "cs": false
+ },
+ {
+  "term": "MCP prompt",
+  "aliases": [],
+  "def": "A reusable interaction template exposed by an MCP server, with arguments.",
+  "ref": "s10-9",
+  "cs": false
+ },
+ {
+  "term": "JSON-RPC",
+  "aliases": [],
+  "def": "A lightweight remote procedure call protocol using JSON requests, responses and notifications; MCP uses version 2.0.",
+  "ref": "s10-11",
+  "cs": false
+ },
+ {
+  "term": "stdio transport",
+  "aliases": [
+   "stdio"
+  ],
+  "def": "MCP transport where a host launches a local server process and exchanges messages over standard input and output.",
+  "ref": "s10-19",
+  "cs": false
+ },
+ {
+  "term": "Streamable HTTP",
+  "aliases": [],
+  "def": "MCP transport for network-accessible servers using HTTP with optional streaming.",
+  "ref": "s10-20",
+  "cs": false
+ },
+ {
+  "term": "Sampling",
+  "aliases": [],
+  "def": "An MCP capability that lets a server request model inference through the client or host.",
+  "ref": "s10-21",
+  "cs": false
+ },
+ {
+  "term": "Elicitation",
+  "aliases": [],
+  "def": "An MCP capability that lets a server request additional information from the user through the host.",
+  "ref": "s10-22",
+  "cs": false
+ },
+ {
+  "term": "Roots",
+  "aliases": [],
+  "def": "Filesystem locations or boundaries a client makes known to a server; not a substitute for OS permissions.",
+  "ref": "s10-23",
+  "cs": false
+ },
+ {
+  "term": "Tool namespacing",
+  "aliases": [],
+  "def": "Prefixing tool names with their server or domain to avoid collisions, for example finance.get_revenue.",
+  "ref": "s10-35",
+  "cs": false
+ },
+ {
+  "term": "Agent skill",
+  "aliases": [],
+  "def": "A reusable package of task-specific instructions, scripts and resources that teaches an agent how to perform a category of tasks.",
+  "ref": "s10-36",
+  "cs": false
+ },
+ {
+  "term": "SKILL.md",
+  "aliases": [],
+  "def": "The file defining a skill's metadata and instructions in the Agent Skills directory format.",
+  "ref": "s10-38",
+  "cs": false
+ },
+ {
+  "term": "Progressive disclosure",
+  "aliases": [],
+  "def": "Loading skill information in stages: name and description first, full instructions on activation, supporting files only when required.",
+  "ref": "s10-40",
+  "cs": false
+ },
+ {
+  "term": "Skill discovery",
+  "aliases": [],
+  "def": "Reading skill metadata to know which skills are available.",
+  "ref": "s10-43",
+  "cs": false
+ },
+ {
+  "term": "Skill routing",
+  "aliases": [
+   "skill selection"
+  ],
+  "def": "Selecting which skills are relevant to a task, for example with structured output.",
+  "ref": "s10-44",
+  "cs": false
+ },
+ {
+  "term": "Tool registry",
+  "aliases": [],
+  "def": "A catalog of available tools used for discovery, routing and permission filtering.",
+  "ref": "s10-35",
+  "cs": false
+ }
+]

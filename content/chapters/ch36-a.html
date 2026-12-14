@@ -1,0 +1,147 @@
+<p>In the previous topic, we learned how MIS helps management monitor business performance. Now we will understand <strong>Business Intelligence</strong>, which allows organizations to explore data, investigate problems, identify patterns and make better decisions.</p>
+<p>This topic is particularly important for your AI Engineer interview because it connects Python, SQL, data engineering, dashboards, business analysis and AI agents.</p>
+<div class="ch-part" id="c36-pa"><span class="ch-part-label">Part A</span> Business Intelligence Fundamentals</div>
+<h2 id="s36-1"><span class="sec-num">36.1</span> What is Business Intelligence?</h2>
+<p>Business Intelligence (BI) refers to the technologies, processes and applications used to collect, integrate, analyze and visualize business data to support decision-making.</p>
+<h3>Layman's example</h3>
+<p>Suppose a company sells products across 100 stores.</p>
+<p>The company has information about millions of transactions, thousands of customers, employee performance, marketing expenditure and inventory.</p>
+<p>Management wants to understand:</p>
+<ul><li>Which stores generate the most profit?</li><li>Which products are losing popularity?</li><li>Which customers are likely to stop purchasing?</li><li>Which marketing campaigns generate the highest returns?</li><li>Which expenses should be investigated?</li><li>How is the company performing compared with last year?</li></ul>
+<p>Business Intelligence helps management answer these questions.</p>
+<p>ERP</p>
+<p>CRM</p>
+<p>Databases</p>
+<p>Excel</p>
+<p>APIs</p>
+<p>Documents</p>
+<figure class="fig"><ol class="flow"><li><strong>Data integration</strong><br>ETL, cleaning and normalization</li><li><strong>Analytical storage</strong><br>Data warehouse, lake or lakehouse</li><li><strong>Business Intelligence engine</strong><br>SQL, aggregation, analysis and semantic layer</li><li><strong>Presentation</strong><br>Dashboards, reports, charts and AI insights</li></ol></figure>
+<p><strong>Business decision-making</strong></p>
+<h2 id="s36-2"><span class="sec-num">36.2</span> MIS vs BI vs Data Analytics vs Data Science</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Primary purpose</th><th>Example</th></tr></thead><tbody><tr><td>MIS</td><td>Monitor management information</td><td>Monthly revenue report</td></tr><tr><td>BI</td><td>Explore and understand business performance</td><td>Interactive regional sales dashboard</td></tr><tr><td>Data analytics</td><td>Extract meaningful findings from data</td><td>Identify declining product categories</td></tr><tr><td>Data science</td><td>Use statistical and computational techniques to solve data problems</td><td>Predict customer churn</td></tr><tr><td>Machine learning</td><td>Learn patterns from data</td><td>Forecast product demand</td></tr><tr><td>Generative AI</td><td>Generate and interpret content</td><td>Generate an executive summary</td></tr><tr><td>Agentic AI</td><td>Coordinate tools and analytical actions</td><td>Automatically investigate declining sales</td></tr></tbody></table></div>
+<p>These areas overlap considerably.</p>
+<p>A modern AI-powered BI application can incorporate all of them.</p>
+<h2 id="s36-3"><span class="sec-num">36.3</span> Traditional BI vs AI-powered BI</h2>
+<div class="tbl"><table><thead><tr><th>Traditional BI</th><th>AI-powered BI</th></tr></thead><tbody><tr><td>Predefined dashboards</td><td>Conversational dashboards</td></tr><tr><td>Manual filter selection</td><td>Natural-language queries</td></tr><tr><td>Fixed reports</td><td>Dynamically generated reports</td></tr><tr><td>Manual interpretation</td><td>AI-assisted interpretation</td></tr><tr><td>Manual anomaly investigation</td><td>Automated anomaly detection</td></tr><tr><td>Requires knowledge of analytical tools</td><td>Accessible through ordinary language</td></tr><tr><td>User decides which query to run</td><td>Agent selects approved analytical tools</td></tr></tbody></table></div>
+<p>The objective of AI-powered BI is to make analytical capabilities more accessible without sacrificing numerical accuracy.</p>
+<div class="ch-part" id="c36-pb"><span class="ch-part-label">Part B</span> Four Types of Data Analytics</div>
+<h2 id="s36-4"><span class="sec-num">36.4</span> Descriptive analytics — What happened?</h2>
+<p>Descriptive analytics summarizes historical information.</p>
+<p>For example, suppose a company has the following financial performance.</p>
+<p>RevenueProfit</p>
+<p>₹0L₹15L₹30L₹45L₹60LAugustSeptemberOctoberNovember</p>
+<p>Descriptive findings:</p>
+<p>Revenue declined from ₹50 lakh in October to ₹35 lakh in November. Profit declined from ₹20 lakh to ₹4 lakh.</p>
+<p>Descriptive analytics tells management what happened, but not necessarily why.</p>
+<p>Common techniques include aggregation, counting, averages, percentages, historical comparisons and visualization.</p>
+<h2 id="s36-5"><span class="sec-num">36.5</span> Diagnostic analytics — Why did it happen?</h2>
+<p>Diagnostic analytics investigates the factors associated with a particular outcome.</p>
+<p>Suppose November revenue declined by ₹15 lakh.</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">October</th><th class="num">November</th><th class="num">Decline</th></tr></thead><tbody><tr><td>West</td><td class="num">₹25L</td><td class="num">₹14L</td><td class="num">₹11L</td></tr><tr><td>South</td><td class="num">₹15L</td><td class="num">₹12L</td><td class="num">₹3L</td></tr><tr><td>North</td><td class="num">₹10L</td><td class="num">₹9L</td><td class="num">₹1L</td></tr></tbody></table></div>
+<h4>Contribution to the revenue decline</h4>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Decline</th><th class="num">Contribution</th></tr></thead><tbody><tr><td>West</td><td class="num">₹11L</td><td class="num">73.33%</td></tr><tr><td>South</td><td class="num">₹3L</td><td class="num">20.00%</td></tr><tr><td>North</td><td class="num">₹1L</td><td class="num">6.67%</td></tr></tbody></table></div>
+<p>West contributed 73.33% of the total revenue decline.</p>
+<p>Management can now investigate West's order volumes, pricing, customer activity and sales operations.</p>
+<p><strong>Important:</strong> Identifying where a decline occurred does not automatically establish its root cause.</p>
+<p>Diagnostic analytics techniques include drill-down, segmentation, correlation analysis, variance analysis and root-cause investigation.</p>
+<h2 id="s36-6"><span class="sec-num">36.6</span> Predictive analytics — What might happen next?</h2>
+<p>Predictive analytics uses historical data and statistical or machine-learning techniques to estimate future outcomes.</p>
+<p>Examples:</p>
+<div class="tbl"><table><thead><tr><th>Business problem</th><th>Prediction</th></tr></thead><tbody><tr><td>Sales</td><td>Next month's revenue</td></tr><tr><td>Inventory</td><td>Future product demand</td></tr><tr><td>HR</td><td>Employee attrition risk</td></tr><tr><td>Finance</td><td>Expected cash flow</td></tr><tr><td>Customer support</td><td>Expected ticket volume</td></tr><tr><td>AI infrastructure</td><td>Future token consumption</td></tr><tr><td>Judicial processing</td><td>Expected document-processing backlog</td></tr></tbody></table></div>
+<p>Common predictive techniques include linear regression, time-series forecasting, classification, random forests, gradient boosting and neural networks.</p>
+<p>Predictions should include appropriate uncertainty and be validated against historical outcomes.</p>
+<h2 id="s36-7"><span class="sec-num">36.7</span> Prescriptive analytics — What should we do?</h2>
+<p>Prescriptive analytics recommends actions based on data, predictions, objectives and constraints.</p>
+<p>For example:</p>
+<pre class="code" data-lang="text"><code>Descriptive:
+Revenue declined by 30%.
+
+Diagnostic:
+West contributed 73.33% of the decline.
+
+Predictive:
+Revenue may remain below target if current trends continue.
+
+Prescriptive:
+Evaluate increasing regional sales activity,
+reducing avoidable expenditure and reallocating resources.</code></pre>
+<p>Prescriptive analytics may use optimization algorithms, simulations, decision rules, scenario analysis and constrained AI workflows.</p>
+<h2 id="s36-8"><span class="sec-num">36.8</span> Comparison of all four types</h2>
+<div class="tbl"><table><thead><tr><th>Analytics</th><th>Question</th><th>Example</th><th>Technology</th></tr></thead><tbody><tr><td>Descriptive</td><td>What happened?</td><td>Revenue declined</td><td>SQL, Pandas</td></tr><tr><td>Diagnostic</td><td>Why did it happen?</td><td>Identify contributing regions</td><td>EDA, segmentation</td></tr><tr><td>Predictive</td><td>What might happen?</td><td>Forecast future revenue</td><td>ML, statistics</td></tr><tr><td>Prescriptive</td><td>What should we do?</td><td>Recommend resource allocation</td><td>Optimization, rules, AI</td></tr></tbody></table></div>
+<p>Conceptual progression from historical reporting to decision support. More complex analytics is not always necessary for every business problem.</p>
+<div class="ch-part" id="c36-pc"><span class="ch-part-label">Part C</span> OLTP and OLAP</div>
+<h2 id="s36-9"><span class="sec-num">36.9</span> What is OLTP?</h2>
+<p>OLTP stands for <strong>Online Transaction Processing</strong>.</p>
+<p>OLTP systems manage day-to-day business transactions.</p>
+<p>Examples include creating customer orders, registering users, deducting tokens, updating contract status and creating processing jobs.</p>
+<p>A typical OLTP query:</p>
+<pre class="code" data-lang="sql"><code>UPDATE processing_jobs
+SET status = 'completed'
+WHERE id = 'JOB101';</code></pre>
+<p>OLTP databases are generally optimized for frequent short transactions, concurrent operations and data consistency.</p>
+<h2 id="s36-10"><span class="sec-num">36.10</span> What is OLAP?</h2>
+<p>OLAP stands for <strong>Online Analytical Processing</strong>.</p>
+<p>OLAP systems are designed for analyzing large quantities of historical or aggregated information.</p>
+<p>A typical OLAP query:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    module,
+    DATE_TRUNC('month', created_at) AS month,
+    SUM(input_tokens + output_tokens) AS total_tokens
+FROM llm_usage
+GROUP BY module, DATE_TRUNC('month', created_at);</code></pre>
+<p>Instead of updating one record, this query may aggregate millions of records to answer a management question.</p>
+<h2 id="s36-11"><span class="sec-num">36.11</span> OLTP vs OLAP</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>OLTP</th><th>OLAP</th></tr></thead><tbody><tr><td>Purpose</td><td>Business transactions</td><td>Business analytics</td></tr><tr><td>Operations</td><td>Insert, update, delete, lookup</td><td>Aggregation, filtering and analysis</td></tr><tr><td>Queries</td><td>Usually short and selective</td><td>Often complex and large</td></tr><tr><td>Data</td><td>Current operational records</td><td>Historical and integrated records</td></tr><tr><td>Users</td><td>Applications and employees</td><td>Analysts and management</td></tr><tr><td>Schema</td><td>Frequently normalized</td><td>Frequently dimensional</td></tr><tr><td>Example</td><td>Create a contract</td><td>Analyze annual contract renewals</td></tr><tr><td>Optimization</td><td>Transaction consistency and latency</td><td>Analytical query performance</td></tr></tbody></table></div>
+<p>PostgreSQL can support both transactional and analytical workloads. The distinction is about the workload, not simply the database product.</p>
+<h2 id="s36-12"><span class="sec-num">36.12</span> Why separate OLTP and OLAP workloads?</h2>
+<p>Suppose your legal technology platform has millions of LLM usage records.</p>
+<p>Your production PostgreSQL database serves user requests, subscription management, document interactions and billing.</p>
+<p>At the same time, a dashboard executes a complex query aggregating several years of usage data.</p>
+<p>That query may consume considerable CPU, memory and storage I/O.</p>
+<p><strong>Production OLTP database</strong></p>
+<p>Users, sessions, billing and contracts</p>
+<p>Incremental ETL / CDC</p>
+<p><strong>Analytical database / warehouse</strong></p>
+<p>Historical usage and business performance</p>
+<p>Dashboards</p>
+<p>Reports</p>
+<p>AI analytics</p>
+<p>For smaller systems, indexed PostgreSQL queries and materialized views may be sufficient. A separate analytical platform becomes useful when workload isolation, scale or specialized analytical performance justifies it.</p>
+<div class="ch-part" id="c36-pd"><span class="ch-part-label">Part D</span> Data Warehouse, Data Lake and Data Mart</div>
+<h2 id="s36-13"><span class="sec-num">36.13</span> What is a data warehouse?</h2>
+<p>A data warehouse is a centralized system designed to store integrated, historical information for analytical queries.</p>
+<p>Suppose an organization uses Salesforce for sales, SAP for business operations, PostgreSQL for application data and Excel for departmental reports.</p>
+<p>A data warehouse integrates the relevant information from these systems into a consistent analytical environment.</p>
+<h3>Important characteristics</h3>
+<div class="tbl"><table><thead><tr><th>Characteristic</th><th>Meaning</th></tr></thead><tbody><tr><td>Subject-oriented</td><td>Organized around business subjects</td></tr><tr><td>Integrated</td><td>Combines information from multiple sources</td></tr><tr><td>Time-variant</td><td>Maintains historical information</td></tr><tr><td>Non-volatile</td><td>Primarily designed for analysis rather than frequent transactional changes</td></tr></tbody></table></div>
+<p>Common data warehouse technologies include Amazon Redshift, Snowflake, Google BigQuery and Azure Synapse.</p>
+<h2 id="s36-14"><span class="sec-num">36.14</span> What is a data mart?</h2>
+<p>A data mart is an analytical dataset focused on a particular department, business function or subject.</p>
+<figure class="fig"><ol class="flow"><li><strong>Enterprise data warehouse</strong><br>Integrated organizational information</li><li><strong>Sales data mart</strong><br>Revenue, leads and customers</li><li><strong>Finance data mart</strong><br>Profit, expenses and budgets</li><li><strong>HR data mart</strong><br>Attendance and workforce</li><li><strong>Operations data mart</strong><br>Processing and productivity</li></ol></figure>
+<p>Instead of allowing every department to query the entire warehouse, data marts provide relevant, organized analytical datasets.</p>
+<p>For your legal technology platform, potential data marts include LLM usage, billing, contract analytics and judicial ingestion analytics.</p>
+<h2 id="s36-15"><span class="sec-num">36.15</span> Data warehouse vs data lake vs lakehouse</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Data warehouse</th><th>Data lake</th><th>Data lakehouse</th></tr></thead><tbody><tr><td>Data</td><td>Primarily structured</td><td>Structured, semi-structured and unstructured</td><td>Multiple data types</td></tr><tr><td>Storage</td><td>Analytical tables</td><td>Files and objects</td><td>Lake storage with managed table capabilities</td></tr><tr><td>Schema</td><td>Commonly schema-on-write</td><td>Often schema-on-read</td><td>Supports managed analytical schemas</td></tr><tr><td>Use case</td><td>Business reporting</td><td>Raw data and ML workloads</td><td>Combined analytics and ML</td></tr><tr><td>Example</td><td>Redshift</td><td>S3-based data lake</td><td>Iceberg-based lakehouse</td></tr></tbody></table></div>
+<p>S3 by itself is object storage. An organized data architecture built on S3 can form a data lake.</p>
+<h3>Application to your judicial datahouse</h3>
+<div class="tbl"><table><thead><tr><th>Layer</th><th>Information</th></tr></thead><tbody><tr><td>Raw data lake</td><td>Original PDFs, HTML and metadata</td></tr><tr><td>Clean data layer</td><td>Canonical documents and normalized metadata</td></tr><tr><td>Processed layer</td><td>OCR text and Nemotron extraction outputs</td></tr><tr><td>Analytical warehouse</td><td>Structured case, court and judgment information</td></tr><tr><td>Data marts</td><td>Court statistics, judge analytics and ingestion performance</td></tr><tr><td>BI layer</td><td>Dashboards, reports and natural-language analytics</td></tr></tbody></table></div>
+<p>This is a possible analytical extension of your existing judicial ingestion architecture.</p>
+<div class="ch-part" id="c36-pe"><span class="ch-part-label">Part E</span> Fact Tables and Dimension Tables</div>
+<p>This is one of the most important BI database-design concepts for interviews.</p>
+<h2 id="s36-16"><span class="sec-num">36.16</span> What is a fact table?</h2>
+<p>A fact table stores measurable business events or observations.</p>
+<p>Suppose a retail company records sales transactions.</p>
+<p><strong>Fact_Sales</strong></p>
+<div class="tbl"><table><thead><tr><th class="num">Sale ID</th><th>Date ID</th><th>Product ID</th><th>Region ID</th><th class="num">Quantity</th><th class="num">Revenue</th></tr></thead><tbody><tr><td class="num">1</td><td>D101</td><td>P101</td><td>R101</td><td class="num">2</td><td class="num">₹20,000</td></tr><tr><td class="num">2</td><td>D101</td><td>P102</td><td>R102</td><td class="num">1</td><td class="num">₹15,000</td></tr><tr><td class="num">3</td><td>D102</td><td>P101</td><td>R101</td><td class="num">3</td><td class="num">₹30,000</td></tr></tbody></table></div>
+<p>The numerical values represent measurable business activity.</p>
+<p>Examples of facts include revenue, quantity, expenses, processing duration, token consumption and transaction counts.</p>
+<h2 id="s36-17"><span class="sec-num">36.17</span> What is a dimension table?</h2>
+<p>A dimension table provides descriptive context for facts.</p>
+<p><strong>Dim_Product</strong></p>
+<div class="tbl"><table><thead><tr><th>Product ID</th><th>Product name</th><th>Category</th></tr></thead><tbody><tr><td>P101</td><td>Laptop</td><td>Electronics</td></tr><tr><td>P102</td><td>Mobile</td><td>Electronics</td></tr></tbody></table></div>
+<p><strong>Dim_Region</strong></p>
+<div class="tbl"><table><thead><tr><th>Region ID</th><th>Region</th><th>Country</th></tr></thead><tbody><tr><td>R101</td><td>West</td><td>India</td></tr><tr><td>R102</td><td>South</td><td>India</td></tr></tbody></table></div>
+<p><strong>Dim_Date</strong></p>
+<div class="tbl"><table><thead><tr><th>Date ID</th><th>Date</th><th>Month</th><th class="num">Year</th></tr></thead><tbody><tr><td>D101</td><td>1 Nov 2026</td><td>November</td><td class="num">2026</td></tr><tr><td>D102</td><td>2 Nov 2026</td><td>November</td><td class="num">2026</td></tr></tbody></table></div>
+<p>Dimensions allow you to answer questions such as revenue by product, region, category or reporting period.</p>
+

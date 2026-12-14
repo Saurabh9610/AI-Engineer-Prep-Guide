@@ -1,0 +1,434 @@
+<h2 id="s42-29"><span class="sec-num">42.29</span> Containers and placeholders</h2>
+<p>Containers group multiple elements together.</p>
+<pre class="code" data-lang="text"><code>with st.container(border=True):    st.subheader("Financial Performance")    st.metric("Revenue", "₹35 lakh")    st.metric("Profit", "₹4 lakh")</code></pre>
+<p>A placeholder created using <code>st.empty()</code> can be replaced with new content.</p>
+<pre class="code" data-lang="python"><code>placeholder = st.empty()
+placeholder.info("Processing data...")
+result = calculate_metrics()
+placeholder.success("Processing completed")</code></pre>
+<p>This is useful for processing progress and incremental output.</p>
+<div class="ch-part" id="c42-ph"><span class="ch-part-label">Part H</span> Forms, Callbacks and Fragments</div>
+<h2 id="s42-30"><span class="sec-num">42.30</span> What is a Streamlit form?</h2>
+<p>Forms allow multiple inputs to be submitted together instead of triggering ordinary script reruns for each input change.</p>
+<pre class="code" data-lang="python"><code>with st.form("report_configuration"):
+    month = st.selectbox(
+        "Reporting month",
+        ["October", "November"]
+    )
+    include_charts = st.checkbox(
+        "Include charts",
+        value=True
+    )
+    include_ai_summary = st.checkbox(
+        "Include AI summary",
+        value=True
+    )
+    submitted = st.form_submit_button(
+        "Generate Report"
+    )
+if submitted:
+    generate_report(
+        month,
+        include_charts,
+        include_ai_summary
+    )</code></pre>
+<p>Forms are especially useful when submitting inputs triggers expensive operations such as LLM inference, database analysis or PDF generation. </p>
+<h2 id="s42-31"><span class="sec-num">42.31</span> What are callbacks?</h2>
+<p>Callbacks are functions executed in response to widget interactions.</p>
+<pre class="code" data-lang="python"><code>def reset_filters():
+    st.session_state.region = "All"
+    st.session_state.month = "November"
+st.selectbox(
+    "Region",
+    ["All", "West", "South", "North"],
+    key="region")
+st.selectbox(
+    "Month",
+    ["October", "November"],
+    key="month")
+st.button(
+    "Reset Filters",
+    on_click=reset_filters)</code></pre>
+<p>Callbacks normally execute before the subsequent full-script rerun.</p>
+<div class="tbl"><table><thead><tr><th>Callback parameter</th><th>Purpose</th></tr></thead><tbody><tr><td><code>on_click</code></td><td>Execute when a button is clicked</td></tr><tr><td><code>on_change</code></td><td>Execute when a supported widget changes</td></tr><tr><td><code>args</code></td><td>Positional callback arguments</td></tr><tr><td><code>kwargs</code></td><td>Keyword callback arguments</td></tr></tbody></table></div>
+<h2 id="s42-32"><span class="sec-num">42.32</span> What is <code>st.rerun()</code>?</h2>
+<p><code>st.rerun()</code> stops the current script execution and requests another run.</p>
+<pre class="code" data-lang="python"><code>if st.button("Clear Conversation"):
+    st.session_state.messages = []
+    st.rerun()</code></pre>
+<p>Use explicit reruns carefully. Unconditional rerun statements can create infinite execution loops.</p>
+<h2 id="s42-33"><span class="sec-num">42.33</span> What is <code>st.stop()</code>?</h2>
+<p><code>st.stop()</code> immediately stops the current script execution.</p>
+<pre class="code" data-lang="python"><code>uploaded_file = st.file_uploader(
+    "Upload a business dataset")
+if uploaded_file is None:
+    st.info("Upload a dataset to continue.")
+    st.stop()# Executes only when a file is availabledf = pd.read_csv(uploaded_file)</code></pre>
+<p>It is useful for input validation, authentication guards and conditional workflows.</p>
+<h2 id="s42-34"><span class="sec-num">42.34</span> What are Streamlit fragments?</h2>
+<p>Fragments allow a selected part of the application to rerun independently rather than rerunning the entire application.</p>
+<pre class="code" data-lang="python"><code>@st.fragment
+def regional_analysis():
+    region = st.selectbox(
+        "Region",
+        ["West", "South", "North"]
+    )
+    st.dataframe(
+        df[df["region"] == region]
+    )
+regional_analysis()</code></pre>
+<p><strong>Normal rerun</strong></p>
+<p>Header</p>
+<p>Global KPIs</p>
+<p>Revenue chart</p>
+<p>Processing status</p>
+<p>Entire application executes again.</p>
+<p><strong>Fragment rerun</strong></p>
+<p>Header</p>
+<p>Global KPIs</p>
+<p>Revenue chart</p>
+<p>Processing status</p>
+<p>Only the selected fragment executes.</p>
+<h2 id="s42-35"><span class="sec-num">42.35</span> Automatically refreshing fragments</h2>
+<pre class="code" data-lang="python"><code>@st.fragment(run_every="10s")
+def live_processing_status():
+    status = fetch_processing_status()
+    st.metric(
+        "Completed Documents",
+        status["completed"]
+    )
+    st.metric(
+        "Pending Documents",
+        status["pending"]
+    )
+live_processing_status()</code></pre>
+<p>This fragment can refresh every ten seconds while the session is active. </p>
+<p>It would be useful for displaying your judicial ingestion or Claude batch-processing status.</p>
+<p>However, fragments are not replacements for durable background workers, Celery Beat or production job schedulers.</p>
+<h2 id="s42-36"><span class="sec-num">42.36</span> Caching vs fragments vs forms</h2>
+<div class="tbl"><table><thead><tr><th>Mechanism</th><th>Purpose</th></tr></thead><tbody><tr><td>Session State</td><td>Preserve session-specific information</td></tr><tr><td>Data caching</td><td>Avoid repeating expensive calculations</td></tr><tr><td>Resource caching</td><td>Avoid recreating expensive objects</td></tr><tr><td>Forms</td><td>Batch user input before submission</td></tr><tr><td>Fragments</td><td>Rerun only a selected part</td></tr><tr><td>Callbacks</td><td>Execute logic in response to interactions</td></tr><tr><td>Background workers</td><td>Execute durable independent jobs</td></tr></tbody></table></div>
+<p>These mechanisms solve different problems and can be combined.</p>
+<div class="ch-part" id="c42-pi"><span class="ch-part-label">Part I</span> File Upload and Document Processing</div>
+<h2 id="s42-37"><span class="sec-num">42.37</span> Upload CSV and Excel files</h2>
+<pre class="code" data-lang="python"><code>import streamlit as st
+import pandas as pd
+uploaded_file = st.file_uploader(
+    "Upload Business Dataset",
+    type=["csv", "xlsx"])
+if uploaded_file is not None:
+    if uploaded_file.name.lower().endswith(".csv"):
+        df = pd.read_csv(uploaded_file)
+    else:
+        df = pd.read_excel(uploaded_file)
+    st.success("Dataset loaded successfully")
+    st.dataframe(df)</code></pre>
+<p>Excel support may require:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install openpyxl</code></pre>
+<p>The uploaded file is available through a file-like Python object.</p>
+<h2 id="s42-38"><span class="sec-num">42.38</span> Upload multiple documents</h2>
+<pre class="code" data-lang="python"><code>uploaded_files = st.file_uploader(
+    "Upload Legal Documents",
+    type=["pdf", "docx"],
+    accept_multiple_files=True)
+for file in uploaded_files:
+    st.write({
+        "filename": file.name,
+        "size_bytes": file.size
+    })</code></pre>
+<p>This could serve as the frontend for a simplified Interact document-analysis application.</p>
+<h2 id="s42-39"><span class="sec-num">42.39</span> Validate uploaded datasets</h2>
+<p>Never assume uploaded data is correctly structured.</p>
+<pre class="code" data-lang="python"><code>REQUIRED_COLUMNS = {
+    "month",
+    "region",
+    "revenue",
+    "expenses"}
+missing = REQUIRED_COLUMNS - set(df.columns)
+if missing:
+    st.error(
+        f"Missing required columns: {sorted(missing)}"
+    )
+    st.stop()</code></pre>
+<p>Production validation should additionally cover file signatures, file size, parser errors, malformed values, duplicate records, decompression limits, confidential information and authorization.</p>
+<p>Restricting the displayed file extensions is not sufficient security validation.</p>
+<h2 id="s42-40"><span class="sec-num">42.40</span> Avoid repeatedly parsing uploaded files</h2>
+<pre class="code" data-lang="python"><code>from io import BytesIO
+@st.cache_data(
+    scope="session",
+    max_entries=3)
+def parse_csv(file_bytes):
+    return pd.read_csv(
+        BytesIO(file_bytes)
+    )
+if uploaded_file is not None:
+    df = parse_csv(
+        uploaded_file.getvalue()
+    )</code></pre>
+<p>The cache identity includes the uploaded file bytes.</p>
+<p>This example uses the session-scoped caching API supported by current Streamlit versions. For older versions, store validated private datasets in Session State instead.</p>
+<p>For large datasets, prefer uploading to object storage and processing them through a separate ingestion pipeline rather than repeatedly retaining large files in application memory.</p>
+<div class="ch-part" id="c42-pj"><span class="ch-part-label">Part J</span> DataFrames and Editable Tables</div>
+<h2 id="s42-41"><span class="sec-num">42.41</span> Display a DataFrame</h2>
+<pre class="code" data-lang="text"><code>st.dataframe(    df,    hide_index=True,    width="stretch")</code></pre>
+<p>Streamlit's DataFrame component supports interactive exploration, including sorting and scrolling.</p>
+<h2 id="s42-42"><span class="sec-num">42.42</span> Format business columns</h2>
+<pre class="code" data-lang="text"><code>st.dataframe(    df,    column_config={        "revenue": st.column_config.NumberColumn(            "Revenue (INR)",            format="%.2f"        ),        "expenses": st.column_config.NumberColumn(            "Expenses (INR)",            format="%.2f"        ),        "profit_margin": (            st.column_config.ProgressColumn(                "Profit Margin",                min_value=-100,                max_value=100,                format="%.2f%%"            )        )    },    hide_index=True)</code></pre>
+<p>Column configuration allows technical field names to be displayed as meaningful business labels.</p>
+<h2 id="s42-43"><span class="sec-num">42.43</span> <code>st.dataframe()</code> vs <code>st.table()</code> vs <code>st.data_editor()</code></h2>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Purpose</th></tr></thead><tbody><tr><td><code>st.dataframe()</code></td><td>Interactive data exploration</td></tr><tr><td><code>st.table()</code></td><td>Static table display</td></tr><tr><td><code>st.data_editor()</code></td><td>User-editable data</td></tr></tbody></table></div>
+<h2 id="s42-44"><span class="sec-num">42.44</span> Editable business targets</h2>
+<pre class="code" data-lang="python"><code>targets = pd.DataFrame({
+    "region": ["West", "South", "North"],
+    "target": [2800000, 1700000, 1000000]})
+edited_targets = st.data_editor(
+    targets,
+    disabled=["region"],
+    column_config={
+        "target": st.column_config.NumberColumn(
+            "Sales Target",
+            min_value=0,
+            step=100000
+        )
+    })
+if st.button("Save Targets"):
+    save_validated_targets(
+        edited_targets
+    )</code></pre>
+<h3>Editable sales targets</h3>
+<p>Edit the target values to recalculate the business KPIs. All monetary values are in lakh rupees.</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Actual</th><th>Target</th><th class="num">Achievement</th></tr></thead><tbody><tr><td>West</td><td class="num">14</td><td></td><td class="num">50.0%</td></tr><tr><td>South</td><td class="num">12</td><td></td><td class="num">70.6%</td></tr><tr><td>North</td><td class="num">9</td><td></td><td class="num">90.0%</td></tr></tbody></table></div>
+<p>Revised total target</p>
+<p>Overall achievement</p>
+<p>Reset targets</p>
+<p>Editable values must be validated at the backend before saving them to a database. Frontend input restrictions are not sufficient.</p>
+<div class="ch-part" id="c42-pk"><span class="ch-part-label">Part K</span> KPI Dashboards and Plotly Integration</div>
+<h2 id="s42-45"><span class="sec-num">42.45</span> Create KPI cards</h2>
+<pre class="code" data-lang="python"><code>total_revenue = df["revenue"].sum()
+total_expenses = df["expenses"].sum()
+profit = total_revenue - t
+otal_expensesprofit_margin = (
+    profit / total_revenue * 100
+    if total_revenue != 0
+    else None)
+col1, col2, col3 = st.columns(3)
+col1.metric(
+    "Revenue",
+    f"₹{total_revenue:,.0f}")
+col2.metric(
+    "Profit",
+    f"₹{profit:,.0f}")
+col3.metric(
+    "Profit Margin",
+    f"{profit_margin:.2f}%"
+    if profit_margin is not None
+    else "N/A")</code></pre>
+<h2 id="s42-46"><span class="sec-num">42.46</span> Display built-in Streamlit charts</h2>
+<pre class="code" data-lang="python"><code>monthly = (
+    df.groupby("month")["revenue"]
+    .sum())
+st.line_chart(monthly)
+st.bar_chart(monthly)</code></pre>
+<p>Common chart functions:</p>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Purpose</th></tr></thead><tbody><tr><td><code>st.line_chart()</code></td><td>Time-series visualization</td></tr><tr><td><code>st.bar_chart()</code></td><td>Category comparisons</td></tr><tr><td><code>st.area_chart()</code></td><td>Area visualization</td></tr><tr><td><code>st.scatter_chart()</code></td><td>Numerical relationships</td></tr><tr><td><code>st.pyplot()</code></td><td>Matplotlib figures</td></tr><tr><td><code>st.plotly_chart()</code></td><td>Interactive Plotly figures</td></tr><tr><td><code>st.altair_chart()</code></td><td>Altair visualizations</td></tr></tbody></table></div>
+<h2 id="s42-47"><span class="sec-num">42.47</span> Integrate Plotly charts</h2>
+<pre class="code" data-lang="python"><code>import plotly.express as px
+monthly = (
+    df.groupby("month", as_index=False)
+    [["revenue", "expenses"]]
+    .sum()
+    .sort_values("month"))
+fig = px.line(
+    monthly,
+    x="month",
+    y=["revenue", "expenses"],
+    markers=True,
+    title="Monthly Financial Performance")
+st.plotly_chart(
+    fig,
+    width="stretch")</code></pre>
+<p>Revenue (₹L)Expenses (₹L)</p>
+<p>1827364554AugSepOctNov</p>
+<p>Streamlit directly supports rendering Plotly Figure objects. </p>
+<h2 id="s42-48"><span class="sec-num">42.48</span> Interactive chart selections</h2>
+<p>Plotly selections can trigger further Streamlit analysis.</p>
+<pre class="code" data-lang="python"><code>fig = px.scatter(
+    usage,
+    x="input_tokens",
+    y="latency_ms",
+    color="module")
+selection = st.plotly_chart(
+    fig,
+    key="latency_chart",
+    on_select="rerun",
+    selection_mode=["box", "lasso"])
+st.write(selection.selection.points)</code></pre>
+<p>The application can use selected observations to calculate additional statistics or display underlying records.</p>
+<p>This is a foundation for dashboard cross-filtering.</p>
+<div class="ch-part" id="c42-pl"><span class="ch-part-label">Part L</span> PostgreSQL and API Integration</div>
+<h2 id="s42-49"><span class="sec-num">42.49</span> Connect Streamlit to PostgreSQL</h2>
+<p>Install the dependencies:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install sqlalchemy psycopg</code></pre>
+<p>Store database connection information in:</p>
+<pre class="code" data-lang="text"><code>.streamlit/secrets.toml</code></pre>
+<p>Example configuration:</p>
+<pre class="code" data-lang="text"><code>[connections.analytics]
+url = "postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE"</code></pre>
+<p>Python:</p>
+<pre class="code" data-lang="python"><code>conn = st.connection(
+    "analytics",
+    type="sql")
+df = conn.query(
+    """    SELECT        module,        SUM(input_tokens + output_tokens)            AS total_tokens    FROM llm_usage    GROUP BY module    """,
+    ttl=60)
+st.dataframe(df)</code></pre>
+<p>Streamlit provides connection management and SQL query integration through <code>st.connection()</code>. </p>
+<h2 id="s42-50"><span class="sec-num">42.50</span> Parameterized SQL queries</h2>
+<pre class="code" data-lang="python"><code>df = conn.query(
+    """    SELECT        module,        SUM(input_tokens + output_tokens)            AS total_tokens    FROM llm_usage    WHERE organization_id = :organization_id    GROUP BY module    """,
+    params={
+        "organization_id": authorized_org_id
+    },
+    ttl=60)</code></pre>
+<p>The organization ID must come from verified authorization context.</p>
+<p>Do not concatenate user input directly into SQL queries.</p>
+<p>Also ensure that cached query results respect tenant and user-level access restrictions.</p>
+<h2 id="s42-51"><span class="sec-num">42.51</span> Integrate an existing FastAPI service</h2>
+<p>For your architecture, Streamlit does not need to directly implement every backend operation.</p>
+<pre class="code" data-lang="python"><code>import requests
+def fetch_analytics(
+    access_token,
+    organization_id):
+    response = requests.get(
+        "https://api.example.com/analytics",
+        headers={
+            "Authorization":
+                f"Bearer {access_token}"
+        },
+        params={
+            "organization_id": organization_id
+        },
+        timeout=30
+    )
+    response.raise_for_status()
+    return response.json()</code></pre>
+<p>Streamlit can operate as an analytical frontend over a separate FastAPI or Django backend.</p>
+<p><strong>Streamlit application</strong></p>
+<p>Dashboard, file upload and conversational analytics</p>
+<p><strong>FastAPI / Django</strong></p>
+<p>Authentication, analytical APIs and AI orchestration</p>
+<p>Redis</p>
+<p>LLM provider</p>
+<p>This separation is useful when the analytical backend must also support other applications.</p>
+<div class="ch-part" id="c42-pm"><span class="ch-part-label">Part M</span> Build LLM Chat Applications</div>
+<h2 id="s42-52"><span class="sec-num">42.52</span> Streamlit chat components</h2>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Responsibility</th></tr></thead><tbody><tr><td><code>st.chat_input()</code></td><td>Accept conversational user input</td></tr><tr><td><code>st.chat_message()</code></td><td>Display user and assistant messages</td></tr><tr><td><code>st.write_stream()</code></td><td>Display incremental streamed output</td></tr><tr><td><code>st.status()</code></td><td>Show processing stages</td></tr><tr><td><code>st.session_state</code></td><td>Maintain conversational history</td></tr></tbody></table></div>
+<p>Streamlit provides native components for conversational applications, including the ability to display charts and tables within chat messages. </p>
+<h2 id="s42-53"><span class="sec-num">42.53</span> Create a basic chatbot</h2>
+<pre class="code" data-lang="python"><code>import streamlit as st
+st.title("AI Assistant")
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+for message in st.session_state.messages:
+    with st.chat_message(message["role"]):
+        st.write(message["content"])
+if prompt := st.chat_input("Ask a question"):
+    st.session_state.messages.append({
+        "role": "user",
+        "content": prompt
+    })
+    with st.chat_message("user"):
+        st.write(prompt)
+    response = f"You asked: {prompt}"
+    with st.chat_message("assistant"):
+        st.write(response)
+    st.session_state.messages.append({
+        "role": "assistant",
+        "content": response
+    })</code></pre>
+<p>This example implements conversational state but does not yet call an LLM.</p>
+<h2 id="s42-54"><span class="sec-num">42.54</span> Chatbot architecture</h2>
+<pre class="code" data-lang="text"><code>User enters a question
+          ↓
+Add question to Session State
+          ↓
+Display user message
+          ↓
+Call LLM or analytical agent
+          ↓
+Stream assistant response
+          ↓
+Save completed response
+          ↓
+Render conversation on next rerun</code></pre>
+<p>This is similar to the chat-history and streaming concepts we covered while discussing AI agents and FastAPI.</p>
+<h2 id="s42-55"><span class="sec-num">42.55</span> Integrate Claude streaming</h2>
+<p>Since you already work with Anthropic models, consider the following simplified synchronous Streamlit integration.</p>
+<p>Install the SDK:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install anthropic</code></pre>
+<p>Configure secrets:</p>
+<pre class="code" data-lang="text"><code>ANTHROPIC_API_KEY = "YOUR_API_KEY"
+ANTHROPIC_MODEL = "YOUR_SUPPORTED_MODEL_ID"</code></pre>
+<p>Python:</p>
+<pre class="code" data-lang="python"><code>from anthropic import Anthropic
+import streamlit as st
+@st.cache_resource
+def get_client():
+    return Anthropic(
+        api_key=st.secrets["ANTHROPIC_API_KEY"]
+    )
+client = get_client()
+def stream_claude(messages):
+    with client.messages.stream(
+        model=st.secrets["ANTHROPIC_MODEL"],
+        max_tokens=2048,
+        messages=messages
+    ) as stream:
+        yield from stream.text_stream</code></pre>
+<p>Inside your chatbot:</p>
+<pre class="code" data-lang="python"><code>with st.chat_message("assistant"):
+    response = st.write_stream(
+        stream_claude(
+            st.session_state.messages
+        )
+    )
+st.session_state.messages.append({
+    "role": "assistant",
+    "content": response})</code></pre>
+<p>This displays generated text incrementally rather than waiting for the complete response.</p>
+<p>For production, add token budgeting, exception handling, usage recording, request timeouts, history persistence and provider-specific configuration.</p>
+<p>The example deliberately uses a configurable model ID instead of hardcoding a particular model version.</p>
+<div class="ch-part" id="c42-pn"><span class="ch-part-label">Part N</span> AI Agents and Conversational Analytics</div>
+<h2 id="s42-56"><span class="sec-num">42.56</span> Display AI agent execution stages</h2>
+<p>An AI Business Analyst may perform several operations before producing an answer.</p>
+<p>For example:</p>
+<pre class="code" data-lang="python"><code>with st.status(
+    "Analyzing business performance...",
+    expanded=True) as status:
+    st.write("Validating business dataset")
+    validated_data = validate_dataset(df)
+    st.write("Calculating financial KPIs")
+    metrics = calculate_kpis(validated_data)
+    st.write("Investigating regional performance")
+    analysis = analyze_regions(validated_data)
+    st.write("Generating management summary")
+    summary = generate_ai_summary(
+        metrics,
+        analysis
+    )
+    status.update(
+        label="Analysis completed",
+        state="complete",
+        expanded=False
+    )
+st.write(summary)</code></pre>
+<p><strong>Business analysis completed</strong></p>
+<p>Validate uploaded dataset</p>
+<p>Calculate revenue and profit</p>
+<p>Compare reporting periods</p>
+<p>Investigate regional contributions</p>
+<p>Generate executive summary</p>
+<p><strong>Analysis result</strong></p>
+<p>November revenue declined by 30%, with West accounting for 73.33% of the total decline. Further investigation should focus on regional order volume and operating expenses.</p>
+<p>Illustrative execution trace, not a live agent run.</p>
+<p>An agent interface should display meaningful tool actions and status updates, rather than exposing private internal reasoning.</p>
+

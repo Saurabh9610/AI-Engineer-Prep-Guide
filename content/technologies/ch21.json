@@ -1,0 +1,62 @@
+[
+ {
+  "name": "threading",
+  "desc": "Standard-library module for thread-based concurrency.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "multiprocessing",
+  "desc": "Standard-library module for process-based parallelism.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "concurrent.futures",
+  "desc": "Standard-library module with ThreadPoolExecutor and ProcessPoolExecutor.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "asyncio",
+  "desc": "Standard-library framework for asynchronous I/O and coroutines.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "httpx",
+  "desc": "HTTP client with synchronous and asynchronous APIs.",
+  "cat": "Python library"
+ },
+ {
+  "name": "asyncpg",
+  "desc": "Asynchronous PostgreSQL driver for asyncio.",
+  "cat": "Python library"
+ },
+ {
+  "name": "SQLAlchemy",
+  "desc": "Python SQL toolkit and ORM with asyncio support.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Celery",
+  "desc": "Distributed task queue for background workers.",
+  "cat": "Task queue"
+ },
+ {
+  "name": "Redis",
+  "desc": "In-memory data store, commonly used as a broker or queue backend.",
+  "cat": "Database"
+ },
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework supporting asynchronous endpoints.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "PostgreSQL",
+  "desc": "Open-source relational database.",
+  "cat": "Database"
+ },
+ {
+  "name": "AWS Bedrock",
+  "desc": "AWS managed service for foundation models and knowledge bases.",
+  "cat": "Cloud service"
+ }
+]

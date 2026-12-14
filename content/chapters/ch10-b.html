@@ -1,0 +1,1053 @@
+<div class="ch-part" id="c10-ph"><span class="ch-part-label">Part H</span> Build your first MCP server using Python</div>
+
+<h2 id="s10-24"><span class="sec-num">10.24</span> Python MCP SDK</h2>
+<p>The official Python SDK provides abstractions for developing MCP servers and clients.</p>
+<aside class="callout note" data-title="Version note"><p>The examples below intentionally use the official Python SDK v1 interface because the <code>FastMCP</code> API appears in many existing projects and interview tutorials. The newer SDK v2 uses <code>MCPServer</code> as its principal server class. <a class="src" href="https://py.sdk.modelcontextprotocol.io/v1/" target="_blank" rel="noopener">Source: MCP Python SDK</a></p></aside>
+<h3>Installation</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>python -m venv .venv
+
+source .venv/bin/activate
+
+pip install "mcp[cli]&gt;=1,&lt;2"</code></pre>
+<h3>Step 1: Create <code>server.py</code></h3>
+<pre class="code" data-lang="python" data-file="server.py"><code>from mcp.server.fastmcp import FastMCP
+
+mcp = FastMCP("Business Analytics")
+
+
+@mcp.tool()
+def calculate_profit(
+    revenue: float,
+    expenses: float
+) -&gt; float:
+    """Calculate profit from revenue and expenses."""
+
+    return revenue - expenses
+
+
+@mcp.tool()
+def calculate_profit_margin(
+    revenue: float,
+    expenses: float
+) -&gt; float:
+    """Calculate profit margin as a percentage."""
+
+    if revenue == 0:
+        raise ValueError(
+            "Revenue cannot be zero"
+        )
+
+    profit = revenue - expenses
+
+    return round(
+        profit / revenue * 100,
+        2
+    )
+
+
+if __name__ == "__main__":
+
+    mcp.run(transport="stdio")</code></pre>
+<h3>What happened?</h3>
+<p>The <code>@mcp.tool()</code> decorator registers your Python function as an MCP tool. The SDK uses the function signature, annotations and documentation to expose its interface.</p>
+
+<h2 id="s10-25"><span class="sec-num">10.25</span> Add business resources</h2>
+<pre class="code" data-lang="python" data-file="server.py"><code>import json
+
+
+@mcp.resource("company://business-metrics")
+def business_metrics() -&gt; str:
+    """Return approved business metric definitions."""
+
+    return json.dumps({
+        "profit": "revenue - expenses",
+
+        "profit_margin": (
+            "profit / revenue * 100"
+        ),
+
+        "financial_year_start": "April",
+
+        "currency": "INR"
+    })</code></pre>
+<p>The MCP server now exposes a resource containing business definitions.</p>
+
+<h2 id="s10-26"><span class="sec-num">10.26</span> Add reusable prompts</h2>
+<pre class="code" data-lang="python" data-file="server.py"><code>@mcp.prompt()
+def monthly_report(month: str) -&gt; str:
+    """Generate a monthly reporting prompt."""
+
+    return f"""
+    You are a senior business analyst.
+
+    Generate a management report for {month}.
+
+    Include:
+
+    1. Revenue analysis
+    2. Expense analysis
+    3. Profitability
+    4. Business risks
+    5. Recommendations
+
+    Use verified business information only.
+    """</code></pre>
+<p>Your MCP server now exposes tools, a resource and a prompt.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Business Analytics MCP Server
+       │
+       ├── calculate_profit
+       ├── calculate_profit_margin
+       ├── company://business-metrics
+       └── monthly_report</code></pre>
+<figcaption>Capabilities exposed by the example server</figcaption>
+</figure>
+
+<h2 id="s10-27"><span class="sec-num">10.27</span> Build an MCP client</h2>
+<p>Create <code>client.py</code>.</p>
+<pre class="code" data-lang="python" data-file="client.py"><code>import asyncio
+import sys
+
+from mcp import (
+    ClientSession,
+    StdioServerParameters
+)
+
+from mcp.client.stdio import stdio_client
+
+
+async def main():
+
+    server_params = StdioServerParameters(
+
+        command=sys.executable,
+
+        args=["server.py"]
+    )
+
+    async with stdio_client(
+        server_params
+    ) as (read, write):
+
+        async with ClientSession(
+            read, write
+        ) as session:
+
+            await session.initialize()
+
+            tools = await session.list_tools()
+
+            for tool in tools.tools:
+
+                print(
+                    tool.name,
+                    tool.description
+                )
+
+            result = await session.call_tool(
+
+                "calculate_profit",
+
+                arguments={
+                    "revenue": 5000000,
+                    "expenses": 3500000
+                }
+            )
+
+            print(result)
+
+
+if __name__ == "__main__":
+
+    asyncio.run(main())</code></pre>
+<h3>Run the client</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>python client.py</code></pre>
+<p>Expected logical result:</p>
+<pre class="code" data-lang="output"><code>calculate_profit
+calculate_profit_margin
+
+Profit: 1500000</code></pre>
+<p>The SDK may display the result inside its protocol response object rather than as this exact text.</p>
+<h3>Important distinction</h3>
+<p>This implementation does not require an LLM. It directly demonstrates communication between an MCP client and server. An AI application can subsequently connect the discovered tools to an LLM's function-calling mechanism.</p>
+<aside class="callout warn"><p>The code examples are educational SDK v1 implementations and have not been executed against a live MCP server here.</p></aside>
+
+<div class="ch-part" id="c10-pi"><span class="ch-part-label">Part I</span> Integrate PostgreSQL with MCP</div>
+
+<aside class="callout tip" data-title="Connect to your experience"><p>This part is particularly relevant to existing Python and PostgreSQL experience.</p></aside>
+
+<h2 id="s10-28"><span class="sec-num">10.28</span> Example business database</h2>
+<pre class="code" data-lang="sql" data-file="sales.sql"><code>CREATE TABLE sales (
+
+    id BIGINT GENERATED ALWAYS AS IDENTITY
+        PRIMARY KEY,
+
+    sale_date DATE NOT NULL,
+
+    region VARCHAR(50),
+
+    revenue NUMERIC(15, 2) NOT NULL
+
+);</code></pre>
+<p>Example records:</p>
+<div class="tbl"><table><thead><tr><th>Date</th><th>Region</th><th class="num">Revenue</th></tr></thead><tbody>
+<tr><td>2026-11-01</td><td>West</td><td class="num">₹50,000</td></tr>
+<tr><td>2026-11-01</td><td>South</td><td class="num">₹40,000</td></tr>
+<tr><td>2026-11-02</td><td>West</td><td class="num">₹60,000</td></tr>
+</tbody></table></div>
+
+<h2 id="s10-29"><span class="sec-num">10.29</span> Create a PostgreSQL MCP server</h2>
+<p>Install dependencies:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install "mcp[cli]&gt;=1,&lt;2" "psycopg[binary]"</code></pre>
+<h3>Implementation</h3>
+<pre class="code" data-lang="python" data-file="postgres_server.py"><code>import os
+
+from datetime import date
+
+import psycopg
+
+from mcp.server.fastmcp import FastMCP
+
+
+mcp = FastMCP("PostgreSQL Business Analytics")
+
+DATABASE_URL = os.environ["DATABASE_URL"]
+
+
+@mcp.tool()
+def get_revenue(
+
+    start_date: str,
+
+    end_date: str
+
+) -&gt; dict:
+
+    """
+    Retrieve total revenue in INR for an inclusive
+    start date and exclusive end date.
+    """
+
+    start = date.fromisoformat(start_date)
+
+    end = date.fromisoformat(end_date)
+
+    if start &gt;= end:
+
+        raise ValueError(
+            "End date must be after start date"
+        )
+
+    query = """
+        SELECT COALESCE(SUM(revenue), 0)
+        FROM sales
+        WHERE sale_date &gt;= %s
+          AND sale_date &lt; %s
+    """
+
+    with psycopg.connect(
+        DATABASE_URL
+    ) as conn:
+
+        with conn.cursor() as cursor:
+
+            cursor.execute(
+                query,
+                (start, end)
+            )
+
+            total = cursor.fetchone()[0]
+
+    return {
+        "start_date": start_date,
+        "end_date": end_date,
+        "revenue": str(total),
+        "currency": "INR"
+    }
+
+
+if __name__ == "__main__":
+
+    mcp.run(transport="stdio")</code></pre>
+<h3>Why return revenue as a string?</h3>
+<p>PostgreSQL <code>NUMERIC</code> values are typically represented using Python <code>Decimal</code>. Converting the value into a string preserves its decimal representation without introducing floating-point rounding errors during JSON serialization.</p>
+<p>For financial calculations, use <code>Decimal</code> or an appropriate integer representation rather than floating-point numbers where exact precision matters.</p>
+<h3>Production improvements</h3>
+<aside class="callout prod"><p>The example requires additional safeguards such as read-only database credentials, authenticated tenant scope, connection pooling, query timeouts, access auditing and maximum reporting-period limits.</p></aside>
+
+<h2 id="s10-30"><span class="sec-num">10.30</span> Expose business tools instead of unrestricted SQL</h2>
+<p>Avoid exposing a tool like:</p>
+<pre class="code" data-lang="python" data-file="postgres_server.py"><code>@mcp.tool()
+def execute_sql(query: str):
+    ...</code></pre>
+<p>unless you have implemented comprehensive restrictions and a controlled query execution environment. Prefer specialized tools:</p>
+<pre class="code" data-lang="text"><code>get_monthly_revenue()
+
+get_regional_sales()
+
+get_product_performance()
+
+get_operating_expenses()
+
+get_profit_margin()
+
+get_employee_productivity()</code></pre>
+<p>These tools provide better business semantics, validation and access control.</p>
+
+<div class="ch-part" id="c10-pj"><span class="ch-part-label">Part J</span> MCP and LLM integration</div>
+
+<h2 id="s10-31"><span class="sec-num">10.31</span> How does an LLM use MCP tools?</h2>
+<p>An LLM typically uses its provider-specific function-calling mechanism. MCP standardizes how your application discovers and executes the external capability.</p>
+<figure class="fig">
+<ol class="flow">
+<li>User Question</li>
+<li>MCP Client discovers available tools</li>
+<li>Host converts MCP schemas into model tool schemas</li>
+<li>LLM selects tool and generates arguments</li>
+<li>Host validates authorization and arguments</li>
+<li>MCP Client executes tools/call</li>
+<li>MCP Server executes underlying operation</li>
+<li>Result returned to model</li>
+<li>Final response</li>
+</ol>
+<figcaption>How an LLM uses MCP tools</figcaption>
+</figure>
+<h3>Pseudocode</h3>
+<pre class="code" data-lang="python" data-file="mcp_agent.py"><code>async def run_mcp_agent(question):
+
+    available_tools = await mcp_client.list_tools()
+
+    model_tools = convert_to_model_tools(
+        available_tools
+    )
+
+    response = await llm_call(
+        question,
+        tools=model_tools
+    )
+
+    if response.has_tool_call:
+
+        tool_call = response.tool_call
+
+        validate_tool_call(tool_call)
+
+        result = await mcp_client.call_tool(
+            tool_call.name,
+            tool_call.arguments
+        )
+
+        return await llm_call(
+            question,
+            tool_result=result
+        )
+
+    return response.text</code></pre>
+<p>This is conceptual pseudocode, not a complete implementation.</p>
+
+<h2 id="s10-32"><span class="sec-num">10.32</span> MCP vs function calling</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Feature</th><th>Function calling</th><th>MCP</th></tr></thead><tbody>
+<tr><td>Purpose</td><td>Model requests a function invocation</td><td>Standardize integration with external capabilities</td></tr>
+<tr><td>Scope</td><td>Model interaction</td><td>Client-server communication</td></tr>
+<tr><td>Tool definitions</td><td>Usually model-provider format</td><td>MCP tool schema</td></tr>
+<tr><td>Discovery</td><td>Application-defined</td><td>Standardized protocol operations</td></tr>
+<tr><td>Execution</td><td>Application or provider runtime</td><td>MCP server through client</td></tr>
+<tr><td>Model independence</td><td>Provider-specific interface</td><td>Protocol intended for interoperability</td></tr>
+</tbody></table></div>
+<h3>Interview answer</h3>
+<blockquote class="sample"><p>Function calling is how an LLM communicates its intention to execute a tool. MCP is how the AI application discovers and communicates with external tools through a standardized interface. They complement each other.</p></blockquote>
+
+<h2 id="s10-33"><span class="sec-num">10.33</span> MCP vs REST API</h2>
+<div class="tbl revision-block"><table><thead><tr><th>MCP</th><th>REST API</th></tr></thead><tbody>
+<tr><td>Designed for AI-oriented capability integration</td><td>General application integration</td></tr>
+<tr><td>Standard tool discovery</td><td>Usually defined through API documentation</td></tr>
+<tr><td>Supports tools, prompts and resources</td><td>Exposes endpoints and operations</td></tr>
+<tr><td>Uses protocol-defined methods</td><td>Commonly uses HTTP methods and routes</td></tr>
+<tr><td>Can wrap existing REST APIs</td><td>Provides underlying business capabilities</td></tr>
+</tbody></table></div>
+<h3>Example architecture</h3>
+<figure class="fig">
+<ol class="flow">
+<li>AI Agent</li>
+<li>MCP Client</li>
+<li>MCP Server</li>
+<li>Existing Django REST API</li>
+<li>PostgreSQL</li>
+</ol>
+<figcaption>An MCP adapter over an existing REST API</figcaption>
+</figure>
+<p>You do not need to rewrite your existing Django or FastAPI services to introduce MCP. You can create an MCP adapter exposing selected capabilities from the existing application.</p>
+
+<div class="ch-part" id="c10-pk"><span class="ch-part-label">Part K</span> MCP security</div>
+
+<h2 id="s10-34"><span class="sec-num">10.34</span> Authentication vs authorization</h2>
+<div class="tbl"><table><thead><tr><th>Authentication</th><th>Authorization</th></tr></thead><tbody>
+<tr><td>Determines who is making the request</td><td>Determines what they are allowed to do</td></tr>
+<tr><td>Example: Validate access token</td><td>Example: Restrict access to financial data</td></tr>
+<tr><td>Establishes identity</td><td>Establishes permissions</td></tr>
+</tbody></table></div>
+<p>For enterprise MCP applications, both are necessary.</p>
+<figure class="fig">
+<ol class="flow">
+<li>MCP Client Request</li>
+<li>Authentication</li>
+<li>Resolve User and Organization</li>
+<li>Authorization</li>
+<li>Validate Tool Arguments</li>
+<li>Execute Permitted Operation</li>
+</ol>
+<figcaption>Securing an MCP request</figcaption>
+</figure>
+
+<h2 id="s10-35"><span class="sec-num">10.35</span> Common MCP security risks</h2>
+<div class="tbl"><table><thead><tr><th>Risk</th><th>Example</th><th>Protection</th></tr></thead><tbody>
+<tr><td>Malicious MCP server</td><td>Exposes misleading tool descriptions</td><td>Trusted server registration</td></tr>
+<tr><td>Prompt injection</td><td>Tool result contains hostile instructions</td><td>Treat tool results as untrusted data</td></tr>
+<tr><td>Excessive permissions</td><td>Filesystem server can access unrelated directories</td><td>Least privilege</td></tr>
+<tr><td>Credential leakage</td><td>Secrets passed into model context</td><td>Secret management</td></tr>
+<tr><td>Unauthorized database access</td><td>User retrieves another organization's records</td><td>Tenant isolation</td></tr>
+<tr><td>Dangerous operations</td><td>Delete records or send confidential emails</td><td>Approval policies</td></tr>
+<tr><td>Tool name collision</td><td>Multiple servers expose the same tool name</td><td>Namespacing</td></tr>
+<tr><td>Excessive execution</td><td>Tool repeatedly performs expensive operations</td><td>Rate limits and budgets</td></tr>
+<tr><td>Insecure remote service</td><td>Unauthenticated MCP endpoint</td><td>Secure transport and authorization</td></tr>
+</tbody></table></div>
+<h3>Example tool namespacing</h3>
+<pre class="code" data-lang="text"><code>finance.get_revenue
+
+sales.get_revenue
+
+operations.get_revenue</code></pre>
+<p>These are illustrative host-level names that distinguish tools from separate servers.</p>
+<h3>Important security principle</h3>
+<aside class="callout key"><p><strong>Discovering a tool does not authorize executing it.</strong> The backend must independently determine whether the current user can perform the requested operation.</p></aside>
+
+<div class="ch-part" id="c10-pl"><span class="ch-part-label">Part L</span> Agent skills</div>
+
+<h2 id="s10-36"><span class="sec-num">10.36</span> What is an agent skill?</h2>
+<p>An agent skill is a reusable package of specialized instructions, procedures and supporting resources that helps an AI agent perform a particular category of tasks. Think of a skill as a standard operating procedure for an AI agent.</p>
+<h3>Layman's example</h3>
+<p>Suppose you hire an employee. You can provide:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Employee equivalent</th></tr></thead><tbody>
+<tr><td>LLM</td><td>Employee's general knowledge</td></tr>
+<tr><td>Tool</td><td>Calculator or Excel application</td></tr>
+<tr><td>Skill</td><td>Instructions for preparing a financial report</td></tr>
+<tr><td>Memory</td><td>Previous reporting experiences</td></tr>
+<tr><td>MCP</td><td>Standardized access to company systems</td></tr>
+<tr><td>Agent</td><td>Employee performing the task</td></tr>
+</tbody></table></div>
+<p>A skill teaches the agent <strong>how to use its available capabilities effectively for a particular objective</strong>.</p>
+
+<h2 id="s10-37"><span class="sec-num">10.37</span> Why do we need skills?</h2>
+<p>Suppose an AI assistant supports:</p>
+<ul>
+<li>Invoice processing.</li>
+<li>Contract review.</li>
+<li>Excel report generation.</li>
+<li>Python code optimization.</li>
+<li>Data analysis.</li>
+<li>Customer support.</li>
+<li>MIS reporting.</li>
+</ul>
+<p>An inefficient approach places instructions for all these tasks inside one massive system prompt.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>System Prompt
+    ├── Invoice processing instructions
+    ├── Contract review instructions
+    ├── Python coding instructions
+    ├── Excel reporting instructions
+    ├── Customer support instructions
+    └── MIS reporting instructions</code></pre>
+<figcaption>One monolithic system prompt</figcaption>
+</figure>
+<p>Even when the user requests only a sales report, the model receives every instruction. A skill-based architecture separates these procedures.</p>
+<figure class="fig">
+<ol class="flow">
+<li>Agent</li>
+<li>Skill Discovery</li>
+<li>Identify Relevant Skill</li>
+<li>Load Skill Instructions</li>
+<li>Load Supporting Resources if Required</li>
+<li>Execute Task</li>
+</ol>
+<figcaption>A skill-based architecture</figcaption>
+</figure>
+<p>This improves modularity, maintainability and context efficiency.</p>
+
+<div class="ch-part" id="c10-pm"><span class="ch-part-label">Part M</span> Agent Skills directory structure</div>
+
+<h2 id="s10-38"><span class="sec-num">10.38</span> What is <code>SKILL.md</code>?</h2>
+<p>The Agent Skills specification defines a portable directory-based format for packaging specialized agent instructions. A skill directory contains a <code>SKILL.md</code> file and can include supporting scripts, references and assets.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>monthly-mis-report/
+│
+├── SKILL.md
+│
+├── scripts/
+│   ├── calculate_metrics.py
+│   └── generate_excel.py
+│
+├── references/
+│   ├── metric-definitions.md
+│   └── reporting-policy.md
+│
+└── assets/
+    └── report-template.xlsx</code></pre>
+<figcaption>Structure of a skill directory</figcaption>
+</figure>
+<p>The core instructions reside in <code>SKILL.md</code>. Additional files can be accessed when the task requires them. <a class="src" href="https://github.com/agentskills/agentskills/blob/main/docs/client-implementation/adding-skills-support.mdx" target="_blank" rel="noopener">Source: Agent Skills client implementation</a></p>
+
+<h2 id="s10-39"><span class="sec-num">10.39</span> Example <code>SKILL.md</code></h2>
+<p>The following would be a useful skill for a business automation project.</p>
+<pre class="code" data-lang="text" data-file="monthly-mis-report/SKILL.md"><code>---
+name: monthly-mis-report
+description: Generate verified monthly business
+  performance reports from sales, finance and
+  operational data. Use when the user requests
+  MIS reports, management reports or KPI analysis.
+---
+
+# Monthly MIS Reporting
+
+## Objective
+
+Generate an accurate business performance report
+using authorized company data.
+
+## Required Inputs
+
+- Reporting period
+- Sales data
+- Expense data
+- Business targets
+
+## Workflow
+
+1. Identify the reporting period.
+2. Retrieve authorized business data.
+3. Validate required fields.
+4. Calculate KPIs using Python or SQL.
+5. Compare current and previous periods.
+6. Identify significant performance deviations.
+7. Generate management insights.
+8. Validate every numerical claim.
+9. Prepare the requested report format.
+
+## Rules
+
+- Never invent business information.
+- Never use an LLM as the sole calculation engine.
+- Clearly identify unavailable information.
+- Distinguish facts from hypotheses.
+- Obtain approval before external distribution.
+
+## Supporting Resources
+
+- See references/metric-definitions.md
+  for approved KPI formulas.
+
+- Use scripts/calculate_metrics.py
+  for deterministic calculations.
+
+- Use assets/report-template.xlsx
+  for Excel report generation.</code></pre>
+<h3>What does this skill provide?</h3>
+<div class="tbl"><table><thead><tr><th>Section</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>YAML frontmatter</td><td>Skill metadata</td></tr>
+<tr><td>Description</td><td>When the skill should be activated</td></tr>
+<tr><td>Objective</td><td>Required outcome</td></tr>
+<tr><td>Inputs</td><td>Required information</td></tr>
+<tr><td>Workflow</td><td>Execution procedure</td></tr>
+<tr><td>Rules</td><td>Business constraints</td></tr>
+<tr><td>References</td><td>Additional domain knowledge</td></tr>
+<tr><td>Scripts</td><td>Executable deterministic logic</td></tr>
+<tr><td>Assets</td><td>Templates and supporting files</td></tr>
+</tbody></table></div>
+
+<div class="ch-part" id="c10-pn"><span class="ch-part-label">Part N</span> Progressive disclosure</div>
+
+<h2 id="s10-40"><span class="sec-num">10.40</span> What is progressive disclosure?</h2>
+<p>Progressive disclosure means loading skill information only when it becomes relevant to the current task. Instead of providing every skill's complete instructions at startup, the agent first receives lightweight metadata.</p>
+<h3>Three stages</h3>
+<pre class="code" data-lang="text"><code>Stage 1: Discovery
+    Load skill name and description
+
+Stage 2: Activation
+    Load complete SKILL.md instructions
+
+Stage 3: Execution
+    Load specific scripts, references and assets
+    only when required</code></pre>
+<p>This staged loading is a central design principle of the Agent Skills format. <a class="src" href="https://agentskills.me/specification" target="_blank" rel="noopener">Source: Agent Skills specification</a></p>
+
+<h2 id="s10-41"><span class="sec-num">10.41</span> Example of progressive disclosure</h2>
+<p>Suppose an AI application has 100 skills. Each complete skill contains approximately 2,000 tokens. Loading every skill:</p>
+<tex-block>100 \times 2000=200{,}000\text{ tokens}</tex-block>
+<p>Instead, suppose each skill description averages 50 tokens. Initial discovery:</p>
+<tex-block>100 \times 50=5{,}000\text{ tokens}</tex-block>
+<p>Activate one relevant skill:</p>
+<tex-block>5{,}000+2{,}000=7{,}000\text{ tokens}</tex-block>
+<p>Under these hypothetical assumptions, progressive disclosure reduces skill-related context consumption from 200,000 to 7,000 tokens before loading any additional references. This is particularly valuable for local LLMs with limited context and hardware resources.</p>
+
+<h2 id="s10-42"><span class="sec-num">10.42</span> Progressive disclosure vs RAG</h2>
+<div class="tbl"><table><thead><tr><th>Progressive disclosure</th><th>RAG</th></tr></thead><tbody>
+<tr><td>Dynamically loads task-specific instructions</td><td>Dynamically retrieves relevant knowledge</td></tr>
+<tr><td>Selects relevant skills</td><td>Selects relevant information</td></tr>
+<tr><td>Focuses on procedures</td><td>Focuses on evidence</td></tr>
+<tr><td>Example: How to prepare a report</td><td>Example: November sales data</td></tr>
+</tbody></table></div>
+<p>Both can operate together.</p>
+<figure class="fig">
+<ol class="flow">
+<li>User: Generate November MIS report</li>
+<li>Load MIS Reporting Skill</li>
+<li>Retrieve Relevant Business Information</li>
+<li>Execute Calculation Tools</li>
+<li>Generate Validated Report</li>
+</ol>
+<figcaption>A skill and RAG working together</figcaption>
+</figure>
+
+<div class="ch-part" id="c10-po"><span class="ch-part-label">Part O</span> Practical agent skills implementation</div>
+
+<h2 id="s10-43"><span class="sec-num">10.43</span> Build a skill discovery system using Python</h2>
+<p>Install:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install pyyaml</code></pre>
+<h3>Project structure</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>agent_app/
+│
+├── skills/
+│   ├── monthly-mis-report/
+│   │   └── SKILL.md
+│   ├── invoice-extraction/
+│   │   └── SKILL.md
+│   └── python-optimization/
+│       └── SKILL.md
+│
+└── skill_manager.py</code></pre>
+<figcaption>Project structure for skill discovery</figcaption>
+</figure>
+<h3>Load skill metadata</h3>
+<pre class="code" data-lang="python" data-file="skill_manager.py"><code>from pathlib import Path
+
+import yaml
+
+
+class SkillManager:
+
+    def __init__(self, skills_dir):
+
+        self.skills_dir = Path(
+            skills_dir
+        ).resolve()
+
+        self.skills = {}
+
+    def discover_skills(self):
+
+        for path in self.skills_dir.glob(
+            "*/SKILL.md"
+        ):
+
+            content = path.read_text(
+                encoding="utf-8"
+            )
+
+            if not content.startswith("---\n"):
+                continue
+
+            parts = content.split(
+                "---",
+                maxsplit=2
+            )
+
+            if len(parts) != 3:
+                continue
+
+            metadata = yaml.safe_load(
+                parts[1]
+            )
+
+            if not isinstance(metadata, dict):
+                continue
+
+            name = metadata.get("name")
+
+            description = metadata.get(
+                "description"
+            )
+
+            if not name or not description:
+                continue
+
+            if name != path.parent.name:
+                continue
+
+            self.skills[name] = {
+                "description": description,
+                "path": path.resolve()
+            }
+
+        return self.list_skills()
+
+    def list_skills(self):
+
+        return [
+            {
+                "name": name,
+                "description": skill[
+                    "description"
+                ]
+            }
+
+            for name, skill
+            in self.skills.items()
+        ]
+
+    def load_skill(self, name):
+
+        if name not in self.skills:
+
+            raise ValueError(
+                "Unknown skill"
+            )
+
+        path = self.skills[name]["path"]
+
+        if not path.is_relative_to(
+            self.skills_dir
+        ):
+
+            raise PermissionError(
+                "Invalid skill path"
+            )
+
+        return path.read_text(
+            encoding="utf-8"
+        )</code></pre>
+<h3>Discover skills</h3>
+<pre class="code" data-lang="python" data-file="skill_manager.py"><code>manager = SkillManager("skills")
+
+available_skills = manager.discover_skills()
+
+print(available_skills)</code></pre>
+<p>Expected output:</p>
+<pre class="code" data-lang="json"><code>[
+  {
+    "name": "monthly-mis-report",
+    "description": "Generate verified management reports."
+  },
+  {
+    "name": "invoice-extraction",
+    "description": "Extract structured invoice information."
+  },
+  {
+    "name": "python-optimization",
+    "description": "Improve Python performance."
+  }
+]</code></pre>
+<h3>Load a particular skill</h3>
+<pre class="code" data-lang="python" data-file="skill_manager.py"><code>instructions = manager.load_skill(
+    "monthly-mis-report"
+)
+
+print(instructions)</code></pre>
+<p>This demonstrates a basic metadata-first skill loader.</p>
+<aside class="callout prod"><p>Production implementations should additionally validate skill metadata against the relevant specification, control file access and restrict executable scripts.</p></aside>
+
+<h2 id="s10-44"><span class="sec-num">10.44</span> Dynamic skill selection</h2>
+<p>The model can select an appropriate skill using structured output.</p>
+<pre class="code" data-lang="python" data-file="skill_selection.py"><code>from pydantic import BaseModel
+
+
+class SkillSelection(BaseModel):
+
+    selected_skills: list[str]</code></pre>
+<p>Example prompt:</p>
+<pre class="code" data-lang="text"><code>Select the skills relevant to the user's objective.
+
+Available skills:
+
+- monthly-mis-report:
+  Generate business management reports.
+
+- invoice-extraction:
+  Extract structured invoice information.
+
+- python-optimization:
+  Improve Python performance.
+
+User request:
+
+Generate November's sales and profitability report.
+
+Return the relevant skill names.</code></pre>
+<p>Expected response:</p>
+<pre class="code" data-lang="json"><code>{
+  "selected_skills": [
+    "monthly-mis-report"
+  ]
+}</code></pre>
+<p>The backend validates the selected names and loads their instructions.</p>
+<h3>Skill activation flow</h3>
+<figure class="fig">
+<ol class="flow">
+<li>User Request</li>
+<li>Skill Catalog</li>
+<li>Skill Selection</li>
+<li>Validate Selected Skills</li>
+<li>Load SKILL.md</li>
+<li>Select Required Tools</li>
+<li>Execute Task</li>
+</ol>
+<figcaption>Skill activation flow</figcaption>
+</figure>
+
+<div class="ch-part" id="c10-pp"><span class="ch-part-label">Part P</span> Skills vs tools vs MCP vs agents</div>
+
+<h2 id="s10-45"><span class="sec-num">10.45</span> Complete comparison</h2>
+<aside class="callout tip"><p>This is one of the most important distinctions to understand.</p></aside>
+<div class="tbl revision-block"><table><thead><tr><th>Concept</th><th>Responsibility</th><th>Example</th></tr></thead><tbody>
+<tr><td>LLM</td><td>Understands and generates information</td><td>Claude</td></tr>
+<tr><td>Agent</td><td>Determines how to achieve an objective</td><td>Business analyst agent</td></tr>
+<tr><td>Tool</td><td>Performs a specific operation</td><td>Calculate profit</td></tr>
+<tr><td>Skill</td><td>Provides task-specific procedures</td><td>Monthly reporting instructions</td></tr>
+<tr><td>MCP</td><td>Standardizes access to external capabilities</td><td>PostgreSQL MCP server</td></tr>
+<tr><td>A2A</td><td>Enables collaboration between independent agents</td><td>Delegate financial investigation</td></tr>
+<tr><td>RAG</td><td>Retrieves relevant knowledge</td><td>Retrieve company policies</td></tr>
+<tr><td>Memory</td><td>Retains reusable information</td><td>Preferred report format</td></tr>
+<tr><td>Workflow</td><td>Coordinates execution stages</td><td>Daily report generation</td></tr>
+<tr><td>Harness</td><td>Provides runtime infrastructure</td><td>Agent executor and state manager</td></tr>
+</tbody></table></div>
+<h3>Business reporting example</h3>
+<p>The user asks:</p>
+<blockquote><p>Generate a monthly financial report.</p></blockquote>
+<figure class="fig">
+<ol class="flow">
+<li>Agent</li>
+<li>Activates Monthly Reporting Skill</li>
+<li>Uses MCP to discover database tools</li>
+<li>Retrieves data using get_revenue()</li>
+<li>Calculates KPIs using Python tools</li>
+<li>Uses RAG to retrieve reporting policies</li>
+<li>Uses memory to identify preferred format</li>
+<li>Generates Excel report</li>
+<li>Requests approval if required</li>
+</ol>
+<figcaption>Every component has a distinct responsibility</figcaption>
+</figure>
+
+<h2 id="s10-46"><span class="sec-num">10.46</span> Skill vs system prompt</h2>
+<div class="tbl"><table><thead><tr><th>Skill</th><th>System prompt</th></tr></thead><tbody>
+<tr><td>Task-specific instructions</td><td>General application behavior</td></tr>
+<tr><td>Loaded when relevant</td><td>Commonly supplied throughout execution</td></tr>
+<tr><td>Can include scripts and resources</td><td>Primarily instructions</td></tr>
+<tr><td>Modular and reusable</td><td>Application-level configuration</td></tr>
+<tr><td>Example: Invoice extraction</td><td>Example: Protect confidential information</td></tr>
+</tbody></table></div>
+<aside class="callout warn"><p>Skills should not override application-level security requirements.</p></aside>
+
+<h2 id="s10-47"><span class="sec-num">10.47</span> Skill vs tool</h2>
+<p>Suppose you want to optimize Python code.</p>
+<h3>Tool</h3>
+<pre class="code" data-lang="python" data-file="tool_example.py"><code>run_python_benchmark()</code></pre>
+<p>This executes a particular operation.</p>
+<h3>Skill</h3>
+<pre class="code" data-lang="text"><code>Python Optimization Skill:
+
+1. Analyze time complexity.
+2. Analyze space complexity.
+3. Identify expensive operations.
+4. Improve algorithm selection.
+5. Remove unnecessary allocations.
+6. Benchmark the implementation.
+7. Verify correctness.
+8. Explain performance trade-offs.</code></pre>
+<p>The skill provides the procedure. The tool provides an executable capability.</p>
+<aside class="callout tip" data-title="Connect to your experience"><p>This directly relates to a reusable Python optimization skill you may have considered developing.</p></aside>
+
+<div class="ch-part" id="c10-pq"><span class="ch-part-label">Part Q</span> Build a Python optimization skill</div>
+
+<h2 id="s10-48"><span class="sec-num">10.48</span> Example skill</h2>
+<pre class="code" data-lang="text" data-file="python-optimization/SKILL.md"><code>---
+name: python-optimization
+description: Analyze and optimize Python code for
+  execution time, memory consumption, scalability
+  and maintainability while preserving correctness.
+---
+
+# Python Performance Optimization
+
+## Objective
+
+Produce efficient and maintainable Python code.
+
+## Required Workflow
+
+1. Understand functional requirements.
+2. Identify current time and space complexity.
+3. Identify CPU, memory and I/O bottlenecks.
+4. Select an appropriate optimization strategy.
+5. Preserve existing behavior.
+6. Implement optimized code.
+7. Compare outputs against the original.
+8. Benchmark both implementations.
+9. Explain trade-offs.
+
+## Optimization Priorities
+
+- Improve algorithmic complexity before
+  micro-optimizations.
+
+- Use generators for large sequential workloads
+  when appropriate.
+
+- Use asynchronous I/O for network-bound tasks.
+
+- Use multiprocessing for suitable CPU-bound tasks.
+
+- Avoid unnecessary database queries.
+
+- Use bulk operations when supported.
+
+- Avoid excessive memory allocation.
+
+## Validation
+
+- Test normal inputs.
+- Test edge cases.
+- Verify equivalent results.
+- Measure execution time.
+- Measure memory consumption.
+
+## Constraints
+
+- Do not sacrifice correctness for speed.
+- Do not introduce unnecessary dependencies.
+- Do not claim performance improvements
+  without supporting measurements.</code></pre>
+<p>This skill could be reused by an AI coding assistant whenever a developer requests Python performance improvements.</p>
+
+<div class="ch-part" id="c10-pr"><span class="ch-part-label">Part R</span> MCP and skills for OfflineLM</div>
+
+<h2 id="s10-49"><span class="sec-num">10.49</span> How to implement MCP in a local-LLM desktop application</h2>
+<p>A desktop application such as OfflineLM could evolve beyond a local chatbot into a local AI agent platform.</p>
+<h3>Suggested architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                    OfflineLM Desktop
+                            ↓
+                       Agent Runtime
+                            ↓
+                  Local LLM Inference
+                            ↓
+                     Context Manager
+                            ↓
+              ┌─────────────┴─────────────┐
+              ↓                           ↓
+         Skill Manager                MCP Manager
+              ↓                           ↓
+     Local Skill Directories       MCP Client Registry
+              ↓                           ↓
+       Relevant Instructions      Connected MCP Servers
+                                          │
+                          ┌───────────────┼───────────────┐
+                          ↓               ↓               ↓
+                      Filesystem        SQLite         Python Tools</code></pre>
+<figcaption>MCP and skills in a local AI agent platform</figcaption>
+</figure>
+<h3>Features you could implement</h3>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Description</th></tr></thead><tbody>
+<tr><td>MCP server registry</td><td>Add and configure MCP servers</td></tr>
+<tr><td>Local MCP servers</td><td>Run local processes using stdio</td></tr>
+<tr><td>Remote MCP servers</td><td>Connect through supported HTTP transport</td></tr>
+<tr><td>Tool discovery</td><td>Automatically discover server capabilities</td></tr>
+<tr><td>Tool permissions</td><td>Allow or restrict individual operations</td></tr>
+<tr><td>Skill management</td><td>Install and manage local skills</td></tr>
+<tr><td>Skill discovery</td><td>Read skill metadata</td></tr>
+<tr><td>Dynamic activation</td><td>Load relevant instructions</td></tr>
+<tr><td>Agent mode</td><td>Execute multi-step tasks using tools</td></tr>
+<tr><td>Approval interface</td><td>Approve sensitive actions</td></tr>
+<tr><td>Execution logs</td><td>Inspect tools used by the agent</td></tr>
+<tr><td>Context budgeting</td><td>Manage tool and skill token consumption</td></tr>
+<tr><td>Offline mode</td><td>Restrict execution to local capabilities</td></tr>
+<tr><td>Hardware monitoring</td><td>Manage local inference requirements</td></tr>
+</tbody></table></div>
+<h3>Example MCP server configuration</h3>
+<pre class="code" data-lang="json" data-file="mcp_servers.json"><code>{
+  "mcpServers": {
+    "business-analytics": {
+      "command": "python",
+      "args": [
+        "/local/path/business_server.py"
+      ]
+    }
+  }
+}</code></pre>
+<p>This is an illustrative application configuration format, not a mandatory MCP protocol configuration format.</p>
+<h3>Why this improves the project</h3>
+<p>A normal local AI application demonstrates:</p>
+<figure class="fig">
+<ol class="flow h">
+<li>Download Model</li>
+<li>Load Model</li>
+<li>Chat</li>
+</ol>
+<figcaption>A basic local AI application</figcaption>
+</figure>
+<p>An agent-enabled application could demonstrate:</p>
+<figure class="fig">
+<ol class="flow">
+<li>Local Model</li>
+<li>Memory</li>
+<li>RAG</li>
+<li>Skills</li>
+<li>MCP</li>
+<li>Local Tool Execution</li>
+<li>Business Automation</li>
+</ol>
+<figcaption>An agent-enabled local AI application</figcaption>
+</figure>
+<aside class="callout tip" data-title="Connect to your experience"><p>This would be a strong architecture for showcasing your understanding of local LLMs, AI agents, context management and extensible integrations.</p></aside>
+
+<div class="ch-part" id="c10-ps"><span class="ch-part-label">Part S</span> Enterprise MCP architecture for an existing stack</div>
+
+<h2 id="s10-50"><span class="sec-num">10.50</span> MCP integration with Django and FastAPI</h2>
+<p>You could introduce an MCP adapter without replacing your existing backend.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>               AI Assistant / OfflineLM
+                          ↓
+                      MCP Client
+                          ↓
+                      MCP Server
+                          ↓
+              Django / FastAPI Internal APIs
+                          ↓
+         ┌────────────────┼────────────────┐
+         ↓                ↓                ↓
+     PostgreSQL       Redis Streams     AWS Bedrock
+         ↓                ↓                ↓
+   Business Data     Background Tasks   Document Retrieval</code></pre>
+<figcaption>An MCP adapter over an existing Django or FastAPI backend</figcaption>
+</figure>
+<h3>Possible legal technology MCP tools</h3>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td><code>search_judgments</code></td><td>Retrieve relevant judicial decisions</td></tr>
+<tr><td><code>search_contracts</code></td><td>Search authorized contracts</td></tr>
+<tr><td><code>extract_contract_details</code></td><td>Extract structured information</td></tr>
+<tr><td><code>compare_documents</code></td><td>Compare selected documents</td></tr>
+<tr><td><code>retrieve_case_details</code></td><td>Retrieve case metadata</td></tr>
+<tr><td><code>get_upcoming_hearings</code></td><td>Retrieve hearing information</td></tr>
+<tr><td><code>generate_case_report</code></td><td>Create case analysis report</td></tr>
+<tr><td><code>get_contract_renewals</code></td><td>Retrieve upcoming contract renewals</td></tr>
+<tr><td><code>get_document_citations</code></td><td>Retrieve supporting evidence</td></tr>
+</tbody></table></div>
+<h3>Possible legal technology skills</h3>
+<div class="tbl"><table><thead><tr><th>Skill</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Contract review</td><td>Follow contractual risk assessment procedure</td></tr>
+<tr><td>Judicial research</td><td>Follow legal search and citation procedure</td></tr>
+<tr><td>Case analysis</td><td>Extract issues, arguments and decisions</td></tr>
+<tr><td>Contract comparison</td><td>Compare clauses across agreements</td></tr>
+<tr><td>Compliance review</td><td>Apply approved compliance requirements</td></tr>
+<tr><td>Litigation reporting</td><td>Generate litigation MIS reports</td></tr>
+</tbody></table></div>
+<aside class="callout tip" data-title="Connect to your experience"><p>Existing document-analysis, contract-lifecycle and litigation-management work provides several realistic business capabilities that could be exposed through MCP and organized using reusable skills. These are proposed extensions rather than claims that those modules already implement MCP.</p></aside>

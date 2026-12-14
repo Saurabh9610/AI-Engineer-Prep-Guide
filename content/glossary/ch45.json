@@ -1,0 +1,170 @@
+[
+ {
+  "term": "Text-to-SQL",
+  "aliases": [],
+  "def": "Converting natural-language questions into SQL queries or structured database analytical operations.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Conversational BI",
+  "aliases": [],
+  "def": "Exploring business data through natural-language conversation.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Schema introspection",
+  "aliases": [],
+  "def": "Programmatically retrieving database metadata.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Schema linking",
+  "aliases": [],
+  "def": "Mapping question terminology to relevant database tables, columns and values.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Schema hallucination",
+  "aliases": [],
+  "def": "Generating references to nonexistent database objects.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Schema pruning",
+  "aliases": [],
+  "def": "Selecting only relevant schema information for an analytical request.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Semantic layer",
+  "aliases": [],
+  "def": "A governed representation of business metrics and dimensions.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "SQL dialect",
+  "aliases": [],
+  "def": "A database-specific variation of SQL syntax and functionality.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "AST",
+  "aliases": [],
+  "def": "A structured tree representation of a query's syntax.",
+  "ref": "s45-1",
+  "cs": true
+ },
+ {
+  "term": "SQLGlot",
+  "aliases": [],
+  "def": "A Python library for parsing, transforming and translating SQL.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Read-only transaction",
+  "aliases": [],
+  "def": "A transaction mode that prevents many database write operations.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Least privilege",
+  "aliases": [],
+  "def": "Granting only the permissions necessary for an operation.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Row-Level Security",
+  "aliases": [],
+  "def": "Database policies restricting which rows a role can access.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "SQL injection",
+  "aliases": [],
+  "def": "Manipulation of SQL syntax through improperly handled untrusted input.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Prompt injection",
+  "aliases": [],
+  "def": "Untrusted instructions attempting to alter an AI system's behaviour.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Join fanout",
+  "aliases": [],
+  "def": "Multiplication of rows during joins that can distort aggregates.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Data grain",
+  "aliases": [],
+  "def": "The level of detail represented by one row of a dataset.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "agentic Text-to-SQL",
+  "aliases": [],
+  "def": "Iterative database analysis using an agent and approved analytical tools.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "SQL self-correction",
+  "aliases": [],
+  "def": "Bounded repair of generated queries using validated error feedback.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Execution accuracy",
+  "aliases": [],
+  "def": "The proportion of generated queries that produce expected results.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Golden dataset",
+  "aliases": [],
+  "def": "A reviewed collection of analytical questions and expected outcomes.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Metric compiler",
+  "aliases": [],
+  "def": "A trusted component that converts approved analytical requests into SQL.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Query execution plan",
+  "aliases": [],
+  "def": "The database's representation of how a query will be executed.",
+  "ref": "s45-1",
+  "cs": false
+ },
+ {
+  "term": "Statement timeout",
+  "aliases": [],
+  "def": "A limit on how long an individual SQL statement may execute.",
+  "ref": "s45-1",
+  "cs": false
+ }
+]

@@ -1,0 +1,207 @@
+[
+ {
+  "name": "Apache Airflow",
+  "desc": "Platform for defining, scheduling and monitoring workflows as DAGs.",
+  "cat": "Orchestration"
+ },
+ {
+  "name": "Dagster",
+  "desc": "Data orchestration platform.",
+  "cat": "Orchestration"
+ },
+ {
+  "name": "Prefect",
+  "desc": "Workflow orchestration framework.",
+  "cat": "Orchestration"
+ },
+ {
+  "name": "Apache Kafka",
+  "desc": "Distributed event streaming platform.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "Amazon SQS",
+  "desc": "AWS-managed message queuing service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Redis",
+  "desc": "In-memory data store used for caching, queues and streams.",
+  "cat": "Datastore"
+ },
+ {
+  "name": "Redis Streams",
+  "desc": "Redis append-only log data type with consumer groups.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "Amazon S3",
+  "desc": "AWS object storage service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon ECS",
+  "desc": "AWS container orchestration service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon RDS",
+  "desc": "AWS managed relational database service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "AWS Lambda",
+  "desc": "AWS serverless function service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon EventBridge",
+  "desc": "AWS event bus and scheduler service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "AWS Step Functions",
+  "desc": "AWS workflow orchestration service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon CloudWatch",
+  "desc": "AWS monitoring and logging service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon Athena",
+  "desc": "AWS serverless SQL query service over S3 data.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "AWS Glue",
+  "desc": "AWS managed ETL service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon Redshift",
+  "desc": "AWS data warehouse service.",
+  "cat": "Data warehouse"
+ },
+ {
+  "name": "Amazon Bedrock",
+  "desc": "AWS service providing access to foundation models.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Snowflake",
+  "desc": "Cloud data warehouse platform.",
+  "cat": "Data warehouse"
+ },
+ {
+  "name": "BigQuery",
+  "desc": "Google Cloud data warehouse.",
+  "cat": "Data warehouse"
+ },
+ {
+  "name": "Delta Lake",
+  "desc": "Open table format adding transactions to data lakes.",
+  "cat": "Table format"
+ },
+ {
+  "name": "Apache Iceberg",
+  "desc": "Open table format for large analytic datasets.",
+  "cat": "Table format"
+ },
+ {
+  "name": "Apache Hudi",
+  "desc": "Open table format with upserts and incremental processing.",
+  "cat": "Table format"
+ },
+ {
+  "name": "Apache Parquet",
+  "desc": "Columnar file format for analytics.",
+  "cat": "File format"
+ },
+ {
+  "name": "Debezium",
+  "desc": "Change data capture platform.",
+  "cat": "Data engineering"
+ },
+ {
+  "name": "Apache Flink",
+  "desc": "Distributed stream processing framework.",
+  "cat": "Data engineering"
+ },
+ {
+  "name": "OpenSearch",
+  "desc": "Distributed search and analytics engine.",
+  "cat": "Search"
+ },
+ {
+  "name": "PostgreSQL",
+  "desc": "Open-source relational database.",
+  "cat": "Database"
+ },
+ {
+  "name": "pandas",
+  "desc": "Python data analysis library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Requests",
+  "desc": "Synchronous HTTP client library for Python.",
+  "cat": "Python library"
+ },
+ {
+  "name": "HTTPX",
+  "desc": "HTTP client for Python with sync and async support.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Beautiful Soup",
+  "desc": "HTML and XML parsing library for Python.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Selenium",
+  "desc": "Browser automation framework.",
+  "cat": "Browser automation"
+ },
+ {
+  "name": "Playwright",
+  "desc": "Browser automation framework.",
+  "cat": "Browser automation"
+ },
+ {
+  "name": "Scrapy",
+  "desc": "Python framework for crawling and scraping.",
+  "cat": "Python library"
+ },
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework for building APIs.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Django",
+  "desc": "Python web framework.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Pydantic",
+  "desc": "Python data validation library based on type hints.",
+  "cat": "Python library"
+ },
+ {
+  "name": "psycopg",
+  "desc": "PostgreSQL driver for Python.",
+  "cat": "Python library"
+ },
+ {
+  "name": "OpenPyXL",
+  "desc": "Python library for reading and writing Excel .xlsx files.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Celery",
+  "desc": "Distributed task queue for Python.",
+  "cat": "Task queue"
+ }
+]

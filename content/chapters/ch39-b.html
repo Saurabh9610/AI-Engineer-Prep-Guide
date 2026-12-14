@@ -1,0 +1,195 @@
+<h2 id="s39-21"><span class="sec-num">39.21</span> Interactive confidence interval calculator</h2>
+<h3>Confidence interval simulator</h3>
+<h3>0.200s</h3>
+<p>Margin of error</p>
+<h3>±0.392s</h3>
+<p>Large-sample normal approximation assuming independent observations. Increasing sample size narrows the interval; increasing confidence widens it.</p>
+<h2 id="s39-22"><span class="sec-num">39.22</span> Confidence interval for extraction accuracy</h2>
+<p>For a binary success rate, consider the Wilson confidence interval rather than relying blindly on a simple normal approximation.</p>
+<pre class="code" data-lang="python"><code>from scipy.stats import binomtest
+result = binomtest(
+    k=950,
+    n=1000)
+interval = result.proportion_ci(
+    confidence_level=0.95,
+    method="wilson")
+print(interval.low, interval.high)</code></pre>
+<p>This estimates an uncertainty range around the observed 95% accuracy.</p>
+<p>For correlated document observations, such as multiple pages from the same document, ordinary independent-observation intervals can underestimate uncertainty.</p>
+<div class="ch-part" id="c39-ph"><span class="ch-part-label">Part H</span> Hypothesis Testing</div>
+<h2 id="s39-23"><span class="sec-num">39.23</span> What is hypothesis testing?</h2>
+<p>Hypothesis testing is a statistical method for evaluating whether observed evidence is sufficiently inconsistent with a specified hypothesis.</p>
+<p>Suppose your existing AI model has an average response time of five seconds.</p>
+<p>You introduce a new optimization and observe an average response time of 4.5 seconds.</p>
+<p>The question is:</p>
+<p><strong>Did the optimization genuinely improve performance, or could the observed difference be explained by random variation?</strong></p>
+<h2 id="s39-24"><span class="sec-num">39.24</span> Null hypothesis and alternative hypothesis</h2>
+<div class="tbl"><table><thead><tr><th>Hypothesis</th><th>Meaning</th><th>Example</th></tr></thead><tbody><tr><td>Null hypothesis — H₀</td><td>Assumption being tested</td><td>Optimization does not change average latency</td></tr><tr><td>Alternative hypothesis — H₁</td><td>Competing statistical hypothesis</td><td>Optimization changes average latency</td></tr></tbody></table></div>
+<p>For a two-sided test:</p>
+<tex-block>H_0:\mu_{old}=\mu_{new}</tex-block>
+<tex-block>H_1:\mu_{old}\neq\mu_{new}</tex-block>
+<p>For a one-sided improvement test:</p>
+<tex-block>H_0:\mu_{new}\geq\mu_{old}</tex-block>
+<tex-block>H_1:\mu_{new}\lt \mu_{old}</tex-block>
+<p>The test direction should be decided before inspecting the experimental results.</p>
+<h2 id="s39-25"><span class="sec-num">39.25</span> What is the significance level?</h2>
+<p>The significance level, represented by α, controls the probability of incorrectly rejecting a true null hypothesis under the test assumptions.</p>
+<p>A commonly used significance level is:</p>
+<tex-block>\alpha=0.05</tex-block>
+<p>This corresponds to a 5% Type I error threshold.</p>
+<p>Other common significance levels include 0.01 and 0.10, depending on the consequences of an incorrect decision.</p>
+<h2 id="s39-26"><span class="sec-num">39.26</span> What is a p-value?</h2>
+<p>A p-value measures the probability, assuming the null hypothesis and statistical model are correct, of obtaining a test statistic at least as extreme as the one observed.</p>
+<h4>Two-sided significance test at α = 0.05</h4>
+<p>For a two-sided standard normal test, the rejection regions together contain 5% of the null distribution.</p>
+<h3>How do you interpret a p-value?</h3>
+<div class="tbl"><table><thead><tr><th class="num">P-value</th><th class="num">Significance level</th><th>Decision</th></tr></thead><tbody><tr><td class="num">0.001</td><td class="num">0.05</td><td>Reject H₀</td></tr><tr><td class="num">0.02</td><td class="num">0.05</td><td>Reject H₀</td></tr><tr><td class="num">0.08</td><td class="num">0.05</td><td>Fail to reject H₀</td></tr><tr><td class="num">0.50</td><td class="num">0.05</td><td>Fail to reject H₀</td></tr></tbody></table></div>
+<p>A p-value of 0.02 does <strong>not</strong> mean that there is a 98% probability that your alternative hypothesis is true.</p>
+<p>Similarly, failing to reject the null hypothesis does not prove that the null hypothesis is true.</p>
+<h2 id="s39-27"><span class="sec-num">39.27</span> Statistical significance vs practical significance</h2>
+<p>Suppose you evaluate an optimization using one million LLM requests.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Existing system</th><th>Optimized system</th></tr></thead><tbody><tr><td>Average latency</td><td>5.000 seconds</td><td>4.990 seconds</td></tr><tr><td>Improvement</td><td></td><td>10 milliseconds</td></tr><tr><td>P-value</td><td></td><td>0.001</td></tr></tbody></table></div>
+<p>The difference may be statistically significant because of the large sample size, but the business improvement may be negligible.</p>
+<p>Always consider statistical significance together with effect size, confidence intervals, implementation cost and business relevance.</p>
+<div class="ch-part" id="c39-pi"><span class="ch-part-label">Part I</span> Type I Error, Type II Error and Statistical Power</div>
+<h2 id="s39-28"><span class="sec-num">39.28</span> Types of statistical errors</h2>
+<div class="tbl"><table><thead><tr><th></th><th>H₀ is true</th><th>H₀ is false</th></tr></thead><tbody><tr><td>Reject H₀</td><td>Type I error<br>False positive (α)</td><td>Correct detection<br>Power (1 − β)</td></tr><tr><td>Fail to reject H₀</td><td>Correct non-rejection<br>1 − α</td><td>Type II error<br>False negative (β)</td></tr></tbody></table></div>
+<h3>Type I error</h3>
+<p>You conclude that a new LLM is better when no actual improvement exists.</p>
+<p>Business consequence: unnecessary migration, engineering expenditure and deployment risk.</p>
+<h3>Type II error</h3>
+<p>You fail to detect an actual improvement in the new LLM.</p>
+<p>Business consequence: missing a valuable optimization opportunity.</p>
+<h2 id="s39-29"><span class="sec-num">39.29</span> What is statistical power?</h2>
+<p>Statistical power is the probability that a test correctly rejects the null hypothesis when a specified alternative is true.</p>
+<tex-block>Power=1-\beta</tex-block>
+<p>If the Type II error probability is 20%, statistical power is 80%.</p>
+<p>Power generally increases with larger samples, larger true effects, lower measurement variability and, all else equal, a higher significance level.</p>
+<p>A small, inconclusive experiment may simply lack sufficient statistical power.</p>
+<h2 id="s39-30"><span class="sec-num">39.30</span> Sample size and minimum detectable effect</h2>
+<p>The <strong>minimum detectable effect (MDE)</strong> is the smallest effect that an experiment is designed to detect with specified statistical power.</p>
+<p>Suppose a company's current website conversion rate is 10%, and management wants to detect an improvement to 11%.</p>
+<p>Detecting this one-percentage-point improvement requires substantially more observations than detecting an improvement from 10% to 20%.</p>
+<h3>A/B test sample size estimator</h3>
+<p>Approximate equal-sized independent-group calculation for a two-sided test at α = 0.05. Does not account for clustering, attrition or repeated monitoring.</p>
+<div class="ch-part" id="c39-pj"><span class="ch-part-label">Part J</span> Statistical Tests</div>
+<p>Choosing the correct statistical test depends on the data type, research question, independence of observations and distribution assumptions.</p>
+<h2 id="s39-31"><span class="sec-num">39.31</span> Z-test</h2>
+<p>A Z-test uses a standard normal reference distribution under appropriate assumptions.</p>
+<p>For testing a population mean with known population standard deviation:</p>
+<tex-block>Z=\frac{\bar{x}-\mu_0}{\sigma/\sqrt{n}}</tex-block>
+<p>Z-tests are also commonly used for comparing proportions when normal-approximation conditions are satisfied.</p>
+<h2 id="s39-32"><span class="sec-num">39.32</span> Student's t-test</h2>
+<p>A t-test is commonly used to compare means when population standard deviations are unknown.</p>
+<div class="tbl"><table><thead><tr><th>Test</th><th>Purpose</th></tr></thead><tbody><tr><td>One-sample t-test</td><td>Compare a sample mean with a reference value</td></tr><tr><td>Independent two-sample t-test</td><td>Compare means of independent groups</td></tr><tr><td>Welch's t-test</td><td>Compare independent means without assuming equal population variances</td></tr><tr><td>Paired t-test</td><td>Compare related measurements from the same subjects or documents</td></tr></tbody></table></div>
+<h2 id="s39-33"><span class="sec-num">39.33</span> One-sample t-test</h2>
+<p>Suppose your organization's expected document-processing time is five seconds.</p>
+<p>You collect a sample and want to test whether its population mean differs from five seconds.</p>
+<pre class="code" data-lang="python"><code>from scipy.stats import ttest_1
+samp
+latencies = [4.2, 4.5, 5.1, 4.7, 4.3, 4.8]
+result = ttest_1
+samp(
+    latencies,
+    popmean=5)
+print(result.statistic)
+print(result.pvalue)</code></pre>
+<h2 id="s39-34"><span class="sec-num">39.34</span> Independent two-sample t-test</h2>
+<p>Suppose two different groups of requests are routed to two LLM providers.</p>
+<pre class="code" data-lang="python"><code>from scipy.stats import ttest_ind
+model_a = [5.2, 5.1, 4.9, 5.4, 5.0]
+model_b = [4.2, 4.5, 4.1, 4.3, 4.4]
+result = ttest_ind(
+    model_a,
+    model_b,
+    equal_var=False)
+print(result.statistic)
+print(result.pvalue)</code></pre>
+<p>Setting <code>equal_var=False</code> performs Welch's t-test, which does not require equal population variances. </p>
+<p>SciPy v1.18.0 Manual+1</p>
+<h2 id="s39-35"><span class="sec-num">39.35</span> Paired t-test</h2>
+<p>This is especially relevant to your LLM benchmarking work.</p>
+<p>Suppose you evaluate the old and new implementations on exactly the same documents.</p>
+<div class="tbl"><table><thead><tr><th>Document</th><th class="num">Old latency</th><th class="num">New latency</th></tr></thead><tbody><tr><td>DOC1</td><td class="num">5.2s</td><td class="num">4.4s</td></tr><tr><td>DOC2</td><td class="num">8.0s</td><td class="num">6.5s</td></tr><tr><td>DOC3</td><td class="num">3.0s</td><td class="num">2.8s</td></tr><tr><td>DOC4</td><td class="num">10.0s</td><td class="num">7.5s</td></tr><tr><td>DOC5</td><td class="num">6.5s</td><td class="num">5.0s</td></tr></tbody></table></div>
+<pre class="code" data-lang="python"><code>from scipy.stats import ttest_rel
+old = [5.2, 8.0, 3.0, 10.0, 6.5]
+new = [4.4, 6.5, 2.8, 7.5, 5.0]
+result = ttest_rel(old, new)
+print(result.statistic)
+print(result.pvalue)</code></pre>
+<p>A paired t-test examines the differences between related observations. </p>
+<p>SciPy v1.18.0 Manual</p>
+<p>It accounts for document-level differences better than treating both sets of observations as unrelated samples.</p>
+<p>The sample here is small, so it is primarily an educational example.</p>
+<div class="ch-part" id="c39-pk"><span class="ch-part-label">Part K</span> Chi-Square Test</div>
+<h2 id="s39-36"><span class="sec-num">39.36</span> What is a chi-square test?</h2>
+<p>A chi-square test of independence evaluates whether two categorical variables are statistically associated.</p>
+<p>For example, does document type have an association with extraction success?</p>
+<div class="tbl"><table><thead><tr><th>Document type</th><th class="num">Success</th><th class="num">Failure</th></tr></thead><tbody><tr><td>Digital PDF</td><td class="num">760</td><td class="num">40</td></tr><tr><td>Scanned PDF</td><td class="num">140</td><td class="num">60</td></tr></tbody></table></div>
+<p>Null hypothesis: document type and extraction status are independent.</p>
+<p>Alternative hypothesis: document type and extraction status are associated.</p>
+<p>The chi-square statistic is:</p>
+<tex-block>\chi^2=\sum\frac{(Observed-Expected)^2}{Expected}</tex-block>
+<p>Python:</p>
+<pre class="code" data-lang="python"><code>from scipy.stats import chi2
+_contingency
+observed = [
+    [760, 40],
+    [140, 60]]
+chi2, p_value, dof, expected = (
+    c
+hi2
+_contingency(
+        observed,
+        correction=False
+    ))
+print("Chi-square:", chi2)
+print("P-value:", p_value)
+print("Expected frequencies:", expected)</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>Expected frequencies under independence:</p>
+<div class="tbl"><table><thead><tr><th>Document type</th><th class="num">Expected success</th><th class="num">Expected failure</th></tr></thead><tbody><tr><td>Digital PDF</td><td class="num">720</td><td class="num">80</td></tr><tr><td>Scanned PDF</td><td class="num">180</td><td class="num">20</td></tr></tbody></table></div>
+<p>The chi-square statistic is approximately 111.11, providing very strong evidence against independence under the stated assumptions.</p>
+<p>This does not establish that scanning itself is the sole cause of processing failures.</p>
+<p>For small expected cell frequencies, consider an appropriate exact test such as Fisher's exact test. </p>
+<p>SciPy v1.18.0 Manual+1</p>
+<div class="ch-part" id="c39-pl"><span class="ch-part-label">Part L</span> ANOVA</div>
+<h2 id="s39-37"><span class="sec-num">39.37</span> What is ANOVA?</h2>
+<p>ANOVA stands for <strong>Analysis of Variance</strong>.</p>
+<p>One-way ANOVA tests whether multiple population means are all equal.</p>
+<p>Suppose you want to compare average response latency across three AI models.</p>
+<p>0s2s4s6s8sModel AModel BModel C</p>
+<p>Null hypothesis:</p>
+<tex-block>H_0:\mu_A=\mu_B=\mu_C</tex-block>
+<p>Alternative hypothesis: at least one population mean differs.</p>
+<p>ANOVA compares variability between groups with variability within groups.</p>
+<tex-block>F=\frac{Mean\ Square_{between}}{Mean\ Square_{within}}</tex-block>
+<h2 id="s39-38"><span class="sec-num">39.38</span> ANOVA using Python</h2>
+<pre class="code" data-lang="python"><code>from scipy.stats import f_oneway
+model_a = [5.1, 5.2, 5.3, 5.0, 5.4]
+model_b = [4.1, 4.3, 4.5, 4.2, 4.4]
+model_c = [7.0, 7.2, 7.1, 6.9, 7.3]
+result = f_oneway(
+    model_a,
+    model_b,
+    model_c)
+print(result.statistic)
+print(result.pvalue)</code></pre>
+<p>Ordinary one-way ANOVA assumes independent observations, approximately normal within-group errors and equal population variances.</p>
+<p>A significant result tells you that at least one mean differs. It does not directly identify which groups differ.</p>
+<p>Post-hoc tests, such as Tukey's HSD under suitable assumptions, can investigate individual group differences while controlling multiple-comparison errors.</p>
+<h2 id="s39-39"><span class="sec-num">39.39</span> Parametric vs non-parametric tests</h2>
+<div class="tbl"><table><thead><tr><th>Parametric test</th><th>Non-parametric alternative</th></tr></thead><tbody><tr><td>Independent t-test</td><td>Mann–Whitney U</td></tr><tr><td>Paired t-test</td><td>Wilcoxon signed-rank test</td></tr><tr><td>One-way ANOVA</td><td>Kruskal–Wallis test</td></tr><tr><td>Pearson correlation</td><td>Spearman rank correlation</td></tr><tr><td>Repeated-measures ANOVA</td><td>Friedman test</td></tr></tbody></table></div>
+<p>Non-parametric tests still have assumptions. They also do not necessarily test exactly the same population parameter as their parametric counterparts.</p>
+<div class="ch-part" id="c39-pm"><span class="ch-part-label">Part M</span> Which Statistical Test Should You Use?</div>
+<h3>Statistical test selector</h3>
+<h3>Welch's t-test</h3>
+<p>This is a simplified educational selector. Confirm the precise hypothesis, measurement scale, assumptions, sample size and dependence structure before choosing a test.</p>
+<div class="ch-part" id="c39-pn"><span class="ch-part-label">Part N</span> Covariance, Correlation and Regression</div>
+<h2 id="s39-40"><span class="sec-num">39.40</span> What is covariance?</h2>
+<p>Covariance measures how two numerical variables vary together.</p>
+<tex-block>Cov(X,Y)=\frac{\sum(x_i-\bar{x})(y_i-\bar{y})}{n-1}</tex-block>
+<p>Positive covariance indicates that the variables tend to move in the same direction.</p>
+<p>Negative covariance indicates that they tend to move in opposite directions.</p>
+<p>Unlike correlation, covariance is not standardized and depends on the measurement units.</p>
+

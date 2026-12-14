@@ -1,0 +1,77 @@
+[
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework for building APIs.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Pydantic",
+  "desc": "Python data validation library based on type hints.",
+  "cat": "Python library"
+ },
+ {
+  "name": "PostgreSQL",
+  "desc": "Open-source relational database.",
+  "cat": "Database"
+ },
+ {
+  "name": "Pandas",
+  "desc": "Python library for tabular data manipulation and analysis.",
+  "cat": "Python library"
+ },
+ {
+  "name": "NumPy",
+  "desc": "Python library for numerical array computing.",
+  "cat": "Python library"
+ },
+ {
+  "name": "scikit-learn",
+  "desc": "Python machine-learning library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Prophet",
+  "desc": "Time-series forecasting library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Plotly",
+  "desc": "Interactive charting library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Streamlit",
+  "desc": "Python framework for data apps.",
+  "cat": "Python library"
+ },
+ {
+  "name": "DuckDB",
+  "desc": "Embedded analytical SQL database.",
+  "cat": "Database"
+ },
+ {
+  "name": "Anthropic API",
+  "desc": "Anthropic API and Python SDK for Claude models.",
+  "cat": "LLM API"
+ },
+ {
+  "name": "Model Context Protocol",
+  "desc": "Open protocol for connecting AI applications to tools, resources and prompts.",
+  "cat": "Protocol"
+ },
+ {
+  "name": "Microsoft Excel",
+  "desc": "Spreadsheet application widely used for business reporting.",
+  "cat": "Business tool"
+ },
+ {
+  "name": "Isolation Forest",
+  "desc": "Tree-based unsupervised algorithm for anomaly detection.",
+  "cat": "Algorithm"
+ },
+ {
+  "name": "ARIMA",
+  "desc": "Classical statistical time-series forecasting model.",
+  "cat": "Algorithm"
+ }
+]

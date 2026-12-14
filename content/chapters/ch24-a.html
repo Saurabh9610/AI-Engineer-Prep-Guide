@@ -1,0 +1,769 @@
+<aside class="callout tip" data-title="Target role"><p>This is one of the most practically important topics for an AI Engineer interview because almost every AI, automation, analytics and MIS reporting application depends on the quality of its input data.</p></aside>
+<aside class="callout tip" data-title="Connect to your experience"><p>It is particularly relevant to your judicial data ingestion pipeline, where you are working with metadata normalization, court and judge master data, Soundex matching, document deduplication, OCR and structured LLM extraction.</p></aside>
+<p>The fundamental principle is:</p>
+<p><strong>Even the most powerful AI model cannot consistently produce reliable results from incorrect or incomplete data.</strong></p>
+<div class="ch-part" id="c24-pa"><span class="ch-part-label">Part A</span> Data Fundamentals</div>
+<h2 id="s24-1"><span class="sec-num">24.1</span> What is data preprocessing?</h2>
+<p>Data preprocessing is the process of converting raw data into a clean, consistent and usable format before performing analysis or supplying it to a machine learning model.</p>
+<figure class="fig">
+<ol class="flow"><li>Raw Data</li><li>Data Profiling</li><li>Data Cleaning</li><li>Data Normalization</li><li>Data Transformation</li><li>Data Validation</li><li>Clean Dataset</li><li>Analytics / Machine Learning / LLM</li></ol>
+</figure>
+<h3>Layman's example</h3>
+<p>Suppose a company maintains employee records in multiple Excel files.</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th>Department</th><th>Salary</th><th>Joining date</th></tr></thead><tbody>
+<tr><td>Amit</td><td>IT</td><td>50,000</td><td>12/01/2025</td></tr>
+<tr><td>amit</td><td>Information Technology</td><td>₹50000</td><td>2025-01-12</td></tr>
+<tr><td>Neha</td><td>hr</td><td>Missing</td><td>15-02-2025</td></tr>
+<tr><td>Priya</td><td>Finance</td><td>70000</td><td>Invalid</td></tr>
+<tr><td>Rahul</td><td>IT</td><td>-20000</td><td>2025-03-10</td></tr>
+</tbody></table></div>
+<p>Before generating a management report, you need to determine whether Amit's records are duplicates, standardize department names, convert salaries into numerical values, normalize date formats and investigate missing or invalid information.</p>
+<p>This entire preparation process is called data preprocessing.</p>
+<h2 id="s24-2"><span class="sec-num">24.2</span> Types of data</h2>
+<div class="tbl"><table><thead><tr><th>Data type</th><th>Meaning</th><th>Examples</th></tr></thead><tbody>
+<tr><td>Structured</td><td>Data organized according to a defined schema</td><td>SQL tables, Excel, CSV</td></tr>
+<tr><td>Semi-structured</td><td>Data with flexible but recognizable structure</td><td>JSON, XML, HTML, application logs</td></tr>
+<tr><td>Unstructured</td><td>Data without a predefined tabular structure</td><td>PDFs, emails, images, audio, judgments</td></tr>
+</tbody></table></div>
+<h3>Application to judicial pipeline</h3>
+<figure class="fig">
+<ol class="flow"><li>Unstructured Judgment PDF</li><li>Text Extraction / OCR</li><li>Unstructured Text</li><li>LLM Metadata Extraction</li><li>Semi-structured JSON</li><li>Schema Validation</li><li>Structured PostgreSQL Records</li><li>Search and Analytics</li></ol>
+</figure>
+<p>Preprocessing is required at multiple stages of this pipeline, not just before the initial extraction.</p>
+<h2 id="s24-3"><span class="sec-num">24.3</span> Data cleaning vs preprocessing vs transformation</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th><th>Example</th></tr></thead><tbody>
+<tr><td>Data cleaning</td><td>Correct or identify data quality problems</td><td>Remove confirmed duplicates</td></tr>
+<tr><td>Data preprocessing</td><td>Prepare data for downstream usage</td><td>Clean, encode and scale features</td></tr>
+<tr><td>Data transformation</td><td>Change the structure or representation</td><td>Convert JSON into a table</td></tr>
+<tr><td>Data validation</td><td>Verify that data satisfies defined rules</td><td>Ensure a case number is present</td></tr>
+<tr><td>Data enrichment</td><td>Add information from other sources</td><td>Map court names to master court IDs</td></tr>
+<tr><td>Data normalization</td><td>Convert values into consistent representations</td><td>Map <code>SC</code> to <code>Supreme Court</code></td></tr>
+<tr><td>Feature engineering</td><td>Create useful variables from existing information</td><td>Calculate case pendency in days</td></tr>
+</tbody></table></div>
+<p>Data normalization can also mean numerical scaling in machine learning or database normalization in relational database design. These are related terms with different meanings.</p>
+<div class="ch-part" id="c24-pb"><span class="ch-part-label">Part B</span> Data Profiling and Data Quality</div>
+<h2 id="s24-4"><span class="sec-num">24.4</span> What is data profiling?</h2>
+<p>Data profiling means examining a dataset to understand its structure, distributions, inconsistencies and potential quality problems.</p>
+<p>It should generally happen before defining cleaning rules.</p>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+df = pd.read_csv("data.csv")
+
+print(df.shape)
+print(df.dtypes)
+print(df.describe(include="all"))
+print(df.isna().sum())
+print(df.nunique())
+print(df.duplicated().sum())</code></pre>
+<h3>What should you investigate?</h3>
+<div class="tbl"><table><thead><tr><th>Check</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Row and column counts</td><td>Understand dataset size</td></tr>
+<tr><td>Data types</td><td>Detect incorrect representations</td></tr>
+<tr><td>Missing values</td><td>Identify incomplete records</td></tr>
+<tr><td>Unique values</td><td>Understand cardinality</td></tr>
+<tr><td>Duplicate records</td><td>Detect redundant information</td></tr>
+<tr><td>Minimum and maximum</td><td>Identify suspicious values</td></tr>
+<tr><td>Frequency distribution</td><td>Detect unusual categories</td></tr>
+<tr><td>Relationships</td><td>Identify inconsistent business information</td></tr>
+<tr><td>Data freshness</td><td>Determine whether information is outdated</td></tr>
+</tbody></table></div>
+<h2 id="s24-5"><span class="sec-num">24.5</span> Six important dimensions of data quality</h2>
+<div class="tbl"><table><thead><tr><th>Dimension</th><th>Meaning</th><th>Example</th></tr></thead><tbody>
+<tr><td>Accuracy</td><td>Information represents reality correctly</td><td>Correct judgment date</td></tr>
+<tr><td>Completeness</td><td>Required information is available</td><td>Every judgment has a court identifier</td></tr>
+<tr><td>Consistency</td><td>Related information agrees across systems</td><td>Same case status in two databases</td></tr>
+<tr><td>Validity</td><td>Information satisfies defined rules</td><td>Date follows an accepted format</td></tr>
+<tr><td>Uniqueness</td><td>Logical entities are not duplicated unnecessarily</td><td>One canonical record per judgment</td></tr>
+<tr><td>Timeliness</td><td>Information is sufficiently current</td><td>Case status updated after a hearing</td></tr>
+</tbody></table></div>
+<p>Other useful dimensions include integrity, traceability and reliability.</p>
+<h3>Accuracy vs validity</h3>
+<p>Suppose a judgment has this date:</p>
+<pre class="code" data-lang="text"><code>2025-06-15</code></pre>
+<p>The date is valid because it follows a recognized format.</p>
+<p>However, if the actual judgment was delivered on June 16, the information is inaccurate.</p>
+<p><strong>A value can be valid without being accurate.</strong></p>
+<p>Schema validation alone cannot establish factual correctness.</p>
+<h2 id="s24-6"><span class="sec-num">24.6</span> Measuring data quality</h2>
+<p>Suppose a judicial dataset contains:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Count</th></tr></thead><tbody>
+<tr><td>Total records</td><td class="num">100,000</td></tr>
+<tr><td>Records with required metadata</td><td class="num">97,000</td></tr>
+<tr><td>Records satisfying schema rules</td><td class="num">98,000</td></tr>
+<tr><td>Redundant duplicate rows</td><td class="num">2,000</td></tr>
+<tr><td>Records updated within the required period</td><td class="num">95,000</td></tr>
+</tbody></table></div>
+<p>Completeness rate:</p>
+<tex-block>\frac{97{,}000}{100{,}000}\times100=97\%</tex-block>
+<p>Validity rate:</p>
+<tex-block>\frac{98{,}000}{100{,}000}\times100=98\%</tex-block>
+<p>Nonredundant record rate:</p>
+<tex-block>\frac{98{,}000}{100{,}000}\times100=98\%</tex-block>
+<p>Timeliness rate:</p>
+<tex-block>\frac{95{,}000}{100{,}000}\times100=95\%</tex-block>
+<p>These metrics can be monitored through a data quality dashboard.</p>
+<p>A combined quality score should use explicitly defined weights and should not hide critical failures behind a high overall average.</p>
+<div class="ch-part" id="c24-pc"><span class="ch-part-label">Part C</span> Missing Data</div>
+<h2 id="s24-7"><span class="sec-num">24.7</span> What are missing values?</h2>
+<p>Missing values represent information that is unavailable, unrecorded or unknown.</p>
+<pre class="code" data-lang="python"><code>import numpy as np
+import pandas as pd
+
+df = pd.DataFrame({
+    "name": ["Amit", "Neha", "Priya"],
+    "salary": [50000, np.nan, 70000],
+    "department": ["IT", None, "Finance"]
+})
+
+print(df.isna().sum())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>name          0
+salary        1
+department    1</code></pre>
+<p>However, missing information may also be represented through strings such as:</p>
+<pre class="code" data-lang="text"><code>""
+"N/A"
+"NULL"
+"Unknown"
+"-"
+"Not Available"</code></pre>
+<p>These representations may need to be standardized before performing missing-value analysis.</p>
+<p>Be careful: a string such as <code>"NA"</code> may be a legitimate identifier in some datasets.</p>
+<h2 id="s24-8"><span class="sec-num">24.8</span> Types of missing data: MCAR, MAR and MNAR</h2>
+<p>This is an important machine learning and data preprocessing interview question.</p>
+<h3>MCAR — Missing Completely At Random</h3>
+<p>The probability of a value being missing is unrelated to observed or unobserved data.</p>
+<p><strong>Example:</strong> A random technical failure prevents some employee records from being saved, independently of their characteristics.</p>
+<h3>MAR — Missing At Random</h3>
+<p>The missingness can be explained by other observed information.</p>
+<p><strong>Example:</strong> Salary information is more frequently missing for employees from a particular department because that department uses a different reporting system.</p>
+<p>The missingness is associated with the observed department variable.</p>
+<h3>MNAR — Missing Not At Random</h3>
+<p>The probability of missingness depends on the missing value itself or other unobserved information, even after accounting for observed variables.</p>
+<p><strong>Example:</strong> Employees earning particularly high salaries are less likely to disclose their salaries.</p>
+<div class="tbl"><table><thead><tr><th>MCAR</th><th>MAR</th><th>MNAR</th></tr></thead><tbody>
+<tr><td>Missingness is unrelated to the data</td><td>Missingness depends on observed information</td><td>Missingness depends on unobserved information</td></tr>
+<tr><td>Random technical loss</td><td>Department-specific reporting problem</td><td>High earners conceal salaries</td></tr>
+<tr><td>Often easier to handle</td><td>Can use observed features</td><td>More difficult to correct reliably</td></tr>
+</tbody></table></div>
+<p>The missing-data mechanism generally cannot be established with certainty from the observed dataset alone.</p>
+<h2 id="s24-9"><span class="sec-num">24.9</span> Missing-value handling strategies</h2>
+<div class="tbl"><table><thead><tr><th>Strategy</th><th>When it may be appropriate</th></tr></thead><tbody>
+<tr><td>Deletion</td><td>Invalid records with no reasonable recovery method</td></tr>
+<tr><td>Mean imputation</td><td>Suitable numerical data without major skew</td></tr>
+<tr><td>Median imputation</td><td>Numerical data containing extreme values</td></tr>
+<tr><td>Mode imputation</td><td>Categorical data</td></tr>
+<tr><td>Constant imputation</td><td>A meaningful predefined replacement</td></tr>
+<tr><td>Forward fill</td><td>Previous observation remains applicable</td></tr>
+<tr><td>Interpolation</td><td>Appropriate continuous time-series data</td></tr>
+<tr><td>KNN imputation</td><td>Similar observations provide useful information</td></tr>
+<tr><td>Model-based imputation</td><td>Missing values can be estimated using other variables</td></tr>
+<tr><td>Preserve missingness</td><td>Unknown information must remain unknown</td></tr>
+</tbody></table></div>
+<p>The correct method depends on the downstream purpose.</p>
+<p>For machine learning, imputation may be useful. For financial audits or legal records, inventing replacement values can be unacceptable.</p>
+<h2 id="s24-10"><span class="sec-num">24.10</span> Mean vs median imputation</h2>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>salary = pd.Series([
+    30000,
+    35000,
+    40000,
+    45000,
+    500000,
+    np.nan
+])</code></pre>
+<p>Mean imputation:</p>
+<pre class="code" data-lang="python"><code>salary.fillna(salary.mean())</code></pre>
+<p>Replacement value:</p>
+<pre class="code" data-lang="text"><code>130000</code></pre>
+<p>Median imputation:</p>
+<pre class="code" data-lang="python"><code>salary.fillna(salary.median())</code></pre>
+<p>Replacement value:</p>
+<pre class="code" data-lang="text"><code>40000</code></pre>
+<p>The unusually high salary of ₹5 lakh significantly affects the mean.</p>
+<p>The median is more resistant to extreme observations.</p>
+<p>However, both replacement values are estimates, not the employee's verified salary.</p>
+<h2 id="s24-11"><span class="sec-num">24.11</span> Group-based imputation</h2>
+<p>Instead of using the overall salary median, you might estimate a missing value using employees from the same department.</p>
+<pre class="code" data-lang="python"><code>department_median = (
+    df.groupby("department")["salary"]
+      .transform("median")
+)
+
+df["salary_imputed"] = (
+    df["salary"].fillna(department_median)
+)</code></pre>
+<p>Preserve an indicator identifying imputed values:</p>
+<pre class="code" data-lang="python"><code>df["salary_was_missing"] = (
+    df["salary"].isna()
+)</code></pre>
+<p>This is useful when missingness itself contains information.</p>
+<p>For machine learning, group statistics should be learned from training data and applied consistently to future observations.</p>
+<h2 id="s24-12"><span class="sec-num">24.12</span> Forward fill vs backward fill</h2>
+<pre class="code" data-lang="python"><code>values = pd.Series([
+    100,
+    np.nan,
+    np.nan,
+    200
+])</code></pre>
+<p>Forward fill:</p>
+<pre class="code" data-lang="python"><code>values.ffill()</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>100, 100, 100, 200</code></pre>
+<p>Backward fill:</p>
+<pre class="code" data-lang="python"><code>values.bfill()</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>100, 200, 200, 200</code></pre>
+<h3>Practical example</h3>
+<p>Suppose a configuration value remains unchanged until a new configuration is recorded. Forward fill may be appropriate.</p>
+<p>However, automatically forward-filling missing daily revenue would usually be inappropriate because each day's revenue represents a new observation.</p>
+<p>Backward filling can also introduce future information into historical machine learning features, causing data leakage.</p>
+<h2 id="s24-13"><span class="sec-num">24.13</span> Interpolation</h2>
+<p>Interpolation estimates missing values between known observations.</p>
+<pre class="code" data-lang="python"><code>values = pd.Series([
+    100,
+    np.nan,
+    np.nan,
+    400
+])
+
+print(values.interpolate())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>100
+200
+300
+400</code></pre>
+<p>Linear interpolation assumes a gradual progression between the known values.</p>
+<p>It can be useful for certain sensor readings or continuous measurements.</p>
+<p>It should not be used to fabricate missing legal judgments, transaction amounts or actual business revenue.</p>
+<h2 id="s24-14"><span class="sec-num">24.14</span> KNN imputation</h2>
+<p>KNN stands for <strong>K-Nearest Neighbours</strong>.</p>
+<p>KNN imputation estimates missing numerical values using similar observations.</p>
+<p>Suppose an employee's salary is missing.</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th class="num">Experience</th><th class="num">Age</th><th class="num">Salary</th></tr></thead><tbody>
+<tr><td>A</td><td class="num">2</td><td class="num">25</td><td class="num">40000</td></tr>
+<tr><td>B</td><td class="num">3</td><td class="num">26</td><td class="num">50000</td></tr>
+<tr><td>C</td><td class="num">10</td><td class="num">35</td><td class="num">120000</td></tr>
+<tr><td>D</td><td class="num">3</td><td class="num">25</td><td class="num">Missing</td></tr>
+</tbody></table></div>
+<p>Employees A and B may be more useful for estimating D's salary than employee C.</p>
+<pre class="code" data-lang="python"><code>from sklearn.impute import KNNImputer
+
+data = np.array([
+    [2, 25, 40],
+    [3, 26, 50],
+    [10, 35, 120],
+    [3, 25, np.nan]
+])
+
+imputer = KNNImputer(
+    n_neighbors=2
+)
+
+result = imputer.fit_transform(data)
+
+print(result)</code></pre>
+<p>With this illustrative dataset, the missing salary is estimated as 45 thousand.</p>
+<h3>Limitations</h3>
+<p>KNN imputation can be computationally expensive, sensitive to feature scaling and unreliable when most relevant information is missing.</p>
+<p>For production machine learning, fit the imputer only on training data.</p>
+<div class="ch-part" id="c24-pd"><span class="ch-part-label">Part D</span> Duplicate Detection and Deduplication</div>
+<h2 id="s24-15"><span class="sec-num">24.15</span> What is data deduplication?</h2>
+<p>Deduplication is the process of identifying records that represent the same logical information or entity and resolving unnecessary duplication.</p>
+<p>This is not always as simple as removing identical rows.</p>
+<h3>Types of duplicates</h3>
+<div class="tbl"><table><thead><tr><th>Duplicate type</th><th>Example</th></tr></thead><tbody>
+<tr><td>Exact duplicate</td><td>Two identical JSON records</td></tr>
+<tr><td>Key-based duplicate</td><td>Same transaction ID appearing twice</td></tr>
+<tr><td>Near duplicate</td><td>Same judgment with minor formatting differences</td></tr>
+<tr><td>Semantic duplicate</td><td>Same underlying document represented using different wording</td></tr>
+<tr><td>Cross-format duplicate</td><td>Same judgment available as HTML and PDF</td></tr>
+<tr><td>Entity duplicate</td><td>Different spellings referring to the same judge</td></tr>
+</tbody></table></div>
+<aside class="callout tip" data-title="Connect to your experience"><p>Your judicial preprocessing pipeline primarily needs exact, metadata-based and cross-format deduplication, together with entity resolution.</p></aside>
+<h2 id="s24-16"><span class="sec-num">24.16</span> Exact duplicate detection using hashing</h2>
+<p>A cryptographic hash converts input bytes into a fixed-length fingerprint.</p>
+<pre class="code" data-lang="python"><code>import hashlib
+
+
+def calculate_file_hash(file_path):
+
+    sha256 = hashlib.sha256()
+
+    with open(file_path, "rb") as file:
+
+        for chunk in iter(
+            lambda: file.read(1024 * 1024),
+            b""
+        ):
+
+            sha256.update(chunk)
+
+    return sha256.hexdigest()</code></pre>
+<p>This reads the file incrementally rather than loading the entire PDF into memory.</p>
+<h3>Working</h3>
+<pre class="code" data-lang="text"><code>PDF A → SHA-256 → Hash A
+
+PDF B → SHA-256 → Hash B</code></pre>
+<p>If the hashes match, the files are overwhelmingly likely to contain identical bytes.</p>
+<p>However, two PDFs containing the same judgment may have different hashes because of differences in metadata, scanning, compression or formatting.</p>
+<p>Therefore, file hashing alone cannot identify every logical duplicate.</p>
+<h2 id="s24-17"><span class="sec-num">24.17</span> Normalized text hashing</h2>
+<p>Suppose two extracted documents contain:</p>
+<pre class="code" data-lang="text"><code>The appeal is dismissed.</code></pre>
+<p>and:</p>
+<pre class="code" data-lang="text"><code>THE APPEAL IS DISMISSED.</code></pre>
+<p>You can normalize selected formatting differences before calculating a hash.</p>
+<pre class="code" data-lang="python"><code>import re
+import unicodedata
+import hashlib
+
+
+def normalize_text(text):
+
+    text = unicodedata.normalize(
+        "NFC",
+        text
+    )
+
+    text = text.casefold()
+
+    text = re.sub(
+        r"\s+",
+        " ",
+        text
+    ).strip()
+
+    return text
+
+
+def calculate_text_hash(text):
+
+    normalized = normalize_text(text)
+
+    return hashlib.sha256(
+        normalized.encode("utf-8")
+    ).hexdigest()</code></pre>
+<p>This identifies duplicates under the chosen normalization rules.</p>
+<p>For legal documents, aggressive normalization can remove meaningful distinctions. Keep original content and treat normalized hashes as matching evidence rather than automatically assuming legal equivalence.</p>
+<h2 id="s24-18"><span class="sec-num">24.18</span> Metadata-based deduplication</h2>
+<p>Suppose the same judgment is available from three sources.</p>
+<div class="tbl"><table><thead><tr><th>Source</th><th>Court</th><th>Case number</th><th>Judgment date</th><th>Format</th></tr></thead><tbody>
+<tr><td>Source A</td><td>Supreme Court</td><td>CA 123/2020</td><td>2025-01-10</td><td>PDF</td></tr>
+<tr><td>Source B</td><td>SC</td><td>Civil Appeal 123/2020</td><td>10/01/2025</td><td>HTML</td></tr>
+<tr><td>Source C</td><td>Supreme Court of India</td><td>CA/123/2020</td><td>2025-01-10</td><td>PDF</td></tr>
+</tbody></table></div>
+<p>After normalization:</p>
+<div class="tbl"><table><thead><tr><th>Court ID</th><th>Case type</th><th class="num">Case number</th><th class="num">Case year</th><th>Judgment date</th></tr></thead><tbody>
+<tr><td>SC001</td><td>Civil Appeal</td><td class="num">123</td><td class="num">2020</td><td>2025-01-10</td></tr>
+<tr><td>SC001</td><td>Civil Appeal</td><td class="num">123</td><td class="num">2020</td><td>2025-01-10</td></tr>
+<tr><td>SC001</td><td>Civil Appeal</td><td class="num">123</td><td class="num">2020</td><td>2025-01-10</td></tr>
+</tbody></table></div>
+<p>These records become strong duplicate candidates.</p>
+<p>However, courts may issue multiple orders in the same case, including on the same date. Additional metadata, document type, document identifiers and text similarity may be required before merging them.</p>
+<h2 id="s24-19"><span class="sec-num">24.19</span> Canonical document selection</h2>
+<p>Once you establish that multiple records represent the same judgment, you need to decide which one to retain as the canonical document.</p>
+<p>For such a pipeline, a suitable selection policy could be:</p>
+<div class="tbl"><table><thead><tr><th class="num">Priority</th><th>Criterion</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Verified official source</td></tr>
+<tr><td class="num">2</td><td>Complete and readable document</td></tr>
+<tr><td class="num">3</td><td>PDF preferred over equivalent HTML</td></tr>
+<tr><td class="num">4</td><td>Higher-quality extracted text</td></tr>
+<tr><td class="num">5</td><td>More complete metadata</td></tr>
+<tr><td class="num">6</td><td>Deterministic tie-breaking using source identifiers</td></tr>
+</tbody></table></div>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Source A: PDF ────────┐
+Source B: HTML ───────┼── Confirmed Duplicate Cluster
+Source C: PDF ────────┘
+                              ↓
+                     Canonical Selection
+                              ↓
+                       Canonical UUID
+                              │
+                ┌─────────────┴─────────────┐
+                ↓                           ↓
+          Clean S3 Bucket           Source Mapping Table</code></pre>
+</figure>
+<p>This allows the clean dataset to contain unique canonical documents while preserving information about their original sources.</p>
+<h3>Why preserve source mappings?</h3>
+<p>Because you may need to trace document provenance, audit duplicate decisions, recover alternative document versions or explain where a particular judgment originated.</p>
+<p>Never discard the original source mapping merely because two records have been consolidated.</p>
+<div class="ch-part" id="c24-pe"><span class="ch-part-label">Part E</span> Fuzzy Matching and String Similarity</div>
+<h2 id="s24-20"><span class="sec-num">24.20</span> What is fuzzy matching?</h2>
+<p>Fuzzy matching identifies strings that are similar but not necessarily identical.</p>
+<p>Consider:</p>
+<pre class="code" data-lang="text"><code>Supreme Court of India
+Supreme Court India
+Supreme Ct. of India
+SUPREME COURT</code></pre>
+<p>Exact matching may treat all four as different strings.</p>
+<p>Fuzzy matching calculates similarity and helps identify possible matches.</p>
+<h3>Common algorithms</h3>
+<div class="tbl"><table><thead><tr><th>Algorithm</th><th>Best suited for</th></tr></thead><tbody>
+<tr><td>Levenshtein distance</td><td>Typographical errors</td></tr>
+<tr><td>Damerau-Levenshtein</td><td>Typographical errors including adjacent transpositions</td></tr>
+<tr><td>Jaro-Winkler</td><td>Short names and similar prefixes</td></tr>
+<tr><td>Soundex</td><td>Similar pronunciation</td></tr>
+<tr><td>Jaccard similarity</td><td>Shared tokens or sets</td></tr>
+<tr><td>Token-sort similarity</td><td>Different word ordering</td></tr>
+<tr><td>MinHash</td><td>Large-scale approximate set similarity</td></tr>
+<tr><td>SimHash</td><td>Near-duplicate text fingerprints</td></tr>
+<tr><td>Embedding similarity</td><td>Semantic similarity</td></tr>
+</tbody></table></div>
+<h2 id="s24-21"><span class="sec-num">24.21</span> Levenshtein distance</h2>
+<p>Levenshtein distance measures the minimum number of single-character insertions, deletions and substitutions required to transform one string into another.</p>
+<h3>Example</h3>
+<pre class="code" data-lang="text"><code>kitten → sitting</code></pre>
+<p>Transformation:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>kitten
+  ↓ Replace k with s
+sitten
+  ↓ Replace e with i
+sittin
+  ↓ Insert g
+sitting</code></pre>
+</figure>
+<p>Levenshtein distance:</p>
+<pre class="code" data-lang="text"><code>3</code></pre>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install rapidfuzz</code></pre>
+<pre class="code" data-lang="python"><code>from rapidfuzz.distance import Levenshtein
+
+distance = Levenshtein.distance(
+    "kitten",
+    "sitting"
+)
+
+print(distance)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>3</code></pre>
+<p>A smaller distance indicates fewer required edits.</p>
+<p>However, raw edit distances are not always directly comparable across strings of different lengths.</p>
+<h2 id="s24-22"><span class="sec-num">24.22</span> Implement Levenshtein distance from scratch</h2>
+<p>This is a useful dynamic programming interview exercise.</p>
+<pre class="code" data-lang="python"><code>def levenshtein(a, b):
+
+    previous = list(range(len(b) + 1))
+
+    for i, char_a in enumerate(a, start=1):
+
+        current = [i]
+
+        for j, char_b in enumerate(b, start=1):
+
+            insertion = current[j - 1] + 1
+
+            deletion = previous[j] + 1
+
+            substitution = (
+                previous[j - 1]
+                + (char_a != char_b)
+            )
+
+            current.append(
+                min(
+                    insertion,
+                    deletion,
+                    substitution
+                )
+            )
+
+        previous = current
+
+    return previous[-1]
+
+
+print(levenshtein("kitten", "sitting"))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>3</code></pre>
+<div class="tbl"><table><thead><tr><th>Resource</th><th>Complexity</th></tr></thead><tbody>
+<tr><td>Time</td><td>O(m × n)</td></tr>
+<tr><td>Additional space</td><td>O(n)</td></tr>
+</tbody></table></div>
+<p>Here, <code>m</code> and <code>n</code> represent the lengths of the two strings.</p>
+<p>For large-scale production matching, optimized libraries are generally preferable.</p>
+<h2 id="s24-23"><span class="sec-num">24.23</span> Jaro-Winkler similarity</h2>
+<p>Jaro-Winkler is a string similarity measure that considers matching characters, their ordering and common prefixes.</p>
+<p>It is frequently used for personal names and short entity names.</p>
+<pre class="code" data-lang="python"><code>from rapidfuzz.distance import JaroWinkler
+
+score = JaroWinkler.similarity(
+    "MARTHA",
+    "MARHTA"
+)
+
+print(score)</code></pre>
+<p>Approximate result:</p>
+<pre class="code" data-lang="text"><code>0.9611</code></pre>
+<p>These names are highly similar despite the adjacent character transposition.</p>
+<h3>Limitation</h3>
+<p>Two different individuals can have very similar names. Therefore, a high Jaro-Winkler score does not establish that they represent the same person.</p>
+<p>For judges or advocates, additional identifiers such as court, tenure, jurisdiction and authoritative records may be needed.</p>
+<h2 id="s24-24"><span class="sec-num">24.24</span> What is Soundex?</h2>
+<p>Soundex is a phonetic matching algorithm that converts words into codes based on approximate pronunciation.</p>
+<p>Its traditional implementation is primarily designed around English names.</p>
+<h3>Example</h3>
+<div class="tbl"><table><thead><tr><th>Name</th><th>Traditional Soundex code</th></tr></thead><tbody>
+<tr><td>Robert</td><td>R163</td></tr>
+<tr><td>Rupert</td><td>R163</td></tr>
+<tr><td>Smith</td><td>S530</td></tr>
+<tr><td>Smyth</td><td>S530</td></tr>
+</tbody></table></div>
+<p>Although the spellings differ, the names receive identical phonetic codes.</p>
+<h3>Basic working</h3>
+<p>Soundex generally preserves the first letter, maps consonants to numerical groups, removes certain repeated codes and produces a four-character representation.</p>
+<h3>Soundex character groups</h3>
+<div class="tbl"><table><thead><tr><th>Characters</th><th class="num">Code</th></tr></thead><tbody>
+<tr><td>B, F, P, V</td><td class="num">1</td></tr>
+<tr><td>C, G, J, K, Q, S, X, Z</td><td class="num">2</td></tr>
+<tr><td>D, T</td><td class="num">3</td></tr>
+<tr><td>L</td><td class="num">4</td></tr>
+<tr><td>M, N</td><td class="num">5</td></tr>
+<tr><td>R</td><td class="num">6</td></tr>
+</tbody></table></div>
+<p>Vowels and certain other characters receive special handling.</p>
+<h3>Implementation using Jellyfish</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install jellyfish</code></pre>
+<pre class="code" data-lang="python"><code>import jellyfish
+
+print(jellyfish.soundex("Robert"))
+
+print(jellyfish.soundex("Rupert"))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>R163
+R163</code></pre>
+<h3>Application to judicial data</h3>
+<p>Soundex can help generate candidate matches for judge names, advocate names and party names containing spelling variations.</p>
+<p>However, traditional Soundex is not specifically optimized for Indian names, multilingual information or transliteration differences.</p>
+<p>Use it as one matching signal, not as the sole basis for merging entities.</p>
+<h2 id="s24-25"><span class="sec-num">24.25</span> Token-sort similarity</h2>
+<p>Suppose your dataset contains:</p>
+<pre class="code" data-lang="text"><code>Sharma Rajesh Kumar
+Rajesh Kumar Sharma</code></pre>
+<p>The same words appear in a different order.</p>
+<pre class="code" data-lang="python"><code>from rapidfuzz import fuzz
+
+score = fuzz.token_sort_ratio(
+    "Sharma Rajesh Kumar",
+    "Rajesh Kumar Sharma"
+)
+
+print(score)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>100.0</code></pre>
+<p>This is useful when names appear in different word orders across systems.</p>
+<h3>Token-sort vs token-set matching</h3>
+<div class="tbl"><table><thead><tr><th>Token-sort</th><th>Token-set</th></tr></thead><tbody>
+<tr><td>Sorts tokens before comparing</td><td>Focuses on shared and distinct tokens</td></tr>
+<tr><td>Useful for different word ordering</td><td>Useful for certain extra or repeated words</td></tr>
+<tr><td>Preserves more information about token multiplicity</td><td>Can give high scores when one token set is contained in another</td></tr>
+</tbody></table></div>
+<p>A perfect token-sort or token-set score does not necessarily establish identical entity identity.</p>
+<h2 id="s24-26"><span class="sec-num">24.26</span> Jaccard similarity</h2>
+<p>Jaccard similarity measures the overlap between two sets.</p>
+<tex-block>J(A,B)=\frac{|A\cap B|}{|A\cup B|}</tex-block>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>a = {"supreme", "court", "india"}
+
+b = {"supreme", "court"}
+
+similarity = len(a &amp; b) / len(a | b)
+
+print(similarity)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>0.6666666666666666</code></pre>
+<p>Two common tokens divided by three unique tokens.</p>
+<p>Jaccard similarity is useful for comparing keywords, document shingles and candidate records.</p>
+<h2 id="s24-27"><span class="sec-num">24.27</span> RapidFuzz — Finding the closest master record</h2>
+<pre class="code" data-lang="python"><code>from rapidfuzz import process, fuzz
+
+master_courts = [
+    "Supreme Court of India",
+    "Bombay High Court",
+    "Delhi High Court",
+    "Allahabad High Court"
+]
+
+query = "Bombay High Ct"
+
+matches = process.extract(
+    query,
+    master_courts,
+    scorer=fuzz.WRatio,
+    limit=3
+)
+
+for name, score, index in matches:
+    print(name, score)</code></pre>
+<p>The function returns candidate names and their similarity scores.</p>
+<p>The highest-scoring candidate is not automatically guaranteed to be correct.</p>
+<h3>Example decision policy</h3>
+<div class="tbl"><table><thead><tr><th class="num">Similarity score</th><th>Proposed decision</th></tr></thead><tbody>
+<tr><td class="num">95–100</td><td>Consider automatic matching after additional checks</td></tr>
+<tr><td class="num">80–94.99</td><td>Manual review or additional matching evidence</td></tr>
+<tr><td class="num">Below 80</td><td>Leave unresolved or generate alternative candidates</td></tr>
+</tbody></table></div>
+<p>These thresholds are illustrative. Actual thresholds should be calibrated using labeled examples from your own dataset.</p>
+<div class="ch-part" id="c24-pf"><span class="ch-part-label">Part F</span> Entity Resolution and Master Data Management</div>
+<h2 id="s24-28"><span class="sec-num">24.28</span> What is entity resolution?</h2>
+<p>Entity resolution determines whether different records refer to the same real-world entity.</p>
+<p>Consider these judge name records:</p>
+<pre class="code" data-lang="text"><code>Justice R. Sharma
+Hon'ble Justice Rajesh Sharma
+Rajesh Sharma
+R Sharma</code></pre>
+<p>They might represent the same person, but the strings alone cannot prove it.</p>
+<p>Entity resolution combines multiple signals.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Raw Entity
+    ↓
+Text Normalization
+    ↓
+Exact Alias Matching
+    ↓
+Candidate Generation
+    ↓
+Fuzzy / Phonetic Matching
+    ↓
+Additional Metadata Comparison
+    ↓
+Decision
+    │
+    ├── Confirmed Match
+    ├── Manual Review
+    └── Unresolved Entity</code></pre>
+</figure>
+<h2 id="s24-29"><span class="sec-num">24.29</span> What is Master Data Management (MDM)?</h2>
+<p>Master Data Management creates and maintains authoritative representations of important business entities.</p>
+<p>Examples include customers, employees, vendors, courts, judges, case types and products.</p>
+<h3>Court master table</h3>
+<div class="tbl"><table><thead><tr><th>Court ID</th><th>Canonical name</th></tr></thead><tbody>
+<tr><td>COURT001</td><td>Supreme Court of India</td></tr>
+<tr><td>COURT002</td><td>Bombay High Court</td></tr>
+<tr><td>COURT003</td><td>Delhi High Court</td></tr>
+</tbody></table></div>
+<h3>Court alias table</h3>
+<div class="tbl"><table><thead><tr><th>Alias</th><th>Master court ID</th></tr></thead><tbody>
+<tr><td>SC</td><td>COURT001</td></tr>
+<tr><td>Supreme Court</td><td>COURT001</td></tr>
+<tr><td>Apex Court</td><td>COURT001</td></tr>
+<tr><td>Bombay HC</td><td>COURT002</td></tr>
+<tr><td>High Court of Bombay</td><td>COURT002</td></tr>
+</tbody></table></div>
+<p>The raw records retain their original court names while referencing the appropriate master identifier.</p>
+<figure class="fig">
+<ol class="flow"><li>Original Court Name</li><li>Alias Resolution</li><li>Master Court ID</li><li>Canonical Name</li></ol>
+</figure>
+<h3>Advantages</h3>
+<p>It enables consistent filtering, accurate aggregation, reliable search and stable relationships between datasets.</p>
+<p>For example, your search system should not treat <code>Bombay HC</code> and <code>Bombay High Court</code> as separate courts merely because their names differ.</p>
+<h2 id="s24-30"><span class="sec-num">24.30</span> Blocking — How to avoid comparing millions of records against one another</h2>
+<p>Suppose you have one million names and need to identify duplicate entities.</p>
+<p>A pairwise comparison requires:</p>
+<tex-block>\frac{N(N-1)}{2}</tex-block>
+<p>For one million records:</p>
+<tex-block>499{,}999{,}500{,}000</tex-block>
+<p>That is approximately <strong>500 billion comparisons</strong>.</p>
+<p>This is generally impractical.</p>
+<h3>What is blocking?</h3>
+<p>Blocking divides records into smaller groups of plausible matches before calculating detailed similarity scores.</p>
+<p>For example:</p>
+<figure class="fig">
+<ol class="flow"><li>All Judge Records</li><li>Block by Court</li><li>Block by Phonetic Key or Name Prefix</li><li>Compare Candidates Within Blocks</li></ol>
+</figure>
+<p>Possible blocking keys include court ID, case year, jurisdiction, Soundex code and normalized name prefixes.</p>
+<h3>Important limitation</h3>
+<p>Blocking can miss true matches if their blocking keys differ.</p>
+<p>Production entity-resolution systems often use multiple candidate-generation strategies and combine their results.</p>
+<h2 id="s24-31"><span class="sec-num">24.31</span> Deterministic vs probabilistic entity resolution</h2>
+<div class="tbl"><table><thead><tr><th>Deterministic</th><th>Probabilistic</th></tr></thead><tbody>
+<tr><td>Uses explicit matching rules</td><td>Estimates whether records match using multiple signals</td></tr>
+<tr><td>Highly explainable</td><td>Handles uncertainty more flexibly</td></tr>
+<tr><td>Example: Same verified court ID</td><td>Example: Similar name, court and tenure</td></tr>
+<tr><td>Suitable for reliable identifiers</td><td>Suitable for inconsistent metadata</td></tr>
+<tr><td>Can miss variations</td><td>Requires calibration and evaluation</td></tr>
+</tbody></table></div>
+<p>A hybrid approach is often useful:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Verified Identifier Match
+          ↓
+      Accept Match
+
+If No Match
+          ↓
+Exact Alias Lookup
+          ↓
+Fuzzy Candidate Matching
+          ↓
+Additional Evidence
+          ↓
+Confidence-Based Decision</code></pre>
+</figure>
+<h2 id="s24-32"><span class="sec-num">24.32</span> Precision and recall in entity resolution</h2>
+<p>Suppose your duplicate-detection system produces the following results:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Count</th></tr></thead><tbody>
+<tr><td>Correctly identified duplicate pairs</td><td class="num">90</td></tr>
+<tr><td>Incorrectly identified duplicate pairs</td><td class="num">10</td></tr>
+<tr><td>Actual duplicate pairs missed</td><td class="num">20</td></tr>
+</tbody></table></div>
+<p>Precision:</p>
+<tex-block>Precision=\frac{90}{90+10}=90\%</tex-block>
+<p>Recall:</p>
+<tex-block>Recall=\frac{90}{90+20}=81.82\%</tex-block>
+<p>F1-score:</p>
+<tex-block>F1=2\times\frac{Precision\times Recall}{Precision+Recall}</tex-block>
+<tex-block>F1\approx85.71\%</tex-block>
+<h3>Which is more important for judicial data?</h3>
+<p>Both matter, but false positive matches can be especially damaging because they may merge two distinct judgments or people.</p>
+<p>I would prioritize high precision for automatic canonical merging and route uncertain candidates for review.</p>
+<p>A missed duplicate can potentially be resolved later; an incorrect merge can contaminate search results, citations and downstream analytics.</p>
+<div class="ch-part" id="c24-pg"><span class="ch-part-label">Part G</span> Outlier Detection</div>
+<h2 id="s24-33"><span class="sec-num">24.33</span> What is an outlier?</h2>
+<p>An outlier is an observation that differs substantially from other observations.</p>
+<pre class="code" data-lang="python"><code>values = [
+    10, 12, 11, 13,
+    14, 12, 1000
+]</code></pre>
+<p>The value <code>1000</code> is unusual relative to the others.</p>
+<p>However, an outlier may represent a genuine event rather than a data error.</p>
+<div class="tbl"><table><thead><tr><th>Scenario</th><th>Possible interpretation</th></tr></thead><tbody>
+<tr><td>Salary of ₹500 crore</td><td>Potential data-entry error</td></tr>
+<tr><td>Extremely large sales transaction</td><td>Genuine enterprise purchase</td></tr>
+<tr><td>Judgment containing 1,000 pages</td><td>Genuine large judgment</td></tr>
+<tr><td>API response time of 120 seconds</td><td>Service performance incident</td></tr>
+<tr><td>Sudden increase in token usage</td><td>Bulk document-processing activity</td></tr>
+</tbody></table></div>
+<h2 id="s24-34"><span class="sec-num">24.34</span> Z-score outlier detection</h2>
+<p>The Z-score measures how many standard deviations an observation is from the mean.</p>
+<tex-block>z=\frac{x-\mu}{\sigma}</tex-block>
+<h3>Example</h3>
+<p>Suppose average API latency is 200 milliseconds and the standard deviation is 50 milliseconds.</p>
+<p>An API request takes 400 milliseconds.</p>
+<tex-block>z=\frac{400-200}{50}=4</tex-block>
+<p>This observation is four standard deviations above the mean.</p>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>import numpy as np
+
+values = np.array(
+    [10, 12, 11, 13, 14, 12, 100]
+)
+
+std = values.std()
+
+if std &gt; 0:
+
+    z_scores = (
+        values - values.mean()
+    ) / std
+
+    outliers = values[
+        np.abs(z_scores) &gt; 2
+    ]
+
+    print(outliers)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[100]</code></pre>
+<p>A threshold of three is commonly used in suitable distributions, but this example uses two.</p>
+<p>Z-score methods can perform poorly on small datasets and heavily skewed distributions because extreme observations also affect the mean and standard deviation.</p>

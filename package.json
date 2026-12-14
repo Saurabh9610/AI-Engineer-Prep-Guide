@@ -1,0 +1,9 @@
+{
+  "name": "ai-engineer-interview-handbook",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Builds the offline interactive AI Engineer Interview Preparation Handbook",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "temml": "^0.14.1" }
+}

@@ -1,0 +1,670 @@
+<h2 id="s30-79"><span class="sec-num">30.79</span> Step 1: Define a common document representation</h2>
+<pre class="code" data-lang="python"><code>from pydantic import BaseModel
+
+
+class DocumentPage(BaseModel):
+
+    page_number: int | None
+
+    text: str
+
+    extraction_method: str
+
+
+class ExtractedDocument(BaseModel):
+
+    document_id: str
+
+    filename: str
+
+    file_type: str
+
+    pages: list[DocumentPage]</code></pre>
+<p>This makes it easier for downstream services to consume outputs from different parsers.</p>
+<p>For large documents, persist page elements incrementally instead of constructing one enormous <code>pages</code> list.</p>
+<h2 id="s30-80"><span class="sec-num">30.80</span> Step 2: Create a reusable PDF extraction service</h2>
+<pre class="code" data-lang="python"><code>import pymupdf
+import pytesseract
+
+from PIL import Image
+from io import BytesIO
+
+
+class PDFExtractor:
+
+    def extract(self, path):
+
+        with pymupdf.open(path) as document:
+
+            for number, page in enumerate(
+                document,
+                start=1
+            ):
+
+                text = page.get_text(
+                    "text",
+                    sort=True
+                )
+
+                method = "direct_text"
+
+                if len(text.strip()) &lt; 30:
+
+                    pixmap = page.get_pixmap(
+                        dpi=300
+                    )
+
+                    with Image.open(
+                        BytesIO(
+                            pixmap.tobytes("png")
+                        )
+                    ) as image:
+
+                        text = (
+                            pytesseract.image_to_string(
+                                image
+                            )
+                        )
+
+                    method = "ocr"
+
+                yield DocumentPage(
+
+                    page_number=number,
+
+                    text=text,
+
+                    extraction_method=method
+                )</code></pre>
+<p>This combines direct extraction, selective OCR, generators and structured validation.</p>
+<p>Its OCR-routing threshold is intentionally simple and should be replaced with a benchmarked quality assessment for production.</p>
+<h2 id="s30-81"><span class="sec-num">30.81</span> Step 3: Use the Strategy design pattern</h2>
+<p>Different file formats can implement a common extraction interface.</p>
+<pre class="code" data-lang="python"><code>from typing import Protocol, Iterator
+
+
+class DocumentExtractor(Protocol):
+
+    def extract(
+        self,
+        path: str
+    ) -&gt; Iterator[DocumentPage]:
+
+        ...</code></pre>
+<p>Possible implementations:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>DocumentExtractor
+│
+├── PDFExtractor
+├── WordExtractor
+├── CSVExtractor
+├── ExcelExtractor
+└── ImageExtractor</code></pre>
+</figure>
+<p>The application can select the appropriate extractor without embedding all file-format processing logic inside the API endpoint.</p>
+<p>This combines <a class="xref" href="#ch19">Chapter 19</a>'s design patterns with <a class="xref" href="#ch20">Chapter 20</a>'s generators.</p>
+<h2 id="s30-82"><span class="sec-num">30.82</span> Step 4: Persist extracted pages incrementally</h2>
+<pre class="code" data-lang="python"><code>def process_document(
+    document_id,
+    extractor,
+    path,
+    repository
+):
+
+    for page in extractor.extract(path):
+
+        repository.save_page(
+            document_id=document_id,
+            page_number=page.page_number,
+            text=page.text,
+            method=page.extraction_method
+        )</code></pre>
+<p>This is preferable to always collecting an entire large document into memory.</p>
+<p>The repository represents an actual persistence implementation, which would need transactions, retry handling and idempotent writes.</p>
+<h2 id="s30-83"><span class="sec-num">30.83</span> Step 5: Monitor document processing</h2>
+<p>A processing event could contain:</p>
+<pre class="code" data-lang="json"><code>{
+  "document_id": "DOC101",
+  "status": "processing",
+  "stage": "ocr",
+  "completed_pages": 80,
+  "total_pages": 200,
+  "progress": 40
+}</code></pre>
+<p>A frontend can receive progress through SSE.</p>
+<figure class="fig">
+<ol class="flow"><li>Document Worker</li><li>Persist Processing Progress</li><li>Redis Stream</li><li>SSE Endpoint</li><li>Frontend Progress Bar</li></ol>
+</figure>
+<p>This is a natural extension of streaming and batch-status mechanisms.</p>
+
+<div class="ch-part" id="c30-pu"><span class="ch-part-label">Part U</span> Advanced Document Processing Concepts</div>
+
+<h2 id="s30-84"><span class="sec-num">30.84</span> How would you analyze an 800-page bank statement?</h2>
+<p>This is a very useful scenario-based interview question.</p>
+<p>A reliable approach would be:</p>
+<figure class="fig">
+<ol class="flow"><li>Bank Statement PDF</li><li>Identify Digital vs Scanned Pages</li><li>Extract Transaction Tables</li><li>Merge Cross-Page Transactions</li><li>Remove Repeated Headers</li><li>Normalize Dates and Amounts</li><li>Validate Transaction Structure</li><li>Reconcile Running Balances</li><li>Persist Structured Transactions</li><li>SQL / Pandas Aggregation</li><li>LLM Financial Insights</li></ol>
+</figure>
+<p>You should calculate total credits, total debits, opening balance, closing balance, transaction frequencies, recurring payments and monthly expenditure deterministically.</p>
+<p>The LLM can then identify meaningful patterns and explain results.</p>
+<p><strong>Do not ask the LLM to manually add thousands of transaction amounts from raw PDF text.</strong></p>
+<h2 id="s30-85"><span class="sec-num">30.85</span> How would you process one million judicial documents?</h2>
+<p>For a judicial datahouse, a suitable proposed architecture is:</p>
+<figure class="fig">
+<ol class="flow"><li>Raw PDF / HTML / Metadata</li><li>Assign Stable Source UUID</li><li>Normalize Metadata</li><li>Verify Duplicate Candidates</li><li>Select Canonical Document</li><li>Persist Clean S3 Document</li><li>Classify Pages</li><li>Selective OCR</li><li>Structured Text Representation</li><li>Nemotron Extraction</li><li>JSON Repair Where Required</li><li>Schema and Evidence Validation</li><li>PostgreSQL / OpenSearch</li></ol>
+</figure>
+<p>Each document should have persistent processing state, source provenance and extraction version information.</p>
+<p>This follows the architectural decision to deduplicate before expensive AI processing.</p>
+<h2 id="s30-86"><span class="sec-num">30.86</span> How would you process confidential documents completely offline?</h2>
+<p>For a local offline LLM application, you could design:</p>
+<figure class="fig">
+<ol class="flow"><li>Local File Upload</li><li>Local File Parser</li><li>Local OCR</li><li>Local Chunking</li><li>Local Embedding Model</li><li>Local Vector Index</li><li>Locally Running LLM</li><li>Answer with Document Citations</li></ol>
+</figure>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Possible implementation</th></tr></thead>
+<tbody>
+<tr><td>PDF parsing</td><td>PyMuPDF</td></tr>
+<tr><td>OCR</td><td>Tesseract</td></tr>
+<tr><td>Word parsing</td><td>python-docx</td></tr>
+<tr><td>Excel processing</td><td>Pandas / OpenPyXL</td></tr>
+<tr><td>Embeddings</td><td>Local sentence-transformer model</td></tr>
+<tr><td>Vector search</td><td>FAISS</td></tr>
+<tr><td>Metadata</td><td>SQLite</td></tr>
+<tr><td>LLM runtime</td><td>llama.cpp</td></tr>
+<tr><td>Model format</td><td>GGUF</td></tr>
+<tr><td>Desktop interface</td><td>Tauri</td></tr>
+</tbody></table></div>
+<p>An application claiming offline operation should also ensure that document parsing, telemetry, embeddings and other relevant services do not silently send document content to external systems.</p>
+
+<div class="ch-part" id="c30-pv"><span class="ch-part-label">Part V</span> Document Processing Security</div>
+
+<h2 id="s30-87"><span class="sec-num">30.87</span> Important security risks</h2>
+<p>Document ingestion systems process untrusted files and text.</p>
+<div class="tbl"><table><thead><tr><th>Risk</th><th>Protection</th></tr></thead>
+<tbody>
+<tr><td>Fake file extension</td><td>Inspect signatures and actual file structure</td></tr>
+<tr><td>Malicious PDF</td><td>Isolate document parsing</td></tr>
+<tr><td>ZIP bomb</td><td>Enforce decompression and resource limits</td></tr>
+<tr><td>Path traversal</td><td>Generate controlled storage paths</td></tr>
+<tr><td>Malicious XML</td><td>Use hardened parsers</td></tr>
+<tr><td>Prompt injection</td><td>Treat document content as untrusted data</td></tr>
+<tr><td>Confidential data leakage</td><td>Enforce access policies</td></tr>
+<tr><td>Spreadsheet formula injection</td><td>Write untrusted values explicitly as text</td></tr>
+<tr><td>Untrusted macros</td><td>Do not execute macros</td></tr>
+<tr><td>Excessive processing</td><td>Limit pages, execution time and resources</td></tr>
+<tr><td>Unauthorized citations</td><td>Validate document permissions</td></tr>
+<tr><td>Untrusted Pickle data</td><td>Avoid unsafe deserialization</td></tr>
+</tbody></table></div>
+<h2 id="s30-88"><span class="sec-num">30.88</span> MIME type vs file extension vs magic bytes</h2>
+<p>Suppose a user uploads:</p>
+<pre class="code" data-lang="text"><code>agreement.pdf</code></pre>
+<p>The file name alone does not establish that it is actually a PDF.</p>
+<div class="tbl"><table><thead><tr><th>Detection mechanism</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Extension</td><td><code>.pdf</code></td></tr>
+<tr><td>Declared MIME type</td><td><code>application/pdf</code></td></tr>
+<tr><td>File signature</td><td><code>%PDF-</code></td></tr>
+<tr><td>Structural parsing</td><td>Confirm recognizable PDF structure</td></tr>
+</tbody></table></div>
+<p>No single detection method guarantees that a file is safe.</p>
+<p>File validation should combine these signals with resource limits and appropriate parser isolation.</p>
+
+<div class="ch-part" id="c30-pw"><span class="ch-part-label">Part W</span> Production Performance Optimization</div>
+
+<h2 id="s30-89"><span class="sec-num">30.89</span> CPU-bound vs I/O-bound document operations</h2>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Typical workload</th></tr></thead>
+<tbody>
+<tr><td>Download PDF from S3</td><td>I/O-bound</td></tr>
+<tr><td>Upload extracted JSON</td><td>I/O-bound</td></tr>
+<tr><td>PostgreSQL query</td><td>I/O-bound from application perspective</td></tr>
+<tr><td>External LLM API call</td><td>I/O-bound from application perspective</td></tr>
+<tr><td>OCR</td><td>Often CPU/GPU-intensive</td></tr>
+<tr><td>PDF image rendering</td><td>Often CPU-intensive</td></tr>
+<tr><td>Local embedding inference</td><td>CPU/GPU-intensive</td></tr>
+<tr><td>Local LLM inference</td><td>CPU/GPU-intensive</td></tr>
+<tr><td>Large-scale compression</td><td>Often CPU-intensive</td></tr>
+</tbody></table></div>
+<h3>Suitable execution mechanisms</h3>
+<div class="tbl"><table><thead><tr><th>Workload</th><th>Starting point</th></tr></thead>
+<tbody>
+<tr><td>Concurrent network requests</td><td>asyncio</td></tr>
+<tr><td>Blocking I/O libraries</td><td>Thread pool</td></tr>
+<tr><td>Independent CPU-intensive operations</td><td>Process pool or dedicated workers</td></tr>
+<tr><td>GPU inference</td><td>Bounded GPU workers and batching</td></tr>
+<tr><td>Long-running processing</td><td>Durable background jobs</td></tr>
+</tbody></table></div>
+<p>Do not run heavy OCR directly inside an asynchronous FastAPI endpoint's event-loop thread.</p>
+<h2 id="s30-90"><span class="sec-num">30.90</span> Pipeline bottleneck calculation</h2>
+<p>Suppose your processing infrastructure supports:</p>
+<div class="tbl"><table><thead><tr><th>Stage</th><th class="num">Capacity</th></tr></thead>
+<tbody>
+<tr><td>Download</td><td class="num">100 pages/sec</td></tr>
+<tr><td>Direct PDF extraction</td><td class="num">200 pages/sec</td></tr>
+<tr><td>OCR</td><td class="num">10 pages/sec</td></tr>
+<tr><td>LLM extraction</td><td class="num">30 pages/sec</td></tr>
+<tr><td>Persistence</td><td class="num">150 pages/sec</td></tr>
+</tbody></table></div>
+<p>If every page requires OCR, OCR limits throughput to approximately ten pages per second.</p>
+<p>However, suppose only 20% of pages require OCR.</p>
+<p>Then the OCR capacity corresponds to an overall input rate of:</p>
+<tex-block>10/0.20=50\text{ pages/sec}</tex-block>
+<p>Under these simplified assumptions, LLM extraction at 30 pages/sec becomes the next bottleneck.</p>
+<p>Selective OCR therefore changes both the processing cost and the pipeline's scalability characteristics.</p>
+<h2 id="s30-91"><span class="sec-num">30.91</span> Important document processing metrics</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Documents processed per hour</td><td>Throughput</td></tr>
+<tr><td>Pages processed per second</td><td>Page-level performance</td></tr>
+<tr><td>OCR routing rate</td><td>Proportion requiring OCR</td></tr>
+<tr><td>OCR CER</td><td>Character recognition error</td></tr>
+<tr><td>OCR WER</td><td>Word recognition error</td></tr>
+<tr><td>Field extraction accuracy</td><td>Structured output correctness</td></tr>
+<tr><td>Table extraction accuracy</td><td>Row and cell correctness</td></tr>
+<tr><td>JSON parsing failure rate</td><td>Malformed LLM outputs</td></tr>
+<tr><td>Schema validation failure rate</td><td>Invalid structured output</td></tr>
+<tr><td>Evidence verification rate</td><td>Grounded extracted information</td></tr>
+<tr><td>Duplicate detection rate</td><td>Redundant documents identified</td></tr>
+<tr><td>Cost per page</td><td>Processing expenditure</td></tr>
+<tr><td>Cost per successful document</td><td>End-to-end processing efficiency</td></tr>
+<tr><td>P95 processing latency</td><td>Slow-document performance</td></tr>
+<tr><td>Peak memory usage</td><td>Resource efficiency</td></tr>
+</tbody></table></div>
+<p>These could form the foundation of a document intelligence monitoring dashboard.</p>
+
+<div class="ch-part" id="c30-px"><span class="ch-part-label">Part X</span> Practical Coding Interview Questions</div>
+
+<h2 id="s30-92"><span class="sec-num">30.92</span> Practical coding interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q30-c1" data-level="Coding"><summary><span class="q-num">C1</span><span class="q-text">Count the pages in a PDF</span></summary><div class="ans"><pre class="code" data-lang="python"><code>import pymupdf
+
+with pymupdf.open("document.pdf") as document:
+    print(document.page_count)</code></pre></div></details>
+
+<details class="qa" id="q30-c2" data-level="Coding"><summary><span class="q-num">C2</span><span class="q-text">Extract text from a specific PDF page</span></summary><div class="ans"><pre class="code" data-lang="python"><code>with pymupdf.open("document.pdf") as document:
+
+    page = document[4]
+
+    print(page.get_text())</code></pre>
+<p>PDF page indexing here is zero-based, so index 4 represents the fifth page.</p></div></details>
+
+<details class="qa" id="q30-c3" data-level="Coding"><summary><span class="q-num">C3</span><span class="q-text">Extract all PDF files from a directory</span></summary><div class="ans"><pre class="code" data-lang="python"><code>from pathlib import Path
+
+pdf_files = Path("documents").rglob("*.pdf")
+
+for path in pdf_files:
+    print(path)</code></pre>
+<p><code>rglob()</code> recursively searches subdirectories.</p></div></details>
+
+<details class="qa" id="q30-c4" data-level="Coding"><summary><span class="q-num">C4</span><span class="q-text">Detect exact duplicate documents</span></summary><div class="ans"><pre class="code" data-lang="python"><code>seen = {}
+
+for path in Path("documents").rglob("*.pdf"):
+
+    digest = hash_file(path)
+
+    if digest in seen:
+
+        print({
+            "duplicate": str(path),
+            "original": str(seen[digest])
+        })
+
+    else:
+
+        seen[digest] = path</code></pre>
+<p>For millions of files, persist hash identities in a database rather than relying exclusively on an in-memory dictionary.</p></div></details>
+
+<details class="qa" id="q30-c5" data-level="Coding"><summary><span class="q-num">C5</span><span class="q-text">Convert JSONL to CSV incrementally</span></summary><div class="ans"><pre class="code" data-lang="python"><code>import csv
+import json
+
+fields = [
+    "document_id",
+    "court",
+    "case_number"
+]
+
+with open(
+    "input.jsonl",
+    encoding="utf-8"
+) as source:
+
+    with open(
+        "output.csv",
+        "w",
+        encoding="utf-8",
+        newline=""
+    ) as destination:
+
+        writer = csv.DictWriter(
+            destination,
+            fieldnames=fields
+        )
+
+        writer.writeheader()
+
+        for line in source:
+
+            if not line.strip():
+                continue
+
+            record = json.loads(line)
+
+            writer.writerow({
+                field: record.get(field)
+                for field in fields
+            })</code></pre></div></details>
+
+<details class="qa" id="q30-c6" data-level="Coding"><summary><span class="q-num">C6</span><span class="q-text">Extract monetary amounts using regex</span></summary><div class="ans"><pre class="code" data-lang="python"><code>import re
+
+text = """
+Monthly rent is Rs. 50,000.
+Security deposit is INR 2,00,000.
+"""
+
+amounts = re.findall(
+    r"(?:Rs\.?|INR|₹)\s*([\d,]+(?:\.\d+)?)",
+    text
+)
+
+print(amounts)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="python"><code>['50,000', '2,00,000']</code></pre>
+<p>Regex identifies candidate values. It does not establish whether a particular amount represents rent, deposit, tax or another financial concept.</p></div></details>
+
+<details class="qa" id="q30-c7" data-level="Coding"><summary><span class="q-num">C7</span><span class="q-text">Flatten nested JSON</span></summary><div class="ans"><pre class="code" data-lang="python"><code>def flatten_json(data, prefix=""):
+
+    result = {}
+
+    for key, value in data.items():
+
+        full_key = (
+            f"{prefix}.{key}"
+            if prefix else key
+        )
+
+        if isinstance(value, dict):
+
+            result.update(
+                flatten_json(
+                    value,
+                    full_key
+                )
+            )
+
+        else:
+
+            result[full_key] = value
+
+    return result</code></pre>
+<p>Input:</p>
+<pre class="code" data-lang="python"><code>{
+    "court": {
+        "name": "Supreme Court",
+        "id": "SC001"
+    }
+}</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="python"><code>{
+    "court.name": "Supreme Court",
+    "court.id": "SC001"
+}</code></pre>
+<p>This implementation flattens nested dictionaries while retaining lists as values.</p></div></details>
+
+
+<div class="ch-part" id="c30-py"><span class="ch-part-label">Part Y</span> Important Interview Questions and Answers</div>
+
+<h2 id="s30-93"><span class="sec-num">30.93</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q30-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is file handling?</span></summary><div class="ans"><p>Reading, writing and managing files programmatically.</p></div></details>
+
+<details class="qa" id="q30-2" data-level="Intermediate"><summary><span class="q-num">Q2</span><span class="q-text">Text vs binary files?</span></summary><div class="ans"><p>Text mode decodes bytes into characters; binary mode returns raw bytes.</p></div></details>
+
+<details class="qa" id="q30-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is UTF-8?</span></summary><div class="ans"><p>A variable-length Unicode character encoding.</p></div></details>
+
+<details class="qa" id="q30-4" data-level="Intermediate"><summary><span class="q-num">Q4</span><span class="q-text">Unicode vs UTF-8?</span></summary><div class="ans"><p>Unicode defines characters; UTF-8 defines their byte representation.</p></div></details>
+
+<details class="qa" id="q30-5" data-level="Intermediate"><summary><span class="q-num">Q5</span><span class="q-text">Why use the with statement?</span></summary><div class="ans"><p>To manage resources and ensure appropriate cleanup.</p></div></details>
+
+<details class="qa" id="q30-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is CSV?</span></summary><div class="ans"><p>A delimited plain-text tabular data format.</p></div></details>
+
+<details class="qa" id="q30-7" data-level="Intermediate"><summary><span class="q-num">Q7</span><span class="q-text">How do you process large CSV files?</span></summary><div class="ans"><p>Use incremental iteration or bounded Pandas chunks.</p></div></details>
+
+<details class="qa" id="q30-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is JSON?</span></summary><div class="ans"><p>A text-based structured data representation.</p></div></details>
+
+<details class="qa" id="q30-9" data-level="Intermediate"><summary><span class="q-num">Q9</span><span class="q-text">JSON load vs loads?</span></summary><div class="ans"><p>Parse a file-like object versus a JSON string or bytes.</p></div></details>
+
+<details class="qa" id="q30-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is serialization?</span></summary><div class="ans"><p>Convert application data into a transferable or storable representation.</p></div></details>
+
+<details class="qa" id="q30-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is JSONL?</span></summary><div class="ans"><p>A format containing independent JSON values on separate lines.</p></div></details>
+
+<details class="qa" id="q30-12" data-level="Intermediate"><summary><span class="q-num">Q12</span><span class="q-text">Why use JSONL for batch processing?</span></summary><div class="ans"><p>It supports incremental record reading and writing.</p></div></details>
+
+<details class="qa" id="q30-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is XML?</span></summary><div class="ans"><p>A hierarchical markup format.</p></div></details>
+
+<details class="qa" id="q30-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is YAML?</span></summary><div class="ans"><p>A human-readable data serialization format often used for configuration.</p></div></details>
+
+<details class="qa" id="q30-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is PyMuPDF?</span></summary><div class="ans"><p>A library for PDF extraction, rendering and manipulation.</p></div></details>
+
+<details class="qa" id="q30-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is pdfplumber?</span></summary><div class="ans"><p>A library for detailed PDF text and table extraction.</p></div></details>
+
+<details class="qa" id="q30-17" data-level="Intermediate"><summary><span class="q-num">Q17</span><span class="q-text">What is pypdf?</span></summary><div class="ans"><p>A library for PDF manipulation, including splitting and merging.</p></div></details>
+
+<details class="qa" id="q30-18" data-level="Intermediate"><summary><span class="q-num">Q18</span><span class="q-text">Digital vs scanned PDF?</span></summary><div class="ans"><p>Digital PDFs contain usable text objects; scanned PDFs may contain only page images.</p></div></details>
+
+<details class="qa" id="q30-19" data-level="Intermediate"><summary><span class="q-num">Q19</span><span class="q-text">What is OCR?</span></summary><div class="ans"><p>Recognition of text appearing in images.</p></div></details>
+
+<details class="qa" id="q30-20" data-level="Intermediate"><summary><span class="q-num">Q20</span><span class="q-text">What is Tesseract?</span></summary><div class="ans"><p>An open-source OCR engine.</p></div></details>
+
+<details class="qa" id="q30-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">What is deskewing?</span></summary><div class="ans"><p>Correcting tilted document images.</p></div></details>
+
+<details class="qa" id="q30-22" data-level="Intermediate"><summary><span class="q-num">Q22</span><span class="q-text">What is DPI?</span></summary><div class="ans"><p>A measure of image or rendering resolution.</p></div></details>
+
+<details class="qa" id="q30-23" data-level="Intermediate"><summary><span class="q-num">Q23</span><span class="q-text">What is CER?</span></summary><div class="ans"><p>Character-level recognition error rate based on edit distance.</p></div></details>
+
+<details class="qa" id="q30-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">What is WER?</span></summary><div class="ans"><p>Word-level recognition error rate.</p></div></details>
+
+<details class="qa" id="q30-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">What is layout analysis?</span></summary><div class="ans"><p>Identification of structural and spatial document elements.</p></div></details>
+
+<details class="qa" id="q30-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">What is a bounding box?</span></summary><div class="ans"><p>Coordinates describing the location of a document element.</p></div></details>
+
+<details class="qa" id="q30-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">What is AWS Textract?</span></summary><div class="ans"><p>A managed service for text and structured document extraction.</p></div></details>
+
+<details class="qa" id="q30-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">What is document classification?</span></summary><div class="ans"><p>Determining the document's category.</p></div></details>
+
+<details class="qa" id="q30-29" data-level="Intermediate"><summary><span class="q-num">Q29</span><span class="q-text">What is IDP?</span></summary><div class="ans"><p>End-to-end automation that converts documents into validated usable information.</p></div></details>
+
+<details class="qa" id="q30-30" data-level="Intermediate"><summary><span class="q-num">Q30</span><span class="q-text">OCR vs IDP?</span></summary><div class="ans"><p>OCR recognizes text; IDP includes classification, extraction, validation and downstream processing.</p></div></details>
+
+<details class="qa" id="q30-31" data-level="Intermediate"><summary><span class="q-num">Q31</span><span class="q-text">What is chunking?</span></summary><div class="ans"><p>Dividing content into smaller processing units.</p></div></details>
+
+<details class="qa" id="q30-32" data-level="Intermediate"><summary><span class="q-num">Q32</span><span class="q-text">Why use chunk overlap?</span></summary><div class="ans"><p>To preserve information crossing chunk boundaries.</p></div></details>
+
+<details class="qa" id="q30-33" data-level="Advanced"><summary><span class="q-num">Q33</span><span class="q-text">What is map-reduce document analysis?</span></summary><div class="ans"><p>Process separate chunks and combine intermediate results.</p></div></details>
+
+<details class="qa" id="q30-34" data-level="Advanced"><summary><span class="q-num">Q34</span><span class="q-text">What is document deduplication?</span></summary><div class="ans"><p>Identify and resolve redundant document representations.</p></div></details>
+
+<details class="qa" id="q30-35" data-level="Advanced"><summary><span class="q-num">Q35</span><span class="q-text">What is a presigned URL?</span></summary><div class="ans"><p>A signed, time-limited URL authorizing an applicable storage operation.</p></div></details>
+
+<details class="qa" id="q30-36" data-level="Advanced"><summary><span class="q-num">Q36</span><span class="q-text">What is multipart uploading?</span></summary><div class="ans"><p>Uploading a large object in multiple parts.</p></div></details>
+
+<details class="qa" id="q30-37" data-level="Advanced"><summary><span class="q-num">Q37</span><span class="q-text">How do you extract tables from PDFs?</span></summary><div class="ans"><p>Use layout-aware extraction, table parsing and OCR where required.</p></div></details>
+
+<details class="qa" id="q30-38" data-level="Advanced"><summary><span class="q-num">Q38</span><span class="q-text">How do you validate LLM extraction?</span></summary><div class="ans"><p>Apply parsing, schema, business-rule and evidence validation.</p></div></details>
+
+<details class="qa" id="q30-39" data-level="Advanced"><summary><span class="q-num">Q39</span><span class="q-text">How do you process confidential documents?</span></summary><div class="ans"><p>Enforce authorization, appropriate infrastructure, encryption and controlled model access.</p></div></details>
+
+<details class="qa" id="q30-40" data-level="Advanced"><summary><span class="q-num">Q40</span><span class="q-text">How do you optimize document processing?</span></summary><div class="ans"><p>Selective OCR, deduplication, bounded concurrency, caching and appropriate model routing.</p></div></details>
+
+
+<div class="ch-part" id="c30-pz"><span class="ch-part-label">Part Z</span> Scenario-Based Interview Questions</div>
+
+<h2 id="s30-94"><span class="sec-num">30.94</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q30-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Your PDF extractor returns empty text</span></summary><div class="ans"><p>I would first determine whether the PDF contains a usable text layer or consists primarily of scanned images. For image-only pages, I would render them at an appropriate resolution and apply OCR. I would assess the extracted text quality and preserve page-level metadata for traceability.</p></div></details>
+
+<details class="qa" id="q30-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your OCR pipeline takes too much time</span></summary><div class="ans"><p>I would first avoid unnecessary OCR by distinguishing digital pages from scanned pages.</p>
+<p>I would benchmark image resolution, preprocessing configurations, OCR engines and worker concurrency. I would also cache previously extracted content and monitor memory usage to identify the actual bottleneck.</p></div></details>
+
+<details class="qa" id="q30-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Your LLM reverses appellant and respondent</span></summary><div class="ans"><p>I would improve the extraction schema and supply explicit role definitions.</p>
+<p>I would preserve source headings and contextual text, request supporting evidence for each party role and validate extracted roles against authoritative metadata where available.</p>
+<p>For ambiguous cases, I would flag uncertainty rather than force a potentially incorrect answer.</p></div></details>
+
+<details class="qa" id="q30-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">A 500 MB PDF causes your FastAPI service to crash</span></summary><div class="ans"><p>I would introduce infrastructure-level upload limits, stream the file into controlled storage and avoid loading its complete content into memory.</p>
+<p>Heavy parsing and OCR would run through dedicated background workers with execution limits.</p>
+<p>I would process pages incrementally and persist intermediate outputs to support recovery.</p></div></details>
+
+<details class="qa" id="q30-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">How would you ensure accurate invoice extraction?</span></summary><div class="ans"><p>I would classify the document and select the appropriate structured schema.</p>
+<p>After text and layout extraction, I would use an LLM or document model to extract required fields.</p>
+<p>I would then validate data types, invoice totals, dates, currency, vendor identifiers and supporting evidence.</p>
+<p>Uncertain or inconsistent records would enter a review workflow.</p></div></details>
+
+<details class="qa" id="q30-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Users repeatedly analyze the same document</span></summary><div class="ans"><p>I would compute a stable content identity and cache the validated extracted representation.</p>
+<p>Subsequent authorized requests could reuse the extraction and relevant embeddings.</p>
+<p>The cache would account for parser versions, OCR configuration and relevant schema versions to support invalidation when processing changes.</p></div></details>
+
+<details class="qa" id="q30-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">How would you extract information from a contract with hundreds of pages?</span></summary><div class="ans"><p>I would preserve section headings, paragraph boundaries and page metadata during extraction.</p>
+<p>For focused questions, I would use appropriate retrieval techniques.</p>
+<p>For exhaustive obligations or clause extraction, I would process the complete required document scope using section-aware chunking and structured aggregation.</p>
+<p>Every important finding would include verifiable evidence.</p></div></details>
+
+<details class="qa" id="q30-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">How would you prevent hallucinations in document analysis?</span></summary><div class="ans"><p>I would ground extraction in source content and use explicit structured output schemas.</p>
+<p>I would request null for unavailable information, preserve citations and validate critical fields against the original text.</p>
+<p>Where deterministic business rules exist, I would implement them in Python rather than relying on the model's judgement alone.</p></div></details>
+
+<h2 id="s30-95"><span class="sec-num">30.95</span> Relating this chapter to practical experience</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>Project work provides relevant examples for nearly every major concept in this chapter.</p></aside>
+<div class="tbl"><table><thead><tr><th>Example project or feature</th><th>Document-processing concept</th></tr></thead>
+<tbody>
+<tr><td>document-analysis narrative mode</td><td>Large-document analysis</td></tr>
+<tr><td>document-analysis tabular mode</td><td>Structured field extraction</td></tr>
+<tr><td>Rental agreement comparisons</td><td>Schema-based extraction</td></tr>
+<tr><td>800-page bank statement analysis</td><td>Exhaustive document processing</td></tr>
+<tr><td>Scanned document benchmarks</td><td>OCR evaluation</td></tr>
+<tr><td>Text document benchmarks</td><td>Direct text extraction</td></tr>
+<tr><td>AWS S3 extracted documents</td><td>Persistent document representations</td></tr>
+<tr><td><code>ExtractedDoc</code></td><td>Structured document abstraction</td></tr>
+<tr><td>Piece-meal processing</td><td>Large-document routing</td></tr>
+<tr><td>Overlapping tokens</td><td>Chunk boundary preservation</td></tr>
+<tr><td>Claude narrative batches</td><td>Parallel document analysis</td></tr>
+<tr><td>Bedrock Knowledge Base</td><td>Retrieval-augmented generation</td></tr>
+<tr><td>Citation extraction</td><td>Evidence-backed answers</td></tr>
+<tr><td>S3 presigned links</td><td>Controlled source access</td></tr>
+<tr><td>Judicial metadata</td><td>Structured document extraction</td></tr>
+<tr><td>Nemotron analysis</td><td>Large-scale semantic extraction</td></tr>
+<tr><td>JSON error repair</td><td>Structured output recovery</td></tr>
+<tr><td>Canonical document mapping</td><td>Document deduplication</td></tr>
+<tr><td>Contract management</td><td>DOCX and PDF lifecycle processing</td></tr>
+<tr><td>OnlyOffice integration</td><td>Editable document workflows</td></tr>
+<tr><td>A local offline LLM application</td><td>Local document intelligence</td></tr>
+</tbody></table></div>
+<h3>Interview-ready explanation</h3>
+<blockquote class="sample"><p>I have experience working with AI-powered document analysis in legal technology applications involving PDFs, structured metadata and large unstructured documents.</p>
+<p>My work includes document retrieval, narrative and tabular analysis, chunking, batch processing, structured LLM responses and citation extraction.</p>
+<p>For large-scale document intelligence, I understand how to combine direct text extraction, selective OCR, layout preservation, document classification and structured AI extraction.</p>
+<p>I would validate extracted information using Pydantic schemas, deterministic business rules and source evidence before storing it in downstream systems.</p>
+<p>I also consider deduplication, caching, bounded concurrency, asynchronous execution and processing-state persistence to improve reliability and reduce unnecessary inference costs.</p></blockquote>
+<p>When presenting this experience, distinguish functionality you have implemented from proposed IDP enhancements.</p>
+<h2 id="s30-96"><span class="sec-num">30.96</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Concept</th><th>Remember it as</th></tr></thead>
+<tbody>
+<tr><td>File handling</td><td>Read and write information</td></tr>
+<tr><td>UTF-8</td><td>Unicode character encoding</td></tr>
+<tr><td>CSV</td><td>Delimited tabular data</td></tr>
+<tr><td>JSON</td><td>Structured data representation</td></tr>
+<tr><td>JSONL</td><td>One JSON value per line</td></tr>
+<tr><td>Serialization</td><td>Convert objects into storable representations</td></tr>
+<tr><td>XML</td><td>Hierarchical markup</td></tr>
+<tr><td>YAML</td><td>Human-readable configuration</td></tr>
+<tr><td>PyMuPDF</td><td>PDF extraction and rendering</td></tr>
+<tr><td>pdfplumber</td><td>PDF table extraction</td></tr>
+<tr><td>pypdf</td><td>PDF manipulation</td></tr>
+<tr><td>ReportLab</td><td>Generate PDF reports</td></tr>
+<tr><td>python-docx</td><td>Word document processing</td></tr>
+<tr><td>OCR</td><td>Image to text</td></tr>
+<tr><td>Tesseract</td><td>Local OCR engine</td></tr>
+<tr><td>Textract</td><td>Managed document analysis</td></tr>
+<tr><td>DPI</td><td>Image resolution</td></tr>
+<tr><td>Deskewing</td><td>Correct tilted scans</td></tr>
+<tr><td>CER</td><td>Character recognition error</td></tr>
+<tr><td>WER</td><td>Word recognition error</td></tr>
+<tr><td>Bounding box</td><td>Element coordinates</td></tr>
+<tr><td>Layout analysis</td><td>Preserve document structure</td></tr>
+<tr><td>IDP</td><td>Intelligent Document Processing</td></tr>
+<tr><td>Chunking</td><td>Divide large content</td></tr>
+<tr><td>Overlap</td><td>Preserve chunk boundaries</td></tr>
+<tr><td>Map-reduce</td><td>Process and combine chunks</td></tr>
+<tr><td>SHA-256</td><td>Binary content fingerprint</td></tr>
+<tr><td>Presigned URL</td><td>Temporary authorized object access</td></tr>
+<tr><td>Evidence validation</td><td>Verify extracted facts against sources</td></tr>
+</tbody></table></div>
+<h2 id="s30-97"><span class="sec-num">30.97</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead>
+<tbody>
+<tr><td>Python file handling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>CSV and JSON processing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>JSONL processing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>PDF text extraction</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>PyMuPDF</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Scanned vs digital PDFs</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>OCR fundamentals</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Selective OCR</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>PDF table extraction</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Intelligent Document Processing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Structured LLM extraction</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Schema and evidence validation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Document chunking</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Large-document processing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>S3 integration</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Document-processing optimization</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Document deduplication and caching</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Document classification</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>AWS Textract</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>DOCX processing</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>OCR evaluation metrics</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Layout-aware document models</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>PDF report generation</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>XML and YAML</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Document security</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Advanced OCR model architectures</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<p>The code examples are educational and have not been independently executed. Thresholds, performance figures and costs are illustrative. Library-specific compatibility, parser licensing and deployment requirements should be verified before production implementation.</p>
+<h2 id="s30-98"><span class="sec-num">30.98</span> The most important takeaway</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>FILE PARSERS
+    → Extract existing structured information
+
+OCR
+    → Recognize text from scanned images
+
+LAYOUT ANALYSIS
+    → Preserve document structure
+
+CLASSIFICATION
+    → Determine document type
+
+CHUNKING
+    → Prepare large documents for processing
+
+LLM
+    → Extract and interpret semantic information
+
+PYDANTIC
+    → Validate structured outputs
+
+PYTHON / SQL
+    → Calculate and verify numerical information
+
+EVIDENCE VALIDATION
+    → Ground results in original documents
+
+S3 / POSTGRESQL
+    → Persist documents and extracted information
+
+CACHING / DEDUPLICATION
+    → Reduce redundant processing
+
+QUEUES / WORKERS
+    → Enable scalable document automation</code></pre>
+</figure>
+<aside class="callout remember"><p>A strong AI Engineer should know how to transform unstructured documents into reliable, searchable, structured and actionable information—not simply upload a PDF to an LLM.</p></aside>

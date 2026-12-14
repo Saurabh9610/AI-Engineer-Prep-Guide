@@ -1,0 +1,892 @@
+<p>Imagine you are building an AI business assistant that employees use every day. On Monday, an employee tells the assistant that their company follows an April–March financial year. On Friday, the employee asks for a financial year performance report.</p>
+<p>Should the employee have to explain the financial year definition again? Ideally, no. This is where <strong>agent memory and context management</strong> become important.</p>
+<aside class="callout tip" data-title="Connect to your experience"><p>This chapter is particularly relevant to a local-LLM project such as OfflineLM and to an LLM-powered document interaction system, where conversation history, session management, context limitations and follow-up questions are important architectural considerations.</p></aside>
+<p>We cover memory types, memory storage, retrieval strategies, context compression, memory frameworks, local LLM memory management and practical Python implementations.</p>
+
+<div class="ch-part" id="c9-pa"><span class="ch-part-label">Part A</span> Memory fundamentals</div>
+
+<h2 id="s9-1"><span class="sec-num">9.1</span> What is memory in an AI agent?</h2>
+<p>Agent memory is a mechanism that allows an AI application to retain, retrieve and reuse information from previous interactions, tasks and experiences. A standard LLM inference request does not automatically retain information from previous independent requests.</p>
+<h3>Without memory</h3>
+<pre class="code" data-lang="text"><code>Request 1:
+
+User: My company follows an April–March financial year.
+Assistant: Understood.
+
+Request 2:
+
+User: Generate a financial year report.
+Assistant: Which financial year does your company follow?</code></pre>
+<h3>With memory</h3>
+<figure class="fig">
+<ol class="flow">
+<li>Request 1</li>
+<li>Extract relevant business preference</li>
+<li>Store financial year definition</li>
+<li>Request 2</li>
+<li>Retrieve relevant memory</li>
+<li>Construct context</li>
+<li>Generate financial year report</li>
+</ol>
+<figcaption>Memory extraction, storage and retrieval across requests</figcaption>
+</figure>
+<p>The application remembers the relevant information and supplies it to the model when necessary.</p>
+
+<h2 id="s9-2"><span class="sec-num">9.2</span> Is an LLM stateful or stateless?</h2>
+<p>A typical independent LLM inference request is stateless with respect to previous requests unless the application or provider supplies conversation state. Suppose you make two separate API calls.</p>
+<pre class="code" data-lang="python" data-file="stateless.py"><code>llm_call("My name is Rahul.")</code></pre>
+<pre class="code" data-lang="python" data-file="stateless.py"><code>llm_call("What is my name?")</code></pre>
+<p>The second request does not necessarily know what happened in the first request. To maintain continuity, the application must provide relevant history or use a provider-managed conversation mechanism.</p>
+<pre class="code" data-lang="python" data-file="stateless.py"><code>messages = [
+    {
+        "role": "user",
+        "content": "My name is Rahul."
+    },
+    {
+        "role": "assistant",
+        "content": "Hello Rahul."
+    },
+    {
+        "role": "user",
+        "content": "What is my name?"
+    }
+]</code></pre>
+<p>Now the model can answer using the supplied context.</p>
+<aside class="callout tip"><p><strong>Important interview point:</strong> remembering information through conversation history does not mean the LLM's weights have been updated.</p></aside>
+
+<h2 id="s9-3"><span class="sec-num">9.3</span> Memory vs context vs state vs knowledge</h2>
+<p>These terms are related but serve different purposes.</p>
+<div class="tbl revision-block"><table><thead><tr><th>Concept</th><th>Meaning</th><th>Example</th></tr></thead><tbody>
+<tr><td>Context</td><td>Information currently supplied to the LLM</td><td>Current messages and retrieved documents</td></tr>
+<tr><td>Memory</td><td>Information retained for future use</td><td>User prefers Excel reports</td></tr>
+<tr><td>State</td><td>Current status of a task or workflow</td><td>Report awaiting approval</td></tr>
+<tr><td>Knowledge</td><td>Facts accessible to the application</td><td>Company HR policies</td></tr>
+<tr><td>Model parameters</td><td>Information encoded through training</td><td>General language patterns</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<p>A user asks an AI assistant:</p>
+<blockquote><p>Generate the same sales report as last month, but include the southern region.</p></blockquote>
+<p>The application may use:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Information</th></tr></thead><tbody>
+<tr><td>Memory</td><td>User prefers Excel reports</td></tr>
+<tr><td>Context</td><td>Current question and previous report details</td></tr>
+<tr><td>State</td><td>Current report generation progress</td></tr>
+<tr><td>Knowledge</td><td>Company sales definitions and reporting policies</td></tr>
+<tr><td>Tools</td><td>PostgreSQL queries and Excel generation</td></tr>
+</tbody></table></div>
+<p>These components work together to complete the task.</p>
+
+<div class="ch-part" id="c9-pb"><span class="ch-part-label">Part B</span> Types of agent memory</div>
+
+<h2 id="s9-4"><span class="sec-num">9.4</span> Short-term memory</h2>
+<p>Short-term memory retains information required for the current conversation or execution.</p>
+<h3>Example</h3>
+<pre class="code" data-lang="text"><code>User: What was November's revenue?
+
+Assistant: ₹50 lakh.
+
+User: What were the expenses?
+
+Assistant: ₹35 lakh.
+
+User: Calculate the profit.</code></pre>
+<p>The application must preserve enough context to understand that the third question refers to November's revenue and expenses.</p>
+<h3>Characteristics</h3>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Description</th></tr></thead><tbody>
+<tr><td>Lifetime</td><td>Current conversation or task</td></tr>
+<tr><td>Storage</td><td>In-memory structures, Redis or database</td></tr>
+<tr><td>Retrieval</td><td>Session-based</td></tr>
+<tr><td>Purpose</td><td>Maintain conversation continuity</td></tr>
+<tr><td>Scope</td><td>Usually one execution or conversation</td></tr>
+</tbody></table></div>
+
+<h2 id="s9-5"><span class="sec-num">9.5</span> Long-term memory</h2>
+<p>Long-term memory retains information across multiple conversations or tasks.</p>
+<h3>Example</h3>
+<pre class="code" data-lang="json"><code>{
+  "user_id": "user_101",
+  "preferences": {
+    "report_format": "Excel",
+    "currency": "INR",
+    "financial_year_start": "April",
+    "reporting_style": "concise"
+  }
+}</code></pre>
+<p>Whenever the user requests a business report, relevant preferences can be retrieved.</p>
+<h3>Short-term vs long-term memory</h3>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Short-term</th><th>Long-term</th></tr></thead><tbody>
+<tr><td>Duration</td><td>Current session</td><td>Across sessions</td></tr>
+<tr><td>Information</td><td>Recent conversation</td><td>Persistent facts and preferences</td></tr>
+<tr><td>Storage</td><td>RAM, Redis, database</td><td>PostgreSQL, vector database, graph database</td></tr>
+<tr><td>Retrieval</td><td>Session ID</td><td>User identity, semantic search, metadata</td></tr>
+<tr><td>Example</td><td>Current report period</td><td>Preferred report format</td></tr>
+</tbody></table></div>
+
+<h2 id="s9-6"><span class="sec-num">9.6</span> Episodic memory</h2>
+<p>Episodic memory stores information about previous events, experiences and completed tasks. Think of it as remembering what happened previously.</p>
+<h3>Example</h3>
+<pre class="code" data-lang="json"><code>{
+  "event": "monthly_report_generation",
+  "date": "2026-11-01",
+  "task": "Generate October sales report",
+  "outcome": "completed",
+  "issue": "Duplicate transaction records",
+  "resolution": "Deduplicate using transaction_id"
+}</code></pre>
+<p>When a similar task occurs, the agent can retrieve the previous experience and consider the same validation strategy.</p>
+<h3>Business applications</h3>
+<p>Episodic memory is useful for recurring reports, previous customer support resolutions, historical troubleshooting, workflow improvements and repeated operational tasks.</p>
+
+<h2 id="s9-7"><span class="sec-num">9.7</span> Semantic memory</h2>
+<p>Semantic memory stores facts, definitions and relationships.</p>
+<h3>Example</h3>
+<pre class="code" data-lang="json"><code>{
+  "company_currency": "INR",
+  "financial_year_start": "April",
+  "profit_formula": "revenue - expenses",
+  "revenue_source": "approved_financial_ledger",
+  "sales_target_threshold": 80
+}</code></pre>
+<p>Semantic memory is not primarily concerned with when a fact was learned. It focuses on retaining the fact itself.</p>
+<aside class="callout prod"><p>For enterprise applications, authoritative business definitions should normally be maintained in controlled configuration or knowledge systems rather than accepted automatically from arbitrary conversations.</p></aside>
+
+<h2 id="s9-8"><span class="sec-num">9.8</span> Procedural memory</h2>
+<p>Procedural memory contains instructions about how to perform a task.</p>
+<h3>Example</h3>
+<pre class="code" data-lang="text"><code>Monthly MIS Reporting Procedure:
+
+1. Retrieve finalized sales transactions.
+2. Retrieve approved operating expenses.
+3. Remove duplicate records.
+4. Calculate business KPIs.
+5. Identify performance deviations.
+6. Generate executive summary.
+7. Validate numerical claims.
+8. Obtain required approval.
+9. Publish report.</code></pre>
+<p>The agent retrieves this procedure when asked to generate a monthly report. Procedural memory can be represented using system prompts, reusable skills, workflow definitions, business rules or standard operating procedures.</p>
+<p>This concept is also important when we discuss agent skills in <a class="xref" href="#ch10">Chapter 10</a>.</p>
+
+<h2 id="s9-9"><span class="sec-num">9.9</span> Working memory</h2>
+<p>Working memory contains intermediate information that the agent needs while solving a problem. Suppose an agent is investigating profitability.</p>
+<pre class="code" data-lang="json"><code>{
+  "current_objective": "Investigate November profitability",
+  "retrieved_metrics": {
+    "revenue": 3500000,
+    "expenses": 3100000,
+    "profit": 400000
+  },
+  "completed_actions": [
+    "retrieve_revenue",
+    "retrieve_expenses"
+  ],
+  "next_action": "compare_previous_month"
+}</code></pre>
+<p>This information is necessary while the task is running but may not need to be retained indefinitely.</p>
+<h3>Complete memory classification</h3>
+<div class="tbl revision-block"><table><thead><tr><th>Memory type</th><th>Remembers</th><th>Example</th></tr></thead><tbody>
+<tr><td>Short-term</td><td>Current conversation</td><td>User's current question</td></tr>
+<tr><td>Long-term</td><td>Persistent information</td><td>User prefers INR</td></tr>
+<tr><td>Episodic</td><td>Past experiences</td><td>Previous reporting failure</td></tr>
+<tr><td>Semantic</td><td>Facts and definitions</td><td>Company's financial year</td></tr>
+<tr><td>Procedural</td><td>How to perform tasks</td><td>Invoice processing procedure</td></tr>
+<tr><td>Working</td><td>Intermediate results</td><td>Current KPI calculations</td></tr>
+</tbody></table></div>
+<p>These categories overlap. For example, episodic, semantic and procedural information can all be stored as long-term memory.</p>
+
+<div class="ch-part" id="c9-pc"><span class="ch-part-label">Part C</span> Conversation memory strategies</div>
+
+<h2 id="s9-10"><span class="sec-num">9.10</span> Conversation buffer memory</h2>
+<p>Conversation buffer memory stores the complete conversation history.</p>
+<pre class="code" data-lang="python" data-file="buffer_memory.py"><code>messages = []
+
+messages.append({
+    "role": "user",
+    "content": "What was November revenue?"
+})
+
+messages.append({
+    "role": "assistant",
+    "content": "₹50 lakh."
+})
+
+messages.append({
+    "role": "user",
+    "content": "What about expenses?"
+})</code></pre>
+<p>Every new request includes the entire message history.</p>
+<h3>Advantages and disadvantages</h3>
+<div class="tbl"><table><thead><tr><th>Advantages</th><th>Disadvantages</th></tr></thead><tbody>
+<tr><td>Simple implementation</td><td>Context grows continuously</td></tr>
+<tr><td>Preserves conversation details</td><td>Increased token consumption</td></tr>
+<tr><td>No summarization loss</td><td>Higher processing cost</td></tr>
+<tr><td>Easy debugging</td><td>Eventually exceeds context limits</td></tr>
+</tbody></table></div>
+<p>Suppose a conversation contains 100 exchanges and each exchange averages 500 tokens.</p>
+<tex-block>100 \times 500 = 50{,}000\text{ tokens}</tex-block>
+<p>The application may repeatedly send thousands of tokens that are irrelevant to the current question.</p>
+
+<h2 id="s9-11"><span class="sec-num">9.11</span> Sliding-window memory</h2>
+<p>Sliding-window memory retains only the most recent messages or conversation turns.</p>
+<pre class="code" data-lang="python" data-file="window_memory.py"><code>class WindowMemory:
+
+    def __init__(self, max_messages=10):
+
+        self.max_messages = max_messages
+        self.messages = []
+
+    def add_message(self, role, content):
+
+        self.messages.append({
+            "role": role,
+            "content": content
+        })
+
+        self.messages = self.messages[
+            -self.max_messages:
+        ]
+
+    def get_context(self):
+
+        return self.messages.copy()</code></pre>
+<h3>Example</h3>
+<pre class="code" data-lang="text"><code>Conversation:
+M1 → M2 → M3 → M4 → M5 → M6 → M7
+
+Window size: 3
+
+Active context:
+M5 → M6 → M7</code></pre>
+<h3>Limitation</h3>
+<p>Important information mentioned earlier may disappear from the active context.</p>
+<aside class="callout warn"><p>For tool-enabled agents, trimming must also preserve complete tool-call and tool-result groups. Removing individual messages indiscriminately can produce invalid conversation histories.</p></aside>
+
+<h2 id="s9-12"><span class="sec-num">9.12</span> Token-buffer memory</h2>
+<p>Rather than limiting the number of messages, token-buffer memory limits the total tokens retained in the conversation. Consider:</p>
+<div class="tbl"><table><thead><tr><th>Message</th><th class="num">Tokens</th></tr></thead><tbody>
+<tr><td>Message 1</td><td class="num">200</td></tr>
+<tr><td>Message 2</td><td class="num">3,000</td></tr>
+<tr><td>Message 3</td><td class="num">100</td></tr>
+<tr><td>Message 4</td><td class="num">500</td></tr>
+</tbody></table></div>
+<p>A five-message limit does not guarantee that the context fits within the model's input budget. Token-based limits are more suitable for managing model context windows.</p>
+<pre class="code" data-lang="python" data-file="token_buffer.py"><code>def trim_messages(messages, count_tokens, budget):
+
+    selected = []
+    used_tokens = 0
+
+    for message in reversed(messages):
+
+        tokens = count_tokens(
+            message["content"]
+        )
+
+        if used_tokens + tokens &gt; budget:
+            break
+
+        selected.append(message)
+
+        used_tokens += tokens
+
+    return list(reversed(selected))</code></pre>
+<p>This simplified implementation is suitable for plain text conversations. Production implementations should account for message formatting, tool definitions, tool results and model-specific token overhead.</p>
+
+<h2 id="s9-13"><span class="sec-num">9.13</span> Summary memory</h2>
+<p>Summary memory compresses older conversation history into a concise representation.</p>
+<h3>Original conversation</h3>
+<pre class="code" data-lang="text"><code>User: Our company has three regions.
+
+User: West, South and North.
+
+User: West generated ₹20 lakh last month.
+
+User: South generated ₹15 lakh.
+
+User: North generated ₹10 lakh.
+
+User: I prefer Excel reports.</code></pre>
+<h3>Generated summary</h3>
+<pre class="code" data-lang="text"><code>The company operates in West, South and North regions.
+Previous monthly revenue was ₹20 lakh, ₹15 lakh and
+₹10 lakh respectively. The user prefers Excel reports.</code></pre>
+<p>Instead of passing every older message, the application passes the summary.</p>
+<h3>Architecture</h3>
+<figure class="fig">
+<ol class="flow">
+<li>Conversation History</li>
+<li>Token Threshold Reached</li>
+<li>Summarize Older Messages</li>
+<li>Store Summary</li>
+<li>Keep Recent Messages</li>
+<li>Construct LLM Context</li>
+</ol>
+<figcaption>Summary memory pipeline</figcaption>
+</figure>
+<h3>Advantages and limitations</h3>
+<div class="tbl"><table><thead><tr><th>Advantage</th><th>Limitation</th></tr></thead><tbody>
+<tr><td>Reduces token consumption</td><td>Can lose important details</td></tr>
+<tr><td>Supports longer conversations</td><td>Requires additional processing</td></tr>
+<tr><td>Preserves broad context</td><td>Summary may introduce inaccuracies</td></tr>
+<tr><td>Reduces prompt size</td><td>Repeated summarization can compound errors</td></tr>
+</tbody></table></div>
+<aside class="callout warn"><p>For important financial figures, legal clauses or transaction details, preserve original records and source references instead of relying entirely on generated summaries.</p></aside>
+
+<h2 id="s9-14"><span class="sec-num">9.14</span> Hybrid conversation memory</h2>
+<p>A practical conversation system often combines multiple strategies.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Complete Conversation
+          ↓
+┌───────────────────────────┐
+│ Older conversation summary│
+│ Recent conversation turns │
+│ Relevant historical memory│
+│ Current task state        │
+│ Retrieved source evidence │
+└───────────────────────────┘
+          ↓
+        LLM</code></pre>
+<figcaption>Hybrid conversation memory</figcaption>
+</figure>
+<h3>Comparison</h3>
+<div class="tbl revision-block"><table><thead><tr><th>Strategy</th><th>Best suited for</th></tr></thead><tbody>
+<tr><td>Full buffer</td><td>Short conversations</td></tr>
+<tr><td>Sliding window</td><td>Recent conversational continuity</td></tr>
+<tr><td>Token buffer</td><td>Controlled context consumption</td></tr>
+<tr><td>Summary memory</td><td>Long conversations</td></tr>
+<tr><td>Vector memory</td><td>Retrieving relevant historical information</td></tr>
+<tr><td>Hybrid memory</td><td>Production assistants and agents</td></tr>
+</tbody></table></div>
+
+<div class="ch-part" id="c9-pd"><span class="ch-part-label">Part D</span> Vector-based memory</div>
+
+<h2 id="s9-15"><span class="sec-num">9.15</span> What is vector memory?</h2>
+<p>Vector memory stores information as embeddings and retrieves it according to semantic relevance. Unlike ordinary conversation history, which is typically retrieved chronologically, vector memory retrieves information based on its relationship to the current request.</p>
+<h3>Example stored memories</h3>
+<pre class="code" data-lang="text"><code>Memory 1: User prefers Excel reports.
+
+Memory 2: Company follows an April–March financial year.
+
+Memory 3: Previous invoice extraction failed due to duplicate records.
+
+Memory 4: Management prefers concise executive summaries.</code></pre>
+<p>The user asks:</p>
+<blockquote><p>Prepare an annual financial performance report.</p></blockquote>
+<p>The memory retrieval system might retrieve Memory 1, Memory 2 and Memory 4. Memory 3 is unrelated and does not need to consume context tokens.</p>
+<h3>Architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Conversation / Task Experience
+              ↓
+      Extract Useful Memory
+              ↓
+       Generate Embedding
+              ↓
+    Store Vector + Metadata
+
+--------------------------------
+
+        New User Request
+              ↓
+      Generate Query Embedding
+              ↓
+         Similarity Search
+              ↓
+       Retrieve Relevant Memory
+              ↓
+       Add to Model Context</code></pre>
+<figcaption>Storing and retrieving vector memory</figcaption>
+</figure>
+
+<h2 id="s9-16"><span class="sec-num">9.16</span> Vector memory vs RAG</h2>
+<p>Both systems can use embeddings and semantic search, but they serve different purposes.</p>
+<div class="tbl"><table><thead><tr><th>Vector memory</th><th>RAG</th></tr></thead><tbody>
+<tr><td>Remembers interactions and experiences</td><td>Retrieves external knowledge</td></tr>
+<tr><td>Often personalized</td><td>Often document or organization-oriented</td></tr>
+<tr><td>Can change after conversations</td><td>Changes when knowledge sources are updated</td></tr>
+<tr><td>Example: Preferred report format</td><td>Example: Company's reporting policy</td></tr>
+<tr><td>Requires memory consolidation</td><td>Requires document ingestion</td></tr>
+<tr><td>Often scoped to a user or agent</td><td>Often scoped to a knowledge base</td></tr>
+</tbody></table></div>
+<p>An enterprise assistant may use both simultaneously.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>User Question
+      ↓
+Context Manager
+      ├── Retrieve User Memory
+      ├── Retrieve Company Documents
+      ├── Retrieve Business Data
+      └── Retrieve Current Task State
+      ↓
+Construct Context
+      ↓
+LLM</code></pre>
+<figcaption>A context manager combining memory and RAG</figcaption>
+</figure>
+
+<h2 id="s9-17"><span class="sec-num">9.17</span> Memory metadata</h2>
+<p>A production memory record should contain more than its text and embedding.</p>
+<pre class="code" data-lang="json"><code>{
+  "memory_id": "mem_101",
+  "user_id": "user_001",
+  "organization_id": "org_101",
+  "memory_type": "semantic",
+  "content": "User prefers Excel reports.",
+  "importance": 0.8,
+  "confidence": 0.95,
+  "created_at": "2026-12-01",
+  "last_accessed_at": "2026-12-10",
+  "source": "explicit_user_preference",
+  "is_active": true
+}</code></pre>
+<p>The confidence and importance values here are illustrative application metadata, not calibrated probabilities.</p>
+<h3>Important metadata fields</h3>
+<div class="tbl"><table><thead><tr><th>Field</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Memory ID</td><td>Unique identification</td></tr>
+<tr><td>User ID</td><td>Personal memory isolation</td></tr>
+<tr><td>Organization ID</td><td>Tenant isolation</td></tr>
+<tr><td>Memory type</td><td>Categorization</td></tr>
+<tr><td>Importance</td><td>Prioritize useful information</td></tr>
+<tr><td>Confidence</td><td>Represent estimated reliability</td></tr>
+<tr><td>Source</td><td>Trace where information originated</td></tr>
+<tr><td>Creation date</td><td>Determine age</td></tr>
+<tr><td>Last accessed</td><td>Measure usage</td></tr>
+<tr><td>Expiration</td><td>Remove temporary information</td></tr>
+<tr><td>Version</td><td>Track updates</td></tr>
+<tr><td>Active status</td><td>Exclude superseded records</td></tr>
+</tbody></table></div>
+
+<h2 id="s9-18"><span class="sec-num">9.18</span> Memory retrieval scoring</h2>
+<p>Semantic similarity alone may not be sufficient for deciding which memories to retrieve. A memory system can combine:</p>
+<ul>
+<li>Relevance to the current query.</li>
+<li>Importance to the user or task.</li>
+<li>Recency.</li>
+<li>Source reliability.</li>
+<li>Memory validity.</li>
+</ul>
+<p>An illustrative scoring formula is:</p>
+<tex-block>\text{Score} = 0.5R + 0.2I + 0.2T + 0.1C</tex-block>
+<p>Where:</p>
+<div class="tbl"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>R</td><td>Semantic relevance</td></tr>
+<tr><td>I</td><td>Importance</td></tr>
+<tr><td>T</td><td>Recency score</td></tr>
+<tr><td>C</td><td>Confidence</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<div class="tbl"><table><thead><tr><th>Memory</th><th class="num">Relevance</th><th class="num">Importance</th><th class="num">Recency</th><th class="num">Confidence</th></tr></thead><tbody>
+<tr><td>Preferred report format</td><td class="num">0.90</td><td class="num">0.80</td><td class="num">0.70</td><td class="num">0.95</td></tr>
+<tr><td>Previous unrelated invoice issue</td><td class="num">0.30</td><td class="num">0.60</td><td class="num">0.90</td><td class="num">0.90</td></tr>
+</tbody></table></div>
+<p>The first memory should generally receive a higher score because it is more relevant to the current reporting task.</p>
+<aside class="callout note" data-title="Editor's note"><p>Applying the formula gives about 0.845 for the preferred report format (0.45 + 0.16 + 0.14 + 0.095) and about 0.54 for the unrelated invoice issue (0.15 + 0.12 + 0.18 + 0.09).</p></aside>
+<aside class="callout warn"><p>These weights must be selected through evaluation. A high importance score should not override authorization, expiration or validity requirements.</p></aside>
+
+<h2 id="s9-19"><span class="sec-num">9.19</span> Time decay in memory retrieval</h2>
+<p>Older memories may become less relevant over time. A simple exponential decay function is:</p>
+<tex-block>\text{Recency}=e^{-\lambda t}</tex-block>
+<p>Where <tex>t</tex> is the age of the memory and <tex>\lambda</tex> controls the decay rate.</p>
+<pre class="code" data-lang="python" data-file="recency.py"><code>import math
+
+
+def recency_score(age_days, decay_rate=0.03):
+
+    return math.exp(
+        -decay_rate * age_days
+    )</code></pre>
+<div class="tbl"><table><thead><tr><th>Age</th><th class="num">Approximate recency score</th></tr></thead><tbody>
+<tr><td>0 days</td><td class="num">1.00</td></tr>
+<tr><td>7 days</td><td class="num">0.81</td></tr>
+<tr><td>30 days</td><td class="num">0.41</td></tr>
+<tr><td>90 days</td><td class="num">0.07</td></tr>
+</tbody></table></div>
+<p>However, not every memory should decay in the same manner. A permanent reporting preference may remain useful for years, while yesterday's temporary operational issue may become irrelevant within days. Memory expiration should therefore depend on the information type.</p>
+
+<div class="ch-part" id="c9-pe"><span class="ch-part-label">Part E</span> Memory lifecycle management</div>
+
+<h2 id="s9-20"><span class="sec-num">9.20</span> What is the memory lifecycle?</h2>
+<p>A memory system should not store every sentence forever. It should determine what to remember, how to update it, when to retrieve it and when to remove it.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>New Interaction
+       ↓
+Memory Extraction
+       ↓
+Is Information Worth Retaining?
+       /                  \
+      No                  Yes
+      ↓                    ↓
+    Ignore          Check Existing Memory
+                           ↓
+                   Add / Update / Merge
+                           ↓
+                      Store Memory
+                           ↓
+                    Retrieve When Relevant
+                           ↓
+                  Review Validity and Age
+                           ↓
+                   Retain / Archive / Delete</code></pre>
+<figcaption>The memory lifecycle</figcaption>
+</figure>
+
+<h2 id="s9-21"><span class="sec-num">9.21</span> Memory extraction</h2>
+<p>Suppose a user says:</p>
+<blockquote><p>I normally prefer Excel reports, but for today's meeting, generate a PDF.</p></blockquote>
+<p>A good memory extraction component should distinguish the persistent preference from the temporary instruction.</p>
+<pre class="code" data-lang="json"><code>{
+  "persistent_memory": {
+    "preferred_report_format": "Excel"
+  },
+  "temporary_task_context": {
+    "report_format": "PDF"
+  }
+}</code></pre>
+<p>The application should not replace the user's long-term Excel preference merely because they requested a PDF once.</p>
+<h3>What information should be retained?</h3>
+<div class="tbl"><table><thead><tr><th>Information</th><th>Retain?</th></tr></thead><tbody>
+<tr><td>Explicit long-term preference</td><td class="ok">Usually yes</td></tr>
+<tr><td>Frequently repeated workflow requirement</td><td>Potentially</td></tr>
+<tr><td>Current temporary request</td><td>Usually task state only</td></tr>
+<tr><td>Password or API key</td><td class="no">Never as ordinary agent memory</td></tr>
+<tr><td>Unverified LLM-generated fact</td><td class="no">Not as authoritative memory</td></tr>
+<tr><td>Business-critical policy</td><td>Store through controlled knowledge management</td></tr>
+<tr><td>Sensitive personal information</td><td>Only under appropriate authorization and policy</td></tr>
+</tbody></table></div>
+
+<h2 id="s9-22"><span class="sec-num">9.22</span> Memory operations: ADD, UPDATE, DELETE, NOOP</h2>
+<p>A memory extraction system can produce structured decisions.</p>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>ADD</td><td>Create a new memory</td></tr>
+<tr><td>UPDATE</td><td>Modify an existing memory</td></tr>
+<tr><td>DELETE</td><td>Remove or deactivate a memory</td></tr>
+<tr><td>MERGE</td><td>Consolidate equivalent information</td></tr>
+<tr><td>NOOP</td><td>No memory change required</td></tr>
+</tbody></table></div>
+<h3>Example 1: ADD</h3>
+<pre class="code" data-lang="text"><code>User: From now on, generate all reports in INR.</code></pre>
+<pre class="code" data-lang="json"><code>{
+  "operation": "ADD",
+  "key": "currency",
+  "value": "INR"
+}</code></pre>
+<h3>Example 2: UPDATE</h3>
+<pre class="code" data-lang="text"><code>User: We now use USD for international sales reports.</code></pre>
+<pre class="code" data-lang="json"><code>{
+  "operation": "ADD",
+  "key": "international_sales_currency",
+  "value": "USD"
+}</code></pre>
+<p>Notice that international sales has a different scope from the general currency preference.</p>
+<aside class="callout note" data-title="Editor's note"><p>The source labels this example UPDATE but shows an ADD operation. ADD is the correct operation here because the new key has a different scope. It would be an UPDATE only if the existing <code>currency</code> memory itself were being changed.</p></aside>
+<h3>Example 3: NOOP</h3>
+<pre class="code" data-lang="text"><code>User: What is the formula for profit margin?</code></pre>
+<p>This is an ordinary question and does not necessarily contain information worth remembering.</p>
+
+<h2 id="s9-23"><span class="sec-num">9.23</span> Memory consolidation</h2>
+<p>Memory consolidation merges redundant or related memories into a more useful representation.</p>
+<h3>Before consolidation</h3>
+<pre class="code" data-lang="text"><code>Memory 1: User likes Excel reports.
+
+Memory 2: User prefers .xlsx files for MIS reports.
+
+Memory 3: User normally requests spreadsheet reports.</code></pre>
+<h3>After consolidation</h3>
+<pre class="code" data-lang="text"><code>User generally prefers MIS reports in Excel (.xlsx) format.</code></pre>
+<h3>Benefits</h3>
+<div class="tbl"><table><thead><tr><th>Benefit</th><th>Description</th></tr></thead><tbody>
+<tr><td>Reduced duplication</td><td>Store fewer equivalent records</td></tr>
+<tr><td>Better retrieval</td><td>Avoid redundant search results</td></tr>
+<tr><td>Lower token consumption</td><td>Supply concise memory</td></tr>
+<tr><td>Improved consistency</td><td>Consolidate equivalent preferences</td></tr>
+<tr><td>Easier maintenance</td><td>Update canonical information</td></tr>
+</tbody></table></div>
+<p>Preserve provenance and important qualifiers during consolidation.</p>
+
+<h2 id="s9-24"><span class="sec-num">9.24</span> Handling contradictory memories</h2>
+<p>Suppose an assistant stores:</p>
+<pre class="code" data-lang="text"><code>Memory 1: Monthly reports should be generated in PDF.
+
+Memory 2: Monthly reports should be generated in Excel.</code></pre>
+<p>The application must determine whether the second memory supersedes the first or whether both apply under different circumstances.</p>
+<h3>Recommended approach</h3>
+<figure class="fig">
+<ol class="flow">
+<li>Detect Potential Conflict</li>
+<li>Compare Memory Scope</li>
+<li>Compare Source Authority</li>
+<li>Compare Effective Dates</li>
+<li>Identify Explicit User Correction</li>
+<li>Update or Preserve Separate Memories</li>
+</ol>
+<figcaption>Resolving contradictory memories</figcaption>
+</figure>
+<p>Do not assume that the newest statement always replaces an older one. For example, the user may prefer PDF reports for management presentations but Excel for financial analysis.</p>
+
+<div class="ch-part" id="c9-pf"><span class="ch-part-label">Part F</span> Memory storage technologies</div>
+
+<h2 id="s9-25"><span class="sec-num">9.25</span> Which database should you use for agent memory?</h2>
+<p>Different types of information require different storage systems.</p>
+<div class="tbl revision-block"><table><thead><tr><th>Storage</th><th>Suitable use</th></tr></thead><tbody>
+<tr><td>Python dictionary</td><td>Temporary development memory</td></tr>
+<tr><td>SQLite</td><td>Local application persistence</td></tr>
+<tr><td>Redis</td><td>Session cache and temporary working memory</td></tr>
+<tr><td>PostgreSQL</td><td>Durable structured memories and task history</td></tr>
+<tr><td>pgvector</td><td>Semantic retrieval within PostgreSQL</td></tr>
+<tr><td>FAISS</td><td>Local vector similarity search</td></tr>
+<tr><td>Qdrant</td><td>Dedicated vector memory retrieval</td></tr>
+<tr><td>Neo4j</td><td>Relationship-based or graph memory</td></tr>
+<tr><td>Object storage</td><td>Large reports, documents and historical artifacts</td></tr>
+</tbody></table></div>
+<p>A single database can support multiple memory types. You do not necessarily need a separate database for each type.</p>
+
+<h2 id="s9-26"><span class="sec-num">9.26</span> Redis for short-term memory</h2>
+<p>Redis is an in-memory data store suitable for frequently accessed session information.</p>
+<h3>Installation</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install redis</code></pre>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python" data-file="redis_memory.py"><code>import json
+import redis
+
+client = redis.Redis(
+    host="localhost",
+    port=6379,
+    decode_responses=True
+)
+
+
+def save_message(
+    session_id,
+    role,
+    content
+):
+
+    key = f"chat:{session_id}"
+
+    message = json.dumps({
+        "role": role,
+        "content": content
+    })
+
+    with client.pipeline(transaction=True) as pipe:
+
+        pipe.rpush(key, message)
+
+        pipe.ltrim(key, -20, -1)
+
+        pipe.expire(key, 3600)
+
+        pipe.execute()
+
+
+def get_messages(session_id):
+
+    key = f"chat:{session_id}"
+
+    messages = client.lrange(
+        key, 0, -1
+    )
+
+    return [
+        json.loads(message)
+        for message in messages
+    ]</code></pre>
+<h3>Usage</h3>
+<pre class="code" data-lang="python" data-file="redis_memory.py"><code>save_message(
+    "session_101",
+    "user",
+    "What was November revenue?"
+)
+
+save_message(
+    "session_101",
+    "assistant",
+    "₹50 lakh."
+)
+
+print(
+    get_messages("session_101")
+)</code></pre>
+<p>This implementation stores the most recent 20 messages and expires the key one hour after its latest write.</p>
+<h3>Why use Redis?</h3>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Benefit</th></tr></thead><tbody>
+<tr><td>In-memory operations</td><td>Fast access</td></tr>
+<tr><td>TTL</td><td>Automatic expiration</td></tr>
+<tr><td>Atomic operations</td><td>Supports concurrent applications</td></tr>
+<tr><td>Lists</td><td>Conversation history</td></tr>
+<tr><td>Hashes</td><td>Structured working memory</td></tr>
+<tr><td>Streams</td><td>Agent events and task communication</td></tr>
+<tr><td>Shared storage</td><td>Multiple application instances can access it</td></tr>
+</tbody></table></div>
+<aside class="callout warn"><p>Redis persistence depends on its configuration. For information that must never be lost after a restart, maintain an appropriate durable storage strategy.</p></aside>
+
+<h2 id="s9-27"><span class="sec-num">9.27</span> PostgreSQL for long-term memory</h2>
+<p>PostgreSQL is suitable for persistent preferences, historical tasks, conversation records and structured business context.</p>
+<h3>Example database schema</h3>
+<pre class="code" data-lang="sql" data-file="agent_memories.sql"><code>CREATE TABLE agent_memories (
+
+    id BIGINT GENERATED ALWAYS AS IDENTITY
+        PRIMARY KEY,
+
+    organization_id UUID NOT NULL,
+
+    user_id UUID NOT NULL,
+
+    memory_type VARCHAR(30) NOT NULL,
+
+    memory_key VARCHAR(255),
+
+    content TEXT NOT NULL,
+
+    importance FLOAT DEFAULT 0.5,
+
+    source VARCHAR(100),
+
+    is_active BOOLEAN DEFAULT TRUE,
+
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+
+    expires_at TIMESTAMPTZ
+
+);</code></pre>
+<h3>Retrieve active memories</h3>
+<pre class="code" data-lang="sql" data-file="agent_memories.sql"><code>SELECT
+    memory_key,
+    content,
+    memory_type
+FROM agent_memories
+WHERE organization_id = :organization_id
+  AND user_id = :user_id
+  AND is_active = TRUE
+  AND (
+      expires_at IS NULL
+      OR expires_at &gt; NOW()
+  )
+ORDER BY importance DESC
+LIMIT 10;</code></pre>
+<p>The parameter syntax is illustrative and should be adapted to your database driver or ORM.</p>
+<h3>PostgreSQL vs Redis</h3>
+<div class="tbl"><table><thead><tr><th>PostgreSQL</th><th>Redis</th></tr></thead><tbody>
+<tr><td>Durable relational database</td><td>Primarily in-memory data store</td></tr>
+<tr><td>Persistent structured information</td><td>Fast temporary information</td></tr>
+<tr><td>Complex queries and joins</td><td>Fast key-based operations</td></tr>
+<tr><td>Suitable for permanent memories</td><td>Suitable for session memory</td></tr>
+<tr><td>Strong transactional capabilities</td><td>Supports atomic operations</td></tr>
+<tr><td>Long-term execution history</td><td>Live execution status and cache</td></tr>
+</tbody></table></div>
+<aside class="callout prod"><p>For enterprise applications, using PostgreSQL as the durable source of truth and Redis as a cache is a common architectural approach.</p></aside>
+
+<h2 id="s9-28"><span class="sec-num">9.28</span> pgvector for semantic memory</h2>
+<p>pgvector is a PostgreSQL extension that supports vector storage and similarity search. This allows you to store structured user information and semantic embeddings in the same database.</p>
+<pre class="code" data-lang="sql" data-file="semantic_memories.sql"><code>CREATE EXTENSION IF NOT EXISTS vector;</code></pre>
+<pre class="code" data-lang="sql" data-file="semantic_memories.sql"><code>CREATE TABLE semantic_memories (
+
+    id BIGINT GENERATED ALWAYS AS IDENTITY
+        PRIMARY KEY,
+
+    user_id UUID NOT NULL,
+
+    organization_id UUID NOT NULL,
+
+    content TEXT NOT NULL,
+
+    embedding VECTOR(384),
+
+    is_active BOOLEAN DEFAULT TRUE,
+
+    created_at TIMESTAMPTZ DEFAULT NOW()
+
+);</code></pre>
+<h3>Semantic retrieval</h3>
+<pre class="code" data-lang="sql" data-file="semantic_memories.sql"><code>SELECT
+    content,
+    1 - (
+        embedding &lt;=&gt; :query_embedding
+    ) AS similarity
+
+FROM semantic_memories
+
+WHERE user_id = :user_id
+  AND organization_id = :organization_id
+  AND is_active = TRUE
+
+ORDER BY
+    embedding &lt;=&gt; :query_embedding
+
+LIMIT 5;</code></pre>
+<p>The <code>&lt;=&gt;</code> operator represents cosine distance in pgvector.</p>
+<h3>Create a vector index</h3>
+<pre class="code" data-lang="sql" data-file="semantic_memories.sql"><code>CREATE INDEX semantic_memory_hnsw_idx
+
+ON semantic_memories
+
+USING hnsw (
+    embedding vector_cosine_ops
+);</code></pre>
+<p>The appropriate embedding dimension and index configuration depend on your selected model and workload.</p>
+<h3>Why is pgvector useful for your application?</h3>
+<p>Since you already use PostgreSQL, pgvector allows you to introduce semantic memory without necessarily operating a separate vector database service. For larger datasets or different scaling requirements, a dedicated vector database may be more appropriate.</p>
+
+<div class="ch-part" id="c9-pg"><span class="ch-part-label">Part G</span> Knowledge graph memory</div>
+
+<h2 id="s9-29"><span class="sec-num">9.29</span> What is knowledge graph memory?</h2>
+<p>Knowledge graph memory stores entities, attributes and relationships instead of storing every memory as an independent text passage.</p>
+<h3>Example</h3>
+<p>The user says:</p>
+<pre class="code" data-lang="text"><code>Rahul manages the Sales department.
+
+The Sales department uses Salesforce.
+
+Monthly sales reports are delivered to Rahul.</code></pre>
+<p>A graph representation could be:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Rahul
+  │
+ MANAGES
+  ↓
+Sales Department
+  │
+ USES
+  ↓
+Salesforce
+
+Monthly Sales Report
+  │
+ DELIVERED_TO
+  ↓
+Rahul</code></pre>
+<figcaption>A knowledge graph of organizational relationships</figcaption>
+</figure>
+<h3>Vector memory vs graph memory</h3>
+<div class="tbl"><table><thead><tr><th>Vector memory</th><th>Graph memory</th></tr></thead><tbody>
+<tr><td>Stores semantic representations</td><td>Stores entities and relationships</td></tr>
+<tr><td>Similarity-based retrieval</td><td>Relationship-based traversal</td></tr>
+<tr><td>Easy to store unstructured information</td><td>Requires entity and relationship extraction</td></tr>
+<tr><td>Good for preferences and past experiences</td><td>Good for organizational relationships</td></tr>
+<tr><td>Limited explicit relationship reasoning</td><td>Supports multi-hop traversal</td></tr>
+</tbody></table></div>
+<p>A hybrid memory system can combine both approaches.</p>
+
+<h2 id="s9-30"><span class="sec-num">9.30</span> Temporal knowledge graph memory</h2>
+<p>Some facts change over time. Suppose Rahul manages Sales until June, and Priya becomes the manager in July.</p>
+<pre class="code" data-lang="json"><code>{
+  "subject": "Rahul",
+  "relationship": "MANAGES",
+  "object": "Sales",
+  "valid_from": "2025-01-01",
+  "valid_to": "2026-06-30"
+}</code></pre>
+<pre class="code" data-lang="json"><code>{
+  "subject": "Priya",
+  "relationship": "MANAGES",
+  "object": "Sales",
+  "valid_from": "2026-07-01",
+  "valid_to": null
+}</code></pre>
+<p>Now the system can distinguish:</p>
+<pre class="code" data-lang="text"><code>Who manages Sales currently?
+→ Priya
+
+Who managed Sales in March 2026?
+→ Rahul</code></pre>
+<p>Temporal memory is especially valuable for organizational structures, contractual relationships, policy changes and historical business reporting.</p>

@@ -1,0 +1,788 @@
+<h2 id="s16-35"><span class="sec-num">16.35</span> Prompt caching vs response caching</h2>
+<div class="tbl"><table><thead><tr><th>Prompt caching</th><th>Response caching</th></tr></thead><tbody>
+<tr><td>Reuses previous input computation</td><td>Reuses the final answer</td></tr>
+<tr><td>Model still generates a response</td><td>May completely avoid model execution</td></tr>
+<tr><td>Useful for repeated documents</td><td>Useful for repeated questions</td></tr>
+<tr><td>Can support different questions</td><td>Requires suitable equivalent requests</td></tr>
+<tr><td>Reduces prefill overhead</td><td>Avoids most inference overhead</td></tr>
+<tr><td>Usually managed by inference runtime/provider</td><td>Usually managed by application</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Same contract, different questions
+→ Prompt caching
+
+Same contract, same question
+→ Response caching</code></pre>
+<figcaption>Example</figcaption>
+</figure>
+<h2 id="s16-36"><span class="sec-num">16.36</span> How to structure prompts for caching</h2>
+<p>Place relatively static content before dynamic content where compatible with the provider's caching mechanism.</p>
+<h3>Less cache-friendly structure</h3>
+<pre class="code" data-lang="text"><code>Current timestamp
+User question
+System instructions
+Large document</code></pre>
+<p>The changing content appears before the reusable prefix.</p>
+<h3>Better structure</h3>
+<pre class="code" data-lang="text"><code>System instructions
+Tool definitions
+Large document
+Current user question
+Current request metadata</code></pre>
+<p>The stable prefix can potentially be reused across requests.</p>
+<p>In Claude's documented prompt-caching mechanism, the reusable prefix follows the ordering of tools, system instructions and messages. Cache breakpoints and automatic caching behavior depend on the selected configuration. <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching?cms_guid=false\&amp;fcdaa149_sort_date=desc\&amp;lang=null\&amp;onlycontent=1\&amp;utm_source=chatgpt.com" target="_blank" rel="noopener">Claude Platform</a></p>
+<h2 id="s16-37"><span class="sec-num">16.37</span> Claude prompt caching implementation</h2>
+<p>The following illustrates explicit cache control for a repeated document.</p>
+<pre class="code" data-lang="python"><code>import os
+
+from anthropic import AsyncAnthropic
+
+
+client = AsyncAnthropic()
+
+
+async def analyze_document(
+    document_text,
+    question
+):
+
+    response = await client.messages.create(
+
+        model=os.environ["ANTHROPIC_MODEL"],
+
+        max_tokens=1000,
+
+        system=[
+            {
+                "type": "text",
+                "text": (
+                    "You are a document analyst. "
+                    "Use supplied evidence only."
+                )
+            }
+        ],
+
+        messages=[
+            {
+                "role": "user",
+                "content": [
+
+                    {
+                        "type": "text",
+
+                        "text": document_text,
+
+                        "cache_control": {
+                            "type": "ephemeral"
+                        }
+                    },
+
+                    {
+                        "type": "text",
+
+                        "text": question
+                    }
+                ]
+            }
+        ]
+    )
+
+    return {
+
+        "answer": "".join(
+            block.text
+            for block in response.content
+            if block.type == "text"
+        ),
+
+        "usage": response.usage.model_dump()
+    }</code></pre>
+<h3>Usage</h3>
+<pre class="code" data-lang="python"><code>result1 = await analyze_document(
+    document_text,
+    "Who is the lessor?"
+)
+
+result2 = await analyze_document(
+    document_text,
+    "What is the lease duration?"
+)</code></pre>
+<p>The repeated document prefix may be eligible for a cache hit.</p>
+<p>You must check model support, minimum cacheable token length, expiration and actual usage information.</p>
+<h2 id="s16-38"><span class="sec-num">16.38</span> Prompt caching cost calculation</h2>
+<p>Consider the following illustrative pricing:</p>
+<div class="tbl"><table><thead><tr><th>Token category</th><th class="num">Price per million</th></tr></thead><tbody>
+<tr><td>Regular input</td><td class="num">$3</td></tr>
+<tr><td>Cache write</td><td class="num">$3.75</td></tr>
+<tr><td>Cache read</td><td class="num">$0.30</td></tr>
+<tr><td>Output</td><td class="num">$15</td></tr>
+</tbody></table></div>
+<p>These represent example multipliers of 1.25× for cache writes and 0.1× for reads. Anthropic documents these multipliers for certain caching configurations, with exceptions depending on model and cache duration. <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching?e45d281a_page=2\&amp;utm_source=chatgpt.com" target="_blank" rel="noopener">Claude Platform</a></p>
+<p>Suppose:</p>
+<pre class="code" data-lang="text"><code>Shared document: 20,000 tokens
+Number of questions: 10
+Each question: 100 tokens
+Each answer: 500 tokens</code></pre>
+<h3>Without caching</h3>
+<p>Total input tokens:</p>
+<tex-block>10\times20100=201000</tex-block>
+<p>Input cost:</p>
+<tex-block>0.201\times3=\$0.603</tex-block>
+<p>Output cost:</p>
+<tex-block>5000/1000000\times15=\$0.075</tex-block>
+<p>Total:</p>
+<tex-block>\$0.678</tex-block>
+<h3>With caching</h3>
+<div class="tbl"><table><thead><tr><th>Component</th><th class="num">Cost</th></tr></thead><tbody>
+<tr><td>First document cache write</td><td class="num">$0.075</td></tr>
+<tr><td>Nine document cache reads</td><td class="num">$0.054</td></tr>
+<tr><td>Ten dynamic questions</td><td class="num">$0.003</td></tr>
+<tr><td>Output generation</td><td class="num">$0.075</td></tr>
+<tr><td><strong>Total</strong></td><td class="num"><strong>$0.207</strong></td></tr>
+</tbody></table></div>
+<p>Percentage savings:</p>
+<tex-block>\frac{0.678-0.207}{0.678}\times100
+=69.47\%</tex-block>
+<p>This assumes all nine subsequent requests achieve cache hits and no additional prefix tokens are charged.</p>
+<h2 id="s16-39"><span class="sec-num">16.39</span> Can prompt caching and batch processing work together?</h2>
+<p>Yes, where supported.</p>
+<p>For example:</p>
+<figure class="fig">
+<ol class="flow"><li>Shared Extraction Instructions</li><li>Prompt Cache</li><li>Thousands of Independent Documents</li><li>Batch Inference</li><li>Structured Outputs</li></ol>
+</figure>
+<p>Anthropic's Message Batches documentation describes support for combining prompt caching with batch pricing discounts. Cache reuse is workload-dependent and should be verified from actual usage records. <a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing?2f226f2c_page=1\&amp;b7eea976_page=2\&amp;utm_source=chatgpt.com" target="_blank" rel="noopener">Claude Platform</a></p>
+<p>This could be relevant to judicial metadata extraction pipelines, where thousands of documents may share the same lengthy extraction instructions.</p>
+<div class="ch-part" id="c16-pj"><span class="ch-part-label">Part J</span> Context and RAG Optimization</div>
+
+<h2 id="s16-40"><span class="sec-num">16.40</span> Reduce unnecessary input tokens</h2>
+<p>Suppose your application sends the following context for every request.</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th class="num">Tokens</th></tr></thead><tbody>
+<tr><td>System prompt</td><td class="num">5,000</td></tr>
+<tr><td>Conversation history</td><td class="num">10,000</td></tr>
+<tr><td>Retrieved documents</td><td class="num">20,000</td></tr>
+<tr><td>Tool definitions</td><td class="num">5,000</td></tr>
+<tr><td>User question</td><td class="num">100</td></tr>
+<tr><td><strong>Total</strong></td><td class="num"><strong>40,100</strong></td></tr>
+</tbody></table></div>
+<p>An optimized implementation might look like:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th class="num">Optimized tokens</th></tr></thead><tbody>
+<tr><td>System prompt</td><td class="num">2,000</td></tr>
+<tr><td>Conversation summary</td><td class="num">1,500</td></tr>
+<tr><td>Relevant retrieved documents</td><td class="num">6,000</td></tr>
+<tr><td>Relevant tool definitions</td><td class="num">1,000</td></tr>
+<tr><td>User question</td><td class="num">100</td></tr>
+<tr><td><strong>Total</strong></td><td class="num"><strong>10,600</strong></td></tr>
+</tbody></table></div>
+<p>Token reduction:</p>
+<tex-block>\frac{40100-10600}{40100}\times100
+=73.57\%</tex-block>
+<p>This does not automatically imply identical cost or latency savings, but substantially reduces the amount of input being supplied.</p>
+<h2 id="s16-41"><span class="sec-num">16.41</span> RAG retrieval optimization</h2>
+<p>Suppose a knowledge base contains 10 million document chunks.</p>
+<p>The retriever returns 100 chunks, each containing approximately 500 tokens.</p>
+<tex-block>100\times500=50000\text{ tokens}</tex-block>
+<p>Not every chunk may be necessary.</p>
+<h3>Optimized architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>User Query</li><li>Metadata Filtering</li><li>Hybrid Search</li><li>Retrieve Candidate Chunks</li><li>Rerank Candidates</li><li>Remove Duplicate Evidence</li><li>Select Context Within Token Budget</li><li>LLM</li></ol>
+<figcaption>Optimized architecture</figcaption>
+</figure>
+<h3>Optimization techniques</h3>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>Benefit</th></tr></thead><tbody>
+<tr><td>Metadata filtering</td><td>Restrict search scope</td></tr>
+<tr><td>ANN indexing</td><td>Efficient vector search</td></tr>
+<tr><td>Hybrid retrieval</td><td>Combine lexical and semantic evidence</td></tr>
+<tr><td>Reranking</td><td>Improve relevance of top results</td></tr>
+<tr><td>Deduplication</td><td>Remove repeated passages</td></tr>
+<tr><td>Context compression</td><td>Reduce irrelevant content</td></tr>
+<tr><td>Dynamic Top-K</td><td>Adapt retrieval depth to task</td></tr>
+<tr><td>Retrieval caching</td><td>Reuse eligible search results</td></tr>
+<tr><td>Query decomposition</td><td>Improve evidence coverage for complex queries</td></tr>
+</tbody></table></div>
+<h3>Important distinction</h3>
+<p>Reducing Top-K can lower costs but may also reduce recall.</p>
+<p>For exhaustive document analysis, retrieving fewer chunks may cause critical information to be missed. Use evaluation datasets to determine appropriate retrieval configurations.</p>
+<h2 id="s16-42"><span class="sec-num">16.42</span> Dynamic Top-K retrieval</h2>
+<p>Instead of using a fixed number of retrieved chunks for every question:</p>
+<pre class="code" data-lang="python"><code>top_k = 20</code></pre>
+<p>Consider routing based on task requirements.</p>
+<div class="tbl"><table><thead><tr><th>Question</th><th>Illustrative retrieval strategy</th></tr></thead><tbody>
+<tr><td>Who is the lessor?</td><td>Small, focused retrieval</td></tr>
+<tr><td>What is the rental amount?</td><td>Small, focused retrieval</td></tr>
+<tr><td>Explain termination conditions</td><td>Larger clause-focused retrieval</td></tr>
+<tr><td>Compare ten contracts</td><td>Per-document retrieval</td></tr>
+<tr><td>Identify all contractual obligations</td><td>Exhaustive processing or validated comprehensive retrieval</td></tr>
+</tbody></table></div>
+<p>These are examples rather than universal Top-K recommendations.</p>
+<p>For a document-interaction application, individual document comparison and overall multi-document analysis may require different retrieval strategies.</p>
+<h2 id="s16-43"><span class="sec-num">16.43</span> Reduce unnecessary output tokens</h2>
+<p>Longer outputs generally increase generation time and cost.</p>
+<p>Instead of asking:</p>
+<pre class="code" data-lang="text"><code>Explain everything about this contract in maximum detail.</code></pre>
+<p>Specify the actual requirement:</p>
+<pre class="code" data-lang="text"><code>Extract the termination notice period.
+
+Return:
+
+{
+    "value": integer,
+    "unit": string,
+    "supporting_clause": string
+}</code></pre>
+<h3>Example</h3>
+<div class="tbl"><table><thead><tr><th>Output format</th><th class="num">Illustrative output tokens</th></tr></thead><tbody>
+<tr><td>Verbose explanation</td><td class="num">1,200</td></tr>
+<tr><td>Structured JSON</td><td class="num">150</td></tr>
+<tr><td>Short table cell</td><td class="num">30</td></tr>
+</tbody></table></div>
+<p>For document extraction workflows, structured output can improve consistency while significantly reducing unnecessary text generation.</p>
+<p>A design with separate <code>minimised_answer</code> and <code>authoritative_answer</code> fields can be evaluated using this principle: generate and retain the information required for each presentation without unnecessarily duplicating content.</p>
+<div class="ch-part" id="c16-pk"><span class="ch-part-label">Part K</span> Dynamic Model Routing</div>
+
+<h2 id="s16-44"><span class="sec-num">16.44</span> What is model routing?</h2>
+<p>Model routing selects an appropriate LLM according to the complexity, cost, latency and quality requirements of a task.</p>
+<p>Not every request needs the most powerful model.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>User Request
+      ↓
+Task Classification
+      ↓
+Model Router
+      │
+      ├── Simple Task → Small Model
+      │
+      ├── Moderate Task → Medium Model
+      │
+      ├── Complex Task → Powerful Model
+      │
+      └── Deterministic Task → Python / SQL</code></pre>
+</figure>
+<h3>Examples</h3>
+<div class="tbl"><table><thead><tr><th>Task</th><th>Suitable processing</th></tr></thead><tbody>
+<tr><td>Generate conversation title</td><td>Small model</td></tr>
+<tr><td>Classify email category</td><td>Small model or classifier</td></tr>
+<tr><td>Calculate revenue</td><td>SQL or Python</td></tr>
+<tr><td>Extract invoice fields</td><td>Evaluated extraction model</td></tr>
+<tr><td>Analyze a complex legal agreement</td><td>More capable model</td></tr>
+<tr><td>Compare conflicting legal provisions</td><td>Strong reasoning model</td></tr>
+<tr><td>Convert structured data to Excel</td><td>Python</td></tr>
+</tbody></table></div>
+<h2 id="s16-45"><span class="sec-num">16.45</span> Cost-saving example</h2>
+<p>Suppose 100,000 tasks are processed monthly.</p>
+<div class="tbl"><table><thead><tr><th>Task category</th><th class="num">Percentage</th><th class="num">Cost per task</th></tr></thead><tbody>
+<tr><td>Simple</td><td class="num">60%</td><td class="num">$0.005</td></tr>
+<tr><td>Moderate</td><td class="num">30%</td><td class="num">$0.02</td></tr>
+<tr><td>Complex</td><td class="num">10%</td><td class="num">$0.06</td></tr>
+</tbody></table></div>
+<p>If every request uses the expensive model:</p>
+<tex-block>100000\times0.06=\$6000</tex-block>
+<p>With model routing:</p>
+<div class="tbl"><table><thead><tr><th>Category</th><th class="num">Cost</th></tr></thead><tbody>
+<tr><td>Simple tasks</td><td class="num">$300</td></tr>
+<tr><td>Moderate tasks</td><td class="num">$600</td></tr>
+<tr><td>Complex tasks</td><td class="num">$600</td></tr>
+<tr><td><strong>Total</strong></td><td class="num"><strong>$1,500</strong></td></tr>
+</tbody></table></div>
+<p>Potential savings:</p>
+<tex-block>\frac{6000-1500}{6000}\times100=75\%</tex-block>
+<p>This hypothetical example assumes that the routing decisions are correct and each selected model meets the required quality threshold.</p>
+<h2 id="s16-46"><span class="sec-num">16.46</span> Cascading models</h2>
+<p>A model cascade initially uses an economical model and escalates difficult cases to a stronger model.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>User Request
+      ↓
+Small Model
+      ↓
+Output Validation
+      ↓
+Passed?
+  /        \
+Yes         No
+ ↓           ↓
+Return    Strong Model
+Answer        ↓
+          Validation
+              ↓
+          Final Answer</code></pre>
+</figure>
+<h3>Pseudocode</h3>
+<pre class="code" data-lang="python"><code>async def execute_with_fallback(task):
+
+    response = await call_small_model(task)
+
+    if validate_response(response):
+
+        return {
+            "model": "small",
+            "response": response
+        }
+
+    response = await call_large_model(task)
+
+    if not validate_response(response):
+        raise ValueError(
+            "Response failed validation"
+        )
+
+    return {
+        "model": "large",
+        "response": response
+    }</code></pre>
+<p>Validation might include schema checks, citation verification, deterministic numerical checks and calibrated evaluators.</p>
+<p>Do not rely solely on the smaller model saying it is confident.</p>
+<h3>Model routing vs fallback vs cascade</h3>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Routing</td><td>Select the appropriate model before execution</td></tr>
+<tr><td>Fallback</td><td>Switch models following an execution failure</td></tr>
+<tr><td>Cascade</td><td>Escalate when initial output fails quality requirements</td></tr>
+</tbody></table></div>
+<div class="ch-part" id="c16-pl"><span class="ch-part-label">Part L</span> Streaming Performance Optimization</div>
+
+<h2 id="s16-47"><span class="sec-num">16.47</span> Does streaming make an LLM faster?</h2>
+<p>Not necessarily.</p>
+<p>Suppose a model requires ten seconds to generate an answer.</p>
+<h3>Without streaming</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>0 seconds ───────────── 10 seconds
+                          ↓
+                    Complete Answer</code></pre>
+<figcaption>Without streaming</figcaption>
+</figure>
+<h3>With streaming</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>0 sec     1 sec      4 sec      10 sec
+            ↓          ↓           ↓
+         First       Partial     Complete
+         Token       Answer      Answer</code></pre>
+<figcaption>With streaming</figcaption>
+</figure>
+<p>The total generation time may remain approximately ten seconds.</p>
+<p>However, the user can begin reading earlier.</p>
+<p>Streaming improves <strong>perceived latency and time to useful output</strong>.</p>
+<h2 id="s16-48"><span class="sec-num">16.48</span> Streaming architectures</h2>
+<h3>Server-Sent Events (SSE)</h3>
+<p>SSE allows a server to continuously send events to a client over an HTTP connection.</p>
+<figure class="fig">
+<ol class="flow"><li>LLM</li><li>FastAPI StreamingResponse</li><li>SSE Events</li><li>Frontend</li></ol>
+</figure>
+<p>SSE is particularly suitable for server-to-client text streaming.</p>
+<h3>WebSockets</h3>
+<p>WebSockets provide bidirectional communication.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Frontend ←────────→ Backend</code></pre>
+</figure>
+<p>They are useful when the client and server need continuous two-way communication.</p>
+<h3>Redis Streams</h3>
+<p>Redis Streams can support event delivery and coordination between backend services.</p>
+<figure class="fig">
+<ol class="flow"><li>FastAPI LLM Service</li><li>Redis Stream</li><li>Django Streaming Service</li><li>Frontend</li></ol>
+</figure>
+<div class="tbl"><table><thead><tr><th>Technology</th><th>Primary purpose</th></tr></thead><tbody>
+<tr><td>SSE</td><td>Server-to-client HTTP event delivery</td></tr>
+<tr><td>WebSocket</td><td>Bidirectional communication</td></tr>
+<tr><td>Redis Streams</td><td>Backend event storage and distribution</td></tr>
+<tr><td>StreamingResponse</td><td>FastAPI response streaming abstraction</td></tr>
+</tbody></table></div>
+<p>These technologies can be combined rather than treated as direct replacements.</p>
+<h2 id="s16-49"><span class="sec-num">16.49</span> Streaming optimization strategies</h2>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Solution</th></tr></thead><tbody>
+<tr><td>Every individual token creates an event</td><td>Buffer small groups of tokens where appropriate</td></tr>
+<tr><td>Excessive Redis writes</td><td>Coalesce small text deltas</td></tr>
+<tr><td>Frontend re-renders too frequently</td><td>Batch UI state updates</td></tr>
+<tr><td>Slow consumer</td><td>Apply bounded buffering and backpressure</td></tr>
+<tr><td>Client disconnects</td><td>Cancel upstream work where possible</td></tr>
+<tr><td>Long inactive connections</td><td>Use heartbeat events</td></tr>
+<tr><td>Reverse proxy buffers output</td><td>Configure streaming-compatible proxy behavior</td></tr>
+<tr><td>Incomplete responses</td><td>Persist partial results with correct status</td></tr>
+<tr><td>Duplicate events after reconnect</td><td>Use event IDs and deduplication</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<p>Suppose a model produces 5,000 output tokens.</p>
+<p>Writing every token separately to Redis could create thousands of events.</p>
+<p>Buffering approximately ten tokens per event could reduce this to around 500 events.</p>
+<p>The trade-off is that excessive buffering may make streaming appear less responsive.</p>
+<h2 id="s16-50"><span class="sec-num">16.50</span> Cancellation</h2>
+<p>Cancellation is essential for cost and resource management.</p>
+<figure class="fig">
+<ol class="flow"><li>User clicks Stop</li><li>Frontend sends cancellation request</li><li>Backend locates active session</li><li>Signal cancellation</li><li>Close upstream stream / cancel task</li><li>Persist partial response</li><li>Release resources</li></ol>
+</figure>
+<h3>Python example</h3>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+async def stream_response(
+    source_stream,
+    cancel_event
+):
+
+    try:
+
+        async for chunk in source_stream:
+
+            if cancel_event.is_set():
+                return
+
+            yield chunk
+
+    except asyncio.CancelledError:
+
+        raise
+
+    finally:
+
+        await source_stream.aclose()</code></pre>
+<p>This assumes an asynchronous stream exposing <code>aclose()</code>.</p>
+<p>Production cancellation must also account for requests blocked while waiting for the next chunk, distributed workers and provider-specific cancellation behavior.</p>
+<p>Stopping frontend rendering alone does not necessarily stop upstream inference or billing.</p>
+<div class="ch-part" id="c16-pm"><span class="ch-part-label">Part M</span> KV Cache and Inference Optimization</div>
+
+<h2 id="s16-51"><span class="sec-num">16.51</span> What is KV cache?</h2>
+<p>KV cache stands for <strong>Key-Value Cache</strong>.</p>
+<p>During transformer generation, attention requires key and value representations for previous tokens.</p>
+<p>Without caching, the model would repeatedly calculate historical key and value representations.</p>
+<pre class="code" data-lang="text"><code>Generate Token 1:
+Process previous context
+
+Generate Token 2:
+Reuse historical KV representations
+
+Generate Token 3:
+Reuse historical KV representations</code></pre>
+<p>KV caching avoids much of this repeated computation.</p>
+<h3>Important limitation</h3>
+<p>KV caching consumes memory, and its size generally grows with context length for conventional full-attention transformers.</p>
+<h2 id="s16-52"><span class="sec-num">16.52</span> KV cache memory calculation</h2>
+<p>For a conventional transformer using a full KV cache:</p>
+<tex-block>KV\ Bytes =
+2\times L\times H_{KV}\times D\times S\times B\times N</tex-block>
+<p>Where:</p>
+<div class="tbl"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>2</td><td>Keys and values</td></tr>
+<tr><td><tex>L</tex></td><td>Number of model layers</td></tr>
+<tr><td><tex>H_{KV}</tex></td><td>Number of KV attention heads</td></tr>
+<tr><td><tex>D</tex></td><td>Head dimension</td></tr>
+<tr><td><tex>S</tex></td><td>Cached sequence length</td></tr>
+<tr><td><tex>B</tex></td><td>Bytes per cached value</td></tr>
+<tr><td><tex>N</tex></td><td>Number of equally sized active sequences</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<p>Assume:</p>
+<pre class="code" data-lang="text"><code>Layers: 32
+KV heads: 8
+Head dimension: 128
+Context length: 8192
+Precision: FP16 (2 bytes)
+Sequences: 1</code></pre>
+<tex-block>KV=2\times32\times8\times128\times8192\times2</tex-block>
+<tex-block>=1{,}073{,}741{,}824\ bytes</tex-block>
+<p>Approximately <strong>1 GiB</strong>.</p>
+<h3>Context length comparison</h3>
+<div class="tbl"><table><thead><tr><th>Context length</th><th class="num">Estimated KV cache</th></tr></thead><tbody>
+<tr><td>2,048</td><td class="num">256 MiB</td></tr>
+<tr><td>4,096</td><td class="num">512 MiB</td></tr>
+<tr><td>8,192</td><td class="num">1 GiB</td></tr>
+<tr><td>16,384</td><td class="num">2 GiB</td></tr>
+<tr><td>32,768</td><td class="num">4 GiB</td></tr>
+</tbody></table></div>
+<p>These estimates apply to the specified hypothetical architecture. Other architectures, sliding-window attention and cache precision can change memory requirements.</p>
+<p>This is particularly important for the OfflineLM example application.</p>
+<h2 id="s16-53"><span class="sec-num">16.53</span> Multi-Head Attention vs MQA vs GQA</h2>
+<div class="tbl"><table><thead><tr><th>Architecture</th><th>KV head arrangement</th><th>KV cache requirement</th></tr></thead><tbody>
+<tr><td>MHA</td><td>Each query head generally has corresponding KV heads</td><td>Higher</td></tr>
+<tr><td>MQA</td><td>Query heads share one KV head</td><td>Lower</td></tr>
+<tr><td>GQA</td><td>Groups of query heads share KV heads</td><td>Between MHA and MQA</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<p>Assume a model has 32 query heads.</p>
+<div class="tbl"><table><thead><tr><th>Architecture</th><th class="num">KV heads</th></tr></thead><tbody>
+<tr><td>MHA</td><td class="num">32</td></tr>
+<tr><td>GQA</td><td class="num">8</td></tr>
+<tr><td>MQA</td><td class="num">1</td></tr>
+</tbody></table></div>
+<p>With otherwise identical dimensions, GQA using eight KV heads requires one-quarter of the KV cache storage of MHA using 32 KV heads.</p>
+<p>This can improve inference scalability by allowing more sequences or longer contexts within the available memory budget.</p>
+<h2 id="s16-54"><span class="sec-num">16.54</span> KV cache quantization</h2>
+<p>KV cache quantization stores cached attention representations using reduced numerical precision.</p>
+<div class="tbl"><table><thead><tr><th>Precision</th><th class="num">Approximate bytes per value</th></tr></thead><tbody>
+<tr><td>FP32</td><td class="num">4</td></tr>
+<tr><td>FP16/BF16</td><td class="num">2</td></tr>
+<tr><td>FP8/INT8</td><td class="num">1</td></tr>
+<tr><td>4-bit</td><td class="num">0.5 before overhead</td></tr>
+</tbody></table></div>
+<p>Suppose FP16 KV cache consumes 4 GiB.</p>
+<p>An idealized 8-bit representation requires approximately 2 GiB before additional metadata and runtime overhead.</p>
+<p>Potential benefits include reduced memory consumption, increased context capacity and greater serving concurrency.</p>
+<p>Potential disadvantages include quantization error and hardware-dependent performance trade-offs.</p>
+<h3>Weight quantization vs KV cache quantization</h3>
+<div class="tbl"><table><thead><tr><th>Weight quantization</th><th>KV cache quantization</th></tr></thead><tbody>
+<tr><td>Compresses model parameters</td><td>Compresses cached attention representations</td></tr>
+<tr><td>Primarily reduces model storage</td><td>Primarily reduces runtime context memory</td></tr>
+<tr><td>Useful when loading large models</td><td>Useful for long contexts and concurrent sequences</td></tr>
+</tbody></table></div>
+<p>A 4-bit quantized model does not automatically imply that its KV cache also uses 4-bit precision.</p>
+<div class="ch-part" id="c16-pn"><span class="ch-part-label">Part N</span> PagedAttention</div>
+
+<h2 id="s16-55"><span class="sec-num">16.55</span> What is PagedAttention?</h2>
+<p>PagedAttention is a technique for efficiently managing KV cache memory using blocks rather than requiring each request to reserve a large contiguous memory region.</p>
+<p>It is closely associated with vLLM.</p>
+<h3>Traditional allocation problem</h3>
+<p>Suppose three users request inference.</p>
+<div class="tbl"><table><thead><tr><th>User</th><th class="num">Reserved context capacity</th><th class="num">Actual usage</th></tr></thead><tbody>
+<tr><td>A</td><td class="num">8,192 tokens</td><td class="num">500 tokens</td></tr>
+<tr><td>B</td><td class="num">8,192 tokens</td><td class="num">1,000 tokens</td></tr>
+<tr><td>C</td><td class="num">8,192 tokens</td><td class="num">2,000 tokens</td></tr>
+</tbody></table></div>
+<p>A naive allocation strategy might reserve much more memory than necessary.</p>
+<h3>PagedAttention approach</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Physical KV Memory Blocks:
+
+[B1] [B2] [B3] [B4] [B5] [B6]
+
+Request A → B1
+Request B → B2, B4
+Request C → B3, B5, B6</code></pre>
+<figcaption>PagedAttention approach</figcaption>
+</figure>
+<p>Logical sequence blocks can map to non-contiguous physical memory blocks.</p>
+<h3>Layman's analogy</h3>
+<p>Think about operating-system virtual memory.</p>
+<p>Instead of allocating one large uninterrupted memory region for every process, the operating system can manage memory using pages.</p>
+<p>PagedAttention applies a related block-management concept to attention cache storage.</p>
+<h3>Benefits</h3>
+<ul><li>Reduces memory fragmentation.</li><li>Allows more flexible memory allocation.</li><li>Supports more efficient sharing of eligible cache blocks.</li><li>Improves serving capacity when KV memory is a bottleneck.</li></ul>
+<p>vLLM combines efficient KV memory management with scheduling and other inference optimizations. <a href="https://docs.vllm.ai/en/v0.6.2/" target="_blank" rel="noopener">docs.vllm.ai</a></p>
+<div class="ch-part" id="c16-po"><span class="ch-part-label">Part O</span> Inference Batching</div>
+
+<h2 id="s16-56"><span class="sec-num">16.56</span> What is GPU batching?</h2>
+<p>GPU batching allows an inference engine to process multiple requests together, improving hardware utilization.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Request A ──┐
+Request B ──┼── Batch → GPU → Results
+Request C ──┘</code></pre>
+</figure>
+<p>Instead of processing every request independently, the GPU can perform operations across multiple sequences.</p>
+<h2 id="s16-57"><span class="sec-num">16.57</span> Static batching</h2>
+<p>Static batching groups a fixed set of requests together.</p>
+<pre class="code" data-lang="text"><code>Batch:
+
+Request A: 50 output tokens
+Request B: 100 output tokens
+Request C: 300 output tokens</code></pre>
+<p>In a naive static batching implementation, completed sequences may leave unused capacity while the longest request continues.</p>
+<p>This can waste resources.</p>
+<h2 id="s16-58"><span class="sec-num">16.58</span> Continuous batching</h2>
+<p>Continuous batching allows the inference scheduler to admit new requests and remove completed requests during generation.</p>
+<pre class="code" data-lang="text"><code>Iteration 1:
+A, B, C
+
+Iteration 2:
+A, B, C
+
+A completes.
+
+Iteration 3:
+D, B, C
+
+B completes.
+
+Iteration 4:
+D, E, C</code></pre>
+<p>Instead of waiting for the entire batch to finish, the scheduler continuously manages available execution slots.</p>
+<h3>Static vs continuous batching</h3>
+<div class="tbl"><table><thead><tr><th>Static batching</th><th>Continuous batching</th></tr></thead><tbody>
+<tr><td>Fixed group of requests</td><td>Dynamically changing group</td></tr>
+<tr><td>Less flexible scheduling</td><td>Flexible request admission</td></tr>
+<tr><td>Completed requests may leave idle capacity</td><td>Completed requests free capacity</td></tr>
+<tr><td>Simpler implementation</td><td>More advanced scheduling</td></tr>
+<tr><td>Suitable for controlled batches</td><td>Suitable for high-throughput LLM serving</td></tr>
+</tbody></table></div>
+<p>Continuous batching is an important optimization for serving many concurrent LLM requests efficiently.</p>
+<h2 id="s16-59"><span class="sec-num">16.59</span> Chunked prefill</h2>
+<p>A large prompt can monopolize GPU computation during prefill and delay existing requests that are decoding.</p>
+<p>Chunked prefill divides large input processing into smaller portions that can be scheduled alongside other requests.</p>
+<figure class="fig">
+<ol class="flow"><li>Large Input Prompt</li><li>Prefill Chunk 1</li><li>Other Requests Decode</li><li>Prefill Chunk 2</li><li>Other Requests Decode</li></ol>
+</figure>
+<p>Potential benefits include improved scheduling fairness and better control of inter-token latency under mixed workloads.</p>
+<p>The optimal configuration depends on hardware and workload characteristics.</p>
+<div class="ch-part" id="c16-pp"><span class="ch-part-label">Part P</span> Speculative Decoding</div>
+
+<h2 id="s16-60"><span class="sec-num">16.60</span> What is speculative decoding?</h2>
+<p>Speculative decoding accelerates autoregressive generation by proposing several candidate tokens and verifying them using the target model.</p>
+<p>A common implementation uses a smaller draft model.</p>
+<h3>Traditional decoding</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Large Model → Token 1
+Large Model → Token 2
+Large Model → Token 3
+Large Model → Token 4</code></pre>
+<figcaption>Traditional decoding</figcaption>
+</figure>
+<p>The large model performs sequential generation steps.</p>
+<h3>Speculative decoding</h3>
+<figure class="fig">
+<ol class="flow"><li>Draft Model</li><li>Predict several candidate tokens</li><li>Target Model verifies candidates together</li><li>Accept valid candidate prefix</li><li>Correct rejected predictions</li><li>Continue generation</li></ol>
+<figcaption>Speculative decoding</figcaption>
+</figure>
+<h3>Example</h3>
+<p>The generated sentence begins:</p>
+<pre class="code" data-lang="text"><code>The company reported...</code></pre>
+<p>A draft model predicts:</p>
+<pre class="code" data-lang="text"><code>a significant increase in revenue</code></pre>
+<p>The target model verifies the proposed continuation.</p>
+<p>If several proposed tokens are accepted, fewer sequential target-model decoding steps may be required.</p>
+<h3>Benefits and limitations</h3>
+<div class="tbl"><table><thead><tr><th>Benefits</th><th>Limitations</th></tr></thead><tbody>
+<tr><td>Can improve output generation speed</td><td>Requires additional proposal computation</td></tr>
+<tr><td>Reduces sequential target-model steps</td><td>Depends on acceptance rate</td></tr>
+<tr><td>Useful for some memory-bound workloads</td><td>May offer limited gains under heavy batching</td></tr>
+<tr><td>Can preserve target distribution with correct algorithms</td><td>Implementation complexity</td></tr>
+</tbody></table></div>
+<p>vLLM documents speculative decoding as a technique particularly relevant to reducing inter-token latency in certain serving workloads. Its effectiveness depends on the selected method and workload. <a href="https://docs.vllm.ai/en/latest/features/speculative_decoding/" target="_blank" rel="noopener">docs.vllm.ai</a></p>
+<h2 id="s16-61"><span class="sec-num">16.61</span> Speculative decoding acceptance rate</h2>
+<p>Suppose a draft model proposes 100 candidate tokens across multiple verification steps.</p>
+<p>The target model accepts 80.</p>
+<tex-block>Acceptance\ Rate=\frac{80}{100}\times100=80\%</tex-block>
+<p>Higher acceptance rates can improve the potential efficiency of speculative decoding.</p>
+<p>However, acceptance rate alone does not establish speedup. Draft-model cost, target verification cost and scheduling overhead also matter.</p>
+<div class="ch-part" id="c16-pq"><span class="ch-part-label">Part Q</span> FlashAttention and Attention Optimization</div>
+
+<h2 id="s16-62"><span class="sec-num">16.62</span> What is FlashAttention?</h2>
+<p>FlashAttention is an IO-aware attention computation approach designed to reduce costly data movement between different levels of GPU memory.</p>
+<p>Standard attention implementations may materialize large intermediate attention matrices.</p>
+<p>For a sequence of length <tex>n</tex>, the attention matrix contains approximately:</p>
+<tex-block>n^2</tex-block>
+<p>elements per head.</p>
+<p>FlashAttention uses tiled computation and efficient memory access to avoid materializing the entire attention matrix in high-bandwidth memory.</p>
+<h3>Important distinction</h3>
+<p>FlashAttention improves the efficiency of computing attention.</p>
+<p>It does not generally change full-attention computational complexity from quadratic to linear.</p>
+<h2 id="s16-63"><span class="sec-num">16.63</span> FlashAttention vs PagedAttention vs KV cache</h2>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>Primary optimization</th></tr></thead><tbody>
+<tr><td>FlashAttention</td><td>Efficient attention computation and memory movement</td></tr>
+<tr><td>PagedAttention</td><td>Efficient KV cache memory allocation</td></tr>
+<tr><td>KV cache</td><td>Avoid recomputing historical keys and values</td></tr>
+<tr><td>KV quantization</td><td>Reduce cached representation size</td></tr>
+<tr><td>Continuous batching</td><td>Improve request scheduling and GPU utilization</td></tr>
+<tr><td>Speculative decoding</td><td>Reduce sequential target-model decoding steps</td></tr>
+<tr><td>Prefix caching</td><td>Reuse computation across repeated input prefixes</td></tr>
+</tbody></table></div>
+<p>This comparison is worth memorizing because these terms are frequently confused.</p>
+<div class="ch-part" id="c16-pr"><span class="ch-part-label">Part R</span> LLM Serving Infrastructure</div>
+
+<h2 id="s16-64"><span class="sec-num">16.64</span> Popular LLM inference engines</h2>
+<div class="tbl"><table><thead><tr><th>Technology</th><th>Suitable use</th></tr></thead><tbody>
+<tr><td>llama.cpp</td><td>Local and resource-constrained model inference</td></tr>
+<tr><td>vLLM</td><td>High-throughput model serving</td></tr>
+<tr><td>TensorRT-LLM</td><td>NVIDIA GPU-optimized LLM inference</td></tr>
+<tr><td>SGLang</td><td>Efficient model serving and structured generation workflows</td></tr>
+<tr><td>Ollama</td><td>Convenient local model management and inference</td></tr>
+<tr><td>Hugging Face Transformers</td><td>Flexible model experimentation and inference</td></tr>
+<tr><td>ONNX Runtime</td><td>Optimized inference for supported exported models</td></tr>
+</tbody></table></div>
+<p>These tools serve different hardware environments and deployment objectives.</p>
+<h3>For two portfolio projects</h3>
+<div class="tbl"><table><thead><tr><th>Project</th><th>Relevant approach</th></tr></thead><tbody>
+<tr><td>OfflineLM</td><td>llama.cpp or another resource-efficient local runtime</td></tr>
+<tr><td>Enterprise AI reporting platform</td><td>Hosted inference API or scalable inference server</td></tr>
+</tbody></table></div>
+<h2 id="s16-65"><span class="sec-num">16.65</span> What is vLLM?</h2>
+<p>vLLM is an inference and serving system designed to efficiently execute supported language models.</p>
+<p>Its optimization capabilities include efficient KV memory management, request scheduling, prefix caching and speculative decoding. <a href="https://docs.vllm.ai/en/v0.6.2/" target="_blank" rel="noopener">docs.vllm.ai</a></p>
+<h3>Typical architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>Client Applications</li><li>Inference API</li><li>Request Scheduler</li><li>Continuous Batching</li><li>Model Execution Engine</li><li>KV Cache Manager</li><li>GPU</li></ol>
+<figcaption>Typical architecture</figcaption>
+</figure>
+<h3>Example serving command</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>vllm serve \
+    /path/to/model \
+    --tensor-parallel-size 2 \
+    --max-model-len 8192</code></pre>
+<p>This is an illustrative command for a compatible vLLM installation, model and two-GPU configuration.</p>
+<p>Check supported arguments, dependencies and hardware compatibility for the installed version.</p>
+<h2 id="s16-66"><span class="sec-num">16.66</span> Tensor parallelism</h2>
+<p>Tensor parallelism divides individual model-layer computations across multiple GPUs.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Model Layer
+     │
+     ├── GPU 1: Part of computation
+     └── GPU 2: Part of computation
+                  ↓
+          Combined Result</code></pre>
+</figure>
+<p>It is useful when a model is too large to fit comfortably on one GPU or when distributing computations can improve performance.</p>
+<p>However, communication between GPUs introduces overhead.</p>
+<h2 id="s16-67"><span class="sec-num">16.67</span> Pipeline parallelism</h2>
+<p>Pipeline parallelism assigns different groups of model layers to different GPUs.</p>
+<figure class="fig">
+<ol class="flow"><li>GPU 1 — Layers 1–10</li><li>GPU 2 — Layers 11–20</li><li>GPU 3 — Layers 21–30</li></ol>
+</figure>
+<p>Each GPU processes its assigned portion of the model.</p>
+<p>Pipeline utilization depends on scheduling and the number of active workloads.</p>
+<h2 id="s16-68"><span class="sec-num">16.68</span> Data parallelism</h2>
+<p>For inference serving, data parallelism commonly involves deploying multiple model replicas that process independent requests.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                 Load Balancer
+                       ↓
+       ┌───────────────┼───────────────┐
+       ↓               ↓               ↓
+ Model Replica 1  Model Replica 2  Model Replica 3
+       ↓               ↓               ↓
+   Requests A      Requests B      Requests C</code></pre>
+</figure>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th>Parallelism</th><th>What is distributed?</th></tr></thead><tbody>
+<tr><td>Tensor parallelism</td><td>Computation within model layers</td></tr>
+<tr><td>Pipeline parallelism</td><td>Groups of model layers</td></tr>
+<tr><td>Data parallelism</td><td>Independent input workloads across replicas</td></tr>
+<tr><td>Expert parallelism</td><td>Experts in supported mixture-of-experts architectures</td></tr>
+</tbody></table></div>
+<h3>Interview question</h3>
+<p><strong>How would you serve a model that cannot fit on one GPU?</strong></p>
+<p>I would evaluate weight quantization, tensor parallelism, pipeline parallelism and appropriate hardware configurations. If the objective is supporting more independent requests rather than fitting a larger model, additional model replicas may be more appropriate.</p>
+<div class="ch-part" id="c16-ps"><span class="ch-part-label">Part S</span> Scaling LLM Applications</div>
+
+<h2 id="s16-69"><span class="sec-num">16.69</span> Vertical vs horizontal scaling</h2>
+<h3>Vertical scaling</h3>
+<p>Increase the resources of a single server.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>16 GB RAM → 64 GB RAM
+
+One GPU → Larger GPU</code></pre>
+</figure>
+<h3>Horizontal scaling</h3>
+<p>Increase the number of servers or workers.</p>
+<figure class="fig">
+<ol class="flow"><li>One Worker</li><li>Four Workers</li><li>Ten Workers</li></ol>
+</figure>
+<div class="tbl"><table><thead><tr><th>Vertical scaling</th><th>Horizontal scaling</th></tr></thead><tbody>
+<tr><td>More powerful individual machine</td><td>More machines or replicas</td></tr>
+<tr><td>Simpler architecture</td><td>Requires workload distribution</td></tr>
+<tr><td>Hardware capacity limits</td><td>Greater distributed-system complexity</td></tr>
+<tr><td>Useful for fitting larger models</td><td>Useful for increasing throughput</td></tr>
+</tbody></table></div>
+<h2 id="s16-70"><span class="sec-num">16.70</span> Load balancing</h2>
+<p>A load balancer distributes incoming requests across available application or inference servers.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Incoming Requests
+        ↓
+Load Balancer
+        │
+        ├── AI Server 1
+        ├── AI Server 2
+        └── AI Server 3</code></pre>
+</figure>
+<h3>Common strategies</h3>
+<div class="tbl"><table><thead><tr><th>Strategy</th><th>Explanation</th></tr></thead><tbody>
+<tr><td>Round robin</td><td>Distribute requests sequentially</td></tr>
+<tr><td>Least connections</td><td>Prefer server with fewer active connections</td></tr>
+<tr><td>Weighted routing</td><td>Allocate according to server capacity</td></tr>
+<tr><td>Queue-aware routing</td><td>Consider pending workload</td></tr>
+<tr><td>Token-aware routing</td><td>Consider estimated token processing requirements</td></tr>
+<tr><td>Cache-aware routing</td><td>Prefer servers holding useful reusable prefixes</td></tr>
+</tbody></table></div>
+<p>For LLM inference, request count alone may be misleading.</p>
+<p>One request containing 100,000 input tokens can consume substantially more resources than several short requests.</p>

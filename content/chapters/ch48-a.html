@@ -1,0 +1,416 @@
+<p>We have reached the final topic of your AI Engineer interview preparation roadmap.</p>
+<p>In the previous 47 topics, we studied GenAI, LLMs, agents, RAG, Python, databases, automation, data analysis, dashboards, MIS reporting, conversational BI, predictive analytics and anomaly detection.</p>
+<p>Now we will combine everything into <strong>one complete, production-oriented AI engineering project</strong>.</p>
+<h3>Project: AI Business Analyst — Intelligent Business Automation Platform</h3>
+<p>Imagine a company where employees spend several hours every day downloading Excel files, collecting information from different applications, calculating business metrics, preparing reports and investigating performance problems.</p>
+<p>Your application should automate these activities and allow management to interact with business information using natural language.</p>
+<p>The platform should be capable of answering questions, generating dashboards, discovering anomalies, forecasting business performance, preparing reports and recommending appropriate actions.</p>
+<p>This project directly addresses all three areas of your target AI Engineer job description.</p>
+<div class="tbl"><table><thead><tr><th>Area</th><th>What the project covers</th></tr></thead><tbody><tr><td>AI &amp; Automation</td><td>LLMs, intelligent agents, automated investigations, scheduled workflows and decision support</td></tr><tr><td>Python Development</td><td>Data extraction, ETL, APIs, databases, statistics, machine learning and background processing</td></tr><tr><td>Dashboard &amp; MIS Development</td><td>Interactive dashboards, business KPIs, automated Excel and PDF reports, forecasting and executive insights</td></tr></tbody></table></div>
+<p>Alongside your OfflineLM project, this would give you two complementary portfolio projects: one demonstrating LLM infrastructure and local inference, and another demonstrating enterprise AI automation and business analytics.</p>
+<div class="ch-part" id="c48-pa"><span class="ch-part-label">Part A</span> Business Requirements</div>
+<h2 id="s48-1"><span class="sec-num">48.1</span> Problem statement</h2>
+<p>Organizations often maintain business information across multiple disconnected systems.</p>
+<div class="tbl"><table><thead><tr><th>Data source</th><th>Information</th></tr></thead><tbody><tr><td>ERP</td><td>Financial transactions and inventory</td></tr><tr><td>CRM</td><td>Customers, leads and opportunities</td></tr><tr><td>Excel files</td><td>Departmental records and targets</td></tr><tr><td>PostgreSQL</td><td>Application and business records</td></tr><tr><td>REST APIs</td><td>External business information</td></tr><tr><td>Application logs</td><td>System usage and errors</td></tr><tr><td>PDF documents</td><td>Invoices, contracts and business reports</td></tr><tr><td>Cloud storage</td><td>Historical datasets and documents</td></tr></tbody></table></div>
+<p>Management must manually combine these sources before making decisions.</p>
+<p>The proposed AI Business Analyst centralizes this information and provides a unified analytical interface.</p>
+<h2 id="s48-2"><span class="sec-num">48.2</span> Problems the platform solves</h2>
+<div class="tbl"><table><thead><tr><th>Existing problem</th><th>Proposed solution</th></tr></thead><tbody><tr><td>Repetitive data collection</td><td>Automated data connectors</td></tr><tr><td>Inconsistent Excel files</td><td>ETL and data-quality pipelines</td></tr><tr><td>Manual KPI calculations</td><td>Centralized metric engine</td></tr><tr><td>Dependency on SQL analysts</td><td>Natural-language analytics</td></tr><tr><td>Slow management reporting</td><td>Automated report generation</td></tr><tr><td>Late identification of problems</td><td>Proactive anomaly detection</td></tr><tr><td>Difficult root cause investigation</td><td>Analytical AI agents</td></tr><tr><td>Uncertain future performance</td><td>Forecasting models</td></tr><tr><td>Unstructured business documents</td><td>Document processing and RAG</td></tr><tr><td>Repetitive operational decisions</td><td>Controlled workflow automation</td></tr></tbody></table></div>
+<h2 id="s48-3"><span class="sec-num">48.3</span> Target users</h2>
+<div class="tbl"><table><thead><tr><th>User</th><th>Responsibilities</th></tr></thead><tbody><tr><td>CEO</td><td>Organization-wide performance</td></tr><tr><td>CFO</td><td>Revenue, expenses, profitability and financial reports</td></tr><tr><td>Sales manager</td><td>Sales targets, conversion and regional performance</td></tr><tr><td>Operations manager</td><td>Productivity, throughput and bottlenecks</td></tr><tr><td>Data analyst</td><td>Advanced analytical investigations</td></tr><tr><td>Department manager</td><td>Department-specific KPIs</td></tr><tr><td>System administrator</td><td>Data connectors, permissions and monitoring</td></tr><tr><td>Auditor</td><td>Authorized reports and audit history</td></tr></tbody></table></div>
+<h2 id="s48-4"><span class="sec-num">48.4</span> Complete feature list</h2>
+<div class="tbl"><table><thead><tr><th>Module</th><th>Features</th></tr></thead><tbody><tr><td>Authentication</td><td>Login, organization management and RBAC</td></tr><tr><td>Data connectors</td><td>CSV, Excel, PostgreSQL, REST APIs and S3</td></tr><tr><td>Document intelligence</td><td>PDF extraction, OCR and structured extraction</td></tr><tr><td>ETL engine</td><td>Cleaning, transformation and incremental ingestion</td></tr><tr><td>Data quality</td><td>Validation, deduplication and reconciliation</td></tr><tr><td>Data catalog</td><td>Table discovery, metadata and business glossary</td></tr><tr><td>Semantic layer</td><td>Approved metrics, dimensions and relationships</td></tr><tr><td>Executive dashboard</td><td>Revenue, profitability and business performance</td></tr><tr><td>Operational dashboard</td><td>Throughput, failures, workload and SLA</td></tr><tr><td>AI chat</td><td>Natural-language business questions</td></tr><tr><td>Conversational BI</td><td>Follow-ups, filters and interactive analysis</td></tr><tr><td>Text-to-SQL</td><td>Controlled SQL generation</td></tr><tr><td>AI agents</td><td>Multi-step analytical investigations</td></tr><tr><td>Forecasting</td><td>Future revenue, expenses and workload</td></tr><tr><td>Anomaly detection</td><td>Identify unusual business behavior</td></tr><tr><td>Decision support</td><td>Scenario planning and recommendations</td></tr><tr><td>Report generation</td><td>Excel, PDF and HTML</td></tr><tr><td>Workflow builder</td><td>Scheduled and event-driven automations</td></tr><tr><td>Approval system</td><td>Human review of consequential actions</td></tr><tr><td>Notifications</td><td>Email and in-app alerts</td></tr><tr><td>Evaluation</td><td>AI accuracy, grounding and forecasting quality</td></tr><tr><td>Administration</td><td>Configuration, audit logs and usage monitoring</td></tr></tbody></table></div>
+<div class="ch-part" id="c48-pb"><span class="ch-part-label">Part B</span> Complete System Architecture</div>
+<h2 id="s48-5"><span class="sec-num">48.5</span> High-level architecture</h2>
+<figure class="fig"><ol class="flow"><li><strong>Data sources</strong><br>Excel / CSV, databases, external APIs and PDF / S3</li><li><strong>Data ingestion and ETL</strong><br>Connectors, extraction, cleaning, normalization, deduplication</li><li><strong>Data quality and reconciliation</strong><br>Schema validation, completeness and business rules</li><li><strong>Storage</strong><br>PostgreSQL (structured data), S3 / Parquet (files and history) and a vector store (document knowledge)</li><li><strong>Semantic layer and KPI engine</strong><br>Business metrics, dimensions, relationships and approved calculations</li><li><strong>Analytical engines</strong><br>Analytics engine (SQL, Pandas, statistical analysis), AI agent engine (LLMs, tools, RAG and memory), predictive engine (forecasting and anomaly detection) and decision engine (what-if analysis and optimization)</li><li><strong>FastAPI application layer</strong><br>Authentication, authorization, APIs, caching, streaming and job management</li><li><strong>User-facing applications</strong><br>Interactive dashboard (Next.js or Streamlit), AI chat interface (conversational BI), reporting engine (Excel, PDF and HTML) and automation engine (schedules, alerts and approvals)</li><li><strong>Cross-cutting infrastructure</strong><br>Redis · Workers · Security · Monitoring · Evaluation · CI/CD</li></ol></figure>
+<h2 id="s48-6"><span class="sec-num">48.6</span> Recommended technology stack</h2>
+<div class="tbl"><table><thead><tr><th>Layer</th><th>Technology</th></tr></thead><tbody><tr><td>Programming language</td><td>Python</td></tr><tr><td>Frontend</td><td>Next.js, TypeScript</td></tr><tr><td>Rapid prototype</td><td>Streamlit</td></tr><tr><td>Backend</td><td>FastAPI</td></tr><tr><td>Authentication and administration</td><td>Django, if required</td></tr><tr><td>Relational database</td><td>PostgreSQL</td></tr><tr><td>Local analytical processing</td><td>DuckDB</td></tr><tr><td>Data transformation</td><td>Pandas, NumPy</td></tr><tr><td>Large analytical datasets</td><td>Parquet, PyArrow, Polars</td></tr><tr><td>Database access</td><td>SQLAlchemy, Psycopg</td></tr><tr><td>Data validation</td><td>Pydantic, Pandera</td></tr><tr><td>LLM providers</td><td>Anthropic, AWS Bedrock or local LLM</td></tr><tr><td>Agent orchestration</td><td>Custom tool loop or LangGraph</td></tr><tr><td>Structured outputs</td><td>Pydantic schemas and function calling</td></tr><tr><td>Vector search</td><td>pgvector</td></tr><tr><td>SQL parsing</td><td>SQLGlot</td></tr><tr><td>Caching</td><td>Redis</td></tr><tr><td>Live events</td><td>Redis Streams and SSE</td></tr><tr><td>Background workers</td><td>Celery or SQS workers</td></tr><tr><td>Forecasting</td><td>Statsmodels, Scikit-learn, XGBoost</td></tr><tr><td>Visualization</td><td>Plotly</td></tr><tr><td>Excel generation</td><td>XlsxWriter</td></tr><tr><td>PDF generation</td><td>ReportLab or WeasyPrint</td></tr><tr><td>HTML templates</td><td>Jinja2</td></tr><tr><td>Object storage</td><td>Amazon S3</td></tr><tr><td>Testing</td><td>Pytest</td></tr><tr><td>Containerization</td><td>Docker</td></tr><tr><td>Deployment</td><td>AWS ECS, RDS and related services</td></tr><tr><td>CI/CD</td><td>GitHub Actions</td></tr><tr><td>Observability</td><td>OpenTelemetry, CloudWatch</td></tr><tr><td>Model versioning</td><td>MLflow or versioned artifact storage</td></tr></tbody></table></div>
+<p>You do not need to implement every technology in the first version. Start with a modular application and introduce distributed services only when workload and reliability requirements justify them.</p>
+<div class="ch-part" id="c48-pc"><span class="ch-part-label">Part C</span> Application UI and User Workflow</div>
+<h2 id="s48-7"><span class="sec-num">48.7</span> Proposed application navigation</h2>
+<h3>AI Business Analyst — enterprise intelligence workspace</h3>
+<div class="tbl"><table><thead><tr><th>Section</th><th>Purpose</th></tr></thead><tbody><tr><td>Overview</td><td>Executive KPIs and business health</td></tr><tr><td>AI Analyst</td><td>Ask questions about business data</td></tr><tr><td>Data Sources</td><td>Connect databases, APIs and files</td></tr><tr><td>Data Explorer</td><td>Explore tables and analytical datasets</td></tr><tr><td>Business Insights</td><td>Prioritized findings and investigations</td></tr><tr><td>Forecasting</td><td>Future performance and uncertainty</td></tr><tr><td>Anomaly Monitor</td><td>Unusual patterns and incidents</td></tr><tr><td>Decision Studio</td><td>What-if simulations and recommendations</td></tr><tr><td>Reports</td><td>Generate and download MIS reports</td></tr><tr><td>Automations</td><td>Scheduled and event-driven workflows</td></tr><tr><td>Approvals</td><td>Review proposed business actions</td></tr><tr><td>Administration</td><td>Permissions, usage and configuration</td></tr></tbody></table></div>
+<h2 id="s48-8"><span class="sec-num">48.8</span> End-to-end user journey</h2>
+<p>Suppose a finance manager wants to analyze the company's November performance.</p>
+<div class="tbl"><table><thead><tr><th class="num">Step</th><th>User action</th><th>System behavior</th></tr></thead><tbody><tr><td class="num">1</td><td>Upload sales and expense Excel files</td><td>Validate and extract records</td></tr><tr><td class="num">2</td><td>Map source columns</td><td>Standardize the business schema</td></tr><tr><td class="num">3</td><td>Confirm dataset</td><td>Normalize and store approved records</td></tr><tr><td class="num">4</td><td>Open dashboard</td><td>Calculate revenue, expenses and profit</td></tr><tr><td class="num">5</td><td>Ask why profitability declined</td><td>Trigger analytical agent</td></tr><tr><td class="num">6</td><td>View regional analysis</td><td>Execute approved SQL calculations</td></tr><tr><td class="num">7</td><td>Investigate West</td><td>Perform contribution and driver analysis</td></tr><tr><td class="num">8</td><td>Forecast next month's revenue</td><td>Invoke forecasting model</td></tr><tr><td class="num">9</td><td>Evaluate recovery options</td><td>Run what-if simulations</td></tr><tr><td class="num">10</td><td>Generate management report</td><td>Create formatted PDF and Excel</td></tr><tr><td class="num">11</td><td>Configure monthly automation</td><td>Persist schedule and reporting preferences</td></tr><tr><td class="num">12</td><td>Review future recommendations</td><td>Approve or reject proposed investigations</td></tr></tbody></table></div>
+<p>The application becomes a complete analytical workspace rather than just a chatbot connected to Excel.</p>
+<div class="ch-part" id="c48-pd"><span class="ch-part-label">Part D</span> Data Ingestion and ETL</div>
+<h2 id="s48-9"><span class="sec-num">48.9</span> Connector architecture</h2>
+<p>Use a common interface for different data sources.</p>
+<pre class="code" data-lang="python"><code>from typing import Protocol, Iterator
+
+class DataConnector(Protocol):
+    def extract(self) -&gt; Iterator[dict]:
+        ...</code></pre>
+<p>Example CSV connector:</p>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+class CSVConnector:
+    def __init__(self, path):
+        self.path = path
+
+    def extract(self):
+        for chunk in pd.read_csv(
+            self.path,
+            chunksize=10_000
+        ):
+            yield from chunk.to_dict(
+                orient="records"
+            )</code></pre>
+<p>Example Excel connector:</p>
+<pre class="code" data-lang="python"><code>from openpyxl import load_workbook
+
+class ExcelConnector:
+    def __init__(self, path):
+        self.path = path
+
+    def extract(self):
+        workbook = load_workbook(
+            self.path,
+            read_only=True,
+            data_only=True
+        )
+
+        try:
+            sheet = workbook.active
+
+            rows = sheet.iter_rows(
+                values_only=True
+            )
+
+            headers = next(rows, None)
+
+            if headers is None:
+                return
+
+            if (
+                None in headers
+                or len(set(headers)) != len(headers)
+            ):
+                raise ValueError(
+                    "Invalid Excel headers"
+                )</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>Both connectors implement the same extraction interface.</p>
+<p>Additional connectors can be created for PostgreSQL, REST APIs and S3 without rewriting the downstream ETL engine.</p>
+<h2 id="s48-10"><span class="sec-num">48.10</span> Column mapping using AI</h2>
+<p>Different organizations may describe identical business concepts using different column names.</p>
+<div class="tbl"><table><thead><tr><th>Organization A</th><th>Organization B</th><th>Standardized field</th></tr></thead><tbody><tr><td>Sales Amount</td><td>Total Sales</td><td><code>revenue</code></td></tr><tr><td>Operating Cost</td><td>Expenditure</td><td><code>expenses</code></td></tr><tr><td>Branch</td><td>Sales Territory</td><td><code>region</code></td></tr><tr><td>Invoice Date</td><td>Transaction Date</td><td><code>transaction_date</code></td></tr><tr><td>Bill Number</td><td>Invoice ID</td><td><code>transaction_id</code></td></tr></tbody></table></div>
+<p>An LLM can suggest mappings using column names, data types, approved descriptions and appropriate sample values.</p>
+<p>Example structured output:</p>
+<pre class="code" data-lang="json"><code>{
+  "mappings": [
+    {
+      "source": "Sales Amount",
+      "target": "revenue"
+    },
+    {
+      "source": "Operating Cost",
+      "target": "expenses"
+    },
+    {
+      "source": "Sales Territory",
+      "target": "region"
+    }
+  ],
+  "unmapped_columns": [],
+  "requires_review": true
+}</code></pre>
+<p>The application should validate suggested mappings before applying them. Ambiguous concepts such as gross sales, net sales and recognized revenue may require human confirmation.</p>
+<h2 id="s48-11"><span class="sec-num">48.11</span> Medallion architecture</h2>
+<p>Medallion architecture separates data into progressive quality layers.</p>
+<figure class="fig"><ol class="flow"><li><strong>Bronze — Raw</strong><br>Original Excel, CSV, JSON, PDF and API responses</li><li><strong>Silver — Clean</strong><br>Normalized fields, validated records, deduplicated data and source mappings</li><li><strong>Gold — Analytical</strong><br>Approved fact tables, KPI summaries, business dimensions and reporting snapshots</li></ol></figure>
+<p>This closely resembles the architecture you have designed for judicial data processing, where original files are preserved, metadata is normalized, duplicate documents are identified and canonical records proceed through OCR and LLM extraction.</p>
+<h2 id="s48-12"><span class="sec-num">48.12</span> Incremental ingestion</h2>
+<p>Do not repeatedly download and process the entire dataset.</p>
+<p>Maintain ingestion checkpoints such as:</p>
+<pre class="code" data-lang="json"><code>{
+  "connector_id": "sales_database_01",
+  "last_successful_watermark": "2026-11-30T18:30:00Z",
+  "last_record_id": "TXN-10025",
+  "status": "completed"
+}</code></pre>
+<p>An incremental query might use:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM transactions
+WHERE (updated_at, transaction_id)
+    &gt; (:watermark, :last_record_id)
+ORDER BY updated_at, transaction_id
+LIMIT 10000;</code></pre>
+<p>Persist the checkpoint only after the corresponding records are successfully written.</p>
+<p>For late-arriving updates, deletions and mutable source records, additional reconciliation or change-data-capture mechanisms may be necessary.</p>
+<div class="ch-part" id="c48-pe"><span class="ch-part-label">Part E</span> Data Quality and Validation</div>
+<h2 id="s48-13"><span class="sec-num">48.13</span> Data validation schema</h2>
+<pre class="code" data-lang="python"><code>from datetime import date
+from decimal import Decimal
+from pydantic import BaseModel, Field
+
+class FinancialRecord(BaseModel):
+    transaction_id: str
+    transaction_date: date
+    region: str
+    revenue: Decimal = Field(ge=0)
+    expenses: Decimal = Field(ge=0)</code></pre>
+<p>This schema assumes a simplified business dataset containing nonnegative sales and expense amounts. Refunds, credits and accounting reversals would require separate business rules.</p>
+<h2 id="s48-14"><span class="sec-num">48.14</span> Data-quality engine</h2>
+<p>A production platform should evaluate several dimensions of data quality.</p>
+<div class="tbl"><table><thead><tr><th>Dimension</th><th>Validation</th></tr></thead><tbody><tr><td>Completeness</td><td>Required fields are present</td></tr><tr><td>Validity</td><td>Dates and numerical formats are acceptable</td></tr><tr><td>Uniqueness</td><td>Duplicate transaction identities are handled</td></tr><tr><td>Consistency</td><td>Common currencies and standardized regions</td></tr><tr><td>Accuracy</td><td>Figures reconcile against authoritative sources</td></tr><tr><td>Timeliness</td><td>Information is sufficiently recent</td></tr><tr><td>Referential integrity</td><td>Customer and organization relationships exist</td></tr></tbody></table></div>
+<h2 id="s48-15"><span class="sec-num">48.15</span> Data-quality dashboard</h2>
+<p>Suppose an ingestion job processes 100,000 records.</p>
+<div class="tbl"><table><thead><tr><th>Measure</th><th class="num">Value</th></tr></thead><tbody><tr><td>Received records</td><td class="num">1,00,000</td></tr><tr><td>Accepted records</td><td class="num">96,500</td></tr><tr><td>Duplicate records</td><td class="num">2,500</td></tr><tr><td>Rejected records</td><td class="num">1,000</td></tr></tbody></table></div>
+<p>The ingestion acceptance rate is 96.5%.</p>
+<div class="tbl"><table><thead><tr><th>Rejection reason</th><th class="num">Records</th></tr></thead><tbody><tr><td>Missing required fields</td><td class="num">450</td></tr><tr><td>Invalid dates</td><td class="num">250</td></tr><tr><td>Invalid financial values</td><td class="num">200</td></tr><tr><td>Unknown references</td><td class="num">100</td></tr></tbody></table></div>
+<p>Illustrative ingestion statistics. Duplicate and rejected records are separate categories.</p>
+<h2 id="s48-16"><span class="sec-num">48.16</span> Quarantine invalid records</h2>
+<p>Do not silently discard invalid business records.</p>
+<p>Store rejected records with their source identity, validation errors, ingestion job ID, timestamp and remediation status.</p>
+<pre class="code" data-lang="json"><code>{
+  "source_record_id": "TXN-1001",
+  "ingestion_job_id": "JOB-501",
+  "status": "quarantined",
+  "errors": [
+    {
+      "field": "revenue",
+      "reason": "Invalid numerical value"
+    }
+  ]
+}</code></pre>
+<p>This allows administrators to correct source problems and reprocess affected records.</p>
+<div class="ch-part" id="c48-pf"><span class="ch-part-label">Part F</span> Database Architecture</div>
+<h2 id="s48-17"><span class="sec-num">48.17</span> Operational vs analytical databases</h2>
+<div class="tbl"><table><thead><tr><th>OLTP</th><th>OLAP</th></tr></thead><tbody><tr><td>Online Transaction Processing</td><td>Online Analytical Processing</td></tr><tr><td>Handles application transactions</td><td>Handles analytical workloads</td></tr><tr><td>Frequent inserts and updates</td><td>Aggregations and large scans</td></tr><tr><td>User accounts and subscriptions</td><td>Revenue trends and historical KPIs</td></tr><tr><td>Often normalized schema</td><td>Often dimensional schema</td></tr></tbody></table></div>
+<p>For an initial implementation, PostgreSQL can support both workloads using appropriate separation of schemas, queries and resources.</p>
+<p>At larger scale, a dedicated analytical database or data warehouse may become appropriate.</p>
+<h2 id="s48-18"><span class="sec-num">48.18</span> Star schema</h2>
+<p>A star schema contains a central fact table connected to dimension tables.</p>
+<p>Illustrative dimensional model. All analytical relationships must preserve the defined fact-table grain and organization boundaries.</p>
+<p>The fact table stores measurable events. Dimension tables provide descriptive information for filtering and grouping.</p>
+<h2 id="s48-19"><span class="sec-num">48.19</span> Important database tables</h2>
+<div class="tbl"><table><thead><tr><th>Table</th><th>Purpose</th></tr></thead><tbody><tr><td><code>organizations</code></td><td>Tenant information</td></tr><tr><td><code>users</code></td><td>User accounts</td></tr><tr><td><code>roles</code></td><td>Permissions and access policies</td></tr><tr><td><code>data_sources</code></td><td>Connector configurations</td></tr><tr><td><code>ingestion_jobs</code></td><td>ETL execution history</td></tr><tr><td><code>quarantined_records</code></td><td>Invalid source records</td></tr><tr><td><code>datasets</code></td><td>Dataset metadata and versions</td></tr><tr><td><code>fact_sales</code></td><td>Financial transactions</td></tr><tr><td><code>fact_llm_usage</code></td><td>Provider request metrics</td></tr><tr><td><code>dim_date</code></td><td>Reporting calendar</td></tr><tr><td><code>dim_region</code></td><td>Geographic business dimensions</td></tr><tr><td><code>metric_definitions</code></td><td>Approved KPI formulas</td></tr><tr><td><code>analytical_snapshots</code></td><td>Reproducible analytical state</td></tr><tr><td><code>conversations</code></td><td>AI chat sessions</td></tr><tr><td><code>messages</code></td><td>Conversation history</td></tr><tr><td><code>agent_runs</code></td><td>Agent execution metadata</td></tr><tr><td><code>tool_executions</code></td><td>Analytical tool audit records</td></tr><tr><td><code>business_insights</code></td><td>Detected business findings</td></tr><tr><td><code>forecasts</code></td><td>Future predictions and uncertainty</td></tr><tr><td><code>anomaly_events</code></td><td>Unusual business observations</td></tr><tr><td><code>automation_rules</code></td><td>Configured workflow triggers</td></tr><tr><td><code>approval_requests</code></td><td>Human approval records</td></tr><tr><td><code>generated_reports</code></td><td>Report artifacts and versions</td></tr><tr><td><code>audit_logs</code></td><td>Important system activities</td></tr></tbody></table></div>
+<h2 id="s48-20"><span class="sec-num">48.20</span> Example financial fact table</h2>
+<pre class="code" data-lang="sql"><code>CREATE TABLE analytics.fact_sales (
+
+    organization_id UUID NOT NULL,
+
+    transaction_id TEXT NOT NULL,
+
+    transaction_date DATE NOT NULL,
+
+    region TEXT NOT NULL,
+
+    revenue NUMERIC(18, 2) NOT NULL,
+
+    expenses NUMERIC(18, 2) NOT NULL,
+
+    source_id UUID NOT NULL,
+
+    ingested_at TIMESTAMPTZ NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (
+        organization_id,
+        source_id,
+        transaction_id
+    )
+);</code></pre>
+<p>The example assumes transaction identifiers are unique within a source.</p>
+<p>Cross-source duplicate detection requires a separate canonical transaction identity and reconciliation process.</p>
+<div class="ch-part" id="c48-pg"><span class="ch-part-label">Part G</span> Semantic Layer and KPI Engine</div>
+<h2 id="s48-21"><span class="sec-num">48.21</span> Why the semantic layer is essential</h2>
+<p>Suppose a dashboard, AI chatbot and monthly PDF report independently calculate profit margin.</p>
+<p>One calculates:</p>
+<pre class="code" data-lang="text"><code>Total profit / Total revenue</code></pre>
+<p>Another calculates:</p>
+<pre class="code" data-lang="text"><code>Average of individual transaction margins</code></pre>
+<p>These calculations can produce different results.</p>
+<p>The semantic layer ensures that every component uses the same approved business definition.</p>
+<h2 id="s48-22"><span class="sec-num">48.22</span> Define a metric registry</h2>
+<pre class="code" data-lang="python"><code>METRIC_REGISTRY = {
+    "revenue": {
+        "sql": "SUM(revenue)",
+        "unit": "INR",
+        "direction": "higher_is_better"
+    },
+
+    "expenses": {
+        "sql": "SUM(expenses)",
+        "unit": "INR",
+        "direction": "lower_is_better"
+    },
+
+    "profit": {
+        "sql": "SUM(revenue) - SUM(expenses)",
+        "unit": "INR",
+        "direction": "higher_is_better"
+    },
+
+    "profit_margin": {
+        "sql": """
+            100.0 *
+            (SUM(revenue) - SUM(expenses))
+            / NULLIF(SUM(revenue), 0)
+        """,
+        "unit": "percentage",
+        "direction": "higher_is_better"
+    }
+}</code></pre>
+<p>A production registry should also define reporting grain, permitted dimensions, exclusions, currency policy, metric ownership and metric version.</p>
+<h2 id="s48-23"><span class="sec-num">48.23</span> Reusable KPI engine</h2>
+<pre class="code" data-lang="python"><code>from decimal import Decimal
+
+def calculate_kpis(revenue, expenses, target):
+    revenue = Decimal(str(revenue))
+    expenses = Decimal(str(expenses))
+    target = Decimal(str(target))
+
+    profit = revenue - expenses
+
+    return {
+        "revenue": revenue,
+        "expenses": expenses,
+        "profit": profit,
+        "profit_margin": (
+            profit / revenue * 100
+            if revenue != 0
+            else None
+        ),
+        "target_achievement": (
+            revenue / target * 100
+            if target &gt; 0
+            else None
+        )
+    }</code></pre>
+<p>This function can be used by dashboards, AI tools and report generators.</p>
+<p><strong>Calculate once, validate once and reuse the same verified analytical result.</strong></p>
+<div class="ch-part" id="c48-ph"><span class="ch-part-label">Part H</span> Conversational BI and Agent Architecture</div>
+<h2 id="s48-24"><span class="sec-num">48.24</span> How the AI Analyst works</h2>
+<p>Consider the question:</p>
+<p><strong>Why did our November profitability decline, and what should we investigate?</strong></p>
+<p>The agent should not simply guess an answer from its pretrained knowledge.</p>
+<p>Instead, it should invoke analytical tools.</p>
+<figure class="fig"><ol class="flow"><li><strong>Understand intent</strong><br>Profitability decline, November, period comparison</li><li><strong>Retrieve business definitions</strong><br>Revenue, expenses, profit and margin</li><li><strong>Compare reporting periods</strong><br>October profit ₹20L; November profit ₹4L</li><li><strong>Analyze contributors</strong><br>Regional revenue and expense changes</li><li><strong>Analyze performance drivers</strong><br>Order volume and average order value</li><li><strong>Validate findings</strong><br>Confirm numerical consistency and evidence</li><li><strong>Generate response</strong><br>Verified findings, charts and recommended investigations</li></ol></figure>
+<h2 id="s48-25"><span class="sec-num">48.25</span> Agent harness architecture</h2>
+<p>An agent is not just a system prompt and an LLM API call.</p>
+<p>The agent harness is the surrounding execution infrastructure that enables the model to use tools reliably.</p>
+<div class="tbl"><table><thead><tr><th>Harness component</th><th>Responsibility</th></tr></thead><tbody><tr><td>Model adapter</td><td>Connect to different LLM providers</td></tr><tr><td>Prompt manager</td><td>Manage instructions and prompt versions</td></tr><tr><td>Context builder</td><td>Assemble relevant information</td></tr><tr><td>Tool registry</td><td>Expose approved tools</td></tr><tr><td>Tool executor</td><td>Validate and execute tool calls</td></tr><tr><td>State manager</td><td>Maintain investigation progress</td></tr><tr><td>Memory manager</td><td>Preserve conversational context</td></tr><tr><td>Planner</td><td>Determine analytical operations</td></tr><tr><td>Guardrails</td><td>Enforce permissions and execution policies</td></tr><tr><td>Budget manager</td><td>Control token usage, steps and cost</td></tr><tr><td>Retry handler</td><td>Handle recoverable failures</td></tr><tr><td>Checkpoint manager</td><td>Persist recoverable workflow state</td></tr><tr><td>Streaming manager</td><td>Deliver response and progress events</td></tr><tr><td>Evaluation hooks</td><td>Measure correctness and tool behavior</td></tr><tr><td>Tracing</td><td>Record the execution path</td></tr></tbody></table></div>
+<p>This is the difference between building an LLM-powered feature and engineering a reliable agentic application.</p>
+<h2 id="s48-26"><span class="sec-num">48.26</span> Approved agent tools</h2>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Input</th><th>Output</th></tr></thead><tbody><tr><td><code>get_kpis</code></td><td>Period and filters</td><td>Verified metrics</td></tr><tr><td><code>compare_periods</code></td><td>Two reporting periods</td><td>Metric changes</td></tr><tr><td><code>analyze_contribution</code></td><td>Metric and dimension</td><td>Segment contributions</td></tr><tr><td><code>analyze_drivers</code></td><td>Business outcome</td><td>Measurable drivers</td></tr><tr><td><code>query_metric</code></td><td>Structured query</td><td>Analytical result</td></tr><tr><td><code>search_documents</code></td><td>Question and authorized scope</td><td>Retrieved evidence</td></tr><tr><td><code>forecast_metric</code></td><td>Metric and horizon</td><td>Forecast values</td></tr><tr><td><code>detect_anomalies</code></td><td>Metric and period</td><td>Unusual observations</td></tr><tr><td><code>simulate_scenario</code></td><td>Hypothetical assumptions</td><td>Calculated outcomes</td></tr><tr><td><code>generate_chart</code></td><td>Verified result</td><td>Chart specification</td></tr><tr><td><code>generate_report</code></td><td>Report configuration</td><td>Report job</td></tr><tr><td><code>propose_action</code></td><td>Evidence and proposal</td><td>Approval request</td></tr></tbody></table></div>
+<p>Every tool should have a defined input schema, authorization policy, execution limit and output structure.</p>
+<h2 id="s48-27"><span class="sec-num">48.27</span> Tool input validation</h2>
+<pre class="code" data-lang="python"><code>from typing import Literal
+from pydantic import BaseModel, Field, ConfigDict
+
+class MetricQuery(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid"
+    )
+
+    metric: Literal[
+        "revenue",
+        "expenses",
+        "profit",
+        "profit_margin"
+    ]
+
+    month: str = Field(
+        pattern=r"^\d{4}-(0[1-9]|1[0-2])$"
+    )
+
+    group_by: Literal[
+        "region",
+        "none"
+    ] = "none"
+
+    limit: int = Field(
+        default=20,
+        ge=1,
+        le=100
+    )</code></pre>
+<p>The organization identity must be supplied through authenticated backend context, not chosen by the LLM.</p>
+<h2 id="s48-28"><span class="sec-num">48.28</span> Agent execution loop</h2>
+<pre class="code" data-lang="python"><code>import asyncio
+
+MAX_STEPS = 8
+
+async def run_agent(
+    question,
+    user_context,
+    model,
+    tools
+):
+    state = {
+        "question": question,
+        "evidence": []
+    }
+
+    async with asyncio.timeout(30):
+        for _ in range(MAX_STEPS):
+            action = await model.next_action(
+                state
+            )
+
+            if action.type == "final":
+                return validate_answer(
+                    action.answer,
+                    state["evidence"]
+                )
+
+            tool = tools.get(
+                action.tool_name
+            )</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>This is an architectural example. The model adapter, authorization and final-answer validation functions must be implemented separately. Timeout handling should also be translated into a controlled application response.</p>
+<h2 id="s48-29"><span class="sec-num">48.29</span> Single agent vs multi-agent implementation</h2>
+<p>For the first version, use a single analytical agent with a well-defined tool registry.</p>
+<p>For advanced requirements, introduce specialized agents.</p>
+<figure class="fig"><ol class="flow"><li><strong>Supervisor agent</strong><br>Plan and coordinate the investigation</li><li><strong>Financial agent</strong><br>Revenue and profitability</li><li><strong>Operations agent</strong><br>Productivity and capacity</li><li><strong>Customer agent</strong><br>Churn and retention</li><li><strong>Document agent</strong><br>RAG and document evidence</li><li><strong>Evidence validation</strong><br>Verify findings and supporting evidence</li><li><strong>Executive response</strong><br>Generate the final grounded answer</li></ol></figure>
+<p>Multiple agents should be introduced only when independent investigations, specialization or parallel execution improve measurable outcomes.</p>
+<div class="ch-part" id="c48-pi"><span class="ch-part-label">Part I</span> Agent Memory and Context Engineering</div>
+<h2 id="s48-30"><span class="sec-num">48.30</span> Why conversational memory is required</h2>
+<p>Consider the following interaction.</p>
+<div class="tbl"><table><thead><tr><th>Speaker</th><th>Message</th></tr></thead><tbody><tr><td>User</td><td>Show me November revenue.</td></tr><tr><td>Assistant</td><td>November revenue was ₹35 lakh.</td></tr><tr><td>User</td><td>Break it down by region.</td></tr><tr><td>Assistant</td><td>West: ₹14L, South: ₹12L, North: ₹9L.</td></tr><tr><td>User</td><td>Compare West with the previous month.</td></tr><tr><td>Assistant</td><td>West revenue declined from ₹25 lakh to ₹14 lakh, representing a 44% decrease.</td></tr><tr><td>User</td><td>What about expenses?</td></tr><tr><td>Assistant</td><td>West expenses increased from ₹15 lakh to ₹16 lakh, representing a 6.67% increase.</td></tr></tbody></table></div>
+<p>The system needs to remember the reporting period, region, active metric and comparison context.</p>
+<h2 id="s48-31"><span class="sec-num">48.31</span> Structured analytical memory</h2>
+<p>Instead of relying entirely on historical conversation messages, maintain structured state.</p>
+<pre class="code" data-lang="json"><code>{
+  "session_id": "SESSION-101",
+  "analytical_context": {
+    "metric": "expenses",
+    "period": "2026-11",
+    "comparison_period": "2026-10",
+    "filters": {
+      "region": "West"
+    },
+    "currency": "INR",
+    "dataset_version": "snapshot-001"
+  }
+}</code></pre>
+<p>When the user changes the metric, preserve the other relevant constraints.</p>
+<h2 id="s48-32"><span class="sec-num">48.32</span> Memory storage architecture</h2>
+<div class="tbl"><table><thead><tr><th>Memory</th><th>Storage</th><th>Purpose</th></tr></thead><tbody><tr><td>Conversation history</td><td>PostgreSQL</td><td>Persistent messages</td></tr><tr><td>Active analytical context</td><td>Redis or PostgreSQL</td><td>Current filters and metrics</td></tr><tr><td>Agent execution state</td><td>Redis or database</td><td>Workflow progress</td></tr><tr><td>Business knowledge</td><td>Vector database</td><td>Retrieve domain information</td></tr><tr><td>Previous analytical results</td><td>Redis and snapshots</td><td>Reuse verified results</td></tr><tr><td>User preferences</td><td>PostgreSQL</td><td>Reporting preferences</td></tr><tr><td>Agent checkpoints</td><td>Persistent database</td><td>Recover interrupted investigations</td></tr></tbody></table></div>
+<p>Authorization must be evaluated independently of memory. A remembered organization or dataset identifier does not grant permission to access it.</p>
+<h2 id="s48-33"><span class="sec-num">48.33</span> Context engineering</h2>
+<p>The analytical agent should receive only the relevant information required for the current task.</p>
+<pre class="code" data-lang="text"><code>System instructions
+        +
+Approved business definitions
+        +
+Relevant database schema
+        +
+Current analytical state
+        +
+Selected conversation history
+        +
+Verified tool results
+        +
+User question</code></pre>
+<p>This avoids repeatedly sending every table, historical conversation and raw transaction to the model.</p>
+<p>Context optimization reduces inference costs, latency and irrelevant information.</p>
+<div class="ch-part" id="c48-pj"><span class="ch-part-label">Part J</span> Hybrid RAG and Text-to-SQL</div>
+<h2 id="s48-34"><span class="sec-num">48.34</span> Why combine structured and unstructured analytics?</h2>
+<p>Business questions frequently require information from both databases and documents.</p>
+<p>For example:</p>
+<p><strong>Which contracts expire in the next 90 days, and which contain automatic renewal clauses?</strong></p>
+<div class="tbl"><table><thead><tr><th>Required information</th><th>Suitable technique</th></tr></thead><tbody><tr><td>Contract expiry dates</td><td>SQL</td></tr><tr><td>Contract owners</td><td>SQL</td></tr><tr><td>Contract values</td><td>SQL</td></tr><tr><td>Automatic renewal clauses</td><td>Document retrieval and extraction</td></tr><tr><td>Notice-period requirements</td><td>Document analysis</td></tr><tr><td>Supporting evidence</td><td>Document citations</td></tr></tbody></table></div>
+

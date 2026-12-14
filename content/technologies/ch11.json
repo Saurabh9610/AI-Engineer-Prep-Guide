@@ -1,0 +1,187 @@
+[
+ {
+  "name": "Celery",
+  "desc": "Distributed task queue for Python used to run background and scheduled jobs.",
+  "cat": "Task queue"
+ },
+ {
+  "name": "Celery Beat",
+  "desc": "Celery scheduler that dispatches periodic tasks.",
+  "cat": "Task queue"
+ },
+ {
+  "name": "Redis",
+  "desc": "In-memory data store used as a cache, message broker and stream store.",
+  "cat": "Data store"
+ },
+ {
+  "name": "RabbitMQ",
+  "desc": "Open-source message broker implementing AMQP.",
+  "cat": "Message broker"
+ },
+ {
+  "name": "Redis Streams",
+  "desc": "Append-only log data structure in Redis for event processing.",
+  "cat": "Message broker"
+ },
+ {
+  "name": "AWS SQS",
+  "desc": "Amazon Simple Queue Service, a managed message queue.",
+  "cat": "Message broker"
+ },
+ {
+  "name": "Apache Kafka",
+  "desc": "Distributed event streaming platform.",
+  "cat": "Message broker"
+ },
+ {
+  "name": "APScheduler",
+  "desc": "Python library for in-process job scheduling.",
+  "cat": "Python library"
+ },
+ {
+  "name": "cron",
+  "desc": "Time-based job scheduler on Unix-like systems.",
+  "cat": "Scheduler"
+ },
+ {
+  "name": "Apache Airflow",
+  "desc": "Workflow orchestration platform that defines pipelines as DAGs.",
+  "cat": "Orchestration"
+ },
+ {
+  "name": "Prefect",
+  "desc": "Python workflow orchestration platform.",
+  "cat": "Orchestration"
+ },
+ {
+  "name": "Dagster",
+  "desc": "Data orchestration platform built around data assets.",
+  "cat": "Orchestration"
+ },
+ {
+  "name": "Temporal",
+  "desc": "Durable workflow execution platform.",
+  "cat": "Orchestration"
+ },
+ {
+  "name": "LangGraph",
+  "desc": "Framework for building stateful, graph-based LLM agent workflows.",
+  "cat": "Agent framework"
+ },
+ {
+  "name": "n8n",
+  "desc": "Visual workflow automation platform.",
+  "cat": "Automation platform"
+ },
+ {
+  "name": "Microsoft Power Automate",
+  "desc": "Microsoft low-code platform for automating workflows.",
+  "cat": "Automation platform"
+ },
+ {
+  "name": "Zapier",
+  "desc": "No-code workflow automation service.",
+  "cat": "Automation platform"
+ },
+ {
+  "name": "UiPath",
+  "desc": "Robotic process automation platform.",
+  "cat": "Automation platform"
+ },
+ {
+  "name": "Selenium",
+  "desc": "Browser automation framework.",
+  "cat": "Automation"
+ },
+ {
+  "name": "Playwright",
+  "desc": "Browser automation and testing framework.",
+  "cat": "Automation"
+ },
+ {
+  "name": "PyAutoGUI",
+  "desc": "Python library for programmatic mouse and keyboard control.",
+  "cat": "Python library"
+ },
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework for building APIs.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Django",
+  "desc": "Python web framework.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Pydantic",
+  "desc": "Python data validation library based on type hints.",
+  "cat": "Python library"
+ },
+ {
+  "name": "PostgreSQL",
+  "desc": "Open-source relational database.",
+  "cat": "Database"
+ },
+ {
+  "name": "Pandas",
+  "desc": "Python library for tabular data manipulation and analysis.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Plotly",
+  "desc": "Interactive charting library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Streamlit",
+  "desc": "Python framework for data apps.",
+  "cat": "Python library"
+ },
+ {
+  "name": "openpyxl",
+  "desc": "Python library for reading and writing Excel .xlsx files.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Anthropic Claude",
+  "desc": "Family of large language models from Anthropic.",
+  "cat": "LLM"
+ },
+ {
+  "name": "Anthropic API",
+  "desc": "Anthropic API and Python SDK for Claude models.",
+  "cat": "LLM API"
+ },
+ {
+  "name": "OpenSearch",
+  "desc": "Open-source search and analytics engine.",
+  "cat": "Search"
+ },
+ {
+  "name": "Server-Sent Events",
+  "desc": "HTTP mechanism for streaming server-to-client events.",
+  "cat": "Protocol"
+ },
+ {
+  "name": "WebSocket",
+  "desc": "Full-duplex communication protocol over a single TCP connection.",
+  "cat": "Protocol"
+ },
+ {
+  "name": "Model Context Protocol",
+  "desc": "Open protocol for connecting AI applications to tools, resources and prompts.",
+  "cat": "Protocol"
+ },
+ {
+  "name": "Microsoft Excel",
+  "desc": "Spreadsheet application widely used for business reporting.",
+  "cat": "Business tool"
+ },
+ {
+  "name": "SharePoint",
+  "desc": "Microsoft document management and collaboration platform.",
+  "cat": "Business tool"
+ }
+]

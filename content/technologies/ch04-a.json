@@ -1,0 +1,7 @@
+[
+  {"name": "Python", "desc": "General-purpose language used for prompt templates and deterministic business calculations.", "cat": "Language"},
+  {"name": "SQL", "desc": "Query language for deterministic calculation of business metrics.", "cat": "Data"},
+  {"name": "XML", "desc": "Tag-based markup, often used as prompt delimiters to separate instructions from data.", "cat": "Format"},
+  {"name": "Markdown", "desc": "Lightweight markup used for prompt section headings and output formatting.", "cat": "Format"},
+  {"name": "JSON", "desc": "Structured data format for tool calls, tool results and machine-readable model output.", "cat": "Format"}
+]

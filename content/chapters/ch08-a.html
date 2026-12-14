@@ -1,0 +1,762 @@
+<p>In the previous chapter we learned how an AI agent uses an LLM, tools, state and an execution loop to accomplish a task. Now we explore how multiple AI agents can collaborate, delegate responsibilities, communicate and solve complex business problems.</p>
+<p>This chapter is particularly useful for interview questions such as:</p>
+<ul>
+<li>How would you design an enterprise AI automation system?</li>
+<li>When would you use multiple agents instead of a single agent?</li>
+<li>How do agents communicate with each other?</li>
+<li>How would you coordinate agents responsible for finance, sales, HR and reporting?</li>
+<li>What is the difference between MCP and A2A?</li>
+<li>How would you prevent conflicting decisions between agents?</li>
+</ul>
+
+<div class="ch-part" id="c8-pa"><span class="ch-part-label">Part A</span> Single-agent systems</div>
+
+<h2 id="s8-1"><span class="sec-num">8.1</span> What is a single-agent system?</h2>
+<p>A single-agent system contains one primary decision-making agent responsible for accomplishing an objective. The agent may have access to multiple tools, databases, APIs and knowledge bases.</p>
+<h3>Architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>               User Request
+                     ↓
+                 AI Agent
+                     ↓
+              Tool Selection
+                     ↓
+ ┌──────────┬────────┼──────────┬──────────┐
+ ↓          ↓        ↓          ↓          ↓
+Sales     Finance    HR       Search    Reporting
+Tool       Tool     Tool       Tool       Tool
+ └──────────┴────────┼──────────┴──────────┘
+                     ↓
+              Analyze Results
+                     ↓
+                Final Answer</code></pre>
+<figcaption>A single agent selecting among many tools</figcaption>
+</figure>
+<h3>Business example</h3>
+<p>The user asks:</p>
+<blockquote><p>Generate a monthly business performance report covering sales, expenses and employee productivity.</p></blockquote>
+<p>A single agent can:</p>
+<ol>
+<li>Retrieve sales data.</li>
+<li>Retrieve financial expenses.</li>
+<li>Retrieve employee productivity.</li>
+<li>Calculate business metrics.</li>
+<li>Generate management insights.</li>
+<li>Prepare the final report.</li>
+</ol>
+<p>One agent controls the complete execution.</p>
+
+<h2 id="s8-2"><span class="sec-num">8.2</span> Advantages and disadvantages</h2>
+<div class="tbl"><table><thead><tr><th>Advantages</th><th>Disadvantages</th></tr></thead><tbody>
+<tr><td>Simple architecture</td><td>One agent handles many responsibilities</td></tr>
+<tr><td>Easier debugging</td><td>Context can become overloaded</td></tr>
+<tr><td>Lower coordination overhead</td><td>Tool selection becomes harder with many tools</td></tr>
+<tr><td>Generally lower execution cost</td><td>Limited specialization</td></tr>
+<tr><td>Easier state management</td><td>Complex tasks may require many iterations</td></tr>
+<tr><td>Easier security enforcement</td><td>A single decision-making component can become a bottleneck</td></tr>
+</tbody></table></div>
+<h3>When should you use a single agent?</h3>
+<p>A single agent is usually the best starting point for internal document assistants, invoice processing, customer support, business analytics, report generation and workflows with manageable complexity.</p>
+<aside class="callout key"><p>Having 20 tools does not mean that you need 20 agents.</p></aside>
+
+<div class="ch-part" id="c8-pb"><span class="ch-part-label">Part B</span> Multi-agent systems</div>
+
+<h2 id="s8-3"><span class="sec-num">8.3</span> What is a multi-agent system?</h2>
+<p>A multi-agent system, or MAS, consists of multiple agents that interact, collaborate or coordinate to accomplish individual or shared objectives. Each agent may have its own instructions, tools, responsibilities, model, context and execution permissions.</p>
+<h3>Layman's example</h3>
+<p>Imagine a company's management team wants to understand overall business performance. Instead of assigning the entire task to one employee, management assigns responsibilities to specialized departments.</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Sales analyst</td><td>Analyze revenue and sales performance</td></tr>
+<tr><td>Financial analyst</td><td>Analyze expenses and profitability</td></tr>
+<tr><td>HR analyst</td><td>Analyze employee productivity</td></tr>
+<tr><td>Risk analyst</td><td>Identify business risks</td></tr>
+<tr><td>Reporting specialist</td><td>Prepare management report</td></tr>
+<tr><td>Manager</td><td>Coordinate and review everyone's work</td></tr>
+</tbody></table></div>
+<p>A multi-agent system follows a similar approach.</p>
+<h3>Architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                     User Objective
+                            ↓
+                     Supervisor Agent
+                            ↓
+      ┌───────────────┬─────┴─────┬───────────────┐
+      ↓               ↓           ↓               ↓
+ Sales Agent     Finance Agent  HR Agent      Risk Agent
+      ↓               ↓           ↓               ↓
+ Sales Tools     Finance Tools  HR Tools     Risk Tools
+      └───────────────┴─────┬─────┴───────────────┘
+                            ↓
+                     Reporting Agent
+                            ↓
+                     Validation Agent
+                            ↓
+                      Final Report</code></pre>
+<figcaption>A supervisor coordinating specialized agents</figcaption>
+</figure>
+<p>Each agent specializes in a particular responsibility.</p>
+
+<h2 id="s8-4"><span class="sec-num">8.4</span> Does every agent require a different LLM?</h2>
+<p>No. Multiple agents can use the same underlying model but have different instructions, contexts, tools and permissions. For example:</p>
+<pre class="code" data-lang="python" data-file="agent_configs.py"><code>sales_agent = {
+    "model": "same-llm",
+    "role": "Sales Analyst",
+    "tools": ["get_sales", "get_regional_sales"]
+}
+
+finance_agent = {
+    "model": "same-llm",
+    "role": "Financial Analyst",
+    "tools": ["get_expenses", "calculate_profit"]
+}
+
+reporting_agent = {
+    "model": "same-llm",
+    "role": "Management Report Writer",
+    "tools": ["generate_report"]
+}</code></pre>
+<p>These agents can use identical model weights while behaving differently because of their instructions and available capabilities. Alternatively, different agents can use different models.</p>
+<div class="tbl"><table><thead><tr><th>Agent</th><th>Suitable model characteristics</th></tr></thead><tbody>
+<tr><td>Router agent</td><td>Small, fast and economical</td></tr>
+<tr><td>Data extraction agent</td><td>Reliable structured output</td></tr>
+<tr><td>Research agent</td><td>Strong retrieval and tool usage</td></tr>
+<tr><td>Financial analysis agent</td><td>Strong analytical capabilities</td></tr>
+<tr><td>Reporting agent</td><td>High-quality writing</td></tr>
+<tr><td>Validation agent</td><td>Strong evidence assessment</td></tr>
+<tr><td>Privacy-sensitive agent</td><td>Local or privately deployed model</td></tr>
+</tbody></table></div>
+<p>This approach is sometimes referred to as <strong>model routing</strong>, or a <strong>heterogeneous multi-agent architecture</strong> when different models are used.</p>
+
+<h2 id="s8-5"><span class="sec-num">8.5</span> Single-agent vs multi-agent systems</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Feature</th><th>Single agent</th><th>Multi-agent</th></tr></thead><tbody>
+<tr><td>Decision-making components</td><td>One primary agent</td><td>Multiple agents</td></tr>
+<tr><td>Specialization</td><td>Limited to one agent's configuration</td><td>Individual specialized agents</td></tr>
+<tr><td>Context management</td><td>Centralized</td><td>Can be isolated by responsibility</td></tr>
+<tr><td>Coordination complexity</td><td>Low</td><td>Higher</td></tr>
+<tr><td>Debugging</td><td>Easier</td><td>More complex</td></tr>
+<tr><td>Cost</td><td>Generally lower</td><td>Potentially higher</td></tr>
+<tr><td>Latency</td><td>Generally lower</td><td>Can be reduced through parallelism</td></tr>
+<tr><td>Scalability</td><td>Suitable for manageable workloads</td><td>Suitable for decomposable complex workloads</td></tr>
+<tr><td>Error isolation</td><td>More limited</td><td>Can isolate individual agent failures</td></tr>
+<tr><td>Tool access</td><td>One agent's authorized tools</td><td>Can vary by agent</td></tr>
+<tr><td>Best use</td><td>Focused applications</td><td>Complex collaborative tasks</td></tr>
+</tbody></table></div>
+<h3>Important interview question</h3>
+<p><strong>Are multi-agent systems always better than single-agent systems?</strong></p>
+<p>No. Multiple agents introduce additional communication, orchestration, model calls, state management and failure modes.</p>
+<blockquote class="sample"><p>I would start with a single-agent architecture and introduce specialized agents only when evaluation shows that task decomposition, context isolation, parallel execution or separate permissions provide measurable benefits.</p></blockquote>
+
+<div class="ch-part" id="c8-pc"><span class="ch-part-label">Part C</span> Multi-agent architecture patterns</div>
+
+<h2 id="s8-6"><span class="sec-num">8.6</span> Sequential multi-agent architecture</h2>
+<p>Agents execute one after another.</p>
+<figure class="fig">
+<ol class="flow">
+<li>Research Agent</li>
+<li>Analysis Agent</li>
+<li>Report Writing Agent</li>
+<li>Validation Agent</li>
+<li>Final Output</li>
+</ol>
+<figcaption>Sequential multi-agent architecture</figcaption>
+</figure>
+<h3>Business example: contract analysis</h3>
+<div class="tbl"><table><thead><tr><th>Agent</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Extraction Agent</td><td>Extract parties, clauses and dates</td></tr>
+<tr><td>Risk Analysis Agent</td><td>Identify contractual risks</td></tr>
+<tr><td>Recommendation Agent</td><td>Suggest possible improvements</td></tr>
+<tr><td>Validation Agent</td><td>Verify findings against source clauses</td></tr>
+<tr><td>Reporting Agent</td><td>Generate the final risk report</td></tr>
+</tbody></table></div>
+<h3>Advantages</h3>
+<p>Sequential architectures provide clear execution order, predictable dependencies and easier debugging.</p>
+<h3>Disadvantages</h3>
+<p>They can have higher cumulative latency, and errors from earlier stages may propagate through subsequent agents.</p>
+<aside class="callout tip" data-title="Interview Trap"><p>This pattern can also be implemented as an ordinary workflow. Multiple sequential LLM calls are not necessarily a genuinely autonomous multi-agent system.</p></aside>
+
+<h2 id="s8-7"><span class="sec-num">8.7</span> Parallel multi-agent architecture</h2>
+<p>Independent agents execute concurrently.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                       User Request
+                             ↓
+                       Orchestrator
+                             ↓
+       ┌─────────────┬───────┴───────┬─────────────┐
+       ↓             ↓               ↓             ↓
+ Sales Agent    Finance Agent     HR Agent    Support Agent
+       ↓             ↓               ↓             ↓
+       └─────────────┴───────┬───────┴─────────────┘
+                             ↓
+                      Consolidation
+                             ↓
+                       Final Report</code></pre>
+<figcaption>Parallel multi-agent architecture</figcaption>
+</figure>
+<h3>Example</h3>
+<p>Management requests a complete monthly MIS report.</p>
+<div class="tbl"><table><thead><tr><th>Agent</th><th class="num">Execution time</th></tr></thead><tbody>
+<tr><td>Sales agent</td><td class="num">5 seconds</td></tr>
+<tr><td>Finance agent</td><td class="num">8 seconds</td></tr>
+<tr><td>HR agent</td><td class="num">4 seconds</td></tr>
+<tr><td>Support agent</td><td class="num">6 seconds</td></tr>
+</tbody></table></div>
+<p>Sequential execution would take approximately:</p>
+<tex-block>5+8+4+6=23\text{ seconds}</tex-block>
+<p>Ideal parallel execution would take approximately:</p>
+<tex-block>\max(5,8,4,6)=8\text{ seconds}</tex-block>
+<p>Actual execution also includes coordination, consolidation and infrastructure overhead.</p>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python" data-file="parallel_agents.py"><code>import asyncio
+
+
+async def run_parallel_agents():
+
+    sales, finance, hr = await asyncio.gather(
+        run_sales_agent(),
+        run_finance_agent(),
+        run_hr_agent()
+    )
+
+    return {
+        "sales": sales,
+        "finance": finance,
+        "hr": hr
+    }</code></pre>
+<p>This assumes the agent execution functions are asynchronous.</p>
+<h3>When should parallel agents be used?</h3>
+<p>When tasks are independent, can use separate contexts and do not need each other's intermediate results.</p>
+
+<h2 id="s8-8"><span class="sec-num">8.8</span> Supervisor architecture</h2>
+<p>The supervisor architecture uses a central agent to coordinate specialized worker agents.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                    User Objective
+                           ↓
+                    Supervisor Agent
+                           ↓
+                  Determine Required Work
+                           ↓
+       ┌──────────┬────────┼────────┬──────────┐
+       ↓          ↓        ↓        ↓          ↓
+    Sales      Finance    HR       Risk     Research
+    Agent       Agent    Agent     Agent      Agent
+       └──────────┴────────┼────────┴──────────┘
+                           ↓
+                    Supervisor Agent
+                           ↓
+                  More Work Required?
+                     /            \
+                   Yes             No
+                    ↓               ↓
+                  Repeat       Final Answer</code></pre>
+<figcaption>Supervisor architecture</figcaption>
+</figure>
+<h3>Supervisor responsibilities</h3>
+<p>The supervisor interprets the objective, chooses relevant workers, delegates tasks, receives results, determines whether additional work is necessary and consolidates the final response.</p>
+<h3>Example execution</h3>
+<p>The user asks:</p>
+<blockquote><p>Investigate why our company's profit declined despite increasing revenue.</p></blockquote>
+<div class="tbl"><table><thead><tr><th class="num">Step</th><th>Supervisor decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Delegate revenue analysis to Sales Agent</td></tr>
+<tr><td class="num">2</td><td>Delegate expense analysis to Finance Agent</td></tr>
+<tr><td class="num">3</td><td>Identify increased supplier expenditure</td></tr>
+<tr><td class="num">4</td><td>Delegate supplier investigation to Procurement Agent</td></tr>
+<tr><td class="num">5</td><td>Request supporting evidence</td></tr>
+<tr><td class="num">6</td><td>Consolidate findings</td></tr>
+<tr><td class="num">7</td><td>Generate management report</td></tr>
+</tbody></table></div>
+<p>The supervisor does not need to understand every specialized business operation internally. It needs to know which worker is responsible for each capability.</p>
+
+<h2 id="s8-9"><span class="sec-num">8.9</span> Hierarchical multi-agent architecture</h2>
+<p>In a hierarchical architecture, supervisors can manage other supervisors or groups of agents.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                     Chief Supervisor
+                            ↓
+           ┌────────────────┴────────────────┐
+           ↓                                 ↓
+   Financial Supervisor              Operations Supervisor
+           ↓                                 ↓
+     ┌─────┴─────┐                    ┌──────┴──────┐
+     ↓           ↓                    ↓             ↓
+ Revenue       Expense             Inventory      Workforce
+ Agent         Agent                Agent          Agent</code></pre>
+<figcaption>Hierarchical multi-agent architecture</figcaption>
+</figure>
+<h3>Real-world application</h3>
+<p>A large enterprise AI platform may contain separate agents for Finance, Legal, Sales, HR, Procurement and Operations. Each department has its own supervisor and specialized workers. A top-level supervisor coordinates cross-department requests.</p>
+<h3>Advantages and disadvantages</h3>
+<div class="tbl"><table><thead><tr><th>Advantages</th><th>Disadvantages</th></tr></thead><tbody>
+<tr><td>Supports complex task decomposition</td><td>Greater coordination overhead</td></tr>
+<tr><td>Clear departmental responsibilities</td><td>Additional model calls</td></tr>
+<tr><td>Can isolate departmental context</td><td>Errors can propagate between levels</td></tr>
+<tr><td>Supports separate permissions</td><td>Difficult debugging</td></tr>
+<tr><td>Reusable specialized teams</td><td>More complex state management</td></tr>
+</tbody></table></div>
+<p>This architecture is generally appropriate only when the application has genuine organizational or technical complexity.</p>
+
+<h2 id="s8-10"><span class="sec-num">8.10</span> Decentralized or swarm architecture</h2>
+<p>In a decentralized architecture, agents can delegate responsibilities directly to other agents without requiring a central supervisor for every decision.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>              Sales Agent
+               ↙       ↘
+      Finance Agent ←→ Risk Agent
+               ↘       ↙
+             Reporting Agent</code></pre>
+<figcaption>Decentralized (swarm) architecture</figcaption>
+</figure>
+<h3>Example: customer support</h3>
+<figure class="fig">
+<ol class="flow">
+<li>General Support Agent</li>
+<li>Identifies billing issue</li>
+<li>Transfers to Billing Agent</li>
+<li>Identifies payment failure</li>
+<li>Transfers to Payment Agent</li>
+<li>Completes resolution</li>
+</ol>
+<figcaption>A chain of handoffs in customer support</figcaption>
+</figure>
+<h3>Benefits and risks</h3>
+<div class="tbl"><table><thead><tr><th>Benefits</th><th>Risks</th></tr></thead><tbody>
+<tr><td>Flexible delegation</td><td>Circular handoffs</td></tr>
+<tr><td>Less dependence on central supervisor</td><td>Difficult coordination</td></tr>
+<tr><td>Specialized agents collaborate directly</td><td>Unclear ownership</td></tr>
+<tr><td>Can respond dynamically</td><td>Potentially unpredictable execution</td></tr>
+</tbody></table></div>
+<p>Swarm is a broad architectural concept, not one universally defined agent implementation.</p>
+
+<h2 id="s8-11"><span class="sec-num">8.11</span> Debate and consensus architecture</h2>
+<p>Multiple agents independently analyze the same problem, compare their conclusions and produce a consolidated result.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                     Business Problem
+                            ↓
+        ┌───────────────────┼───────────────────┐
+        ↓                   ↓                   ↓
+     Agent A             Agent B             Agent C
+        ↓                   ↓                   ↓
+   Conclusion A        Conclusion B        Conclusion C
+        └───────────────────┼───────────────────┘
+                            ↓
+                    Judge / Evaluator
+                            ↓
+                      Final Conclusion</code></pre>
+<figcaption>Debate and consensus architecture</figcaption>
+</figure>
+<h3>Example</h3>
+<p>A company wants to evaluate whether a vendor contract contains significant risks.</p>
+<div class="tbl"><table><thead><tr><th>Agent</th><th>Focus</th></tr></thead><tbody>
+<tr><td>Financial Agent</td><td>Payment and financial obligations</td></tr>
+<tr><td>Legal Agent</td><td>Liability and contractual obligations</td></tr>
+<tr><td>Compliance Agent</td><td>Regulatory requirements</td></tr>
+<tr><td>Judge Agent</td><td>Consolidates findings and identifies conflicts</td></tr>
+</tbody></table></div>
+<aside class="callout warn"><p>Agreement between multiple agents does not guarantee correctness. Agents using similar models and context can make correlated mistakes. Final conclusions should be validated against authoritative evidence.</p></aside>
+
+<h2 id="s8-12"><span class="sec-num">8.12</span> Architecture comparison</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Architecture</th><th>Suitable for</th></tr></thead><tbody>
+<tr><td>Sequential</td><td>Document processing and report pipelines</td></tr>
+<tr><td>Parallel</td><td>Independent departmental analysis</td></tr>
+<tr><td>Supervisor</td><td>Dynamic task delegation</td></tr>
+<tr><td>Hierarchical</td><td>Large enterprise systems</td></tr>
+<tr><td>Decentralized</td><td>Specialized support handoffs</td></tr>
+<tr><td>Debate</td><td>Evaluating competing conclusions</td></tr>
+<tr><td>Evaluator-Optimizer</td><td>Iterative quality improvement</td></tr>
+<tr><td>Hybrid</td><td>Complex production business applications</td></tr>
+</tbody></table></div>
+
+<div class="ch-part" id="c8-pd"><span class="ch-part-label">Part D</span> Agent delegation and handoffs</div>
+
+<h2 id="s8-13"><span class="sec-num">8.13</span> What is agent delegation?</h2>
+<p>Delegation occurs when one agent assigns a specific task to another agent and receives its result. Consider a supervisor agent responsible for business reporting.</p>
+<figure class="fig">
+<ol class="flow">
+<li>Supervisor Agent</li>
+<li>Delegate: Analyze November revenue</li>
+<li>Sales Agent</li>
+<li>Retrieve and analyze data</li>
+<li>Return findings</li>
+<li>Supervisor Agent continues execution</li>
+</ol>
+<figcaption>Delegation: the supervisor retains control</figcaption>
+</figure>
+<p>The supervisor retains control over the overall task.</p>
+<h3>Example</h3>
+<pre class="code" data-lang="json"><code>{
+  "assigned_to": "sales_agent",
+  "task": "Compare October and November revenue",
+  "constraints": [
+    "Use verified sales data",
+    "Identify significant changes",
+    "Do not invent explanations"
+  ],
+  "expected_output": {
+    "revenue_growth": "number",
+    "findings": ["string"]
+  }
+}</code></pre>
+<p>The sales agent returns:</p>
+<pre class="code" data-lang="json"><code>{
+  "revenue_growth": -30,
+  "findings": [
+    "November revenue declined by 30% compared with October."
+  ]
+}</code></pre>
+<p>The supervisor can then decide whether additional investigation is necessary.</p>
+
+<h2 id="s8-14"><span class="sec-num">8.14</span> What is an agent handoff?</h2>
+<p>A handoff occurs when one agent transfers active responsibility or conversational control to another agent.</p>
+<h3>Example: customer support</h3>
+<figure class="fig">
+<ol class="flow">
+<li>Customer</li>
+<li>General Support Agent</li>
+<li>Identifies payment-related complaint</li>
+<li>Handoff to Billing Agent</li>
+<li>Billing Agent interacts with customer</li>
+<li>Resolution</li>
+</ol>
+<figcaption>Handoff: responsibility moves to the receiving agent</figcaption>
+</figure>
+<p>Unlike delegation, the original agent does not necessarily remain responsible for generating the final response.</p>
+<p>Handoffs are commonly used in conversational applications where different specialists take responsibility for different stages of an interaction. <a class="src" href="https://github.com/langchain-ai/langgraphjs/blob/main/docs/docs/agents/multi-agent.md" target="_blank" rel="noopener">Source: LangGraph multi-agent docs</a></p>
+
+<h2 id="s8-15"><span class="sec-num">8.15</span> Delegation vs handoff</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Delegation</th><th>Handoff</th></tr></thead><tbody>
+<tr><td>Assigns a subtask</td><td>Transfers active responsibility</td></tr>
+<tr><td>Parent agent generally retains control</td><td>Receiving agent takes control</td></tr>
+<tr><td>Worker returns its result</td><td>Receiving agent may respond directly</td></tr>
+<tr><td>Suitable for supervisor architectures</td><td>Suitable for conversational routing</td></tr>
+<tr><td>Example: Analyze financial data</td><td>Example: Transfer customer to billing</td></tr>
+</tbody></table></div>
+<h3>Layman's analogy</h3>
+<aside class="callout simple"><p><strong>Delegation:</strong> A manager asks an employee to prepare a spreadsheet and return it for review.</p><p><strong>Handoff:</strong> A receptionist transfers your call to the billing department, which continues handling your issue.</p></aside>
+
+<h2 id="s8-16"><span class="sec-num">8.16</span> Agents as tools</h2>
+<p>An agent can expose another agent as a callable tool.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Supervisor Agent
+       │
+       ├── ask_sales_agent()
+       ├── ask_finance_agent()
+       ├── ask_hr_agent()
+       └── ask_risk_agent()</code></pre>
+<figcaption>A supervisor treating specialized agents as tools</figcaption>
+</figure>
+<p>From the supervisor's perspective, each specialized agent behaves like a tool. Internally, each specialized agent can have its own LLM, tools and execution loop.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Supervisor
+    ↓
+ask_finance_agent()
+    ↓
+Finance Agent
+    ├── get_expenses()
+    ├── get_revenue()
+    └── calculate_profit()
+    ↓
+Return consolidated findings
+    ↓
+Supervisor</code></pre>
+<figcaption>Inside an agent exposed as a tool</figcaption>
+</figure>
+<p>This pattern is useful for context isolation and modular development. LangChain's documented subagent architecture uses this general approach. <a class="src" href="https://langchain-ai.github.io/langgraph/tutorials/multi_agent/hierarchical_agent_teams/" target="_blank" rel="noopener">Source: LangGraph hierarchical agent teams</a></p>
+<h3>Ordinary tool vs agent as a tool</h3>
+<div class="tbl"><table><thead><tr><th>Ordinary tool</th><th>Agent as a tool</th></tr></thead><tbody>
+<tr><td>Performs a specific operation</td><td>Solves a broader delegated objective</td></tr>
+<tr><td>Generally deterministic</td><td>Can make model-guided decisions</td></tr>
+<tr><td>Example: Calculate profit</td><td>Example: Investigate declining profitability</td></tr>
+<tr><td>Usually one execution</td><td>May involve multiple internal calls</td></tr>
+<tr><td>Predictable cost</td><td>Potentially variable cost</td></tr>
+</tbody></table></div>
+
+<div class="ch-part" id="c8-pe"><span class="ch-part-label">Part E</span> Inter-agent communication</div>
+
+<h2 id="s8-17"><span class="sec-num">8.17</span> How do AI agents communicate?</h2>
+<p>AI agents can communicate through function calls, structured messages, shared state, databases, message queues, REST APIs, event streams or standardized protocols such as A2A.</p>
+<h3>Natural-language communication</h3>
+<pre class="code" data-lang="text"><code>Supervisor:
+Analyze the company's November financial performance.
+
+Finance Agent:
+Profit declined by 80%, primarily reflecting the
+combination of lower revenue and higher expenses.</code></pre>
+<p>Natural language is flexible but can be difficult to validate and process automatically.</p>
+<h3>Structured communication</h3>
+<pre class="code" data-lang="json"><code>{
+  "sender": "finance_agent",
+  "recipient": "supervisor_agent",
+  "task_id": "task_101",
+  "status": "completed",
+  "result": {
+    "profit_growth_pct": -80,
+    "revenue_growth_pct": -30,
+    "expense_growth_pct": 3.33
+  }
+}</code></pre>
+<p>Structured communication is generally preferable for business-critical information.</p>
+
+<h2 id="s8-18"><span class="sec-num">8.18</span> Designing an agent message schema</h2>
+<pre class="code" data-lang="python" data-file="agent_message.py"><code>from typing import Literal
+from pydantic import BaseModel, Field
+from uuid import uuid4
+
+
+class AgentMessage(BaseModel):
+
+    message_id: str = Field(
+        default_factory=lambda: str(uuid4())
+    )
+
+    task_id: str
+
+    sender: str
+
+    recipient: str
+
+    message_type: Literal[
+        "task",
+        "result",
+        "error",
+        "status",
+        "approval"
+    ]
+
+    payload: dict</code></pre>
+<p>Example:</p>
+<pre class="code" data-lang="python" data-file="agent_message.py"><code>message = AgentMessage(
+    task_id="report_101",
+    sender="supervisor",
+    recipient="finance_agent",
+    message_type="task",
+    payload={
+        "objective": "Calculate November profit"
+    }
+)
+
+print(message.model_dump_json())</code></pre>
+<h3>Why use structured messages?</h3>
+<div class="tbl"><table><thead><tr><th>Benefit</th><th>Description</th></tr></thead><tbody>
+<tr><td>Validation</td><td>Reject malformed messages</td></tr>
+<tr><td>Traceability</td><td>Identify sender and recipient</td></tr>
+<tr><td>Debugging</td><td>Track task execution</td></tr>
+<tr><td>Reliability</td><td>Associate results with the correct task</td></tr>
+<tr><td>Persistence</td><td>Store execution messages</td></tr>
+<tr><td>Security</td><td>Apply communication policies</td></tr>
+</tbody></table></div>
+<aside class="callout prod"><p>For production systems, define more specific payload schemas rather than accepting unrestricted dictionaries for every message type.</p></aside>
+
+<h2 id="s8-19"><span class="sec-num">8.19</span> Shared state vs isolated state</h2>
+<h3>Shared state</h3>
+<p>All participating agents can access a common execution state.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Sales Agent ───────┐
+                   │
+Finance Agent ─────┼── Shared State
+                   │
+Reporting Agent ───┘</code></pre>
+<figcaption>Agents reading and writing a shared state</figcaption>
+</figure>
+<p>Example:</p>
+<pre class="code" data-lang="python" data-file="shared_state.py"><code>shared_state = {
+    "revenue": 5000000,
+    "expenses": 3500000,
+    "profit": 1500000,
+    "sales_analysis": None,
+    "financial_analysis": None,
+    "report": None
+}</code></pre>
+<h3>Isolated state</h3>
+<p>Each agent maintains its own context and execution state.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Sales Agent
+    ↓
+Sales Context
+
+Finance Agent
+    ↓
+Finance Context
+
+Reporting Agent
+    ↓
+Reporting Context</code></pre>
+<figcaption>Isolated agent contexts</figcaption>
+</figure>
+<p>Only relevant results are transferred between agents.</p>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th>Shared state</th><th>Isolated state</th></tr></thead><tbody>
+<tr><td>Easier collaboration</td><td>Better context isolation</td></tr>
+<tr><td>Less message duplication</td><td>Better separation of responsibilities</td></tr>
+<tr><td>Potential concurrent update conflicts</td><td>Requires explicit communication</td></tr>
+<tr><td>Easier access to intermediate data</td><td>Can reduce unnecessary context</td></tr>
+<tr><td>Greater data exposure if uncontrolled</td><td>Supports fine-grained permissions</td></tr>
+</tbody></table></div>
+<aside class="callout prod"><p>Production systems often use a combination: isolated working contexts and a shared, validated task state.</p></aside>
+
+<h2 id="s8-20"><span class="sec-num">8.20</span> What is the blackboard architecture?</h2>
+<p>The blackboard pattern uses a shared workspace where different specialized components contribute information.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Sales Agent ───────────→ Blackboard
+Finance Agent ─────────→ Blackboard
+HR Agent ──────────────→ Blackboard
+Risk Agent ────────────→ Blackboard
+                             ↓
+                      Reporting Agent</code></pre>
+<figcaption>Blackboard architecture</figcaption>
+</figure>
+<p>Example shared workspace:</p>
+<pre class="code" data-lang="json"><code>{
+  "sales_findings": {
+    "revenue_growth": -30
+  },
+  "finance_findings": {
+    "profit_growth": -80
+  },
+  "risk_findings": {
+    "risk_level": "high"
+  },
+  "completed_agents": [
+    "sales",
+    "finance",
+    "risk"
+  ]
+}</code></pre>
+<p>The reporting agent reads the consolidated workspace and prepares the final report. A practical implementation could use PostgreSQL for durable state and Redis for temporary coordination.</p>
+
+<div class="ch-part" id="c8-pf"><span class="ch-part-label">Part F</span> Agent-to-Agent protocol (A2A)</div>
+
+<h2 id="s8-21"><span class="sec-num">8.21</span> What is A2A?</h2>
+<p>A2A stands for <strong>Agent2Agent Protocol</strong>. It is an open protocol designed to enable independently developed AI agents to discover, communicate and collaborate with each other. Suppose a company has:</p>
+<div class="tbl"><table><thead><tr><th>Agent</th><th>Implementation</th></tr></thead><tbody>
+<tr><td>Finance Agent</td><td>LangGraph</td></tr>
+<tr><td>HR Agent</td><td>CrewAI</td></tr>
+<tr><td>Legal Agent</td><td>Custom Python</td></tr>
+<tr><td>Procurement Agent</td><td>Separate vendor platform</td></tr>
+</tbody></table></div>
+<p>Without a shared communication protocol, developers may need to build custom integrations between these systems. A2A provides standardized mechanisms for agent discovery, task delegation, message exchange and result delivery. <a class="src" href="https://github.com/a2aproject/A2A/blob/main/docs/topics/a2a-and-mcp.md" target="_blank" rel="noopener">Source: A2A and MCP</a></p>
+<h3>Layman's analogy</h3>
+<aside class="callout simple"><p>REST APIs allow independently developed applications to communicate. A2A addresses communication between independently developed agents, including delegation of potentially long-running tasks.</p></aside>
+
+<h2 id="s8-22"><span class="sec-num">8.22</span> A2A architecture</h2>
+<figure class="fig">
+<ol class="flow">
+<li>Business Agent</li>
+<li>Discover Agent</li>
+<li>Agent Card</li>
+<li>Submit Task</li>
+<li>Remote Agent</li>
+<li>Remote Agent Uses Tools</li>
+<li>Task Execution</li>
+<li>Result / Artifact</li>
+<li>Business Agent</li>
+</ol>
+<figcaption>A2A interaction between a business agent and a remote agent</figcaption>
+</figure>
+<p>The calling agent does not need to know the remote agent's internal prompts, tools, model or implementation framework.</p>
+
+<h2 id="s8-23"><span class="sec-num">8.23</span> Important A2A concepts</h2>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Agent Card</td><td>Metadata describing an agent and its capabilities</td></tr>
+<tr><td>Agent Skill</td><td>A capability advertised by an agent</td></tr>
+<tr><td>Client agent</td><td>Agent or application requesting work</td></tr>
+<tr><td>Remote agent</td><td>Agent receiving the request</td></tr>
+<tr><td>Task</td><td>Unit of delegated work</td></tr>
+<tr><td>Message</td><td>Communication between participants</td></tr>
+<tr><td>Part</td><td>Individual content component within a message or artifact</td></tr>
+<tr><td>Artifact</td><td>Output generated during task execution</td></tr>
+<tr><td>Task state</td><td>Current execution status</td></tr>
+<tr><td>Streaming</td><td>Incremental delivery of updates or results</td></tr>
+<tr><td>Push notification</td><td>Mechanism for delivering asynchronous updates</td></tr>
+</tbody></table></div>
+<h3>Agent Card</h3>
+<p>An Agent Card describes an agent's identity, available capabilities, communication interfaces and authentication requirements. Conceptually, it may contain information like this:</p>
+<pre class="code" data-lang="json"><code>{
+  "name": "Financial Analysis Agent",
+  "description": "Analyzes company revenue and expenses",
+  "skills": [
+    {
+      "id": "profitability_analysis",
+      "name": "Profitability Analysis",
+      "description": "Analyzes financial performance"
+    }
+  ]
+}</code></pre>
+<p>This is a simplified illustration, not a complete protocol-compliant Agent Card.</p>
+<h3>Example delegated task</h3>
+<pre class="code" data-lang="json"><code>{
+  "task": "Analyze November profitability",
+  "parameters": {
+    "month": "2026-11",
+    "currency": "INR"
+  }
+}</code></pre>
+<h3>Example result</h3>
+<pre class="code" data-lang="json"><code>{
+  "status": "completed",
+  "artifact": {
+    "revenue": 5000000,
+    "expenses": 3500000,
+    "profit": 1500000
+  }
+}</code></pre>
+<p>The exact wire format depends on the A2A specification version and protocol binding.</p>
+
+<h2 id="s8-24"><span class="sec-num">8.24</span> MCP vs A2A</h2>
+<aside class="callout tip"><p>This is a <strong>high-priority interview question</strong>.</p></aside>
+<h3>MCP — Model Context Protocol</h3>
+<p>MCP standardizes how AI applications connect to external tools, resources and prompts.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>AI Application
+       ↓
+MCP Server
+       ├── Database Tools
+       ├── Files
+       ├── APIs
+       └── Business Operations</code></pre>
+<figcaption>MCP connects an AI application to tools and resources</figcaption>
+</figure>
+<h3>A2A — Agent2Agent Protocol</h3>
+<p>A2A standardizes higher-level collaboration and task-oriented communication between independent agents.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Supervisor Agent
+       ↓
+A2A
+       ↓
+Financial Analysis Agent
+       ↓
+Its own internal tools and execution process</code></pre>
+<figcaption>A2A connects a supervisor to an independent agent</figcaption>
+</figure>
+<h3>Comparison</h3>
+<div class="tbl revision-block"><table><thead><tr><th>Feature</th><th>MCP</th><th>A2A</th></tr></thead><tbody>
+<tr><td>Full form</td><td>Model Context Protocol</td><td>Agent2Agent Protocol</td></tr>
+<tr><td>Main purpose</td><td>Access external capabilities</td><td>Collaborate with independent agents</td></tr>
+<tr><td>Typical interaction</td><td>AI application to tool or resource</td><td>Agent to agent</td></tr>
+<tr><td>Primary abstraction</td><td>Tools, resources and prompts</td><td>Messages, tasks and artifacts</td></tr>
+<tr><td>Discovery</td><td>Server capabilities</td><td>Agent capabilities and skills</td></tr>
+<tr><td>Example</td><td>Retrieve sales records</td><td>Delegate sales investigation</td></tr>
+<tr><td>Internal implementation</td><td>Exposed capability contract</td><td>Remote agent can remain opaque</td></tr>
+</tbody></table></div>
+<p>The distinction is primarily architectural. A remote agent can also be exposed as an MCP tool, and MCP supports task-oriented mechanisms through extensions. The protocols can complement each other rather than compete. <a class="src" href="https://github.com/a2aproject/A2A/blob/main/docs/topics/a2a-and-mcp.md" target="_blank" rel="noopener">Source: A2A and MCP</a></p>
+
+<h2 id="s8-25"><span class="sec-num">8.25</span> Can MCP and A2A work together?</h2>
+<p>Yes. Consider the following enterprise architecture:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                    User
+                      ↓
+               Supervisor Agent
+                      ↓
+                     A2A
+           ┌──────────┴──────────┐
+           ↓                     ↓
+     Finance Agent          Legal Agent
+           ↓                     ↓
+          MCP                   MCP
+           ↓                     ↓
+      ERP / Database       Document Search
+           └──────────┬──────────┘
+                      ↓
+               Consolidated Report</code></pre>
+<figcaption>A2A between agents, MCP from agents to tools</figcaption>
+</figure>
+<p>The supervisor delegates tasks to independent agents using A2A. Those agents access their underlying tools and data sources using MCP.</p>
+<h3>Interview answer</h3>
+<blockquote class="sample"><p>MCP primarily standardizes access to tools and context, whereas A2A standardizes collaboration between independent agents. I can use A2A to delegate a financial investigation to a finance agent, while that finance agent uses MCP to access company databases and business APIs.</p></blockquote>
+<p>MCP is covered in much more detail in <a class="xref" href="#ch10">Chapter 10</a>.</p>

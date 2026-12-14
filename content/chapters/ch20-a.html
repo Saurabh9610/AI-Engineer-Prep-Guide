@@ -1,0 +1,926 @@
+<aside class="callout tip" data-title="Target role"><p>This chapter is particularly important for an AI Engineer interview because these concepts are extensively used in Python automation, FastAPI streaming, asynchronous LLM calls, large-scale document processing and resource management.</p></aside>
+<p>You may already be using these concepts in your projects without necessarily knowing their complete internal working.</p>
+<p>By the end of this chapter, you should be able to explain:</p>
+<ul><li>How Python executes <code>for</code> loops internally.</li><li>How to process millions of records without exhausting RAM.</li><li>How LLM responses are streamed using generators.</li><li>How decorators implement logging, retries and execution-time monitoring.</li><li>How context managers handle resource allocation and cleanup.</li><li>How asynchronous generators work in FastAPI.</li></ul>
+<div class="ch-part" id="c20-pa"><span class="ch-part-label">Part A</span> Iterables and Iterators</div>
+<h2 id="s20-1"><span class="sec-num">20.1</span> What is iteration?</h2>
+<p>Iteration means accessing elements of a collection one at a time.</p>
+<pre class="code" data-lang="python"><code>numbers = [10, 20, 30]
+
+for number in numbers:
+    print(number)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>10
+20
+30</code></pre>
+<p>Although this looks straightforward, Python internally uses the <strong>iterator protocol</strong> to execute the loop.</p>
+<h2 id="s20-2"><span class="sec-num">20.2</span> What is an iterable?</h2>
+<p>An iterable is an object from which Python can obtain an iterator.</p>
+<p>Examples include:</p>
+<div class="tbl"><table><thead><tr><th>Iterable</th><th>Example</th></tr></thead><tbody>
+<tr><td>List</td><td><code>[1, 2, 3]</code></td></tr>
+<tr><td>Tuple</td><td><code>(1, 2, 3)</code></td></tr>
+<tr><td>String</td><td><code>"Python"</code></td></tr>
+<tr><td>Dictionary</td><td><code>{"name": "Amit"}</code></td></tr>
+<tr><td>Set</td><td><code>{1, 2, 3}</code></td></tr>
+<tr><td>Range</td><td><code>range(100)</code></td></tr>
+<tr><td>File object</td><td><code>open("data.txt")</code></td></tr>
+<tr><td>Generator</td><td>A generator returned by a generator function</td></tr>
+</tbody></table></div>
+<p>Most iterables implement <code>__iter__()</code>. Python also supports iteration through the older sequence protocol using indexed <code>__getitem__()</code> access.</p>
+<h2 id="s20-3"><span class="sec-num">20.3</span> What is an iterator?</h2>
+<p>An iterator is an object that returns elements one at a time and maintains its current iteration position.</p>
+<pre class="code" data-lang="python"><code>numbers = [10, 20, 30]
+
+iterator = iter(numbers)
+
+print(next(iterator))
+print(next(iterator))
+print(next(iterator))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>10
+20
+30</code></pre>
+<p>Internally:</p>
+<pre class="code" data-lang="text"><code>List: [10, 20, 30]
+
+First next()  → 10
+Second next() → 20
+Third next()  → 30
+Fourth next() → StopIteration</code></pre>
+<p>The iterator remembers where it stopped.</p>
+<h2 id="s20-4"><span class="sec-num">20.4</span> Iterable vs iterator</h2>
+<div class="tbl"><table><thead><tr><th>Iterable</th><th>Iterator</th></tr></thead><tbody>
+<tr><td>Can provide an iterator</td><td>Produces successive values</td></tr>
+<tr><td>May support repeated iteration</td><td>Usually consumed once</td></tr>
+<tr><td>Does not necessarily track iteration position</td><td>Maintains iteration state</td></tr>
+<tr><td>Supports <code>iter()</code></td><td>Supports <code>iter()</code> and <code>next()</code></td></tr>
+<tr><td>Example: List</td><td>Example: List iterator</td></tr>
+</tbody></table></div>
+<h3>Important interview question</h3>
+<p><strong>Are all iterators iterable?</strong></p>
+<p>Yes. A compliant iterator implements <code>__iter__()</code> and returns itself.</p>
+<p><strong>Are all iterables iterators?</strong></p>
+<p>No.</p>
+<pre class="code" data-lang="python"><code>numbers = [1, 2, 3]
+
+next(numbers)</code></pre>
+<p>Raises:</p>
+<pre class="code" data-lang="error"><code>TypeError: 'list' object is not an iterator</code></pre>
+<p>Correct implementation:</p>
+<pre class="code" data-lang="python"><code>next(iter(numbers))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>1</code></pre>
+<h2 id="s20-5"><span class="sec-num">20.5</span> How does a Python <code>for</code> loop work internally?</h2>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>for number in [10, 20, 30]:
+    print(number)</code></pre>
+<p>Conceptually, Python performs the following operations:</p>
+<pre class="code" data-lang="python"><code>iterator = iter([10, 20, 30])
+
+while True:
+
+    try:
+        number = next(iterator)
+
+    except StopIteration:
+        break
+
+    print(number)</code></pre>
+<p>The internal execution flow is:</p>
+<figure class="fig">
+<ol class="flow"><li>Iterable</li><li>iter()</li><li>Iterator</li><li>next()</li><li>Process Value</li><li>next()</li><li>StopIteration</li><li>Exit Loop</li></ol>
+</figure>
+<p>This is why Python can iterate over lists, files, generators, database cursors and many other objects through the same syntax.</p>
+<h2 id="s20-6"><span class="sec-num">20.6</span> What is <code>StopIteration</code>?</h2>
+<p><code>StopIteration</code> is an exception indicating that an iterator has no more elements.</p>
+<pre class="code" data-lang="python"><code>iterator = iter([10, 20])
+
+print(next(iterator))
+print(next(iterator))
+print(next(iterator))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>10
+20
+StopIteration</code></pre>
+<p>You can provide a default value to avoid the exception:</p>
+<pre class="code" data-lang="python"><code>iterator = iter([10])
+
+print(next(iterator, None))
+print(next(iterator, None))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>10
+None</code></pre>
+<p>This is useful when retrieving the first available result from an iterator.</p>
+<pre class="code" data-lang="python"><code>first_document = next(documents_iterator, None)</code></pre>
+<h2 id="s20-7"><span class="sec-num">20.7</span> Creating a custom iterator</h2>
+<p>A custom iterator implements:</p>
+<pre class="code" data-lang="python"><code>__iter__()
+__next__()</code></pre>
+<h3>Example: Countdown iterator</h3>
+<pre class="code" data-lang="python"><code>class Countdown:
+
+    def __init__(self, start):
+        self.current = start
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+
+        if self.current &lt;= 0:
+            raise StopIteration
+
+        value = self.current
+
+        self.current -= 1
+
+        return value</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>for number in Countdown(5):
+    print(number)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>5
+4
+3
+2
+1</code></pre>
+<h3>Execution lifecycle</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Countdown(5)
+     ↓
+__iter__()
+     ↓
+__next__() → 5
+__next__() → 4
+__next__() → 3
+__next__() → 2
+__next__() → 1
+__next__() → StopIteration</code></pre>
+</figure>
+<p>The class maintains its internal iteration state using <code>self.current</code>.</p>
+<h2 id="s20-8"><span class="sec-num">20.8</span> Iterator exhaustion</h2>
+<p>Predict the output:</p>
+<pre class="code" data-lang="python"><code>numbers = [1, 2, 3]
+
+iterator = iter(numbers)
+
+print(list(iterator))
+print(list(iterator))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1, 2, 3]
+[]</code></pre>
+<p>After the first conversion, the iterator has been exhausted.</p>
+<p>Compare this with a list:</p>
+<pre class="code" data-lang="python"><code>numbers = [1, 2, 3]
+
+print(list(numbers))
+print(list(numbers))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1, 2, 3]
+[1, 2, 3]</code></pre>
+<p>A list can produce a fresh iterator every time.</p>
+<p>This distinction is particularly important when processing streaming API responses. You cannot generally consume the same response generator twice and expect it to reproduce the original data.</p>
+<div class="ch-part" id="c20-pb"><span class="ch-part-label">Part B</span> Generators</div>
+<h2 id="s20-9"><span class="sec-num">20.9</span> What is a generator?</h2>
+<p>A generator is a special type of iterator that produces values lazily and automatically maintains its execution state between successive operations.</p>
+<p>Generators are commonly created using the <code>yield</code> keyword.</p>
+<pre class="code" data-lang="python"><code>def generate_numbers():
+
+    yield 10
+
+    yield 20
+
+    yield 30</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>generator = generate_numbers()
+
+print(next(generator))
+print(next(generator))
+print(next(generator))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>10
+20
+30</code></pre>
+<p>Unlike an ordinary function, a generator function can suspend execution and resume from where it stopped.</p>
+<h2 id="s20-10"><span class="sec-num">20.10</span> <code>yield</code> vs <code>return</code></h2>
+<h3>Ordinary function</h3>
+<pre class="code" data-lang="python"><code>def get_numbers():
+    return [1, 2, 3]</code></pre>
+<p>The function creates and returns the complete list.</p>
+<h3>Generator function</h3>
+<pre class="code" data-lang="python"><code>def get_numbers():
+
+    yield 1
+    yield 2
+    yield 3</code></pre>
+<p>The function produces values individually when requested.</p>
+<div class="tbl"><table><thead><tr><th><code>return</code></th><th><code>yield</code></th></tr></thead><tbody>
+<tr><td>Terminates ordinary function execution</td><td>Suspends generator execution</td></tr>
+<tr><td>Returns a result</td><td>Produces the next value</td></tr>
+<tr><td>Local execution state is not normally resumed</td><td>Local execution state is preserved</td></tr>
+<tr><td>Common in ordinary functions</td><td>Used in generator functions</td></tr>
+<tr><td>Often returns complete collections</td><td>Supports incremental processing</td></tr>
+</tbody></table></div>
+<p>A generator can also contain <code>return</code>, which terminates its execution.</p>
+<h2 id="s20-11"><span class="sec-num">20.11</span> How does a generator work internally?</h2>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>def demo():
+
+    print("Starting")
+
+    yield 1
+
+    print("Continuing")
+
+    yield 2
+
+    print("Finishing")</code></pre>
+<p>Create the generator:</p>
+<pre class="code" data-lang="python"><code>generator = demo()</code></pre>
+<p>At this point, nothing is printed because the function body has not started executing.</p>
+<p>Now:</p>
+<pre class="code" data-lang="python"><code>print(next(generator))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Starting
+1</code></pre>
+<p>Again:</p>
+<pre class="code" data-lang="python"><code>print(next(generator))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Continuing
+2</code></pre>
+<p>Finally:</p>
+<pre class="code" data-lang="python"><code>next(generator)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Finishing
+StopIteration</code></pre>
+<h3>Generator lifecycle</h3>
+<figure class="fig">
+<ol class="flow"><li>Generator Created</li><li>next()</li><li>Execute Until yield</li><li>Suspend Execution</li><li>Preserve Local State</li><li>next()</li><li>Resume From Previous Position</li><li>Execute Until Next yield</li><li>Finish</li></ol>
+</figure>
+<p>The generator retains its local variables and execution position while suspended.</p>
+<h2 id="s20-12"><span class="sec-num">20.12</span> Why are generators memory-efficient?</h2>
+<p>Suppose you need to process 10 million numbers.</p>
+<h3>List approach</h3>
+<pre class="code" data-lang="python"><code>numbers = [
+    number ** 2
+    for number in range(10_000_000)
+]</code></pre>
+<p>This creates and retains all 10 million results.</p>
+<h3>Generator approach</h3>
+<pre class="code" data-lang="python"><code>numbers = (
+    number ** 2
+    for number in range(10_000_000)
+)</code></pre>
+<p>This produces each result only when requested.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>List:
+
+[Value 1][Value 2][Value 3] ... [Value 10,000,000]
+
+Generator:
+
+Produce Value 1
+     ↓
+Consume
+     ↓
+Produce Value 2
+     ↓
+Consume</code></pre>
+</figure>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th>Property</th><th>List</th><th>Generator</th></tr></thead><tbody>
+<tr><td>Evaluation</td><td>Eager</td><td>Lazy</td></tr>
+<tr><td>Memory</td><td>O(n) for stored results</td><td>Often O(1) additional working memory</td></tr>
+<tr><td>Random access</td><td>Supported</td><td>Not ordinarily supported</td></tr>
+<tr><td>Reuse</td><td>Multiple iterations</td><td>Generally single consumption</td></tr>
+<tr><td>Initialization</td><td>Materializes elements</td><td>Usually inexpensive</td></tr>
+<tr><td>Best use</td><td>Repeated access</td><td>Large sequential workloads</td></tr>
+</tbody></table></div>
+<p>Generators do not automatically guarantee constant memory usage. A generator may still retain large internal objects, and consumers may accumulate all its results.</p>
+<h2 id="s20-13"><span class="sec-num">20.13</span> What is lazy evaluation?</h2>
+<p>Lazy evaluation means delaying computation until the result is actually needed.</p>
+<pre class="code" data-lang="python"><code>def generate_squares():
+
+    for number in range(1000000):
+
+        print("Calculating", number)
+
+        yield number ** 2</code></pre>
+<pre class="code" data-lang="python"><code>generator = generate_squares()
+
+print(next(generator))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Calculating 0
+0</code></pre>
+<p>Only the first value is calculated.</p>
+<p>The remaining 999,999 values have not yet been generated.</p>
+<p>This is particularly useful when you may not need every element of a large dataset.</p>
+<h2 id="s20-14"><span class="sec-num">20.14</span> Generator expressions</h2>
+<p>List comprehension:</p>
+<pre class="code" data-lang="python"><code>squares = [
+    x ** 2
+    for x in range(5)
+]</code></pre>
+<p>Generator expression:</p>
+<pre class="code" data-lang="python"><code>squares = (
+    x ** 2
+    for x in range(5)
+)</code></pre>
+<p>Both can produce:</p>
+<pre class="code" data-lang="text"><code>0, 1, 4, 9, 16</code></pre>
+<p>However, the generator expression does not immediately materialize all values.</p>
+<h3>Practical example</h3>
+<pre class="code" data-lang="python"><code>total = sum(
+    record["revenue"]
+    for record in records
+)</code></pre>
+<p>This avoids creating an unnecessary intermediate list of revenue values.</p>
+<div class="ch-part" id="c20-pc"><span class="ch-part-label">Part C</span> Advanced Generator Concepts</div>
+<h2 id="s20-15"><span class="sec-num">20.15</span> Infinite generators</h2>
+<p>Generators can represent potentially unlimited sequences without storing all their values.</p>
+<pre class="code" data-lang="python"><code>def infinite_counter():
+
+    number = 0
+
+    while True:
+
+        yield number
+
+        number += 1</code></pre>
+<pre class="code" data-lang="python"><code>counter = infinite_counter()
+
+print(next(counter))
+print(next(counter))
+print(next(counter))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>0
+1
+2</code></pre>
+<p>You should not convert an infinite generator into a list.</p>
+<pre class="code" data-lang="python"><code>list(infinite_counter())</code></pre>
+<p>This would continue allocating memory until interrupted or until the process runs out of memory.</p>
+<h3>Safely consume a limited number of values</h3>
+<pre class="code" data-lang="python"><code>from itertools import islice
+
+result = list(
+    islice(infinite_counter(), 5)
+)
+
+print(result)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[0, 1, 2, 3, 4]</code></pre>
+<h2 id="s20-16"><span class="sec-num">20.16</span> What is <code>yield from</code>?</h2>
+<p><code>yield from</code> delegates iteration to another iterable or generator.</p>
+<h3>Without <code>yield from</code></h3>
+<pre class="code" data-lang="python"><code>def generate():
+
+    for number in [1, 2, 3]:
+        yield number
+
+    for number in [4, 5, 6]:
+        yield number</code></pre>
+<h3>With <code>yield from</code></h3>
+<pre class="code" data-lang="python"><code>def generate():
+
+    yield from [1, 2, 3]
+
+    yield from [4, 5, 6]</code></pre>
+<pre class="code" data-lang="python"><code>print(list(generate()))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1, 2, 3, 4, 5, 6]</code></pre>
+<h3>Practical application: Flatten nested data</h3>
+<pre class="code" data-lang="python"><code>def flatten_batches(batches):
+
+    for batch in batches:
+
+        yield from batch</code></pre>
+<pre class="code" data-lang="python"><code>batches = [
+    ["DOC1", "DOC2"],
+    ["DOC3", "DOC4"],
+    ["DOC5"]
+]
+
+print(list(flatten_batches(batches)))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>['DOC1', 'DOC2', 'DOC3', 'DOC4', 'DOC5']</code></pre>
+<p>When delegating to another generator, <code>yield from</code> can also forward operations such as <code>send()</code>, <code>throw()</code> and <code>close()</code> and receive the subgenerator's return value.</p>
+<h2 id="s20-17"><span class="sec-num">20.17</span> What is <code>send()</code>?</h2>
+<p>Generators can receive values as well as produce them.</p>
+<pre class="code" data-lang="python"><code>def accumulator():
+
+    total = 0
+
+    while True:
+
+        value = yield total
+
+        total += value</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>generator = accumulator()
+
+print(next(generator))
+
+print(generator.send(10))
+
+print(generator.send(20))
+
+print(generator.send(5))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>0
+10
+30
+35</code></pre>
+<h3>Internal working</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>next()
+  ↓
+yield 0
+  ↓
+send(10)
+  ↓
+value = 10
+total = 10
+  ↓
+yield 10
+  ↓
+send(20)
+  ↓
+value = 20
+total = 30
+  ↓
+yield 30</code></pre>
+</figure>
+<p>The first call initializes the generator and advances it to the first <code>yield</code>.</p>
+<p>You cannot send a non-<code>None</code> value to a generator that has not yet started.</p>
+<h2 id="s20-18"><span class="sec-num">20.18</span> What is <code>throw()</code>?</h2>
+<p><code>throw()</code> injects an exception at the generator's suspended execution point.</p>
+<pre class="code" data-lang="python"><code>def generator_function():
+
+    try:
+
+        yield 1
+
+    except ValueError:
+
+        yield "Recovered"</code></pre>
+<pre class="code" data-lang="python"><code>generator = generator_function()
+
+print(next(generator))
+
+print(
+    generator.throw(
+        ValueError("Invalid input")
+    )
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>1
+Recovered</code></pre>
+<p>This is an advanced mechanism for interacting with generator execution.</p>
+<p>For ordinary application error handling, straightforward exceptions and explicit control flow are often easier to maintain.</p>
+<h2 id="s20-19"><span class="sec-num">20.19</span> What is <code>close()</code>?</h2>
+<p><code>close()</code> requests that a generator terminate by injecting <code>GeneratorExit</code> at its suspended execution point.</p>
+<pre class="code" data-lang="python"><code>def stream_data():
+
+    try:
+
+        yield "Chunk 1"
+
+        yield "Chunk 2"
+
+    finally:
+
+        print("Cleaning up resources")</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>generator = stream_data()
+
+print(next(generator))
+
+generator.close()</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Chunk 1
+Cleaning up resources</code></pre>
+<p>The <code>finally</code> block is useful for releasing resources associated with generator execution.</p>
+<h2 id="s20-20"><span class="sec-num">20.20</span> Can a generator return a value?</h2>
+<p>Yes. A synchronous generator can return a final value.</p>
+<pre class="code" data-lang="python"><code>def generate():
+
+    yield 1
+
+    yield 2
+
+    return "Completed"</code></pre>
+<p>When the generator terminates, the return value is attached to <code>StopIteration</code>.</p>
+<pre class="code" data-lang="python"><code>generator = generate()
+
+while True:
+
+    try:
+
+        print(next(generator))
+
+    except StopIteration as exc:
+
+        print(exc.value)
+
+        break</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>1
+2
+Completed</code></pre>
+<p>An ordinary <code>for</code> loop consumes yielded values and does not expose this final return value.</p>
+<p><strong>Important:</strong> Asynchronous generators do not support returning a nonempty value.</p>
+<h2 id="s20-21"><span class="sec-num">20.21</span> Iterator vs generator</h2>
+<div class="tbl"><table><thead><tr><th>Iterator</th><th>Generator</th></tr></thead><tbody>
+<tr><td>Can be implemented using a class</td><td>Commonly implemented using <code>yield</code></td></tr>
+<tr><td>Explicitly maintains iteration state</td><td>Python preserves suspended execution state</td></tr>
+<tr><td>Requires <code>__iter__()</code> and <code>__next__()</code></td><td>Implements the iterator protocol automatically</td></tr>
+<tr><td>Can provide custom iterator behaviour</td><td>Provides convenient lazy execution</td></tr>
+<tr><td>Often more boilerplate</td><td>Usually more concise</td></tr>
+</tbody></table></div>
+<h3>Custom iterator</h3>
+<pre class="code" data-lang="python"><code>class Squares:
+
+    def __init__(self, limit):
+
+        self.limit = limit
+        self.current = 0
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+
+        if self.current &gt;= self.limit:
+            raise StopIteration
+
+        result = self.current ** 2
+
+        self.current += 1
+
+        return result</code></pre>
+<h3>Equivalent generator</h3>
+<pre class="code" data-lang="python"><code>def squares(limit):
+
+    for number in range(limit):
+
+        yield number ** 2</code></pre>
+<p>The generator version is significantly simpler.</p>
+<div class="ch-part" id="c20-pd"><span class="ch-part-label">Part D</span> Practical Generator Applications</div>
+<h2 id="s20-22"><span class="sec-num">20.22</span> Processing a large CSV file</h2>
+<p>Suppose you have a 20 GB transaction CSV file.</p>
+<p>Loading the complete file into a Python list may exceed available RAM.</p>
+<h3>Inefficient approach</h3>
+<pre class="code" data-lang="python"><code>import csv
+
+with open("transactions.csv") as file:
+
+    records = list(
+        csv.DictReader(file)
+    )</code></pre>
+<h3>Memory-efficient approach</h3>
+<pre class="code" data-lang="python"><code>import csv
+
+
+def read_transactions(file_path):
+
+    with open(
+        file_path,
+        encoding="utf-8",
+        newline=""
+    ) as file:
+
+        reader = csv.DictReader(file)
+
+        yield from reader</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>for transaction in read_transactions(
+    "transactions.csv"
+):
+
+    process(transaction)</code></pre>
+<p>The application processes one transaction at a time rather than retaining the complete file.</p>
+<p>Memory consumption depends on the current record size, buffering and what <code>process()</code> retains.</p>
+<h2 id="s20-23"><span class="sec-num">20.23</span> Build a memory-efficient batching generator</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>This is directly applicable to your judicial document ingestion and Claude batch-processing workflows.</p></aside>
+<pre class="code" data-lang="python"><code>from itertools import islice
+
+
+def batch_iterator(iterable, batch_size):
+
+    if batch_size &lt;= 0:
+
+        raise ValueError(
+            "Batch size must be positive"
+        )
+
+    iterator = iter(iterable)
+
+    while True:
+
+        batch = list(
+            islice(iterator, batch_size)
+        )
+
+        if not batch:
+            return
+
+        yield batch</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>documents = (
+    f"DOC_{i}"
+    for i in range(10)
+)
+
+for batch in batch_iterator(
+    documents,
+    batch_size=3
+):
+
+    print(batch)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>['DOC_0', 'DOC_1', 'DOC_2']
+['DOC_3', 'DOC_4', 'DOC_5']
+['DOC_6', 'DOC_7', 'DOC_8']
+['DOC_9']</code></pre>
+<p>Unlike a slicing-based batching function, this implementation can work with lazy iterables that do not support <code>len()</code> or indexing.</p>
+<p>Python 3.12 also introduced <code>itertools.batched()</code> for convenient batching.</p>
+<pre class="code" data-lang="python"><code>from itertools import batched
+
+for batch in batched(range(10), 3):
+    print(batch)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>(0, 1, 2)
+(3, 4, 5)
+(6, 7, 8)
+(9,)</code></pre>
+<h2 id="s20-24"><span class="sec-num">20.24</span> Generator pipelines</h2>
+<p>Multiple generators can be connected to create a processing pipeline.</p>
+<h3>Example: Business transaction processing</h3>
+<pre class="code" data-lang="python"><code>def read_records(records):
+
+    yield from records</code></pre>
+<pre class="code" data-lang="python"><code>def filter_valid_records(records):
+
+    for record in records:
+
+        if record["status"] == "completed":
+
+            yield record</code></pre>
+<pre class="code" data-lang="python"><code>def calculate_profit(records):
+
+    for record in records:
+
+        yield {
+
+            "id": record["id"],
+
+            "profit": (
+                record["revenue"]
+                - record["expenses"]
+            )
+        }</code></pre>
+<p>Assemble the pipeline:</p>
+<pre class="code" data-lang="python"><code>pipeline = calculate_profit(
+
+    filter_valid_records(
+
+        read_records(records)
+
+    )
+)</code></pre>
+<pre class="code" data-lang="python"><code>for result in pipeline:
+
+    save_result(result)</code></pre>
+<h3>Architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>Data Source</li><li>Generator: Read Records</li><li>Generator: Validate Records</li><li>Generator: Transform Records</li><li>Consumer: Save Results</li></ol>
+</figure>
+<p>Each stage produces information on demand.</p>
+<p>This forms the foundation of memory-efficient ETL and document-processing systems.</p>
+<h2 id="s20-25"><span class="sec-num">20.25</span> Generator memory benchmarking</h2>
+<pre class="code" data-lang="python"><code>import tracemalloc
+
+
+def measure_memory(operation):
+
+    tracemalloc.start()
+
+    result = operation()
+
+    current, peak = (
+        tracemalloc.get_traced_memory()
+    )
+
+    tracemalloc.stop()
+
+    return {
+
+        "result": result,
+
+        "peak_mib": (
+            peak / (1024 ** 2)
+        )
+    }</code></pre>
+<p>Compare list-based processing:</p>
+<pre class="code" data-lang="python"><code>list_result = measure_memory(
+
+    lambda: sum(
+        [x ** 2 for x in range(1000000)]
+    )
+)</code></pre>
+<p>With generator-based processing:</p>
+<pre class="code" data-lang="python"><code>generator_result = measure_memory(
+
+    lambda: sum(
+        x ** 2 for x in range(1000000)
+    )
+)</code></pre>
+<pre class="code" data-lang="python"><code>print(list_result)
+
+print(generator_result)</code></pre>
+<p>Both calculate the same mathematical result, but the generator version avoids storing one million intermediate integer objects.</p>
+<p>This benchmark measures traced Python allocations, not all operating-system or native-library memory usage.</p>
+<div class="ch-part" id="c20-pe"><span class="ch-part-label">Part E</span> The <code>itertools</code> Module</div>
+<h2 id="s20-26"><span class="sec-num">20.26</span> What is <code>itertools</code>?</h2>
+<p><code>itertools</code> is a built-in Python module providing efficient iterator-based operations.</p>
+<p>It is particularly useful when processing large datasets and constructing data pipelines.</p>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>count()</code></td><td>Generate consecutive values indefinitely</td></tr>
+<tr><td><code>cycle()</code></td><td>Repeatedly iterate over values</td></tr>
+<tr><td><code>repeat()</code></td><td>Repeat an object</td></tr>
+<tr><td><code>chain()</code></td><td>Combine multiple iterables</td></tr>
+<tr><td><code>islice()</code></td><td>Lazily select a portion of an iterable</td></tr>
+<tr><td><code>batched()</code></td><td>Group values into batches</td></tr>
+<tr><td><code>groupby()</code></td><td>Group consecutive matching elements</td></tr>
+<tr><td><code>product()</code></td><td>Cartesian product</td></tr>
+<tr><td><code>combinations()</code></td><td>Select combinations</td></tr>
+<tr><td><code>permutations()</code></td><td>Generate ordered arrangements</td></tr>
+<tr><td><code>accumulate()</code></td><td>Generate cumulative results</td></tr>
+<tr><td><code>tee()</code></td><td>Create independently advancing iterators</td></tr>
+</tbody></table></div>
+<h2 id="s20-27"><span class="sec-num">20.27</span> <code>chain()</code></h2>
+<p>Combine multiple iterables without constructing a merged list.</p>
+<pre class="code" data-lang="python"><code>from itertools import chain
+
+documents1 = ["DOC1", "DOC2"]
+
+documents2 = ["DOC3", "DOC4"]
+
+for document in chain(
+    documents1,
+    documents2
+):
+
+    print(document)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>DOC1
+DOC2
+DOC3
+DOC4</code></pre>
+<p>Useful when combining records from multiple data sources.</p>
+<h2 id="s20-28"><span class="sec-num">20.28</span> <code>groupby()</code></h2>
+<pre class="code" data-lang="python"><code>from itertools import groupby
+
+records = [
+    ("West", 1000),
+    ("West", 2000),
+    ("South", 3000)
+]
+
+for region, group in groupby(
+
+    records,
+
+    key=lambda record: record[0]
+):
+
+    total = sum(
+        record[1]
+        for record in group
+    )
+
+    print(region, total)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>West 3000
+South 3000</code></pre>
+<h3>Important interview point</h3>
+<p><code>itertools.groupby()</code> groups consecutive elements with the same key.</p>
+<p>If the input is:</p>
+<pre class="code" data-lang="python"><code>["West", "South", "West"]</code></pre>
+<p>It creates three groups, not two.</p>
+<p>This differs from ordinary SQL <code>GROUP BY</code> and Pandas <code>groupby()</code>.</p>
+<p>Sort the records first if you need all matching keys grouped together, unless the source already guarantees the required ordering.</p>
+<h2 id="s20-29"><span class="sec-num">20.29</span> <code>accumulate()</code></h2>
+<p>Generate cumulative totals.</p>
+<pre class="code" data-lang="python"><code>from itertools import accumulate
+
+monthly_revenue = [
+    100000,
+    200000,
+    150000
+]
+
+print(
+    list(accumulate(monthly_revenue))
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[100000, 300000, 450000]</code></pre>
+<p>Useful for cumulative business reporting, running totals and year-to-date calculations.</p>
+<h2 id="s20-30"><span class="sec-num">20.30</span> Does <code>tee()</code> copy an iterator without memory overhead?</h2>
+<p>No.</p>
+<pre class="code" data-lang="python"><code>from itertools import tee
+
+a, b = tee(
+    iter([1, 2, 3])
+)</code></pre>
+<p>The resulting iterators can advance independently.</p>
+<p>However, if one iterator advances significantly ahead of the other, Python may need to buffer values until the slower iterator consumes them.</p>
+<p>Therefore, <code>tee()</code> can consume substantial memory depending on the usage pattern.</p>
+<p>For large LLM streams, do not assume that duplicating an iterator using <code>tee()</code> provides free duplication.</p>
+<div class="ch-part" id="c20-pf"><span class="ch-part-label">Part F</span> Decorators</div>
+<h2 id="s20-31"><span class="sec-num">20.31</span> What is a decorator?</h2>
+<p>A decorator is a callable that receives a function or class and returns a replacement or modified version.</p>
+<p>Decorators allow developers to add reusable behaviour without rewriting the original function.</p>
+<h3>Layman's example</h3>
+<p>Suppose an employee performs the following activity:</p>
+<pre class="code" data-lang="text"><code>Generate Monthly Report</code></pre>
+<p>Management introduces additional requirements:</p>
+<figure class="fig">
+<ol class="flow"><li>Record Start Time</li><li>Generate Monthly Report</li><li>Record End Time</li><li>Save Execution Logs</li></ol>
+</figure>
+<p>The original report generation logic remains the same. Additional behaviour surrounds it.</p>
+<p>That is the basic idea behind a decorator.</p>
+<h2 id="s20-32"><span class="sec-num">20.32</span> Prerequisites for understanding decorators</h2>
+<p>Python decorators depend heavily on three concepts covered in <a class="xref" href="#ch18">Chapter 18</a>.</p>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>First-class functions</td><td>Functions can be assigned and passed around</td></tr>
+<tr><td>Higher-order functions</td><td>Functions can accept or return other functions</td></tr>
+<tr><td>Closures</td><td>Functions can retain access to enclosing variables</td></tr>
+</tbody></table></div>
+<h3>Function as an argument</h3>
+<pre class="code" data-lang="python"><code>def greet():
+    return "Hello"
+
+
+def execute(function):
+
+    return function()
+
+
+print(execute(greet))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Hello</code></pre>
+<h3>Function returning another function</h3>
+<pre class="code" data-lang="python"><code>def outer():
+
+    def inner():
+
+        return "Inner function"
+
+    return inner</code></pre>
+<pre class="code" data-lang="python"><code>function = outer()
+
+print(function())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Inner function</code></pre>
+<p>Decorators combine these capabilities.</p>
+<h2 id="s20-33"><span class="sec-num">20.33</span> Your first decorator</h2>
+<pre class="code" data-lang="python"><code>def log_execution(function):
+
+    def wrapper():
+
+        print("Execution started")
+
+        result = function()
+
+        print("Execution completed")
+
+        return result
+
+    return wrapper</code></pre>
+<p>Apply it manually:</p>
+<pre class="code" data-lang="python"><code>def generate_report():
+
+    print("Generating report")
+
+
+generate_report = log_execution(
+    generate_report
+)</code></pre>
+<p>Execute:</p>
+<pre class="code" data-lang="python"><code>generate_report()</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Execution started
+Generating report
+Execution completed</code></pre>
+<h3>Using decorator syntax</h3>
+<pre class="code" data-lang="python"><code>@log_execution
+def generate_report():
+
+    print("Generating report")</code></pre>
+<p>The <code>@</code> syntax performs the decoration when the function definition executes.</p>
+<p>Conceptually:</p>
+<pre class="code" data-lang="python"><code>generate_report = log_execution(
+    generate_report
+)</code></pre>

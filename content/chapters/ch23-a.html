@@ -1,0 +1,950 @@
+<aside class="callout tip" data-title="Target role"><p>Pandas is one of the <strong>highest-priority Python topics for an AI Engineer interview</strong> because the target role specifically mentions data extraction, transformation, analysis, automated MIS reporting, dashboard development and business performance monitoring.</p></aside>
+<p>While NumPy is primarily designed for numerical arrays, Pandas helps you work with real-world structured data, such as Excel sheets, CSV files, database records, financial transactions and business reports.</p>
+<p>We will study Pandas from fundamentals to advanced data analysis, including practical business examples and interview questions.</p>
+<div class="ch-part" id="c23-pa"><span class="ch-part-label">Part A</span> Pandas Fundamentals</div>
+<h2 id="s23-1"><span class="sec-num">23.1</span> What is Pandas?</h2>
+<p>Pandas is an open-source Python library used for structured data manipulation and analysis.</p>
+<p>It allows you to perform operations such as:</p>
+<ul><li>Reading data from CSV, Excel, JSON, SQL and Parquet.</li><li>Cleaning missing and inconsistent records.</li><li>Filtering and transforming data.</li><li>Combining multiple datasets.</li><li>Calculating business KPIs.</li><li>Analyzing historical trends.</li><li>Preparing data for machine learning.</li><li>Generating report-ready datasets.</li></ul>
+<h3>Installation</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install pandas</code></pre>
+<h3>Import</h3>
+<pre class="code" data-lang="python"><code>import pandas as pd</code></pre>
+<h3>Basic example</h3>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+data = {
+    "employee": ["Amit", "Neha", "Priya"],
+    "department": ["IT", "HR", "Finance"],
+    "salary": [50000, 60000, 70000]
+}
+
+df = pd.DataFrame(data)
+
+print(df)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>  employee department  salary
+0     Amit         IT   50000
+1     Neha         HR   60000
+2    Priya    Finance   70000</code></pre>
+<p>This tabular structure is called a <strong>DataFrame</strong>.</p>
+<h2 id="s23-2"><span class="sec-num">23.2</span> NumPy vs Pandas</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>NumPy</th><th>Pandas</th></tr></thead><tbody>
+<tr><td>Primary purpose</td><td>Numerical computing</td><td>Structured data analysis</td></tr>
+<tr><td>Main data structure</td><td>ndarray</td><td>Series and DataFrame</td></tr>
+<tr><td>Data types</td><td>Typically homogeneous</td><td>Different dtypes across columns</td></tr>
+<tr><td>Row labels</td><td>Positional indexing</td><td>Supports custom labels</td></tr>
+<tr><td>Column labels</td><td>Positional indexing</td><td>Named columns</td></tr>
+<tr><td>Missing data</td><td>NaN and other representations</td><td>Rich missing-data handling</td></tr>
+<tr><td>Grouping</td><td>Requires additional operations</td><td>Built-in GroupBy</td></tr>
+<tr><td>Database-style joins</td><td>Limited direct support</td><td>Built-in merge and join</td></tr>
+<tr><td>Time-series analysis</td><td>Basic functionality</td><td>Extensive functionality</td></tr>
+<tr><td>Typical use</td><td>Embeddings, matrices, numerical operations</td><td>Business reporting, ETL, analytics</td></tr>
+</tbody></table></div>
+<h3>When should you use each?</h3>
+<p>For calculating cosine similarity between document embeddings, NumPy is appropriate.</p>
+<p>For analyzing monthly sales, employee productivity, contract renewals or LLM token consumption by organization, Pandas is generally more convenient.</p>
+<h2 id="s23-3"><span class="sec-num">23.3</span> How does Pandas work internally?</h2>
+<p>A DataFrame is not simply a list of dictionaries.</p>
+<p>Conceptually, it manages column-oriented data together with row and column labels, dtype information and indexing metadata.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>DataFrame
+│
+├── Row Index
+├── Column Labels
+│
+├── Employee Column
+│      └── String Data
+│
+├── Department Column
+│      └── String Data
+│
+└── Salary Column
+       └── Integer Data</code></pre>
+</figure>
+<p>Pandas uses NumPy arrays, extension arrays and, where configured and supported, Apache Arrow-backed representations.</p>
+<p>This allows individual columns to use different data types efficiently.</p>
+<p>Many Pandas operations execute using optimized native implementations, although custom Python functions and object-dtype operations can introduce significant overhead.</p>
+<div class="ch-part" id="c23-pb"><span class="ch-part-label">Part B</span> Series and DataFrames</div>
+<h2 id="s23-4"><span class="sec-num">23.4</span> What is a Series?</h2>
+<p>A Series is a one-dimensional labeled collection.</p>
+<pre class="code" data-lang="python"><code>salary = pd.Series([
+    50000,
+    60000,
+    70000
+])
+
+print(salary)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>0    50000
+1    60000
+2    70000
+dtype: int64</code></pre>
+<p>You can provide custom labels:</p>
+<pre class="code" data-lang="python"><code>salary = pd.Series(
+
+    [50000, 60000, 70000],
+
+    index=["Amit", "Neha", "Priya"]
+)
+
+print(salary)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Amit     50000
+Neha     60000
+Priya    70000
+dtype: int64</code></pre>
+<p>Access a value by its label:</p>
+<pre class="code" data-lang="python"><code>print(salary.loc["Neha"])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>60000</code></pre>
+<h2 id="s23-5"><span class="sec-num">23.5</span> What is a DataFrame?</h2>
+<p>A DataFrame is a two-dimensional labeled tabular data structure containing rows and columns.</p>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "name": ["Amit", "Neha", "Priya"],
+
+    "salary": [50000, 60000, 70000],
+
+    "experience": [2, 3, 4]
+})</code></pre>
+<p>A DataFrame can be thought of as a collection of aligned columns.</p>
+<div class="tbl"><table><thead><tr><th>Series</th><th>DataFrame</th></tr></thead><tbody>
+<tr><td>One-dimensional</td><td>Two-dimensional</td></tr>
+<tr><td>Has an index</td><td>Has row and column labels</td></tr>
+<tr><td>Represents one collection of values</td><td>Represents an entire table</td></tr>
+<tr><td>Generally has one dtype</td><td>Can have different column dtypes</td></tr>
+<tr><td>Example: Revenue column</td><td>Example: Monthly financial report</td></tr>
+</tbody></table></div>
+<h3>Important interview question</h3>
+<pre class="code" data-lang="python"><code>print(type(df["salary"]))
+print(type(df[["salary"]]))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>&lt;class 'pandas.core.series.Series'&gt;
+&lt;class 'pandas.core.frame.DataFrame'&gt;</code></pre>
+<p>Single brackets with a column label normally return a Series. A list of column labels returns a DataFrame.</p>
+<h2 id="s23-6"><span class="sec-num">23.6</span> What is an index?</h2>
+<p>An index provides labels for DataFrame rows.</p>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "employee_id": [101, 102, 103],
+
+    "salary": [50000, 60000, 70000]
+})</code></pre>
+<p>By default:</p>
+<pre class="code" data-lang="text"><code>   employee_id  salary
+0          101   50000
+1          102   60000
+2          103   70000</code></pre>
+<p>Set the employee ID as the index:</p>
+<pre class="code" data-lang="python"><code>df = df.set_index("employee_id")
+
+print(df)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>             salary
+employee_id
+101           50000
+102           60000
+103           70000</code></pre>
+<p>Now:</p>
+<pre class="code" data-lang="python"><code>df.loc[102]</code></pre>
+<p>Retrieves the row labeled <code>102</code>.</p>
+<p>An index is not necessarily unique. It should not automatically be treated as equivalent to a database primary key.</p>
+<h2 id="s23-7"><span class="sec-num">23.7</span> What is index alignment?</h2>
+<p>Pandas automatically aligns labeled data during many operations.</p>
+<pre class="code" data-lang="python"><code>a = pd.Series(
+    [100, 200],
+    index=["A", "B"]
+)
+
+b = pd.Series(
+    [10, 20],
+    index=["B", "A"]
+)
+
+print(a + b)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>A    120
+B    210
+dtype: int64</code></pre>
+<p>Pandas matches labels rather than simply adding elements at corresponding positions.</p>
+<pre class="code" data-lang="text"><code>A: 100 + 20 = 120
+
+B: 200 + 10 = 210</code></pre>
+<p>This differs from ordinary NumPy positional array operations.</p>
+<p>Index alignment is powerful but can also introduce subtle bugs when combining datasets whose labels do not match.</p>
+<div class="ch-part" id="c23-pc"><span class="ch-part-label">Part C</span> Reading and Writing Data</div>
+<h2 id="s23-8"><span class="sec-num">23.8</span> Read CSV files</h2>
+<pre class="code" data-lang="python"><code>df = pd.read_csv("sales.csv")</code></pre>
+<p>Useful parameters:</p>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>usecols</code></td><td>Read only selected columns</td></tr>
+<tr><td><code>dtype</code></td><td>Specify column data types</td></tr>
+<tr><td><code>parse_dates</code></td><td>Parse date columns</td></tr>
+<tr><td><code>nrows</code></td><td>Read a limited number of rows</td></tr>
+<tr><td><code>skiprows</code></td><td>Skip selected rows</td></tr>
+<tr><td><code>na_values</code></td><td>Define missing-value representations</td></tr>
+<tr><td><code>encoding</code></td><td>Specify text encoding</td></tr>
+<tr><td><code>chunksize</code></td><td>Read data incrementally</td></tr>
+<tr><td><code>sep</code></td><td>Specify column separator</td></tr>
+</tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>df = pd.read_csv(
+
+    "transactions.csv",
+
+    usecols=[
+        "transaction_id",
+        "date",
+        "revenue"
+    ],
+
+    dtype={
+        "transaction_id": "string",
+        "revenue": "float64"
+    },
+
+    parse_dates=["date"]
+)</code></pre>
+<p>Specifying identifier columns as strings helps preserve leading zeros.</p>
+<p>This matters for invoice numbers, case registration numbers, CNR numbers and other identifiers that should not be treated as mathematical quantities.</p>
+<h2 id="s23-9"><span class="sec-num">23.9</span> Read Excel files</h2>
+<pre class="code" data-lang="python"><code>df = pd.read_excel(
+    "monthly_report.xlsx"
+)</code></pre>
+<p>Read a particular sheet:</p>
+<pre class="code" data-lang="python"><code>df = pd.read_excel(
+
+    "monthly_report.xlsx",
+
+    sheet_name="Sales"
+)</code></pre>
+<p>Read all sheets:</p>
+<pre class="code" data-lang="python"><code>sheets = pd.read_excel(
+
+    "monthly_report.xlsx",
+
+    sheet_name=None
+)</code></pre>
+<p>The result is a dictionary mapping sheet names to DataFrames.</p>
+<pre class="code" data-lang="python"><code>for sheet_name, data in sheets.items():
+
+    print(sheet_name, data.shape)</code></pre>
+<p>Excel file support may require an appropriate engine such as <code>openpyxl</code>.</p>
+<h2 id="s23-10"><span class="sec-num">23.10</span> Read JSON and JSONL</h2>
+<h3>JSON</h3>
+<pre class="code" data-lang="python"><code>df = pd.read_json(
+    "documents.json"
+)</code></pre>
+<h3>JSONL</h3>
+<pre class="code" data-lang="python"><code>df = pd.read_json(
+
+    "documents.jsonl",
+
+    lines=True
+)</code></pre>
+<p>JSONL is particularly convenient for large document-processing pipelines because each line contains a separate JSON record.</p>
+<pre class="code" data-lang="json"><code>{"id": "DOC1", "court": "Supreme Court"}
+{"id": "DOC2", "court": "High Court"}</code></pre>
+<p>You can process JSONL incrementally using the <code>chunksize</code> parameter together with <code>lines=True</code>.</p>
+<h2 id="s23-11"><span class="sec-num">23.11</span> Flatten nested JSON</h2>
+<p>Suppose an LLM returns structured document metadata.</p>
+<pre class="code" data-lang="python"><code>data = [
+
+    {
+        "document_id": "DOC101",
+
+        "court": {
+            "name": "Supreme Court",
+            "country": "India"
+        },
+
+        "metadata": {
+            "year": 2025,
+            "document_type": "Judgment"
+        }
+    }
+]</code></pre>
+<p>Use:</p>
+<pre class="code" data-lang="python"><code>df = pd.json_normalize(data)
+
+print(df.columns.tolist())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[
+    'document_id',
+    'court.name',
+    'court.country',
+    'metadata.year',
+    'metadata.document_type'
+]</code></pre>
+<p>This is useful when converting structured LLM extraction results or nested API responses into report-ready tables.</p>
+<h2 id="s23-12"><span class="sec-num">23.12</span> Read data from SQL</h2>
+<pre class="code" data-lang="python"><code>from sqlalchemy import create_engine
+
+engine = create_engine(DATABASE_URL)</code></pre>
+<pre class="code" data-lang="python"><code>df = pd.read_sql_query(
+
+    """
+    SELECT
+        document_id,
+        court,
+        judgment_date
+    FROM documents
+    """,
+
+    engine
+)</code></pre>
+<p>For user-supplied filters, use parameterized queries rather than constructing SQL through string interpolation.</p>
+<h3>Important performance consideration</h3>
+<p>Do not automatically load an entire production database table into Pandas.</p>
+<p>Perform suitable filtering, joins and aggregation directly in PostgreSQL before transferring the required dataset.</p>
+<figure class="fig">
+<ol class="flow"><li>PostgreSQL</li><li>Filter and Aggregate</li><li>Smaller Result Set</li><li>Pandas</li><li>Report / Dashboard</li></ol>
+</figure>
+<h2 id="s23-13"><span class="sec-num">23.13</span> What is Parquet?</h2>
+<p>Parquet is a column-oriented data file format designed for efficient analytical storage and retrieval.</p>
+<pre class="code" data-lang="python"><code>df = pd.read_parquet(
+    "judgments.parquet"
+)</code></pre>
+<p>Read selected columns:</p>
+<pre class="code" data-lang="python"><code>df = pd.read_parquet(
+
+    "judgments.parquet",
+
+    columns=[
+        "document_id",
+        "court",
+        "year"
+    ]
+)</code></pre>
+<h3>CSV vs Parquet</h3>
+<div class="tbl"><table><thead><tr><th>CSV</th><th>Parquet</th></tr></thead><tbody>
+<tr><td>Text-based</td><td>Binary column-oriented format</td></tr>
+<tr><td>Human-readable</td><td>Requires compatible software</td></tr>
+<tr><td>Limited schema information</td><td>Preserves richer type information</td></tr>
+<tr><td>Often larger</td><td>Often smaller through compression and encoding</td></tr>
+<tr><td>Typically parses text values</td><td>Optimized for analytical access</td></tr>
+<tr><td>No native column pruning</td><td>Supports reading selected columns</td></tr>
+</tbody></table></div>
+<p>For judicial datasets containing millions of records, Parquet is often more suitable than repeatedly reading large CSV files for analytical workloads.</p>
+<h2 id="s23-14"><span class="sec-num">23.14</span> Export DataFrames</h2>
+<pre class="code" data-lang="python"><code>df.to_csv(
+    "output.csv",
+    index=False
+)</code></pre>
+<pre class="code" data-lang="python"><code>df.to_excel(
+    "output.xlsx",
+    index=False
+)</code></pre>
+<pre class="code" data-lang="python"><code>df.to_json(
+    "output.json",
+    orient="records"
+)</code></pre>
+<pre class="code" data-lang="python"><code>df.to_parquet(
+    "output.parquet",
+    index=False
+)</code></pre>
+<p>Using <code>index=False</code> prevents unnecessary row index values from becoming part of the exported dataset when they are not required.</p>
+<div class="ch-part" id="c23-pd"><span class="ch-part-label">Part D</span> Understanding and Exploring Data</div>
+<h2 id="s23-15"><span class="sec-num">23.15</span> Important DataFrame inspection methods</h2>
+<pre class="code" data-lang="python"><code>df.head()
+df.tail()
+df.info()
+df.describe()</code></pre>
+<div class="tbl"><table><thead><tr><th>Method or attribute</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>df.head(5)</code></td><td>First five rows</td></tr>
+<tr><td><code>df.tail(5)</code></td><td>Last five rows</td></tr>
+<tr><td><code>df.shape</code></td><td>Number of rows and columns</td></tr>
+<tr><td><code>df.columns</code></td><td>Column labels</td></tr>
+<tr><td><code>df.index</code></td><td>Row labels</td></tr>
+<tr><td><code>df.dtypes</code></td><td>Column data types</td></tr>
+<tr><td><code>df.info()</code></td><td>Dataset structure and non-null counts</td></tr>
+<tr><td><code>df.describe()</code></td><td>Summary statistics</td></tr>
+<tr><td><code>df.sample()</code></td><td>Random sample of rows</td></tr>
+<tr><td><code>df.nunique()</code></td><td>Unique-value count</td></tr>
+<tr><td><code>df.memory_usage(deep=True)</code></td><td>Estimated memory consumption</td></tr>
+<tr><td><code>df.isna().sum()</code></td><td>Missing-value counts</td></tr>
+</tbody></table></div>
+<h3>Recommended workflow when receiving a new dataset</h3>
+<figure class="fig">
+<ol class="flow"><li>Read Dataset</li><li>Inspect Shape and Columns</li><li>Check Data Types</li><li>Check Missing Values</li><li>Check Duplicate Records</li><li>Analyze Distributions</li><li>Validate Business Rules</li><li>Transform and Analyze</li></ol>
+</figure>
+<p>This initial investigation is part of <strong>Exploratory Data Analysis (EDA)</strong>.</p>
+<div class="ch-part" id="c23-pe"><span class="ch-part-label">Part E</span> Data Selection — loc, iloc, at and iat</div>
+<h2 id="s23-16"><span class="sec-num">23.16</span> Difference between <code>loc</code> and <code>iloc</code></h2>
+<p>This is one of the most frequently asked Pandas interview questions.</p>
+<p>Consider the following DataFrame:</p>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame(
+
+    {
+        "name": ["Amit", "Neha", "Priya"],
+        "salary": [50000, 60000, 70000]
+    },
+
+    index=[101, 102, 103]
+)</code></pre>
+<pre class="code" data-lang="text"><code>      name  salary
+101   Amit   50000
+102   Neha   60000
+103  Priya   70000</code></pre>
+<h3><code>loc</code> — Label-based indexing</h3>
+<pre class="code" data-lang="python"><code>df.loc[102]</code></pre>
+<p>Retrieves the row whose index label is <code>102</code>.</p>
+<pre class="code" data-lang="python"><code>df.loc[102, "salary"]</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>60000</code></pre>
+<h3><code>iloc</code> — Position-based indexing</h3>
+<pre class="code" data-lang="python"><code>df.iloc[1]</code></pre>
+<p>Retrieves the second row.</p>
+<pre class="code" data-lang="python"><code>df.iloc[1, 1]</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>60000</code></pre>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th><code>loc</code></th><th><code>iloc</code></th></tr></thead><tbody>
+<tr><td>Label-based</td><td>Position-based</td></tr>
+<tr><td>Uses index and column labels</td><td>Uses integer positions</td></tr>
+<tr><td>Label slicing generally includes the endpoint</td><td>Positional slicing excludes the endpoint</td></tr>
+<tr><td>Supports Boolean selection</td><td>Supports positional Boolean selection</td></tr>
+</tbody></table></div>
+<h2 id="s23-17"><span class="sec-num">23.17</span> Tricky interview question: Slicing</h2>
+<pre class="code" data-lang="python"><code>df.loc[101:102]</code></pre>
+<p>Returns rows labeled 101 and 102.</p>
+<p>However:</p>
+<pre class="code" data-lang="python"><code>df.iloc[0:2]</code></pre>
+<p>Returns rows at positions zero and one.</p>
+<p>Both return two rows in this example, but their slicing rules are different.</p>
+<h2 id="s23-18"><span class="sec-num">23.18</span> What are <code>at</code> and <code>iat</code>?</h2>
+<p>These are specialized accessors for individual scalar values.</p>
+<pre class="code" data-lang="python"><code>df.at[102, "salary"]</code></pre>
+<pre class="code" data-lang="python"><code>df.iat[1, 1]</code></pre>
+<p>Both return:</p>
+<pre class="code" data-lang="text"><code>60000</code></pre>
+<div class="tbl"><table><thead><tr><th>Accessor</th><th>Selection type</th><th>Typical use</th></tr></thead><tbody>
+<tr><td><code>loc</code></td><td>Labels</td><td>Rows, columns and subsets</td></tr>
+<tr><td><code>iloc</code></td><td>Positions</td><td>Rows, columns and subsets</td></tr>
+<tr><td><code>at</code></td><td>Labels</td><td>Individual scalar</td></tr>
+<tr><td><code>iat</code></td><td>Positions</td><td>Individual scalar</td></tr>
+</tbody></table></div>
+<h2 id="s23-19"><span class="sec-num">23.19</span> Select multiple columns</h2>
+<pre class="code" data-lang="python"><code>df[["name", "salary"]]</code></pre>
+<p>Select multiple rows and columns:</p>
+<pre class="code" data-lang="python"><code>df.loc[
+    [101, 103],
+    ["name", "salary"]
+]</code></pre>
+<p>Select all rows and the first two columns:</p>
+<pre class="code" data-lang="python"><code>df.iloc[:, :2]</code></pre>
+<h2 id="s23-20"><span class="sec-num">23.20</span> Filter data using conditions</h2>
+<pre class="code" data-lang="python"><code>df[df["salary"] &gt; 50000]</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>      name  salary
+102   Neha   60000
+103  Priya   70000</code></pre>
+<p>Multiple conditions:</p>
+<pre class="code" data-lang="python"><code>df[
+    (df["salary"] &gt;= 50000)
+    &amp; (df["salary"] &lt;= 65000)
+]</code></pre>
+<p>Use <code>&amp;</code>, <code>|</code> and <code>~</code> for element-wise Boolean conditions rather than ordinary Python <code>and</code>, <code>or</code> and <code>not</code>.</p>
+<h3>Other filtering methods</h3>
+<pre class="code" data-lang="python"><code>df[df["name"].isin(["Amit", "Priya"])]</code></pre>
+<pre class="code" data-lang="python"><code>df[df["salary"].between(50000, 65000)]</code></pre>
+<pre class="code" data-lang="python"><code>df.query("salary &gt; 50000")</code></pre>
+<p>Do not pass untrusted user-generated expressions directly into <code>query()</code> or <code>eval()</code>.</p>
+<div class="ch-part" id="c23-pf"><span class="ch-part-label">Part F</span> Data Cleaning</div>
+<h2 id="s23-21"><span class="sec-num">23.21</span> What is data cleaning?</h2>
+<p>Data cleaning is the process of identifying and correcting incomplete, inconsistent, invalid or duplicate information.</p>
+<p>Suppose an organization receives employee information from multiple systems.</p>
+<div class="tbl"><table><thead><tr><th class="num">Employee ID</th><th>Name</th><th>Department</th><th class="num">Salary</th></tr></thead><tbody>
+<tr><td class="num">101</td><td>Amit</td><td>IT</td><td class="num">50000</td></tr>
+<tr><td class="num">102</td><td>Neha</td><td>hr</td><td class="num">60000</td></tr>
+<tr><td class="num">103</td><td>Priya</td><td>Finance</td><td class="num">Missing</td></tr>
+<tr><td class="num">101</td><td>Amit</td><td>IT</td><td class="num">50000</td></tr>
+<tr><td class="num">104</td><td>Rahul</td><td>IT</td><td class="num">-20000</td></tr>
+</tbody></table></div>
+<p>Problems include duplicate employees, inconsistent department capitalization, missing salary and potentially invalid negative salary.</p>
+<p>An AI-generated report based on this dataset could produce misleading results unless these issues are identified first.</p>
+<h2 id="s23-22"><span class="sec-num">23.22</span> Handling missing values</h2>
+<p>Pandas supports several missing-value representations.</p>
+<div class="tbl"><table><thead><tr><th>Representation</th><th>Typical meaning</th></tr></thead><tbody>
+<tr><td><code>np.nan</code></td><td>Missing or undefined floating-point value</td></tr>
+<tr><td><code>None</code></td><td>Python null-like object</td></tr>
+<tr><td><code>pd.NA</code></td><td>Missing value used by nullable Pandas dtypes</td></tr>
+<tr><td><code>pd.NaT</code></td><td>Missing datetime or timedelta value</td></tr>
+</tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>import pandas as pd
+import numpy as np
+
+df = pd.DataFrame({
+
+    "name": ["Amit", "Neha", "Priya"],
+
+    "salary": [50000, np.nan, 70000]
+})</code></pre>
+<h3>Detect missing values</h3>
+<pre class="code" data-lang="python"><code>df.isna()</code></pre>
+<h3>Count missing values</h3>
+<pre class="code" data-lang="python"><code>df.isna().sum()</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>name      0
+salary    1</code></pre>
+<h3>Calculate missing-value percentage</h3>
+<pre class="code" data-lang="python"><code>df.isna().mean() * 100</code></pre>
+<p>Salary is missing for approximately 33.33% of the records.</p>
+<h2 id="s23-23"><span class="sec-num">23.23</span> <code>dropna()</code> vs <code>fillna()</code></h2>
+<h3>Remove rows containing missing values</h3>
+<pre class="code" data-lang="python"><code>df.dropna()</code></pre>
+<p>Remove only rows whose salary is missing:</p>
+<pre class="code" data-lang="python"><code>df.dropna(
+    subset=["salary"]
+)</code></pre>
+<h3>Replace missing values</h3>
+<pre class="code" data-lang="python"><code>df["salary"] = df["salary"].fillna(
+    df["salary"].median()
+)</code></pre>
+<p>The missing salary is replaced with 60,000.</p>
+<h3>Missing-value strategies</h3>
+<div class="tbl"><table><thead><tr><th>Strategy</th><th>Appropriate example</th></tr></thead><tbody>
+<tr><td>Drop missing rows</td><td>Invalid records that cannot be recovered</td></tr>
+<tr><td>Fill with zero</td><td>Missing values explicitly defined as zero by the business</td></tr>
+<tr><td>Fill with mean</td><td>Suitable numerical imputation</td></tr>
+<tr><td>Fill with median</td><td>Numerical data containing extreme values</td></tr>
+<tr><td>Fill with mode</td><td>Suitable categorical imputation</td></tr>
+<tr><td>Forward fill</td><td>Time-series values where the previous value remains applicable</td></tr>
+<tr><td>Backward fill</td><td>Certain retrospective datasets</td></tr>
+<tr><td>Preserve missing values</td><td>Unknown information that should remain unknown</td></tr>
+</tbody></table></div>
+<h3>Important business rule</h3>
+<p>Missing revenue does not necessarily mean zero revenue.</p>
+<p>If a branch has not submitted its financial report, treating its missing revenue as zero may misrepresent business performance.</p>
+<p>Imputed values should be distinguishable from actual observed values when that distinction matters.</p>
+<h2 id="s23-24"><span class="sec-num">23.24</span> Handling duplicate records</h2>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "document_id": [
+        "DOC1",
+        "DOC2",
+        "DOC1",
+        "DOC3"
+    ],
+
+    "court": [
+        "Supreme Court",
+        "High Court",
+        "Supreme Court",
+        "High Court"
+    ]
+})</code></pre>
+<p>Detect duplicates:</p>
+<pre class="code" data-lang="python"><code>df.duplicated()</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>0    False
+1    False
+2     True
+3    False</code></pre>
+<p>Remove duplicates:</p>
+<pre class="code" data-lang="python"><code>df = df.drop_duplicates()</code></pre>
+<p>Detect duplicates using selected business identifiers:</p>
+<pre class="code" data-lang="python"><code>df.duplicated(
+    subset=["document_id"]
+)</code></pre>
+<p>Find every record involved in a duplication:</p>
+<pre class="code" data-lang="python"><code>df[
+    df.duplicated(
+        subset=["document_id"],
+        keep=False
+    )
+]</code></pre>
+<h3>Practical application to judicial metadata</h3>
+<aside class="callout tip" data-title="Connect to your experience"><p>Your judicial ingestion pipeline may contain multiple versions of the same judgment from different sources.</p>
+<p>Instead of removing duplicates arbitrarily, you could first apply your source-preference and canonical-document selection rules.</p></aside>
+<pre class="code" data-lang="python"><code>df = df.sort_values(
+
+    "source_priority",
+
+    ascending=False
+)
+
+canonical = df.drop_duplicates(
+
+    subset=["normalized_case_key"],
+
+    keep="first"
+)</code></pre>
+<p>This is a simplified example assuming a reliable normalized case key and a defined source priority.</p>
+<p>In an actual pipeline, duplicate source mappings should be preserved separately rather than simply discarded.</p>
+<h2 id="s23-25"><span class="sec-num">23.25</span> Data type conversion</h2>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "revenue": [
+        "100000",
+        "200000",
+        "invalid"
+    ]
+})</code></pre>
+<p>Convert to numerical values:</p>
+<pre class="code" data-lang="python"><code>df["revenue"] = pd.to_numeric(
+
+    df["revenue"],
+
+    errors="coerce"
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>0    100000.0
+1    200000.0
+2         NaN</code></pre>
+<p>Invalid values become missing values.</p>
+<h3>Common conversion functions</h3>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>astype()</code></td><td>Convert to a specified dtype</td></tr>
+<tr><td><code>pd.to_numeric()</code></td><td>Parse numerical values</td></tr>
+<tr><td><code>pd.to_datetime()</code></td><td>Parse dates and timestamps</td></tr>
+<tr><td><code>pd.to_timedelta()</code></td><td>Parse time durations</td></tr>
+<tr><td><code>convert_dtypes()</code></td><td>Convert columns to suitable supported nullable dtypes</td></tr>
+</tbody></table></div>
+<p>Do not silently discard conversion failures. Count and investigate invalid values.</p>
+<h2 id="s23-26"><span class="sec-num">23.26</span> Nullable integer data types</h2>
+<p>Ordinary NumPy integer dtypes cannot represent NaN directly.</p>
+<p>Pandas provides nullable integer types.</p>
+<pre class="code" data-lang="python"><code>salary = pd.Series(
+
+    [50000, None, 70000],
+
+    dtype="Int64"
+)
+
+print(salary)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>0    50000
+1     &lt;NA&gt;
+2    70000
+dtype: Int64</code></pre>
+<p>Notice the uppercase <code>I</code> in <code>Int64</code>.</p>
+<div class="tbl"><table><thead><tr><th><code>int64</code></th><th><code>Int64</code></th></tr></thead><tbody>
+<tr><td>Ordinary NumPy integer dtype</td><td>Pandas nullable integer dtype</td></tr>
+<tr><td>Does not directly represent missing values</td><td>Supports <code>pd.NA</code></td></tr>
+<tr><td>Often more compact</td><td>Includes missing-value tracking</td></tr>
+</tbody></table></div>
+<p>This is useful for integer business fields such as transaction counts, employee counts and case counts.</p>
+<h2 id="s23-27"><span class="sec-num">23.27</span> Cleaning string columns</h2>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "court": [
+
+        " Supreme Court ",
+
+        "supreme court",
+
+        "SUPREME COURT"
+    ]
+})</code></pre>
+<p>Normalize:</p>
+<pre class="code" data-lang="python"><code>df["court_normalized"] = (
+
+    df["court"]
+
+    .str.strip()
+
+    .str.casefold()
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>supreme court
+supreme court
+supreme court</code></pre>
+<p>Other useful operations:</p>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>.str.strip()</code></td><td>Remove surrounding whitespace</td></tr>
+<tr><td><code>.str.lower()</code></td><td>Convert to lowercase</td></tr>
+<tr><td><code>.str.casefold()</code></td><td>Unicode-aware case normalization</td></tr>
+<tr><td><code>.str.replace()</code></td><td>Replace matching text</td></tr>
+<tr><td><code>.str.contains()</code></td><td>Detect matching text</td></tr>
+<tr><td><code>.str.extract()</code></td><td>Extract patterns using regular expressions</td></tr>
+<tr><td><code>.str.split()</code></td><td>Split strings</td></tr>
+<tr><td><code>.str.len()</code></td><td>Calculate string lengths</td></tr>
+</tbody></table></div>
+<aside class="callout tip" data-title="Connect to your experience"><p>For court names, judge names and party names, basic normalization can be followed by your master-data mapping and carefully evaluated fuzzy-matching rules.</p></aside>
+<div class="ch-part" id="c23-pg"><span class="ch-part-label">Part G</span> Transforming Data</div>
+<h2 id="s23-28"><span class="sec-num">23.28</span> Create calculated columns</h2>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "revenue": [100000, 200000, 150000],
+
+    "expenses": [70000, 120000, 90000]
+})</code></pre>
+<p>Calculate profit:</p>
+<pre class="code" data-lang="python"><code>df["profit"] = (
+
+    df["revenue"]
+
+    - df["expenses"]
+)</code></pre>
+<p>Calculate margin:</p>
+<pre class="code" data-lang="python"><code>df["profit_margin"] = (
+
+    df["profit"]
+
+    / df["revenue"].replace(0, np.nan)
+
+    * 100
+)</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Profit</th><th class="num">Profit margin</th></tr></thead><tbody>
+<tr><td class="num">100000</td><td class="num">70000</td><td class="num">30000</td><td class="num">30%</td></tr>
+<tr><td class="num">200000</td><td class="num">120000</td><td class="num">80000</td><td class="num">40%</td></tr>
+<tr><td class="num">150000</td><td class="num">90000</td><td class="num">60000</td><td class="num">40%</td></tr>
+</tbody></table></div>
+<h2 id="s23-29"><span class="sec-num">23.29</span> <code>apply()</code> vs <code>map()</code> vs vectorization</h2>
+<p>This is an extremely important Pandas interview topic.</p>
+<h3>Using <code>map()</code></h3>
+<p>Transform individual values in a Series.</p>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "status": [1, 0, 1, 2]
+})</code></pre>
+<pre class="code" data-lang="python"><code>df["status_name"] = df["status"].map({
+
+    0: "Pending",
+
+    1: "Completed",
+
+    2: "Failed"
+})</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>   status status_name
+0       1   Completed
+1       0     Pending
+2       1   Completed
+3       2      Failed</code></pre>
+<h3>Using <code>apply()</code></h3>
+<p>Apply a custom function.</p>
+<pre class="code" data-lang="python"><code>def classify_salary(salary):
+
+    if salary &gt;= 60000:
+        return "High"
+
+    return "Regular"</code></pre>
+<pre class="code" data-lang="python"><code>df["category"] = df["salary"].apply(
+    classify_salary
+)</code></pre>
+<p>This example assumes the DataFrame contains a salary column.</p>
+<h3>Using row-wise <code>apply()</code></h3>
+<pre class="code" data-lang="python"><code>df["profit"] = df.apply(
+
+    lambda row: (
+        row["revenue"]
+        - row["expenses"]
+    ),
+
+    axis=1
+)</code></pre>
+<h3>Vectorized alternative</h3>
+<pre class="code" data-lang="python"><code>df["profit"] = (
+    df["revenue"] - df["expenses"]
+)</code></pre>
+<p>The vectorized version is simpler and generally faster for this operation.</p>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Best use</th></tr></thead><tbody>
+<tr><td><code>Series.map()</code></td><td>Value mapping or individual value transformation</td></tr>
+<tr><td><code>Series.apply()</code></td><td>Custom Series operations</td></tr>
+<tr><td><code>DataFrame.apply(axis=0)</code></td><td>Apply functions across columns</td></tr>
+<tr><td><code>DataFrame.apply(axis=1)</code></td><td>Apply functions across rows</td></tr>
+<tr><td>Vectorized arithmetic</td><td>Efficient numerical transformations</td></tr>
+<tr><td><code>np.where()</code></td><td>Vectorized conditional selection</td></tr>
+<tr><td><code>np.select()</code></td><td>Multiple conditional categories</td></tr>
+</tbody></table></div>
+<h3>Important version distinction</h3>
+<p>Modern Pandas supports <code>DataFrame.map()</code> for element-wise DataFrame operations. Older code commonly uses <code>DataFrame.applymap()</code>.</p>
+<p>For interviews, distinguish the scope of each operation rather than assuming that <code>apply()</code> automatically provides vectorized performance.</p>
+<h2 id="s23-30"><span class="sec-num">23.30</span> Conditional transformation</h2>
+<pre class="code" data-lang="python"><code>df["status"] = np.where(
+
+    df["profit"] &lt; 0,
+
+    "Loss",
+
+    "Non-negative"
+)</code></pre>
+<p>For multiple conditions:</p>
+<pre class="code" data-lang="python"><code>conditions = [
+
+    df["profit_margin"] &gt;= 40,
+
+    df["profit_margin"] &gt;= 20,
+
+    df["profit_margin"] &gt;= 0
+]
+
+choices = [
+
+    "Excellent",
+
+    "Healthy",
+
+    "Low Margin"
+]
+
+df["performance"] = np.select(
+
+    conditions,
+
+    choices,
+
+    default="Loss"
+)</code></pre>
+<p>In production, handle missing margins explicitly so an unknown value is not accidentally classified as a loss.</p>
+<h2 id="s23-31"><span class="sec-num">23.31</span> Sorting data</h2>
+<pre class="code" data-lang="python"><code>df.sort_values(
+
+    "salary",
+
+    ascending=False
+)</code></pre>
+<p>Sort by multiple columns:</p>
+<pre class="code" data-lang="python"><code>df.sort_values(
+
+    by=["department", "salary"],
+
+    ascending=[True, False]
+)</code></pre>
+<p>Find the five largest revenue records:</p>
+<pre class="code" data-lang="python"><code>df.nlargest(5, "revenue")</code></pre>
+<p>Find the five smallest:</p>
+<pre class="code" data-lang="python"><code>df.nsmallest(5, "revenue")</code></pre>
+<p>These are convenient for business leaderboards, high-risk contracts, most expensive transactions and lowest-performing branches.</p>
+<h2 id="s23-32"><span class="sec-num">23.32</span> Renaming and dropping columns</h2>
+<pre class="code" data-lang="python"><code>df = df.rename(
+
+    columns={
+
+        "rev": "revenue",
+
+        "exp": "expenses"
+    }
+)</code></pre>
+<p>Drop unnecessary columns:</p>
+<pre class="code" data-lang="python"><code>df = df.drop(
+
+    columns=["temporary_column"]
+)</code></pre>
+<p>Reset row labels:</p>
+<pre class="code" data-lang="python"><code>df = df.reset_index(drop=True)</code></pre>
+<p>These operations are commonly used when standardizing schemas across multiple business data sources.</p>
+<div class="ch-part" id="c23-ph"><span class="ch-part-label">Part H</span> GroupBy and Aggregation</div>
+<h2 id="s23-33"><span class="sec-num">23.33</span> What is GroupBy?</h2>
+<p>GroupBy allows you to divide data into categories and calculate metrics for each category.</p>
+<h3>Layman's example</h3>
+<p>Suppose a company has 10,000 sales transactions across four regions.</p>
+<p>Management does not want to examine each transaction individually. Instead, it wants to know the total revenue generated by each region.</p>
+<p>GroupBy solves this problem.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>All Transactions
+       ↓
+Split by Region
+       │
+       ├── West
+       ├── North
+       └── South
+       ↓
+Calculate Revenue for Each Region
+       ↓
+Combined Summary</code></pre>
+</figure>
+<p>This is called the <strong>Split-Apply-Combine</strong> approach.</p>
+<h2 id="s23-34"><span class="sec-num">23.34</span> Basic GroupBy example</h2>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+
+    "region": [
+        "West", "South", "West",
+        "North", "South"
+    ],
+
+    "revenue": [
+        100000, 200000, 150000,
+        80000, 120000
+    ],
+
+    "expenses": [
+        70000, 120000, 90000,
+        50000, 80000
+    ]
+})</code></pre>
+<p>Calculate revenue by region:</p>
+<pre class="code" data-lang="python"><code>result = df.groupby(
+    "region"
+)["revenue"].sum()
+
+print(result)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>region
+North      80000
+South     320000
+West      250000</code></pre>
+<p>Equivalent SQL:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    region,
+    SUM(revenue)
+FROM sales
+GROUP BY region;</code></pre>
+<h2 id="s23-35"><span class="sec-num">23.35</span> Aggregate multiple columns</h2>
+<pre class="code" data-lang="python"><code>result = df.groupby("region")[
+
+    ["revenue", "expenses"]
+
+].sum()</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Revenue</th><th class="num">Expenses</th></tr></thead><tbody>
+<tr><td>North</td><td class="num">80000</td><td class="num">50000</td></tr>
+<tr><td>South</td><td class="num">320000</td><td class="num">200000</td></tr>
+<tr><td>West</td><td class="num">250000</td><td class="num">160000</td></tr>
+</tbody></table></div>
+<p>Calculate regional profit:</p>
+<pre class="code" data-lang="python"><code>result["profit"] = (
+
+    result["revenue"]
+
+    - result["expenses"]
+)</code></pre>
+<h2 id="s23-36"><span class="sec-num">23.36</span> Multiple aggregation functions</h2>
+<pre class="code" data-lang="python"><code>result = df.groupby("region").agg(
+
+    total_revenue=("revenue", "sum"),
+
+    average_revenue=("revenue", "mean"),
+
+    maximum_revenue=("revenue", "max"),
+
+    transaction_count=("revenue", "size")
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Total revenue</th><th class="num">Average revenue</th><th class="num">Maximum revenue</th><th class="num">Transactions</th></tr></thead><tbody>
+<tr><td>North</td><td class="num">80000</td><td class="num">80000</td><td class="num">80000</td><td class="num">1</td></tr>
+<tr><td>South</td><td class="num">320000</td><td class="num">160000</td><td class="num">200000</td><td class="num">2</td></tr>
+<tr><td>West</td><td class="num">250000</td><td class="num">125000</td><td class="num">150000</td><td class="num">2</td></tr>
+</tbody></table></div>
+<p>This syntax is known as <strong>named aggregation</strong>.</p>
+<p>It is particularly useful when preparing data for dashboards because output column names can directly represent business KPIs.</p>
+<h2 id="s23-37"><span class="sec-num">23.37</span> Group by multiple columns</h2>
+<p>Suppose your dataset contains monthly regional revenue.</p>
+<pre class="code" data-lang="python"><code>result = df.groupby(
+
+    ["region", "month"],
+
+    as_index=False
+
+).agg(
+
+    total_revenue=("revenue", "sum"),
+
+    total_expenses=("expenses", "sum")
+)</code></pre>
+<p>This produces one row per region-month combination.</p>
+<p>Equivalent SQL:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    region,
+    month,
+    SUM(revenue),
+    SUM(expenses)
+FROM sales
+GROUP BY region, month;</code></pre>
+<p>Using <code>as_index=False</code> keeps grouping keys as ordinary columns, which is often convenient for dashboard visualization.</p>

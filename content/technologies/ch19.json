@@ -1,0 +1,47 @@
+[
+ {
+  "name": "abc",
+  "desc": "Standard-library module providing abstract base classes.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "dataclasses",
+  "desc": "Standard-library module that generates boilerplate for data-holding classes.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "typing.Protocol",
+  "desc": "Structural typing interface in the typing module.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "Pydantic",
+  "desc": "Data validation library based on Python type hints.",
+  "cat": "Python library"
+ },
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework for building APIs.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Django",
+  "desc": "Python web framework.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "SQLAlchemy",
+  "desc": "Python SQL toolkit and object-relational mapper.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Redis",
+  "desc": "In-memory data store; Redis Streams are used for event processing.",
+  "cat": "Database"
+ },
+ {
+  "name": "Anthropic SDK",
+  "desc": "Python client for the Anthropic Claude API.",
+  "cat": "LLM provider"
+ }
+]

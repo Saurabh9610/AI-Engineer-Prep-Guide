@@ -1,0 +1,438 @@
+<h2 id="s1-1"><span class="sec-num">1.1</span> What is Artificial Intelligence?</h2>
+<aside class="callout key">
+  <p><strong>Artificial Intelligence</strong> is a field of computer science that enables machines to perform tasks that normally require human intelligence.</p>
+</aside>
+<p>These tasks include understanding language, recognizing patterns, making decisions, solving problems and analyzing information.</p>
+
+<h3>Real-world business example</h3>
+<p>Consider a company receiving 5,000 customer emails every day.</p>
+<div class="compare">
+  <div class="card bad">
+    <h4>Without AI — employees must manually</h4>
+    <ul>
+      <li>Read customer emails.</li>
+      <li>Understand the problem.</li>
+      <li>Categorize each email.</li>
+      <li>Determine its priority.</li>
+      <li>Assign it to the appropriate department.</li>
+      <li>Prepare a response.</li>
+    </ul>
+  </div>
+  <div class="card good">
+    <h4>With AI</h4>
+    <p>Much of this process can be automated, while employees handle exceptional or sensitive cases.</p>
+    <p>This reduces manual effort, processing time and operational costs.</p>
+  </div>
+</div>
+
+<h2 id="s1-2"><span class="sec-num">1.2</span> What is Machine Learning?</h2>
+<aside class="callout key">
+  <p><strong>Machine Learning</strong> is a subset of AI in which computers learn patterns from historical data to make predictions or decisions instead of relying entirely on explicitly programmed rules.</p>
+</aside>
+
+<h3>Traditional programming vs Machine Learning</h3>
+<p>Suppose a company wants to identify customers likely to stop using its services.</p>
+<div class="compare">
+  <div class="card neutral">
+    <h4>Traditional programming</h4>
+<pre class="code" data-lang="python" data-file="churn_rule.py"><code>if customer.inactive_days &gt; 30:
+    churn_risk = "High"
+else:
+    churn_risk = "Low"</code></pre>
+    <p>Here, the developer manually defines the rules.</p>
+  </div>
+  <div class="card good">
+    <h4>Machine Learning</h4>
+    <p>The model learns from historical customer information such as purchase frequency, inactivity, payment history, complaints and previous customer cancellations.</p>
+    <p>It then predicts the probability of a customer leaving.</p>
+    <p>The developer does not need to manually define every decision rule.</p>
+  </div>
+</div>
+
+<h3>Types of Machine Learning</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Type</th><th>Meaning</th><th>Business example</th></tr></thead>
+  <tbody>
+    <tr><td>Supervised Learning</td><td>Learn from labelled data</td><td>Predict sales, detect fraud</td></tr>
+    <tr><td>Unsupervised Learning</td><td>Discover patterns in unlabelled data</td><td>Customer segmentation</td></tr>
+    <tr><td>Semi-supervised Learning</td><td>Learn using labelled and unlabelled data</td><td>Document classification</td></tr>
+    <tr><td>Reinforcement Learning</td><td>Learn through rewards and penalties</td><td>Resource allocation optimization</td></tr>
+    <tr><td>Self-supervised Learning</td><td>Generate learning signals from the data itself</td><td>LLM pretraining</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Supervised learning: classification vs regression</h3>
+<div class="tbl plain"><table>
+  <thead><tr><th>Classification</th><th>Regression</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Predicts a category</strong></td><td><strong>Predicts a numerical value</strong></td></tr>
+    <tr><td>Spam or not spam</td><td>Monthly revenue</td></tr>
+    <tr><td>Fraud or genuine</td><td>Expected sales</td></tr>
+    <tr><td>High-risk or low-risk</td><td>Delivery duration</td></tr>
+    <tr><td>Customer will leave or stay</td><td>Product demand</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="s1-3"><span class="sec-num">1.3</span> What is Deep Learning?</h2>
+<aside class="callout key">
+  <p><strong>Deep Learning</strong> is a subset of Machine Learning that uses artificial neural networks with multiple layers to learn complex patterns.</p>
+</aside>
+<p>It is particularly useful for working with large amounts of unstructured data, such as text, images, audio and video.</p>
+
+<h3>Common deep learning architectures</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Architecture</th><th>Primary use</th></tr></thead>
+  <tbody>
+    <tr><td>ANN</td><td>General prediction and classification</td></tr>
+    <tr><td>CNN</td><td>Image recognition</td></tr>
+    <tr><td>RNN</td><td>Sequential data</td></tr>
+    <tr><td>LSTM</td><td>Time-series and sequential data</td></tr>
+    <tr><td>Transformer</td><td>Language models, document understanding and multimodal AI</td></tr>
+    <tr><td>Autoencoder</td><td>Anomaly detection and representation learning</td></tr>
+  </tbody>
+</table></div>
+<p>Modern LLMs are predominantly based on transformer architectures — see <a class="xref" href="#ch3">Chapter 3</a> for how they work internally.</p>
+
+<h2 id="s1-4"><span class="sec-num">1.4</span> What is Generative AI?</h2>
+<aside class="callout key">
+  <p><strong>Generative AI</strong> refers to AI systems capable of generating new content based on learned patterns and provided inputs.</p>
+</aside>
+<p>The generated content can include text, images, code, audio, video and structured data.</p>
+
+<figure class="fig">
+  <svg viewBox="0 0 640 372" role="img" aria-labelledby="venn-t">
+    <title id="venn-t">Nested relationship: Artificial Intelligence contains Machine Learning, which contains Deep Learning, which contains most of modern Generative AI</title>
+    <ellipse cx="320" cy="192" rx="305" ry="170" fill="var(--bg)" stroke="var(--border-strong)" stroke-width="1.5"/>
+    <ellipse cx="320" cy="222" rx="230" ry="133" fill="color-mix(in srgb, var(--teal) 7%, var(--bg))" stroke="var(--teal)" stroke-width="1.5"/>
+    <ellipse cx="320" cy="254" rx="155" ry="97" fill="color-mix(in srgb, var(--indigo) 9%, var(--bg))" stroke="var(--indigo)" stroke-width="1.5"/>
+    <ellipse cx="320" cy="282" rx="90" ry="58" fill="color-mix(in srgb, var(--violet) 14%, var(--bg))" stroke="var(--violet)" stroke-width="1.5"/>
+    <text x="320" y="52" text-anchor="middle" font-size="17" font-weight="700" style="fill:var(--navy)">Artificial Intelligence</text>
+    <text x="320" y="72" text-anchor="middle" font-size="12.5" style="fill:var(--muted)">Machines performing tasks that need human intelligence</text>
+    <text x="320" y="118" text-anchor="middle" font-size="16" font-weight="700" style="fill:var(--teal)">Machine Learning</text>
+    <text x="320" y="137" text-anchor="middle" font-size="12.5" style="fill:var(--muted)">Learns patterns from data</text>
+    <text x="320" y="184" text-anchor="middle" font-size="15" font-weight="700" style="fill:var(--indigo)">Deep Learning</text>
+    <text x="320" y="202" text-anchor="middle" font-size="12.5" style="fill:var(--muted)">Multilayer neural networks</text>
+    <text x="320" y="279" text-anchor="middle" font-size="14.5" font-weight="700" style="fill:var(--violet)">Generative AI</text>
+    <text x="320" y="297" text-anchor="middle" font-size="12" style="fill:var(--muted)">Creates new content</text>
+  </svg>
+  <figcaption>How AI, Machine Learning, Deep Learning and Generative AI relate to one another</figcaption>
+</figure>
+<aside class="callout note" data-title="Editor's note">
+  <p>Generative AI is drawn inside deep learning because modern generative systems (LLMs, diffusion models) are almost all deep-learning based, as the answer to Q1 in <a href="#s1-8">Section 1.8</a> states. Strictly speaking, generative modelling is older than deep learning — for example, Naive Bayes and Gaussian mixture models are generative statistical models.</p>
+</aside>
+
+<h3>Traditional ML vs Generative AI</h3>
+<div class="tbl plain"><table>
+  <thead><tr><th>Traditional ML</th><th>Generative AI</th></tr></thead>
+  <tbody>
+    <tr><td>Predicts customer churn</td><td>Generates customer retention emails</td></tr>
+    <tr><td>Classifies documents</td><td>Summarizes documents</td></tr>
+    <tr><td>Predicts sales</td><td>Explains sales performance</td></tr>
+    <tr><td>Detects fraudulent transactions</td><td>Generates a fraud investigation summary</td></tr>
+    <tr><td>Identifies customer sentiment</td><td>Generates customer responses</td></tr>
+    <tr><td>Predicts demand</td><td>Generates inventory recommendations</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Business reporting example</h3>
+<p>Suppose we have the following monthly sales data:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Month</th><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Profit</th></tr></thead>
+  <tbody>
+    <tr><td>January</td><td class="num">₹10 lakh</td><td class="num">₹7 lakh</td><td class="num">₹3 lakh</td></tr>
+    <tr><td>February</td><td class="num">₹12 lakh</td><td class="num">₹8 lakh</td><td class="num">₹4 lakh</td></tr>
+    <tr><td>March</td><td class="num">₹9 lakh</td><td class="num">₹8 lakh</td><td class="num">₹1 lakh</td></tr>
+  </tbody>
+</table></div>
+<div class="compare">
+  <div class="card neutral">
+    <h4>Traditional Python analytics can calculate</h4>
+    <ul>
+      <li>Revenue decreased by 25% in March compared with February.</li>
+      <li>Profit decreased by 75%.</li>
+      <li>Expenses remained unchanged.</li>
+    </ul>
+  </div>
+  <div class="card good">
+    <h4>Generative AI turns them into a management report</h4>
+    <p><em>“March experienced a significant decline in profitability. Revenue decreased by 25% while operating expenses remained unchanged, resulting in a 75% reduction in profit. Management should investigate the reasons behind declining sales and evaluate operating costs.”</em></p>
+  </div>
+</div>
+<p>This is exactly the kind of AI-powered reporting the target role calls for.</p>
+
+<aside class="callout tip">
+  <p><strong>Python or SQL should perform the actual financial calculations.</strong> The LLM should interpret and explain the verified results rather than independently calculating business-critical metrics.</p>
+</aside>
+
+<aside class="callout note" data-title="Editor's addition — the calculation step in code">
+  <p>A minimal sketch of the deterministic half of this split. Pandas computes the month-over-month changes; only these verified numbers would be passed to the LLM for the narrative.</p>
+<pre class="code" data-lang="python" data-file="monthly_changes.py"><code>import pandas as pd
+
+sales = pd.DataFrame(
+    {
+        "month": ["January", "February", "March"],
+        "revenue": [10, 12, 9],   # ₹ lakh
+        "expenses": [7, 8, 8],    # ₹ lakh
+    }
+)
+sales["profit"] = sales["revenue"] - sales["expenses"]
+
+# Month-over-month % change, calculated deterministically
+changes = sales.set_index("month")[["revenue", "expenses", "profit"]].pct_change() * 100
+print(changes.round(1))</code></pre>
+<pre class="code" data-lang="output"><code>          revenue  expenses  profit
+month
+January       NaN       NaN     NaN
+February     20.0      14.3    33.3
+March       -25.0       0.0   -75.0</code></pre>
+</aside>
+
+<h2 id="s1-5"><span class="sec-num">1.5</span> What is Agentic AI?</h2>
+<p>Traditional Generative AI primarily generates responses, whereas <strong>agentic AI</strong> systems can take actions using tools to accomplish an objective.</p>
+<p>Consider the following differences:</p>
+<div class="tbl"><table>
+  <thead><tr><th>System</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>Traditional AI</td><td>Classifies a sales transaction</td></tr>
+    <tr><td>Machine Learning</td><td>Predicts next month's sales</td></tr>
+    <tr><td>Generative AI</td><td>Writes a monthly sales report</td></tr>
+    <tr><td>Agentic AI</td><td>Retrieves sales data, analyzes it, generates a report and delivers it to management</td></tr>
+  </tbody>
+</table></div>
+<figure class="fig">
+  <ol class="flow h">
+    <li>Retrieve sales data</li>
+    <li>Analyze it</li>
+    <li>Generate the report</li>
+    <li>Deliver to management</li>
+  </ol>
+  <figcaption>An agent chains several actions toward one objective</figcaption>
+</figure>
+<p>An AI agent can combine an LLM with tools, memory, decision-making logic and execution capabilities. Agents are covered in detail in <a class="xref" href="#ch7">Chapter 7</a>.</p>
+
+<h2 id="s1-6"><span class="sec-num">1.6</span> AI vs Automation</h2>
+<aside class="callout tip">
+  <p>This distinction comes up often in interviews for AI automation roles — be ready to explain where each approach fits.</p>
+</aside>
+<div class="tbl"><table>
+  <thead><tr><th>Traditional Automation</th><th>AI Automation</th></tr></thead>
+  <tbody>
+    <tr><td>Follows predefined rules</td><td>Can interpret context and unstructured information</td></tr>
+    <tr><td>Deterministic logic</td><td>Often probabilistic</td></tr>
+    <tr><td>Suitable for predictable tasks</td><td>Suitable for tasks requiring interpretation</td></tr>
+    <tr><td>Excel report generation</td><td>Automated report interpretation</td></tr>
+    <tr><td>Scheduled email sending</td><td>Understanding and responding to emails</td></tr>
+    <tr><td>Database backup</td><td>Intelligent document classification</td></tr>
+    <tr><td>Calculating monthly KPIs</td><td>Explaining changes in monthly KPIs</td></tr>
+  </tbody>
+</table></div>
+
+<h3>When should you not use AI?</h3>
+<p>You should not use an LLM when a simpler deterministic solution can reliably solve the problem. For example:</p>
+<pre class="code" data-lang="python"><code>profit = revenue - expenses</code></pre>
+<p>There is no reason to send this calculation to an LLM. However, AI can explain <em>why</em> profitability changed, using relevant data and business context.</p>
+
+<figure class="fig">
+  <svg viewBox="0 0 640 330" role="img" aria-labelledby="dt-t">
+    <title id="dt-t">Decision tree: whether a task should use AI</title>
+    <defs>
+      <marker id="dt-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker>
+    </defs>
+    <rect x="220" y="10" width="200" height="40" rx="10" style="fill:color-mix(in srgb, var(--teal) 10%, var(--bg));stroke:var(--teal)" stroke-width="1.5"/>
+    <text x="320" y="35" text-anchor="middle" font-size="14" font-weight="650" style="fill:var(--navy)">New business task</text>
+    <line x1="320" y1="50" x2="320" y2="78" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#dt-arrow)"/>
+    <rect x="150" y="80" width="340" height="52" rx="10" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="102" text-anchor="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">Can fixed rules or a formula</text>
+    <text x="320" y="120" text-anchor="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">solve it reliably?</text>
+    <path d="M150 106 H80 V170" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#dt-arrow)"/>
+    <text x="112" y="98" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--green)">Yes</text>
+    <rect x="10" y="172" width="150" height="62" rx="10" style="fill:color-mix(in srgb, var(--green) 10%, var(--bg));stroke:var(--green)" stroke-width="1.5"/>
+    <text x="85" y="198" text-anchor="middle" font-size="13" font-weight="650" style="fill:var(--navy)">Deterministic code</text>
+    <text x="85" y="216" text-anchor="middle" font-size="12" style="fill:var(--muted)">Python / SQL / rules</text>
+    <line x1="320" y1="132" x2="320" y2="170" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#dt-arrow)"/>
+    <text x="334" y="156" font-size="12" font-weight="700" style="fill:var(--red)">No</text>
+    <rect x="170" y="172" width="300" height="62" rx="10" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="194" text-anchor="middle" font-size="13" font-weight="650" style="fill:var(--navy)">Unstructured data, context, prediction</text>
+    <text x="320" y="212" text-anchor="middle" font-size="13" font-weight="650" style="fill:var(--navy)">or complex decision-making?</text>
+    <path d="M470 203 H560 V258" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#dt-arrow)"/>
+    <text x="512" y="195" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--green)">Yes</text>
+    <rect x="470" y="260" width="160" height="62" rx="10" style="fill:color-mix(in srgb, var(--violet) 12%, var(--bg));stroke:var(--violet)" stroke-width="1.5"/>
+    <text x="550" y="285" text-anchor="middle" font-size="13" font-weight="650" style="fill:var(--navy)">Evaluate an AI</text>
+    <text x="550" y="303" text-anchor="middle" font-size="13" font-weight="650" style="fill:var(--navy)">solution (ML / LLM)</text>
+    <line x1="320" y1="234" x2="320" y2="258" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#dt-arrow)"/>
+    <text x="334" y="252" font-size="12" font-weight="700" style="fill:var(--red)">No</text>
+    <rect x="200" y="260" width="240" height="62" rx="10" style="fill:var(--bg-soft);stroke:var(--border-strong)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="320" y="285" text-anchor="middle" font-size="13" font-weight="650" style="fill:var(--navy)">Rule-based automation</text>
+    <text x="320" y="303" text-anchor="middle" font-size="12" style="fill:var(--muted)">is likely enough</text>
+  </svg>
+  <figcaption>Deciding whether a task needs AI — based on <a href="#q1-4">Q4</a> in Section 1.8</figcaption>
+</figure>
+
+<aside class="callout remember">
+  <p>A good AI engineer knows not only how to implement AI but also <strong>when not to use AI</strong>.</p>
+</aside>
+
+<h2 id="s1-7"><span class="sec-num">1.7</span> Practical business architecture</h2>
+<p>Suppose the interviewer asks you to build an <strong>AI-powered automated daily reporting system</strong>. You can propose the following architecture:</p>
+<figure class="fig">
+  <div class="pipeline">
+    <div class="stage" style="--c: var(--slate)">
+      <h5>Ingest</h5>
+      <ol>
+        <li><b>1</b>Excel / CSV / Database / APIs</li>
+        <li><b>2</b>Python data extraction</li>
+        <li><b>3</b>Data cleaning and validation</li>
+      </ol>
+    </div>
+    <div class="stage" style="--c: var(--teal)">
+      <h5>Analyse</h5>
+      <ol>
+        <li><b>4</b>Pandas / SQL analysis</li>
+        <li><b>5</b>KPI calculation</li>
+        <li><b>6</b>Anomaly detection</li>
+      </ol>
+    </div>
+    <div class="stage" style="--c: var(--violet)">
+      <h5>Generate</h5>
+      <ol>
+        <li><b>7</b>LLM insight generation</li>
+      </ol>
+    </div>
+    <div class="stage" style="--c: var(--green)">
+      <h5>Deliver</h5>
+      <ol>
+        <li><b>8</b>Dashboard / MIS report</li>
+        <li><b>9</b>Automated email delivery</li>
+      </ol>
+    </div>
+  </div>
+  <figcaption>AI-powered automated daily reporting pipeline — steps run in order 1 → 9</figcaption>
+</figure>
+
+<div class="tbl"><table>
+  <thead><tr><th>Component</th><th>Technology</th></tr></thead>
+  <tbody>
+    <tr><td>Data extraction</td><td>Python, Requests, SQL</td></tr>
+    <tr><td>Data transformation</td><td>Pandas, NumPy</td></tr>
+    <tr><td>Data storage</td><td>PostgreSQL</td></tr>
+    <tr><td>Backend</td><td>FastAPI</td></tr>
+    <tr><td>AI insights</td><td>Claude, GPT or local LLM</td></tr>
+    <tr><td>Dashboard</td><td>Streamlit, Plotly</td></tr>
+    <tr><td>Scheduling</td><td>Cron, APScheduler, Celery</td></tr>
+    <tr><td>Report generation</td><td>OpenPyXL, ReportLab</td></tr>
+    <tr><td>Monitoring</td><td>Python Logging</td></tr>
+  </tbody>
+</table></div>
+<aside class="callout tip">
+  <p>This architecture addresses all three major responsibility areas of the target role: AI &amp; automation, Python development, and dashboard &amp; MIS reporting.</p>
+</aside>
+
+<h2 id="s1-8"><span class="sec-num">1.8</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q1-1" data-level="Beginner">
+  <summary><span class="q-num">Q1</span><span class="q-text">What is the difference between AI, ML, Deep Learning and Generative AI?</span></summary>
+  <div class="ans">
+    <p>Artificial Intelligence is the broader field of building intelligent systems. Machine Learning is a subset of AI that learns patterns from data. Deep Learning is a subset of ML that uses multilayer neural networks. Generative AI focuses on generating new content, such as text, images and code, and commonly uses deep learning models.</p>
+  </div>
+</details>
+
+<details class="qa" id="q1-2" data-level="Beginner">
+  <summary><span class="q-num">Q2</span><span class="q-text">How can AI improve business operations?</span></summary>
+  <div class="ans">
+    <p>AI can improve business operations by automating repetitive tasks, processing unstructured documents, predicting business trends, generating reports, identifying anomalies and supporting decision-making. It can reduce manual effort and enable employees to focus on higher-value activities.</p>
+  </div>
+</details>
+
+<details class="qa" id="q1-3" data-level="Scenario-based">
+  <summary><span class="q-num">Q3</span><span class="q-text">What business processes would you automate using AI?</span></summary>
+  <div class="ans">
+    <p>I would prioritize document processing, automated MIS reporting, customer support, invoice extraction, email classification, business data analysis, compliance monitoring and knowledge retrieval. I would evaluate each process based on its frequency, complexity, accuracy requirements and expected return on investment.</p>
+  </div>
+</details>
+
+<details class="qa" id="q1-4" data-level="Scenario-based">
+  <summary><span class="q-num">Q4</span><span class="q-text">How would you identify whether a business problem requires AI?</span></summary>
+  <div class="ans">
+    <p>I would first understand the business requirements and determine whether conventional rule-based automation can solve the problem. If the task involves unstructured data, contextual understanding, prediction or complex decision-making, I would evaluate an AI-based solution.</p>
+  </div>
+</details>
+
+<details class="qa" id="q1-5" data-level="Production">
+  <summary><span class="q-num">Q5</span><span class="q-text">How do you measure the success of AI automation?</span></summary>
+  <div class="ans">
+    <div class="tbl"><table>
+      <thead><tr><th>Metric</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td>Time saved</td><td>Reduction in manual processing time</td></tr>
+        <tr><td>Accuracy</td><td>Correctness of generated results</td></tr>
+        <tr><td>Cost per task</td><td>Operational cost of automation</td></tr>
+        <tr><td>Error rate</td><td>Frequency of incorrect results</td></tr>
+        <tr><td>Automation rate</td><td>Percentage of tasks completed automatically</td></tr>
+        <tr><td>Human intervention rate</td><td>Percentage requiring manual review</td></tr>
+        <tr><td>Latency</td><td>Time required to complete a task</td></tr>
+        <tr><td>ROI</td><td>Financial benefit relative to implementation cost</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</details>
+
+<details class="qa" id="q1-6" data-level="Intermediate">
+  <summary><span class="q-num">Q6</span><span class="q-text">Can Generative AI replace traditional Machine Learning?</span></summary>
+  <div class="ans">
+    <p>No. Both serve different purposes. Traditional Machine Learning is often better suited for numerical predictions, classification, forecasting and structured data analysis. Generative AI is particularly useful for language understanding, content generation, document processing and natural language interaction.</p>
+    <p>In many business applications, combining both provides better results.</p>
+  </div>
+</details>
+
+<details class="qa" id="q1-7" data-level="Production">
+  <summary><span class="q-num">Q7</span><span class="q-text">What are the risks of using AI in business automation?</span></summary>
+  <div class="ans">
+    <p>Key risks include hallucination, incorrect calculations, data privacy issues, prompt injection, unpredictable outputs, excessive API costs and unauthorized actions.</p>
+    <p>These risks can be reduced through structured outputs, validation, access control, human approval, monitoring and appropriate guardrails.</p>
+  </div>
+</details>
+
+<details class="qa" id="q1-8" data-level="Experience">
+  <summary><span class="q-num">Q8</span><span class="q-text">Tell me about an AI automation project you have worked on.</span></summary>
+  <div class="ans">
+    <p>You can use your document interaction project as an example:</p>
+    <blockquote class="sample">
+      <p>In my current role, I have worked on an AI-powered document analysis system that automates information extraction and analysis across large document collections.</p>
+      <p>I integrated LLMs with retrieval-based systems and developed Python-based backend services using FastAPI and Django. The system supports document comparison, structured information extraction, narrative analysis and citation-backed responses.</p>
+      <p>I also implemented asynchronous processing, streaming responses, batch processing and document chunking to handle large-scale workloads efficiently.</p>
+      <p>The solution reduces the manual effort required to review documents and extract relevant information.</p>
+    </blockquote>
+    <aside class="callout warn">
+      <p>Customize this answer with actual performance metrics wherever you have measured them. Do not invent percentages or time savings.</p>
+    </aside>
+  </div>
+</details>
+
+<h2 id="s1-9"><span class="sec-num">1.9</span> Practice questions</h2>
+<p>Try answering these without referring to the explanations. Tick each one you can answer confidently; the link beside it takes you to the section to review.</p>
+<ol class="practice">
+  <li data-ref="s1-6">What is the difference between AI and automation?</li>
+  <li data-ref="s1-4">What is the difference between Machine Learning and Generative AI?</li>
+  <li data-ref="s1-2">Explain supervised and unsupervised learning with business examples.</li>
+  <li data-ref="s1-6">When should you avoid using an LLM?</li>
+  <li data-ref="s1-7">How would you automate a company's daily sales report?</li>
+  <li data-ref="q1-5">How would you measure the ROI of an AI solution?</li>
+  <li data-ref="s1-5">What is the difference between Generative AI and Agentic AI?</li>
+  <li data-ref="s1-4">How would you ensure that an AI-generated financial report is accurate?</li>
+  <li data-ref="q1-3">How would you identify processes suitable for automation?</li>
+  <li data-ref="q1-8">Explain one AI automation project from your professional experience.</li>
+</ol>
+
+<h2 id="s1-10"><span class="sec-num">1.10</span> Key takeaways</h2>
+<aside class="callout revision revision-block" data-title="Quick revision — Chapter 1">
+  <ul>
+    <li><strong>AI ⊃ ML ⊃ Deep Learning</strong>; modern Generative AI is built mostly on deep learning.</li>
+    <li>ML learns rules from data; traditional programming has the developer write the rules.</li>
+    <li>Supervised learning: <em>classification</em> predicts a category, <em>regression</em> predicts a number.</li>
+    <li>Generative AI <em>creates</em> content; agentic AI <em>takes actions</em> with tools toward an objective.</li>
+    <li>Let Python/SQL calculate business metrics; let the LLM interpret and explain verified results.</li>
+    <li>Don't use an LLM where deterministic code solves the problem reliably.</li>
+    <li>Measure AI automation by time saved, accuracy, cost per task, error and automation rates, human intervention, latency and ROI.</li>
+  </ul>
+</aside>

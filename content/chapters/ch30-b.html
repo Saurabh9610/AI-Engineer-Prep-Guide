@@ -1,0 +1,928 @@
+<h2 id="s30-40"><span class="sec-num">30.40</span> OCR confidence scores</h2>
+<p>OCR systems may return confidence estimates for recognized words or regions.</p>
+<pre class="code" data-lang="python"><code>data = pytesseract.image_to_data(
+    image,
+    output_type=pytesseract.Output.DICT
+)
+
+for word, confidence in zip(
+    data["text"],
+    data["conf"]
+):
+
+    if word.strip():
+
+        print(word, confidence)</code></pre>
+<p>Illustrative output:</p>
+<div class="tbl"><table><thead><tr><th>Recognized text</th><th class="num">Confidence</th></tr></thead>
+<tbody>
+<tr><td>Supreme</td><td class="num">98</td></tr>
+<tr><td>Court</td><td class="num">97</td></tr>
+<tr><td>2025</td><td class="num">91</td></tr>
+<tr><td>123/2020</td><td class="num">62</td></tr>
+</tbody></table></div>
+<p>A low-confidence value may warrant additional validation.</p>
+<p>However, OCR confidence is not necessarily a calibrated probability that the recognized information is correct.</p>
+<p>For legal case numbers, monetary amounts and statutory references, combine confidence estimates with field-specific validation.</p>
+
+<div class="ch-part" id="c30-pi"><span class="ch-part-label">Part I</span> OCR Evaluation Metrics</div>
+
+<h2 id="s30-41"><span class="sec-num">30.41</span> Character Error Rate (CER)</h2>
+<p>CER measures character-level recognition errors.</p>
+<tex-block>CER = \frac{S+D+I}{N}</tex-block>
+<p>Where:</p>
+<div class="tbl"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>S</td><td>Character substitutions</td></tr>
+<tr><td>D</td><td>Character deletions</td></tr>
+<tr><td>I</td><td>Character insertions</td></tr>
+<tr><td>N</td><td>Number of characters in reference text</td></tr>
+</tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="text"><code>Reference: COURT
+OCR:       C0URT</code></pre>
+<p>There is one substitution across five reference characters.</p>
+<tex-block>CER = \frac{1}{5}=20\%</tex-block>
+<h2 id="s30-42"><span class="sec-num">30.42</span> Word Error Rate (WER)</h2>
+<p>WER measures recognition errors at word level.</p>
+<tex-block>WER = \frac{S+D+I}{N}</tex-block>
+<p>Example:</p>
+<pre class="code" data-lang="text"><code>Reference: The appeal is dismissed
+
+OCR:       The appeal was dismissed</code></pre>
+<p>One substitution across four reference words:</p>
+<tex-block>WER = \frac{1}{4}=25\%</tex-block>
+<p>Both metrics use edit-distance concepts covered in <a class="xref" href="#ch24">Chapter 24</a>.</p>
+<h2 id="s30-43"><span class="sec-num">30.43</span> Why CER and WER are not enough</h2>
+<p>Consider:</p>
+<pre class="code" data-lang="text"><code>Original: The tenant shall not terminate.
+
+OCR:      The tenant shall terminate.</code></pre>
+<p>Only one word is missing, but the legal meaning has changed significantly.</p>
+<p>For a document intelligence application, additional evaluation should include:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Field exact-match accuracy</td><td>Verify case numbers, dates and amounts</td></tr>
+<tr><td>Table cell accuracy</td><td>Verify structured tables</td></tr>
+<tr><td>Reading-order accuracy</td><td>Verify document sequence</td></tr>
+<tr><td>Entity extraction F1</td><td>Evaluate names and other extracted entities</td></tr>
+<tr><td>Citation accuracy</td><td>Verify source evidence</td></tr>
+<tr><td>Processing latency</td><td>Evaluate extraction speed</td></tr>
+<tr><td>Cost per page</td><td>Evaluate processing efficiency</td></tr>
+</tbody></table></div>
+<p>This is particularly relevant to OCR benchmarks comparing scanned documents with text-based documents.</p>
+
+<div class="ch-part" id="c30-pj"><span class="ch-part-label">Part J</span> Intelligent OCR Routing</div>
+
+<h2 id="s30-44"><span class="sec-num">30.44</span> Why should you not OCR every PDF?</h2>
+<p>Suppose your pipeline receives one million judgments.</p>
+<div class="tbl"><table><thead><tr><th>Document category</th><th class="num">Documents</th></tr></thead>
+<tbody>
+<tr><td>Text-based PDFs</td><td class="num">800,000</td></tr>
+<tr><td>Scanned PDFs</td><td class="num">150,000</td></tr>
+<tr><td>Hybrid PDFs</td><td class="num">50,000</td></tr>
+</tbody></table></div>
+<p>Applying OCR to every page would introduce unnecessary computation for documents that already contain usable text.</p>
+<p>A more efficient approach is:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Incoming PDF
+     ↓
+Inspect Individual Pages
+     │
+     ├── Usable Text Layer
+     │          ↓
+     │    Direct Extraction
+     │
+     ├── Image-Only Page
+     │          ↓
+     │         OCR
+     │
+     └── Complex / Unreliable Page
+                ↓
+          Layout-Aware Extraction
+                ↓
+          Combine Page Results</code></pre>
+</figure>
+<h2 id="s30-45"><span class="sec-num">30.45</span> Automatically detect pages requiring OCR</h2>
+<p>A basic implementation:</p>
+<pre class="code" data-lang="python"><code>def requires_ocr(page):
+
+    text = page.get_text("text").strip()
+
+    alphanumeric_count = sum(
+        char.isalnum()
+        for char in text
+    )
+
+    return alphanumeric_count &lt; 30</code></pre>
+<p>Use it during extraction:</p>
+<pre class="code" data-lang="python"><code>with pymupdf.open("document.pdf") as document:
+
+    for page in document:
+
+        if requires_ocr(page):
+
+            print("OCR required")
+
+        else:
+
+            print("Direct extraction")</code></pre>
+<p>The threshold of 30 characters is illustrative.</p>
+<h3>Limitations of character-count detection</h3>
+<p>A blank page may legitimately contain no text. A title page may contain very little text. Conversely, a scanned page may contain a long but corrupted OCR layer.</p>
+<p>A production routing mechanism should consider multiple signals.</p>
+<div class="tbl"><table><thead><tr><th>Signal</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Extracted character count</td><td>Identify missing text</td></tr>
+<tr><td>Image coverage</td><td>Identify image-heavy pages</td></tr>
+<tr><td>Printable character ratio</td><td>Detect corrupted text</td></tr>
+<tr><td>Language plausibility</td><td>Identify unreadable extraction</td></tr>
+<tr><td>Replacement character frequency</td><td>Detect encoding problems</td></tr>
+<tr><td>Text block distribution</td><td>Identify unusual layouts</td></tr>
+<tr><td>Required field availability</td><td>Detect extraction failures</td></tr>
+</tbody></table></div>
+<h2 id="s30-46"><span class="sec-num">30.46</span> OCR optimization example</h2>
+<p>Assume:</p>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th class="num">Value</th></tr></thead>
+<tbody>
+<tr><td>Total documents</td><td class="num">10 lakh</td></tr>
+<tr><td>Average pages per document</td><td class="num">10</td></tr>
+<tr><td>Total pages</td><td class="num">1 crore</td></tr>
+<tr><td>Pages requiring OCR</td><td class="num">20%</td></tr>
+<tr><td>Illustrative OCR cost per page</td><td class="num">₹0.10</td></tr>
+</tbody></table></div>
+<p>OCR for every page:</p>
+<tex-block>1{,}00{,}00{,}000 \times \text{₹}0.10 = \text{₹}10{,}00{,}000</tex-block>
+<p>Selective OCR:</p>
+<tex-block>20{,}00{,}000 \times \text{₹}0.10 = \text{₹}2{,}00{,}000</tex-block>
+<p>Potential savings:</p>
+<tex-block>\text{₹}10{,}00{,}000-\text{₹}2{,}00{,}000=\text{₹}8{,}00{,}000</tex-block>
+<p>That represents an illustrative <strong>80% reduction in OCR expenditure</strong>.</p>
+<p>These are hypothetical costs, not actual OCR provider pricing.</p>
+
+<div class="ch-part" id="c30-pk"><span class="ch-part-label">Part K</span> Cloud-Based Document Processing</div>
+
+<h2 id="s30-47"><span class="sec-num">30.47</span> What is AWS Textract?</h2>
+<p>AWS Textract is a managed document analysis service that can extract text and selected document structures from supported documents.</p>
+<p>It is useful for business documents such as invoices, forms, receipts, scanned records and tables.</p>
+<p>Conceptual architecture:</p>
+<figure class="fig">
+<ol class="flow"><li>Document Uploaded to S3</li><li>AWS Textract</li><li>Text / Tables / Form Fields</li><li>Python Postprocessing</li><li>Structured JSON</li><li>Validation and Database</li></ol>
+</figure>
+<h3>OCR services vs document analysis services</h3>
+<div class="tbl"><table><thead><tr><th>Basic OCR</th><th>Intelligent document analysis</th></tr></thead>
+<tbody>
+<tr><td>Extracts recognized text</td><td>Extracts text and structured information</td></tr>
+<tr><td>Primarily character and word recognition</td><td>Includes relationships and layout</td></tr>
+<tr><td>Example: Recognize invoice text</td><td>Example: Identify invoice number and amount</td></tr>
+<tr><td>Requires more postprocessing</td><td>Can provide structured extraction capabilities</td></tr>
+</tbody></table></div>
+<h2 id="s30-48"><span class="sec-num">30.48</span> Synchronous vs asynchronous document processing</h2>
+<div class="tbl"><table><thead><tr><th>Synchronous</th><th>Asynchronous</th></tr></thead>
+<tbody>
+<tr><td>Caller waits for result</td><td>Caller receives job identifier</td></tr>
+<tr><td>Suitable for supported smaller workloads</td><td>Suitable for longer-running document jobs</td></tr>
+<tr><td>Immediate response structure</td><td>Results retrieved after completion</td></tr>
+<tr><td>Simpler integration</td><td>Requires persistent job-state management</td></tr>
+</tbody></table></div>
+<p>An asynchronous architecture can resemble:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Upload PDF to S3
+        ↓
+Submit Document Analysis Job
+        ↓
+Receive Job ID
+        ↓
+Persist Job State
+        ↓
+Receive Completion Notification
+or Perform Status Polling
+        ↓
+Retrieve Results
+        ↓
+Normalize and Validate</code></pre>
+</figure>
+<p>This is architecturally similar to the Claude batch-processing lifecycle used in a document-analysis application.</p>
+<h2 id="s30-49"><span class="sec-num">30.49</span> Local OCR vs cloud OCR</h2>
+<div class="tbl"><table><thead><tr><th>Local OCR</th><th>Cloud OCR</th></tr></thead>
+<tbody>
+<tr><td>Runs on your infrastructure</td><td>Runs through an external service</td></tr>
+<tr><td>Can support offline processing</td><td>Requires service connectivity</td></tr>
+<tr><td>Infrastructure and maintenance costs</td><td>Usage-based and related service costs</td></tr>
+<tr><td>Greater control over document handling</td><td>Managed execution infrastructure</td></tr>
+<tr><td>Requires local scaling strategy</td><td>Managed capacity subject to service limits</td></tr>
+<tr><td>Example: Tesseract</td><td>Example: AWS Textract</td></tr>
+</tbody></table></div>
+<p>For a local offline LLM application, local OCR would be particularly important because documents should remain usable without an internet connection.</p>
+<p>For large-scale judicial ingestion, compare both approaches using a representative benchmark rather than assuming cloud or local OCR is always cheaper or more accurate.</p>
+
+<div class="ch-part" id="c30-pl"><span class="ch-part-label">Part L</span> Layout-Aware Document Parsing</div>
+
+<h2 id="s30-50"><span class="sec-num">30.50</span> What is layout analysis?</h2>
+<p>Layout analysis identifies the structural and spatial organization of document content.</p>
+<p>Instead of returning only plain text, a layout-aware parser attempts to identify:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Document
+│
+├── Title
+├── Section Heading
+├── Paragraph
+├── Table
+├── Image
+├── Caption
+├── Footnote
+├── Header
+└── Footer</code></pre>
+</figure>
+<h3>Why is this important for LLMs?</h3>
+<p>Consider an agreement:</p>
+<pre class="code" data-lang="text"><code>5. Termination
+
+5.1 Termination for Convenience
+
+The lessor may terminate the agreement
+after providing 30 days' notice.
+
+5.2 Termination for Breach
+
+Either party may terminate the agreement
+following a material breach.</code></pre>
+<p>If extraction removes the headings and mixes the paragraphs, the LLM may associate the wrong conditions with a termination clause.</p>
+<p>Preserving document structure improves the context available for retrieval and extraction.</p>
+<h2 id="s30-51"><span class="sec-num">30.51</span> What is Document AI?</h2>
+<p>Document AI refers to technologies that extract, understand, classify and interpret information from documents.</p>
+<p>Common architectural approaches include:</p>
+<div class="tbl"><table><thead><tr><th>Approach</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>OCR-based</td><td>Recognize text and apply extraction logic</td></tr>
+<tr><td>Layout-aware models</td><td>Combine text and spatial information</td></tr>
+<tr><td>OCR-free models</td><td>Generate structured representations directly from images</td></tr>
+<tr><td>Vision-language models</td><td>Interpret document images and text</td></tr>
+<tr><td>Hybrid pipelines</td><td>Combine parsers, OCR, rules and LLMs</td></tr>
+</tbody></table></div>
+<p>Examples of document-model families include LayoutLM, Donut and vision-language models.</p>
+<p>These approaches have different accuracy, resource and deployment characteristics.</p>
+<h2 id="s30-52"><span class="sec-num">30.52</span> Document representations</h2>
+<p>A document can be represented at different levels.</p>
+<div class="tbl"><table><thead><tr><th>Representation</th><th>Suitable use</th></tr></thead>
+<tbody>
+<tr><td>Plain text</td><td>Narrative analysis</td></tr>
+<tr><td>Markdown</td><td>Preserve headings and simple tables</td></tr>
+<tr><td>HTML</td><td>Preserve hierarchical document structure</td></tr>
+<tr><td>JSON</td><td>Structured document elements</td></tr>
+<tr><td>Bounding boxes</td><td>Evidence highlighting</td></tr>
+<tr><td>Embeddings</td><td>Semantic retrieval</td></tr>
+<tr><td>Knowledge graph</td><td>Relationships between extracted entities</td></tr>
+</tbody></table></div>
+<p>For legal RAG, Markdown or structured JSON may preserve more useful information than an unstructured text dump.</p>
+<p>An illustrative structured document element:</p>
+<pre class="code" data-lang="json"><code>{
+  "document_id": "DOC101",
+  "page_number": 5,
+  "element_type": "paragraph",
+  "section": "Termination",
+  "text": "Either party may terminate...",
+  "bounding_box": [72, 150, 500, 210],
+  "extraction_method": "direct_text"
+}</code></pre>
+<p>Such a representation can support semantic search and precise citations.</p>
+
+<div class="ch-part" id="c30-pm"><span class="ch-part-label">Part M</span> DOCX and Word Document Processing</div>
+
+<h2 id="s30-53"><span class="sec-num">30.53</span> What is a DOCX file?</h2>
+<p>DOCX is a modern Word document format based on a ZIP package containing XML and associated resources.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>contract.docx
+│
+├── word/document.xml
+├── word/styles.xml
+├── word/media/
+├── word/numbering.xml
+├── word/comments.xml (when present)
+└── Relationships</code></pre>
+</figure>
+<p>Unlike a PDF, a Word document generally retains a more explicit editable structure.</p>
+<p>This is important for a Contract Lifecycle Management system, where documents undergo review, redlining, editing and approval.</p>
+<h2 id="s30-54"><span class="sec-num">30.54</span> Extract Word paragraphs</h2>
+<p>Installation:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install python-docx</code></pre>
+<pre class="code" data-lang="python"><code>from docx import Document
+
+document = Document("contract.docx")
+
+for paragraph in document.paragraphs:
+
+    if paragraph.text.strip():
+
+        print({
+            "style": paragraph.style.name,
+            "text": paragraph.text
+        })</code></pre>
+<p>Possible output:</p>
+<pre class="code" data-lang="python"><code>{
+    "style": "Heading 1",
+    "text": "Termination"
+}</code></pre>
+<pre class="code" data-lang="python"><code>{
+    "style": "Normal",
+    "text": "Either party may terminate..."
+}</code></pre>
+<p>The paragraph style can help identify sections and headings.</p>
+<h2 id="s30-55"><span class="sec-num">30.55</span> Extract Word tables</h2>
+<pre class="code" data-lang="python"><code>from docx import Document
+
+document = Document("contract.docx")
+
+for table in document.tables:
+
+    for row in table.rows:
+
+        values = [
+            cell.text
+            for cell in row.cells
+        ]
+
+        print(values)</code></pre>
+<h3>Important limitation</h3>
+<p>Simple paragraph and table iteration does not necessarily preserve the interleaved order of every document element.</p>
+<p>Advanced document processing may also need to handle headers, footers, tracked changes, comments, text boxes, nested tables and revision metadata.</p>
+<p>This is particularly important for contracts containing counterparty redlines. Extracting only visible ordinary paragraphs may omit legally relevant changes.</p>
+
+<div class="ch-part" id="c30-pn"><span class="ch-part-label">Part N</span> Document Classification and Extraction</div>
+
+<h2 id="s30-56"><span class="sec-num">30.56</span> What is document classification?</h2>
+<p>Document classification identifies the type of document being processed.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Uploaded Document
+       ↓
+Document Classifier
+       │
+       ├── Invoice
+       ├── Bank Statement
+       ├── Rental Agreement
+       ├── Court Judgment
+       ├── Purchase Order
+       └── Unknown Document</code></pre>
+</figure>
+<p>Different document types require different extraction schemas.</p>
+<h2 id="s30-57"><span class="sec-num">30.57</span> Rule-based vs ML vs LLM classification</h2>
+<div class="tbl"><table><thead><tr><th>Rule-based</th><th>Traditional ML</th><th>LLM</th></tr></thead>
+<tbody>
+<tr><td>Keywords and patterns</td><td>Learned classification features</td><td>Semantic interpretation</td></tr>
+<tr><td>Fast and inexpensive</td><td>Requires representative training data</td><td>Can work with zero-shot or few-shot instructions</td></tr>
+<tr><td>Predictable behaviour</td><td>Requires training and evaluation</td><td>Flexible but may misclassify</td></tr>
+<tr><td>Suitable for fixed formats</td><td>Suitable for repeated document categories</td><td>Suitable for varied document types</td></tr>
+</tbody></table></div>
+<p>Basic rule-based example:</p>
+<pre class="code" data-lang="python"><code>def classify_document(text):
+
+    text = text.casefold()
+
+    if "invoice number" in text:
+        return "invoice"
+
+    if "opening balance" in text:
+        return "bank_statement"
+
+    if "lessor" in text and "lessee" in text:
+        return "rental_agreement"
+
+    return "unknown"</code></pre>
+<p>This demonstrates the concept, not a production-quality classifier.</p>
+<p>A reliable classifier should allow an unknown category and route ambiguous documents for additional processing.</p>
+<h2 id="s30-58"><span class="sec-num">30.58</span> What is Intelligent Document Processing?</h2>
+<p>Intelligent Document Processing, commonly called <strong>IDP</strong>, combines multiple technologies to convert business documents into validated, usable information.</p>
+<figure class="fig">
+<ol class="flow"><li>Document Ingestion</li><li>File Validation</li><li>Document Classification</li><li>Text Extraction / OCR</li><li>Layout Analysis</li><li>Entity and Field Extraction</li><li>Schema Validation</li><li>Business Rule Validation</li><li>Human Review Where Required</li><li>Structured Data Storage</li><li>Analytics / Automation</li></ol>
+</figure>
+<h3>OCR vs IDP</h3>
+<div class="tbl"><table><thead><tr><th>OCR</th><th>IDP</th></tr></thead>
+<tbody>
+<tr><td>Extracts text from images</td><td>Extracts usable business information</td></tr>
+<tr><td>Recognizes characters</td><td>Classifies and interprets documents</td></tr>
+<tr><td>Outputs recognized text</td><td>Outputs validated structured records</td></tr>
+<tr><td>One processing component</td><td>Complete document automation workflow</td></tr>
+</tbody></table></div>
+<h3>Practical invoice example</h3>
+<p>OCR returns:</p>
+<pre class="code" data-lang="output"><code>Invoice No: INV101
+Total Amount: Rs. 50,000
+Due Date: 31/12/2026</code></pre>
+<p>IDP produces:</p>
+<pre class="code" data-lang="json"><code>{
+  "document_type": "invoice",
+  "invoice_number": "INV101",
+  "total_amount": 50000,
+  "currency": "INR",
+  "due_date": "2026-12-31",
+  "validation_status": "passed"
+}</code></pre>
+<p>An IDP system could then route the invoice to the appropriate department or approval workflow.</p>
+
+<div class="ch-part" id="c30-po"><span class="ch-part-label">Part O</span> Structured LLM Document Extraction</div>
+
+<h2 id="s30-59"><span class="sec-num">30.59</span> Define a schema for each document type</h2>
+<p>Different document categories have different required information.</p>
+<div class="tbl"><table><thead><tr><th>Rental agreement</th><th>Bank statement</th><th>Judicial judgment</th></tr></thead>
+<tbody>
+<tr><td>Lessor</td><td>Account holder</td><td>Court</td></tr>
+<tr><td>Lessee</td><td>Statement period</td><td>Case number</td></tr>
+<tr><td>Premises address</td><td>Opening balance</td><td>Petitioner</td></tr>
+<tr><td>Lease start date</td><td>Closing balance</td><td>Respondent</td></tr>
+<tr><td>Lease end date</td><td>Transactions</td><td>Judges</td></tr>
+<tr><td>Rent amount</td><td>Total credits</td><td>Judgment date</td></tr>
+<tr><td>Lock-in period</td><td>Total debits</td><td>Decision</td></tr>
+<tr><td>Termination conditions</td><td>Transaction references</td><td>Legal provisions</td></tr>
+</tbody></table></div>
+<p>A document classification stage can select the appropriate extraction schema.</p>
+<h3>Pydantic invoice schema</h3>
+<pre class="code" data-lang="python"><code>from datetime import date
+from decimal import Decimal
+
+from pydantic import BaseModel, Field
+
+
+class InvoiceExtraction(BaseModel):
+
+    invoice_number: str | None
+
+    vendor_name: str | None
+
+    invoice_date: date | None
+
+    due_date: date | None
+
+    subtotal: Decimal | None
+
+    tax: Decimal | None
+
+    total_amount: Decimal | None
+
+    currency: str | None
+
+    source_pages: list[int] = Field(
+        default_factory=list
+    )</code></pre>
+<p>This provides a predictable structure for LLM outputs.</p>
+<p>Unknown information should remain null rather than being fabricated.</p>
+<h2 id="s30-60"><span class="sec-num">30.60</span> Evidence-backed extraction</h2>
+<p>Instead of requesting:</p>
+<pre class="code" data-lang="json"><code>{
+  "rent": 50000
+}</code></pre>
+<p>Request a value with supporting evidence:</p>
+<pre class="code" data-lang="json"><code>{
+  "rent": {
+    "value": 50000,
+    "currency": "INR",
+    "page": 7,
+    "evidence": "Monthly rent shall be Rs. 50,000."
+  }
+}</code></pre>
+<p>This makes extracted information easier to verify.</p>
+<p>For a document-analysis application, this approach aligns with document citations containing titles, source text and document references.</p>
+<h3>Important distinction</h3>
+<p>An LLM-generated quotation is not automatically a verified citation.</p>
+<p>The application should confirm that the evidence actually corresponds to the source document.</p>
+<h2 id="s30-61"><span class="sec-num">30.61</span> Business-rule validation</h2>
+<p>Suppose the LLM extracts:</p>
+<pre class="code" data-lang="json"><code>{
+  "subtotal": 100000,
+  "tax": 18000,
+  "total_amount": 120000
+}</code></pre>
+<p>The expected total under the simple invoice rules is:</p>
+<tex-block>100000 + 18000 = 118000</tex-block>
+<p>The extracted total does not match.</p>
+<p>Python validation:</p>
+<pre class="code" data-lang="python"><code>from decimal import Decimal
+
+
+def validate_invoice(invoice):
+
+    if any(
+        value is None
+        for value in [
+            invoice.subtotal,
+            invoice.tax,
+            invoice.total_amount
+        ]
+    ):
+        return "requires_review"
+
+    expected = (
+        invoice.subtotal
+        + invoice.tax
+    )
+
+    if abs(
+        expected - invoice.total_amount
+    ) &gt; Decimal("0.01"):
+
+        return "requires_review"
+
+    return "passed"</code></pre>
+<p>Actual invoice rules may additionally account for discounts, shipping, adjustments and rounding.</p>
+<p>The principle is that an LLM's structured output should undergo deterministic validation wherever possible.</p>
+
+<div class="ch-part" id="c30-pp"><span class="ch-part-label">Part P</span> Chunking Large Documents</div>
+
+<p>Chunking is covered in the RAG chapters. This section focuses on its role within document processing.</p>
+<h2 id="s30-62"><span class="sec-num">30.62</span> Why is chunking necessary?</h2>
+<p>Suppose a judgment contains one million words.</p>
+<p>You cannot assume that the entire document will fit within the selected model's context window.</p>
+<p>Even when it fits, processing it in one request may be expensive or unsuitable for the extraction task.</p>
+<figure class="fig">
+<ol class="flow"><li>Large Document</li><li>Extract Structured Content</li><li>Divide into Appropriate Chunks</li><li>Process Each Chunk</li><li>Aggregate Results</li><li>Validate Final Output</li></ol>
+</figure>
+<h2 id="s30-63"><span class="sec-num">30.63</span> Important chunking strategies</h2>
+<div class="tbl"><table><thead><tr><th>Strategy</th><th>Working</th><th>Suitable use</th></tr></thead>
+<tbody>
+<tr><td>Character-based</td><td>Split by character count</td><td>Simple text processing</td></tr>
+<tr><td>Token-based</td><td>Split according to model tokens</td><td>Control model input size</td></tr>
+<tr><td>Sentence-based</td><td>Preserve sentences</td><td>Narrative text</td></tr>
+<tr><td>Paragraph-based</td><td>Preserve paragraphs</td><td>General documents</td></tr>
+<tr><td>Recursive</td><td>Split using multiple boundaries</td><td>Varied textual structures</td></tr>
+<tr><td>Semantic</td><td>Split according to meaning</td><td>Semantic retrieval</td></tr>
+<tr><td>Section-based</td><td>Preserve headings and sections</td><td>Contracts and judgments</td></tr>
+<tr><td>Page-based</td><td>Preserve page boundaries</td><td>Source citations</td></tr>
+<tr><td>Table-aware</td><td>Keep related rows and headers together</td><td>Financial statements</td></tr>
+</tbody></table></div>
+<h2 id="s30-64"><span class="sec-num">30.64</span> Chunk overlap</h2>
+<p>Suppose a clause spans two chunks.</p>
+<pre class="code" data-lang="text"><code>Chunk 1:
+The tenant may terminate the agreement
+provided that...
+
+Chunk 2:
+...a written notice of 90 days is given.</code></pre>
+<p>Without overlap or structural awareness, an extraction system may miss the relationship.</p>
+<p>Overlap duplicates selected boundary content:</p>
+<pre class="code" data-lang="text"><code>Chunk 1: Tokens 1–1000
+
+Chunk 2: Tokens 901–1900
+
+Chunk 3: Tokens 1801–2800</code></pre>
+<p>With:</p>
+<pre class="code" data-lang="text"><code>Chunk size: 1,000 tokens
+Overlap:      100 tokens
+Stride:       900 tokens</code></pre>
+<h3>Advantages and disadvantages</h3>
+<div class="tbl"><table><thead><tr><th>Advantages</th><th>Disadvantages</th></tr></thead>
+<tbody>
+<tr><td>Preserves boundary context</td><td>Increases processed tokens</td></tr>
+<tr><td>Reduces information loss</td><td>Can produce duplicate extracted facts</td></tr>
+<tr><td>Improves continuity</td><td>May increase embedding storage</td></tr>
+<tr><td>Helps retrieval near boundaries</td><td>Requires result consolidation</td></tr>
+</tbody></table></div>
+<p>For financial tables, overlap can duplicate transactions. Stable row or transaction identities are needed when combining extracted results.</p>
+<h2 id="s30-65"><span class="sec-num">30.65</span> Chunk count calculation</h2>
+<p>For a document containing <tex>N</tex> tokens, chunk size <tex>C</tex>, and overlap <tex>O</tex>:</p>
+<tex-block>Chunks = 1+
+\left\lceil
+\frac{\max(0,N-C)}{C-O}
+\right\rceil</tex-block>
+<p>Assuming the document is nonempty and <tex>0 \leq O\lt C</tex>.</p>
+<p>For 100,000 tokens, 1,000-token chunks and 100-token overlap:</p>
+<tex-block>Chunks=1+\left\lceil\frac{99000}{900}\right\rceil</tex-block>
+<tex-block>Chunks=111</tex-block>
+<p>The approximate combined chunk-token count is:</p>
+<tex-block>100000 + (110 \times 100)
+=111000</tex-block>
+<p>This represents an 11% increase in processed document tokens due to overlap, excluding repeated prompts and other context.</p>
+<h2 id="s30-66"><span class="sec-num">30.66</span> Map-reduce document analysis</h2>
+<p>Suppose a user asks:</p>
+<blockquote><p>Summarize this 800-page judgment.</p></blockquote>
+<p>A map-reduce workflow can process the document incrementally.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>800-Page Document
+         ↓
+Split into 40 Chunks
+         ↓
+MAP
+Analyze Each Chunk
+         ↓
+40 Intermediate Summaries
+         ↓
+REDUCE
+Combine Summaries
+         ↓
+Final Document Summary</code></pre>
+</figure>
+<p>For extremely large documents, hierarchical reduction may be necessary.</p>
+<figure class="fig">
+<ol class="flow"><li>100 Chunk Summaries</li><li>10 Section Summaries</li><li>1 Final Summary</li></ol>
+</figure>
+<h3>Important limitation</h3>
+<p>Every summarization stage can discard information.</p>
+<p>For exhaustive legal questions, you may need structured extraction from all relevant sections rather than relying exclusively on hierarchical summaries.</p>
+<p>This is directly related to your narrative document-analysis chunking and batch-processing architecture.</p>
+<h2 id="s30-67"><span class="sec-num">30.67</span> RAG retrieval vs exhaustive document processing</h2>
+<div class="tbl"><table><thead><tr><th>RAG retrieval</th><th>Exhaustive processing</th></tr></thead>
+<tbody>
+<tr><td>Retrieves selected relevant chunks</td><td>Processes the complete required document scope</td></tr>
+<tr><td>Lower inference cost</td><td>Higher processing requirements</td></tr>
+<tr><td>Suitable for focused questions</td><td>Suitable for comprehensive extraction</td></tr>
+<tr><td>May miss relevant information</td><td>Better potential coverage</td></tr>
+<tr><td>Example: Find termination clause</td><td>Example: Extract every contractual obligation</td></tr>
+</tbody></table></div>
+<p>For a bank statement containing 800 pages, a question such as "What is the total credit amount?" should normally be answered through exhaustive structured transaction extraction and deterministic summation.</p>
+<p>Retrieving the five most similar text chunks cannot guarantee the correct total.</p>
+
+<div class="ch-part" id="c30-pq"><span class="ch-part-label">Part Q</span> AWS S3 and Large File Processing</div>
+
+<h2 id="s30-68"><span class="sec-num">30.68</span> What is object storage?</h2>
+<p>Object storage stores information as objects identified by keys, together with metadata.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>S3 Bucket
+│
+├── raw/judgments/DOC101.pdf
+├── extracted/DOC101.jsonl
+├── canonical/DOC101.pdf
+└── analysis/DOC101.json</code></pre>
+</figure>
+<p>Unlike a traditional relational database, S3 is suitable for storing large binary documents and other file-like objects.</p>
+<h2 id="s30-69"><span class="sec-num">30.69</span> Stream a file from S3</h2>
+<p>Using the AWS SDK for Python:</p>
+<pre class="code" data-lang="python"><code>import boto3
+
+s3 = boto3.client("s3")
+
+response = s3.get_object(
+    Bucket="example-bucket",
+    Key="documents/DOC101.pdf"
+)
+
+body = response["Body"]
+
+try:
+
+    with open("DOC101.pdf", "wb") as file:
+
+        for chunk in body.iter_chunks(
+            chunk_size=1024 * 1024
+        ):
+
+            if chunk:
+                file.write(chunk)
+
+finally:
+
+    body.close()</code></pre>
+<p>This downloads the object incrementally.</p>
+<h3>Important architecture distinction</h3>
+<p>Streaming a download does not necessarily mean the PDF parser can process that PDF directly as a sequential stream.</p>
+<p>PDF parsers often require random access to file structures. A temporary local file can provide that access without retaining the complete PDF in Python memory.</p>
+<h2 id="s30-70"><span class="sec-num">30.70</span> Presigned URLs</h2>
+<p>A presigned URL provides time-limited access to a specific S3 operation using authorized signing credentials.</p>
+<pre class="code" data-lang="python"><code>url = s3.generate_presigned_url(
+
+    "get_object",
+
+    Params={
+        "Bucket": "example-bucket",
+        "Key": "documents/DOC101.pdf"
+    },
+
+    ExpiresIn=300
+)</code></pre>
+<p>This example requests a URL valid for up to five minutes, subject to the underlying credential validity and applicable policies.</p>
+<p>Presigned URLs are useful for controlled document downloads and citation-linked sources.</p>
+<p>They should be treated as sensitive bearer-style access links.</p>
+<p>In a legal platform, the application should verify that a user is authorized to access a document before issuing its presigned URL.</p>
+<h2 id="s30-71"><span class="sec-num">30.71</span> Multipart uploads</h2>
+<p>Large object uploads can be divided into multiple parts.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Large PDF
+    ↓
+Part 1
+Part 2
+Part 3
+Part 4
+    ↓
+Upload Parts
+    ↓
+Complete Multipart Upload
+    ↓
+Final S3 Object</code></pre>
+</figure>
+<p>Advantages include retrying individual failed parts and supporting controlled parallel uploads.</p>
+<p>Incomplete multipart uploads should be cleaned up through appropriate application or bucket lifecycle policies.</p>
+
+<div class="ch-part" id="c30-pr"><span class="ch-part-label">Part R</span> Document Deduplication and Caching</div>
+
+<h2 id="s30-72"><span class="sec-num">30.72</span> File hashing</h2>
+<p>To avoid repeatedly processing identical documents:</p>
+<pre class="code" data-lang="python"><code>import hashlib
+
+
+def hash_file(path):
+
+    digest = hashlib.sha256()
+
+    with open(path, "rb") as file:
+
+        while chunk := file.read(1024 * 1024):
+
+            digest.update(chunk)
+
+    return digest.hexdigest()</code></pre>
+<p>If two files contain identical bytes, they produce the same SHA-256 digest.</p>
+<p>However, the same judgment in two independently generated PDF files may have different binary hashes.</p>
+<h2 id="s30-73"><span class="sec-num">30.73</span> Different levels of document deduplication</h2>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Detects</th></tr></thead>
+<tbody>
+<tr><td>Binary SHA-256</td><td>Identical file contents</td></tr>
+<tr><td>Normalized text hash</td><td>Identical normalized text</td></tr>
+<tr><td>Metadata matching</td><td>Potential logical document duplicates</td></tr>
+<tr><td>MinHash</td><td>Approximate text-set similarity</td></tr>
+<tr><td>SimHash</td><td>Near-duplicate text candidates</td></tr>
+<tr><td>Embedding similarity</td><td>Semantically similar content</td></tr>
+<tr><td>Canonical document ID</td><td>Previously verified logical identity</td></tr>
+</tbody></table></div>
+<p>For a judicial pipeline, preprocessing deduplication before Nemotron analysis can substantially reduce redundant inference work.</p>
+<p>Semantic similarity alone should not automatically establish that two legal documents are identical.</p>
+<h2 id="s30-74"><span class="sec-num">30.74</span> Cache extracted documents</h2>
+<p>Suppose a user asks ten questions about the same rental agreement.</p>
+<p>An inefficient system:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Question 1 → Extract PDF → LLM
+
+Question 2 → Extract PDF → LLM
+
+Question 3 → Extract PDF → LLM</code></pre>
+</figure>
+<p>A better architecture:</p>
+<figure class="fig">
+<ol class="flow"><li>Upload PDF</li><li>Extract and Validate Once</li><li>Persist Extracted Representation</li><li>Reuse for Authorized Questions</li></ol>
+</figure>
+<h3>Processing cache identity</h3>
+<pre class="code" data-lang="python"><code>import hashlib
+import json
+
+
+def extraction_cache_key(
+    content_hash,
+    parser_version,
+    ocr_config,
+    schema_version
+):
+
+    payload = {
+        "content_hash": content_hash,
+        "parser_version": parser_version,
+        "ocr_config": ocr_config,
+        "schema_version": schema_version
+    }
+
+    return hashlib.sha256(
+        json.dumps(
+            payload,
+            sort_keys=True
+        ).encode()
+    ).hexdigest()</code></pre>
+<p>When extraction configuration changes, the cache identity changes.</p>
+<p>Cached content must still respect tenant isolation, document access rights and retention policies.</p>
+
+<div class="ch-part" id="c30-ps"><span class="ch-part-label">Part S</span> PDF Report Generation</div>
+
+<h2 id="s30-75"><span class="sec-num">30.75</span> Generate a PDF using ReportLab</h2>
+<p>Installation:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install reportlab</code></pre>
+<pre class="code" data-lang="python"><code>from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Table
+)
+
+from reportlab.lib.styles import (
+    getSampleStyleSheet
+)
+
+styles = getSampleStyleSheet()
+
+document = SimpleDocTemplate(
+    "business_report.pdf"
+)
+
+elements = [
+
+    Paragraph(
+        "Monthly Business Performance",
+        styles["Title"]
+    ),
+
+    Spacer(1, 20),
+
+    Table([
+        ["Metric", "Value"],
+        ["Revenue", "INR 35,00,000"],
+        ["Expenses", "INR 31,00,000"],
+        ["Profit", "INR 4,00,000"],
+        ["Profit Margin", "11.43%"]
+    ]),
+
+    Spacer(1, 20),
+
+    Paragraph(
+        "Revenue declined by 30% compared "
+        "with the previous month.",
+        styles["BodyText"]
+    )
+]
+
+document.build(elements)</code></pre>
+<p>This demonstrates basic programmatic report generation.</p>
+<h2 id="s30-76"><span class="sec-num">30.76</span> HTML-to-PDF vs programmatic PDF generation</h2>
+<div class="tbl"><table><thead><tr><th>HTML-to-PDF</th><th>Programmatic PDF</th></tr></thead>
+<tbody>
+<tr><td>Uses HTML and CSS templates</td><td>Uses document-generation APIs</td></tr>
+<tr><td>Convenient for branded reports</td><td>Precise programmatic layout control</td></tr>
+<tr><td>Familiar to frontend developers</td><td>Suitable for structured pages</td></tr>
+<tr><td>Example: WeasyPrint</td><td>Example: ReportLab</td></tr>
+</tbody></table></div>
+<p>For an AI-powered reporting project, a suitable architecture could be:</p>
+<figure class="fig">
+<ol class="flow"><li>SQL / Pandas</li><li>Verified Business KPIs</li><li>LLM Executive Summary</li><li>Jinja2 HTML Template</li><li>PDF Generation</li><li>Automated Delivery</li></ol>
+</figure>
+
+<div class="ch-part" id="c30-pt"><span class="ch-part-label">Part T</span> Practical Project — Intelligent Document Processing System</div>
+
+<p>This is an excellent practical project for demonstrating Python, GenAI, document automation and data engineering together.</p>
+<h2 id="s30-77"><span class="sec-num">30.77</span> Problem statement</h2>
+<p>Build an application that accepts PDFs, Word documents, scanned images, CSV files and Excel workbooks.</p>
+<p>The application should classify documents, extract information, validate the extracted data, preserve source evidence and support natural-language analysis.</p>
+<h3>Proposed technology stack</h3>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Technology</th></tr></thead>
+<tbody>
+<tr><td>Frontend</td><td>Next.js or Streamlit</td></tr>
+<tr><td>Backend</td><td>FastAPI</td></tr>
+<tr><td>PDF extraction</td><td>PyMuPDF</td></tr>
+<tr><td>Table extraction</td><td>pdfplumber</td></tr>
+<tr><td>Word extraction</td><td>python-docx</td></tr>
+<tr><td>Excel processing</td><td>Pandas / OpenPyXL</td></tr>
+<tr><td>Local OCR</td><td>Tesseract</td></tr>
+<tr><td>Cloud OCR</td><td>AWS Textract</td></tr>
+<tr><td>Semantic extraction</td><td>LLM</td></tr>
+<tr><td>Structured validation</td><td>Pydantic</td></tr>
+<tr><td>Document storage</td><td>S3</td></tr>
+<tr><td>Metadata storage</td><td>PostgreSQL</td></tr>
+<tr><td>Vector retrieval</td><td>pgvector or FAISS</td></tr>
+<tr><td>Job queue</td><td>Redis or SQS</td></tr>
+<tr><td>Progress streaming</td><td>SSE</td></tr>
+</tbody></table></div>
+<h2 id="s30-78"><span class="sec-num">30.78</span> Complete architecture</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                  USER UPLOAD
+                       ↓
+                  FastAPI API
+                       ↓
+            Authentication and Permissions
+                       ↓
+               File Validation
+                       ↓
+             Generate Document UUID
+                       ↓
+                 Content Hash
+                       │
+             ┌─────────┴─────────┐
+             ↓                   ↓
+      Existing Extraction     New Document
+             ↓                   ↓
+       Authorized Reuse       Raw Storage
+                                 ↓
+                          Processing Queue
+                                 ↓
+                      File Format Detection
+                                 │
+        ┌──────────┬─────────────┼───────────┐
+        ↓          ↓             ↓           ↓
+       PDF        DOCX         CSV/XLSX     Image
+        ↓          ↓             ↓           ↓
+    PyMuPDF    python-docx     Pandas       OCR
+        │          │             │           │
+        └──────────┴─────────────┴───────────┘
+                                 ↓
+                       Document Representation
+                                 ↓
+                       Document Classification
+                                 ↓
+                         Schema Selection
+                                 ↓
+                          LLM Extraction
+                                 ↓
+                          JSON Validation
+                                 ↓
+                        Business Validation
+                                 ↓
+                        Evidence Verification
+                                 │
+                     ┌───────────┴───────────┐
+                     ↓                       ↓
+                 Validated              Requires Review
+                     ↓
+                 PostgreSQL
+                     ↓
+           Search / Analytics / AI Reports</code></pre>
+</figure>

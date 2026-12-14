@@ -1,0 +1,47 @@
+[
+ {
+  "name": "MCP Python SDK",
+  "desc": "Official Python SDK for MCP servers and clients (FastMCP in v1, MCPServer in v2).",
+  "cat": "Python library"
+ },
+ {
+  "name": "psycopg",
+  "desc": "PostgreSQL driver for Python.",
+  "cat": "Python library"
+ },
+ {
+  "name": "PyYAML",
+  "desc": "YAML parser used to read SKILL.md frontmatter.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Pydantic",
+  "desc": "Validation library used for skill selection output.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Agent Skills",
+  "desc": "Portable directory format for packaging agent instructions.",
+  "cat": "Standard"
+ },
+ {
+  "name": "JSON-RPC",
+  "desc": "JSON remote procedure call protocol underlying MCP.",
+  "cat": "Protocol"
+ },
+ {
+  "name": "Django",
+  "desc": "Python web framework wrapped by an MCP adapter.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework wrapped by an MCP adapter.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "AWS Bedrock",
+  "desc": "Managed model and retrieval service used behind an MCP server.",
+  "cat": "Cloud service"
+ }
+]

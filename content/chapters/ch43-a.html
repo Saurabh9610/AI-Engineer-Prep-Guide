@@ -1,0 +1,228 @@
+<p>In the previous topics, we learned how to calculate business KPIs, perform EDA, generate charts using Plotly and build applications using Streamlit.</p>
+<p>Now we will understand how to design a <strong>production-grade interactive dashboard from end to end</strong>.</p>
+<p>This topic is particularly relevant to your AI Engineer interview because it combines Python development, database design, APIs, frontend development, AI agents, caching, real-time communication and business analytics.</p>
+<p>We will also relate these concepts to your LLM usage dashboard, judicial data processing, Contract Lifecycle Management and proposed AI Business Analyst project.</p>
+<div class="ch-part" id="c43-pa"><span class="ch-part-label">Part A</span> Dashboard Fundamentals</div>
+<h2 id="s43-1"><span class="sec-num">43.1</span> What is a dashboard?</h2>
+<p>A dashboard is a centralized visual interface that presents important information, performance indicators, trends and actionable insights.</p>
+<ul><li>What is currently happening?</li><li>How does performance compare with previous periods?</li><li>Are we achieving our targets?</li><li>Which areas require attention?</li><li>What should we investigate next?</li></ul>
+<p>A dashboard is not simply a collection of charts. It is a decision-support system.</p>
+<h2 id="s43-2"><span class="sec-num">43.2</span> Types of dashboards</h2>
+<div class="tbl"><table><thead><tr><th>Dashboard type</th><th>Purpose</th><th>Audience</th><th>Example</th></tr></thead><tbody><tr><td>Strategic</td><td>Long-term business performance</td><td>CEO, executives</td><td>Annual revenue and profitability</td></tr><tr><td>Operational</td><td>Current process performance</td><td>Operations teams</td><td>Document-processing status</td></tr><tr><td>Analytical</td><td>Detailed investigation</td><td>Analysts</td><td>Regional revenue analysis</td></tr><tr><td>Tactical</td><td>Department-level performance</td><td>Managers</td><td>Monthly sales targets</td></tr><tr><td>Financial</td><td>Financial health</td><td>Finance teams</td><td>Revenue, expenses and cash flow</td></tr><tr><td>Diagnostic</td><td>Investigate problems</td><td>Engineers and analysts</td><td>LLM failure analysis</td></tr><tr><td>Predictive</td><td>Anticipate future outcomes</td><td>Management</td><td>Revenue forecasts</td></tr><tr><td>Prescriptive</td><td>Support action selection</td><td>Decision-makers</td><td>Recommended resource allocation</td></tr></tbody></table></div>
+<h2 id="s43-3"><span class="sec-num">43.3</span> Strategic vs operational vs analytical dashboards</h2>
+<p>Focus: overall business performance and strategic objectives.</p>
+<p>Focus: current workload, failures and operational actions.</p>
+<p>Focus: investigate contributing factors and relationships.</p>
+<p>All three dashboards use information differently, even when they belong to the same organization.</p>
+<h2 id="s43-4"><span class="sec-num">43.4</span> Dashboard vs report</h2>
+<div class="tbl"><table><thead><tr><th>Dashboard</th><th>Report</th></tr></thead><tbody><tr><td>Interactive exploration</td><td>Structured presentation</td></tr><tr><td>Often updated frequently</td><td>Usually generated for a reporting period</td></tr><tr><td>Filters and drill-down</td><td>Fixed or predefined information</td></tr><tr><td>Supports continuous monitoring</td><td>Supports documentation and distribution</td></tr><tr><td>Web application</td><td>PDF, Excel, HTML or presentation</td></tr><tr><td>User-driven investigation</td><td>Predefined analytical narrative</td></tr></tbody></table></div>
+<p>A complete MIS system frequently provides both interactive dashboards and scheduled downloadable reports.</p>
+<div class="ch-part" id="c43-pb"><span class="ch-part-label">Part B</span> Dashboard Requirement Gathering</div>
+<h2 id="s43-5"><span class="sec-num">43.5</span> How do you understand dashboard requirements?</h2>
+<p>Before writing code, understand the decisions the dashboard needs to support.</p>
+<p>Suppose management asks you to build an LLM usage dashboard.</p>
+<div class="tbl"><table><thead><tr><th>Requirement</th><th>Example</th></tr></thead><tbody><tr><td>Business objective</td><td>Monitor inference expenditure</td></tr><tr><td>Target audience</td><td>Super admin and finance team</td></tr><tr><td>Data sources</td><td>Provider usage logs and PostgreSQL</td></tr><tr><td>KPIs</td><td>Input tokens, output tokens, RPM, TPM and cost</td></tr><tr><td>Dimensions</td><td>Model, module, organization and user</td></tr><tr><td>Time granularity</td><td>Hourly, daily, monthly and yearly</td></tr><tr><td>Data freshness</td><td>Updated every minute</td></tr><tr><td>Filters</td><td>Date range, model and organization</td></tr><tr><td>Alerts</td><td>Abnormal usage or quota exhaustion</td></tr><tr><td>Authorization</td><td>Organization-specific or super-admin access</td></tr><tr><td>Export</td><td>Excel and PDF</td></tr><tr><td>AI capabilities</td><td>Explain usage spikes and cost changes</td></tr></tbody></table></div>
+<h2 id="s43-6"><span class="sec-num">43.6</span> Functional vs non-functional requirements</h2>
+<div class="tbl"><table><thead><tr><th>Functional requirements</th><th>Non-functional requirements</th></tr></thead><tbody><tr><td>Display revenue</td><td>Dashboard response time</td></tr><tr><td>Filter by department</td><td>Scalability</td></tr><tr><td>Export an Excel report</td><td>Security</td></tr><tr><td>Display AI insights</td><td>Availability</td></tr><tr><td>Drill down into records</td><td>Maintainability</td></tr><tr><td>Show real-time status</td><td>Data consistency</td></tr><tr><td>Configure alerts</td><td>Accessibility</td></tr></tbody></table></div>
+<p>For example, displaying hourly token consumption is a functional requirement. Loading that information within two seconds for a specified workload is a non-functional requirement.</p>
+<h2 id="s43-7"><span class="sec-num">43.7</span> Define a KPI contract</h2>
+<p>A KPI contract documents exactly how a metric should behave.</p>
+<pre class="code" data-lang="json"><code>{
+  "metric_id": "processing_success_rate",
+  "display_name": "Processing Success Rate",
+  "numerator": "successful_terminal_jobs",
+  "denominator": "successful_and_failed_jobs",
+  "unit": "percentage",
+  "aggregation": "ratio_of_sums",
+  "direction": "higher_is_better",
+  "target": 98,
+  "timezone": "Asia/Kolkata",
+  "zero_denominator": null
+}</code></pre>
+<p>This prevents different dashboards from calculating the same metric differently.</p>
+<p>A metric contract should also specify exclusions, reporting grain, data ownership and versioning.</p>
+<div class="ch-part" id="c43-pc"><span class="ch-part-label">Part C</span> Dashboard System Architecture</div>
+<h2 id="s43-8"><span class="sec-num">43.8</span> End-to-end dashboard architecture</h2>
+<p>A production dashboard usually consists of several independent layers.</p>
+<p>Next.js / React / Streamlit / DashKPI cards, charts, filters, tables and AI chat</p>
+<p>FastAPI / Django / API GatewayAuthentication, RBAC, validation and rate limiting</p>
+<p>Each layer has a separate responsibility, making the application easier to maintain, test and scale.</p>
+<h2 id="s43-9"><span class="sec-num">43.9</span> Monolithic vs microservice dashboard architecture</h2>
+<div class="tbl"><table><thead><tr><th>Monolithic</th><th>Microservice</th></tr></thead><tbody><tr><td>UI and analytics in one application</td><td>Separate services</td></tr><tr><td>Easier initial development</td><td>Greater architectural flexibility</td></tr><tr><td>Simpler deployment</td><td>More deployment complexity</td></tr><tr><td>Suitable for smaller applications</td><td>Suitable for independently scalable workloads</td></tr><tr><td>Example: Streamlit with Pandas</td><td>Next.js + Django + FastAPI + Redis</td></tr></tbody></table></div>
+<p>For your AI Business Analyst portfolio project, a modular monolithic application is sufficient initially.</p>
+<p>For your existing legal SaaS platform, the separate Django and FastAPI architecture provides more flexibility for independently scaling AI workloads.</p>
+<h2 id="s43-10"><span class="sec-num">43.10</span> Client-side vs server-side processing</h2>
+<p>Suppose a database contains 10 million transaction records.</p>
+<p><strong>Client-side processing:</strong> Retrieve all records, send them to the browser and perform filtering and aggregation using JavaScript.</p>
+<p><strong>Server-side processing:</strong> Apply filters and calculate aggregates using PostgreSQL or Python, then send only the required results.</p>
+<div class="tbl"><table><thead><tr><th>Client-side</th><th>Server-side</th></tr></thead><tbody><tr><td>Suitable for small datasets</td><td>Suitable for large datasets</td></tr><tr><td>Fast local interactions</td><td>Reduced network transfer</td></tr><tr><td>Increased browser memory usage</td><td>Backend processing overhead</td></tr><tr><td>Data is exposed to browser</td><td>Greater control over returned information</td></tr><tr><td>Limited by client hardware</td><td>Independently scalable infrastructure</td></tr></tbody></table></div>
+<p>A hybrid approach is often ideal: server-side aggregation with client-side chart rendering and lightweight interactions.</p>
+<div class="ch-part" id="c43-pd"><span class="ch-part-label">Part D</span> Dashboard UI/UX Design</div>
+<h2 id="s43-11"><span class="sec-num">43.11</span> Visual hierarchy</h2>
+<p>Important information should appear before supporting details.</p>
+<p>A typical executive dashboard follows this structure:</p>
+<h3>Executive Dashboard</h3>
+<p>Key findings, potential issues and recommended investigations.</p>
+<p>The recommended hierarchy is global filters, primary KPIs, historical trends, supporting visualizations, insights and detailed records.</p>
+<h2 id="s43-12"><span class="sec-num">43.12</span> Important dashboard design principles</h2>
+<div class="tbl"><table><thead><tr><th>Principle</th><th>Implementation</th></tr></thead><tbody><tr><td>Clarity</td><td>Use understandable metric names</td></tr><tr><td>Consistency</td><td>Maintain common colors and formatting</td></tr><tr><td>Visual hierarchy</td><td>Prioritize important KPIs</td></tr><tr><td>Accessibility</td><td>Use labels in addition to colors</td></tr><tr><td>Responsiveness</td><td>Support different screen sizes</td></tr><tr><td>Actionability</td><td>Highlight problems requiring investigation</td></tr><tr><td>Context</td><td>Include targets and historical comparisons</td></tr><tr><td>Transparency</td><td>Display data sources and freshness</td></tr><tr><td>Simplicity</td><td>Avoid unnecessary charts</td></tr><tr><td>Accuracy</td><td>Display verified calculations</td></tr></tbody></table></div>
+<h2 id="s43-13"><span class="sec-num">43.13</span> RAG status indicators</h2>
+<p>In business dashboards, RAG can also mean <strong>Red, Amber and Green</strong>. This is unrelated to Retrieval-Augmented Generation.</p>
+<p>For example:</p>
+<div class="tbl"><table><thead><tr><th>Target achievement</th><th>Status</th></tr></thead><tbody><tr><td>100% or above</td><td>On target</td></tr><tr><td>75% to below 100%</td><td>Needs attention</td></tr><tr><td>Below 75%</td><td>Critical</td></tr></tbody></table></div>
+<p>These thresholds are illustrative and should be configurable according to business requirements.</p>
+<pre class="code" data-lang="python"><code>def performance_status(
+    actual,
+    target,
+    warning_threshold=75):
+    if target &lt;= 0:
+        return "unavailable"
+    achievement = actual / target * 100
+    if achievement &gt;= 100:
+        return "on_target"
+    if achievement &gt;= warning_threshold:
+        return "warning"
+    return "critical"</code></pre>
+<p>For metrics such as failure rate, latency and expenditure, lower values may be preferable. The status logic must account for metric direction.</p>
+<div class="ch-part" id="c43-pe"><span class="ch-part-label">Part E</span> Filters and Interactive Analytics</div>
+<h2 id="s43-14"><span class="sec-num">43.14</span> Global filters</h2>
+<p>Global filters apply to multiple dashboard components simultaneously.</p>
+<p>Examples include reporting date range, organization, region, department, AI model, application module and document type.</p>
+<p>Consider a super-admin dashboard containing:</p>
+<pre class="code" data-lang="text"><code>Global filters:
+    Organization: Organization A
+    Model: Claude
+    Period: November 2026
+
+Affected components:
+    Total requests
+    Input tokens
+    Output tokens
+    Average latency
+    Total cost
+    Daily usage chart
+    Module breakdown</code></pre>
+<p>All applicable components should reflect the same filter context.</p>
+<h2 id="s43-15"><span class="sec-num">43.15</span> Local filters</h2>
+<p>Local filters affect only a specific visualization.</p>
+<p>For example, the entire dashboard may display November data, while a latency chart has a local filter allowing users to choose P50, P95 or P99.</p>
+<p>Global filters establish the analytical context. Local filters provide component-specific customization.</p>
+<h2 id="s43-16"><span class="sec-num">43.16</span> Cascading filters</h2>
+<p>Cascading filters change available options based on another selection.</p>
+<p>For example:</p>
+<pre class="code" data-lang="text"><code>Country
+   ↓
+State
+   ↓
+City
+   ↓
+Branch</code></pre>
+<p>For your judicial data platform:</p>
+<h3>Cascading judicial filters</h3>
+<p>Authority categoryHigh Courts</p>
+<p>Court or authorityBombay High Court</p>
+<p>Selected analytical context</p>
+<p><strong>High Courts / Bombay High Court</strong></p>
+<p>The second filter automatically changes when the first filter changes. Options are illustrative.</p>
+<p>In production, available filter values should also respect the user's permissions.</p>
+<h2 id="s43-17"><span class="sec-num">43.17</span> Cross-filtering</h2>
+<p>Cross-filtering occurs when selecting information in one visualization filters other components.</p>
+<p>Suppose a user clicks Interact in a module-wise usage chart.</p>
+<p>The dashboard automatically updates:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>New information</th></tr></thead><tbody><tr><td>Total requests</td><td>Interact requests</td></tr><tr><td>Cost chart</td><td>Interact expenditure</td></tr><tr><td>Latency chart</td><td>Interact latency</td></tr><tr><td>User table</td><td>Users interacting with documents</td></tr><tr><td>Error chart</td><td>Interact-specific failures</td></tr></tbody></table></div>
+<p>Cross-filtering allows users to investigate information without repeatedly configuring independent filters.</p>
+<h2 id="s43-18"><span class="sec-num">43.18</span> Drill-down vs drill-up vs drill-through</h2>
+<div class="tbl"><table><thead><tr><th>Interaction</th><th>Meaning</th><th>Example</th></tr></thead><tbody><tr><td>Drill-down</td><td>Navigate to finer granularity</td><td>Year → Month → Day</td></tr><tr><td>Drill-up</td><td>Return to higher aggregation</td><td>Day → Month → Year</td></tr><tr><td>Drill-through</td><td>Access underlying detailed records</td><td>Monthly revenue → Individual invoices</td></tr><tr><td>Cross-filtering</td><td>Filter other visualizations</td><td>Click West → Update all relevant charts</td></tr></tbody></table></div>
+<h3>Interactive drill-down demonstration</h3>
+<h3>Revenue drill-down explorer</h3>
+<p>2026₹85LClick the year, then a month, to explore increasingly detailed information. The sample contains October and November only.</p>
+<div class="ch-part" id="c43-pf"><span class="ch-part-label">Part F</span> Dashboard State Management</div>
+<h2 id="s43-19"><span class="sec-num">43.19</span> What is dashboard state?</h2>
+<p>Dashboard state represents the current configuration and information associated with the user's interaction.</p>
+<pre class="code" data-lang="json"><code>{
+  "filters": {
+    "organization": "ORG101",
+    "region": "West",
+    "start_date": "2026-11-01",
+    "end_date": "2026-12-01"
+  },
+  "selected_metric": "revenue",
+  "granularity": "day",
+  "selected_tab": "financial",
+  "sort_order": "descending",
+  "current_page": 1
+}</code></pre>
+<h2 id="s43-20"><span class="sec-num">43.20</span> Types of frontend state</h2>
+<div class="tbl"><table><thead><tr><th>State type</th><th>Example</th><th>Storage</th></tr></thead><tbody><tr><td>Local UI state</td><td>Open modal</td><td>React <code>useState</code></td></tr><tr><td>Global UI state</td><td>Dashboard filters</td><td>Context, Zustand or Redux</td></tr><tr><td>Server state</td><td>API response data</td><td>TanStack Query</td></tr><tr><td>URL state</td><td>Selected date range</td><td>URL search parameters</td></tr><tr><td>Persistent preferences</td><td>Default dashboard layout</td><td>Database or local storage</td></tr><tr><td>Session state</td><td>Current conversation</td><td>Session storage or backend</td></tr></tbody></table></div>
+<h2 id="s43-21"><span class="sec-num">43.21</span> Why store filters in the URL?</h2>
+<p>Example:</p>
+<pre class="code" data-lang="text"><code>/dashboard?region=West&amp;month=2026-11&amp;metric=revenue</code></pre>
+<p>Benefits include bookmarking analytical views, sharing reproducible dashboard links, browser navigation and restoring filters after refresh.</p>
+<p>Sensitive information should not be included in URLs.</p>
+<h2 id="s43-22"><span class="sec-num">43.22</span> React dashboard filter state</h2>
+<pre class="code" data-lang="python"><code>type DashboardFilters = {
+  startDate: string;
+  endDate: string;
+  region: string;
+};
+
+const [filters, setFilters] =
+  useState&lt;DashboardFilters&gt;({
+    startDate: "2026-11-01",
+    endDate: "2026-12-01",
+    region: "All"
+  });</code></pre>
+<pre class="code" data-lang="text"><code>setFilters(previous =&gt; ({
+  ...previous,
+  region: "West"
+}));</code></pre>
+<h2 id="s43-23"><span class="sec-num">43.23</span> Server-state management with TanStack Query</h2>
+<pre class="code" data-lang="python"><code>import { useQuery } from "@tanstack/react-query";
+
+const { data, isPending, error } = useQuery({
+  queryKey: [
+    "dashboard",
+    organizationId,
+    filters
+  ],
+
+  queryFn: async ({ signal }) =&gt; {
+    const params = new URLSearchParams({
+      start_date: filters.startDate,
+      end_date: filters.endDate,
+      region: filters.region
+    });
+
+    const response = await fetch(
+      `/api/dashboard/overview?${params}`,
+      { signal }
+    );
+
+    if (!response.ok) {
+      throw new Error("Dashboard request failed");
+    }
+
+    return response.json();
+  },
+
+  staleTime: 60_000
+});</code></pre>
+<p>TanStack Query uses query keys to distinguish cached results and track query dependencies. Include variables that change the requested data in the query key. </p>
+<p>The backend must independently verify the authenticated organization and user permissions.</p>
+<h2 id="s43-24"><span class="sec-num">43.24</span> Debouncing vs throttling</h2>
+<p>These concepts help prevent excessive dashboard API calls.</p>
+<div class="tbl"><table><thead><tr><th>Debouncing</th><th>Throttling</th></tr></thead><tbody><tr><td>Wait until activity stops</td><td>Limit execution frequency</td></tr><tr><td>Useful for text search</td><td>Useful for continuous scrolling</td></tr><tr><td>Example: Search after 300 ms of inactivity</td><td>Example: Update at most once per second</td></tr></tbody></table></div>
+<p>User input events</p>
+<p>Debounced requests</p>
+<p>Throttled requests</p>
+<p>Conceptual event timing. Debouncing waits for a quiet period; throttling limits the request rate.</p>
+<p>For an AI search interface, debouncing may reduce unnecessary retrieval queries, while an explicit submit action is often preferable for expensive LLM requests.</p>
+<div class="ch-part" id="c43-pg"><span class="ch-part-label">Part G</span> Dashboard API Design</div>
+<h2 id="s43-25"><span class="sec-num">43.25</span> Important dashboard endpoints</h2>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr></thead><tbody><tr><td>GET</td><td><code>/dashboard/overview</code></td><td>Executive KPIs</td></tr><tr><td>GET</td><td><code>/dashboard/trends</code></td><td>Historical metric values</td></tr><tr><td>GET</td><td><code>/dashboard/breakdown</code></td><td>Grouped analytical data</td></tr><tr><td>GET</td><td><code>/dashboard/filters</code></td><td>Authorized filter options</td></tr><tr><td>GET</td><td><code>/dashboard/records</code></td><td>Paginated detailed records</td></tr><tr><td>GET</td><td><code>/dashboard/alerts</code></td><td>Important business exceptions</td></tr><tr><td>POST</td><td><code>/dashboard/analyze</code></td><td>AI-powered analysis</td></tr><tr><td>POST</td><td><code>/reports</code></td><td>Submit report-generation job</td></tr><tr><td>GET</td><td><code>/reports/{id}</code></td><td>Retrieve report status</td></tr><tr><td>GET</td><td><code>/dashboard/events</code></td><td>Real-time status updates</td></tr></tbody></table></div>
+<h2 id="s43-26"><span class="sec-num">43.26</span> Single API vs multiple APIs</h2>
+<p>Suppose a dashboard contains four KPI cards and six charts.</p>
+<div class="tbl"><table><thead><tr><th>Single overview API</th><th>Separate component APIs</th></tr></thead><tbody><tr><td>Fewer network requests</td><td>Independent component loading</td></tr><tr><td>Easier snapshot consistency</td><td>Independent caching policies</td></tr><tr><td>Larger response</td><td>Smaller individual responses</td></tr><tr><td>One slow calculation may delay everything</td><td>Individual failures can be isolated</td></tr></tbody></table></div>
+<p>A practical hybrid design uses one API for primary KPIs and independent endpoints for expensive charts, drill-through records and AI analysis.</p>
+<p>This avoids both excessive network requests and unnecessarily large responses.</p>
+

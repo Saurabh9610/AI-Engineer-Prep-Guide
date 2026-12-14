@@ -1,0 +1,212 @@
+[
+ {
+  "term": "Time complexity",
+  "aliases": [],
+  "def": "How an algorithm's computational work grows with input size.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Space complexity",
+  "aliases": [],
+  "def": "How an algorithm's memory requirements grow with input size.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Reference counting",
+  "aliases": [],
+  "def": "Tracking references to objects to support object lifetime management.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Garbage collection",
+  "aliases": [],
+  "def": "Automatic reclamation of eligible unreachable objects.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Circular reference",
+  "aliases": [],
+  "def": "Objects indirectly or directly referencing each other in a cycle.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Memory leak",
+  "aliases": [],
+  "def": "Unnecessary memory retention that is not properly released.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Profiling",
+  "aliases": [],
+  "def": "Measuring application resource usage and execution behaviour.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "cProfile",
+  "aliases": [],
+  "def": "Python's function-level deterministic profiler.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Timeit",
+  "aliases": [],
+  "def": "A tool for benchmarking small code operations.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Tracemalloc",
+  "aliases": [],
+  "def": "A module for tracing Python memory allocations.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "RSS",
+  "aliases": [],
+  "def": "Resident physical memory associated with a process.",
+  "ref": "s33-1",
+  "cs": true
+ },
+ {
+  "term": "Psutil",
+  "aliases": [],
+  "def": "A library for monitoring process and system resources.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Vectorization",
+  "aliases": [],
+  "def": "Performing operations on collections using optimized implementations.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Memoization",
+  "aliases": [],
+  "def": "Caching function results based on inputs.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "LRU",
+  "aliases": [],
+  "def": "Least Recently Used cache eviction.",
+  "ref": "s33-1",
+  "cs": true
+ },
+ {
+  "term": "TTL",
+  "aliases": [],
+  "def": "Time to Live for a cached entry.",
+  "ref": "s33-1",
+  "cs": true
+ },
+ {
+  "term": "Cache invalidation",
+  "aliases": [],
+  "def": "Preventing reuse of outdated cached information.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Cache stampede",
+  "aliases": [],
+  "def": "Multiple requests simultaneously recomputing an expired result.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Memory mapping",
+  "aliases": [],
+  "def": "Mapping file contents into virtual memory for suitable access.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Numba",
+  "aliases": [],
+  "def": "A JIT compiler for supported Python numerical workloads.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Cython",
+  "aliases": [],
+  "def": "A technology for compiling Python-like code into native extensions.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "GIL",
+  "aliases": [],
+  "def": "A mechanism limiting simultaneous Python bytecode execution in conventional CPython interpreters.",
+  "ref": "s33-1",
+  "cs": true
+ },
+ {
+  "term": "Amdahl's Law",
+  "aliases": [],
+  "def": "A theoretical model describing speedup limits from parallelization.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "TTFT",
+  "aliases": [],
+  "def": "Time to first token.",
+  "ref": "s33-1",
+  "cs": true
+ },
+ {
+  "term": "KV cache",
+  "aliases": [],
+  "def": "Stored attention key/value representations reused during LLM generation.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Quantization",
+  "aliases": [],
+  "def": "Representing model values using reduced numerical precision.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Continuous batching",
+  "aliases": [],
+  "def": "Dynamically scheduling multiple active inference requests together.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Load testing",
+  "aliases": [],
+  "def": "Evaluating performance under representative workload demand.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "Soak testing",
+  "aliases": [],
+  "def": "Testing sustained workloads to identify long-term problems.",
+  "ref": "s33-1",
+  "cs": false
+ },
+ {
+  "term": "P95 latency",
+  "aliases": [],
+  "def": "The 95th percentile of measured request durations.",
+  "ref": "s33-1",
+  "cs": false
+ }
+]

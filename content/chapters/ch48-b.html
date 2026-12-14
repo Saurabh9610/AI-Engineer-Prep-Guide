@@ -1,0 +1,377 @@
+<h2 id="s48-35"><span class="sec-num">48.35</span> Hybrid architecture</h2>
+<figure class="fig"><ol class="flow"><li><strong>Business question</strong><br>Intent classification and query planning</li><li><strong>Structured analytics</strong><br>SQL, approved metrics and business records</li><li><strong>Document intelligence</strong><br>RAG, clause extraction and citations</li><li><strong>Evidence integration and validation</strong><br>Combine and verify structured and document evidence</li><li><strong>Grounded answer</strong><br>Answer with supporting sources</li></ol></figure>
+<p>This architecture connects your existing document Interact experience with structured business analytics.</p>
+<p>For questions requiring exhaustive analysis of every qualifying document, use per-document processing or validated pre-extracted fields. A single top-K RAG query cannot establish completeness across an entire document collection.</p>
+<h2 id="s48-36"><span class="sec-num">48.36</span> Document processing pipeline</h2>
+<div class="tbl"><table><thead><tr><th>Stage</th><th>Technology</th></tr></thead><tbody><tr><td>File upload</td><td>FastAPI and S3</td></tr><tr><td>File identity</td><td>UUID and SHA-256</td></tr><tr><td>Native PDF extraction</td><td>PyMuPDF or pdfplumber</td></tr><tr><td>Scanned PDF processing</td><td>OCR</td></tr><tr><td>Text normalization</td><td>Python</td></tr><tr><td>Chunking</td><td>Document-aware splitters</td></tr><tr><td>Embedding generation</td><td>Local or cloud embedding model</td></tr><tr><td>Vector indexing</td><td>pgvector or vector database</td></tr><tr><td>Retrieval</td><td>Hybrid search</td></tr><tr><td>Reranking</td><td>Cross-encoder or suitable reranker</td></tr><tr><td>Structured extraction</td><td>LLM and Pydantic</td></tr><tr><td>Citation generation</td><td>Source and page metadata</td></tr></tbody></table></div>
+<div class="ch-part" id="c48-pk"><span class="ch-part-label">Part K</span> Dashboard and Business Analytics</div>
+<h2 id="s48-37"><span class="sec-num">48.37</span> Executive dashboard requirements</h2>
+<p>The executive dashboard should present the most important business information without requiring a user to ask a question.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">October</th><th class="num">November</th><th>Change</th></tr></thead><tbody><tr><td>Revenue</td><td class="num">₹50L</td><td class="num">₹35L</td><td>-30%</td></tr><tr><td>Expenses</td><td class="num">₹30L</td><td class="num">₹31L</td><td>+3.33%</td></tr><tr><td>Profit</td><td class="num">₹20L</td><td class="num">₹4L</td><td>-80%</td></tr><tr><td>Profit margin</td><td class="num">40%</td><td class="num">11.43%</td><td>-28.57 pp</td></tr><tr><td>Orders</td><td class="num">2,500</td><td class="num">1,750</td><td>-30%</td></tr><tr><td>Average order value</td><td class="num">₹2,000</td><td class="num">₹2,000</td><td>0%</td></tr><tr><td>Sales target</td><td class="num">₹52L</td><td class="num">₹55L</td><td>+5.77%</td></tr><tr><td>Target achievement</td><td class="num">96.15%</td><td class="num">63.64%</td><td>-32.52 pp</td></tr></tbody></table></div>
+<h2 id="s48-38"><span class="sec-num">48.38</span> Required analytical views</h2>
+<div class="tbl"><table><thead><tr><th>Dashboard</th><th>Information</th></tr></thead><tbody><tr><td>Financial</td><td>Revenue, expenses, profit and margins</td></tr><tr><td>Sales</td><td>Orders, targets, conversion and regional performance</td></tr><tr><td>Customer</td><td>Acquisition, retention, churn and recurring revenue</td></tr><tr><td>Operations</td><td>Throughput, backlog, cycle time and failures</td></tr><tr><td>AI usage</td><td>Tokens, requests, inference cost and latency</td></tr><tr><td>Data quality</td><td>Missing values, duplicates and ingestion errors</td></tr><tr><td>Predictive</td><td>Forecasts, uncertainty and capacity projections</td></tr><tr><td>Management</td><td>Prioritized insights and proposed actions</td></tr></tbody></table></div>
+<h2 id="s48-39"><span class="sec-num">48.39</span> Dashboard design principles</h2>
+<p>Keep primary KPIs at the top, support global and cascading filters, allow drill-down and drill-through, show reporting periods and data freshness, and maintain consistent metric definitions.</p>
+<p>Retrieve summarized data from the backend instead of transferring millions of transactions to the browser.</p>
+<p>Load expensive AI-generated explanations independently so that the dashboard remains useful even when the LLM provider is unavailable.</p>
+<div class="ch-part" id="c48-pl"><span class="ch-part-label">Part L</span> Automated Business Insight Engine</div>
+<h2 id="s48-40"><span class="sec-num">48.40</span> Detect important findings automatically</h2>
+<p>The business insight engine should run periodically or whenever relevant data changes.</p>
+<pre class="code" data-lang="python"><code>def detect_insights(current, previous):
+    insights = []
+
+    if previous["revenue"] &gt; 0:
+        growth = (
+            current["revenue"]
+            - previous["revenue"]
+        ) / previous["revenue"] * 100
+
+        if growth &lt; -10:
+            insights.append({
+                "type": "revenue_decline",
+                "value": growth,
+                "severity": "high"
+            })
+
+    margin = current["profit_margin"]
+
+    if margin is not None and margin &lt; 15:
+        insights.append({
+            "type": "low_margin",
+            "value": margin,
+            "severity": "high"
+        })
+
+    return insights</code></pre>
+<p>This lightweight detector does not require an LLM.</p>
+<p>The AI agent is invoked only when deeper investigation or a more complex explanation is necessary.</p>
+<h2 id="s48-41"><span class="sec-num">48.41</span> Proactive investigation workflow</h2>
+<pre class="code" data-lang="text"><code>New analytical snapshot
+        ↓
+Calculate approved KPIs
+        ↓
+Run lightweight detectors
+        ↓
+Significant change?
+   ├─ No  → Record monitoring result
+   └─ Yes → Check duplicate alerts and cooldown
+                 ↓
+            Trigger AI investigation
+                 ↓
+            Retrieve verified evidence
+                 ↓
+            Validate and rank insights
+                 ↓
+            Publish authorized notification</code></pre>
+<h2 id="s48-42"><span class="sec-num">48.42</span> Example automated insight</h2>
+<p><strong>Significant profitability decline</strong></p>
+<p>November 2026 · Financial performance · High priority</p>
+<div class="tbl"><table><thead><tr><th>Measure</th><th class="num">Value</th></tr></thead><tbody><tr><td>Profit decline</td><td class="num">80%</td></tr><tr><td>Financial impact</td><td class="num">₹16L</td></tr></tbody></table></div>
+<p><strong>Verified contributing factors</strong></p>
+<div class="tbl"><table><thead><tr><th>Factor</th><th class="num">Amount</th></tr></thead><tbody><tr><td>Revenue reduction</td><td class="num">₹15L</td></tr><tr><td>Expense increase</td><td class="num">₹1L</td></tr></tbody></table></div>
+<p><strong>Recommended investigation</strong></p>
+<p>Prioritize West region's declining order volume and increased operating expenses.</p>
+<p>Limitation: customer-level activity and marketing information are required to establish the underlying causes.</p>
+<h2 id="s48-43"><span class="sec-num">48.43</span> Structured insight storage</h2>
+<pre class="code" data-lang="json"><code>{
+  "insight_id": "INS-101",
+  "type": "profit_decline",
+  "severity": "high",
+  "reporting_period": "2026-11",
+  "observations": {
+    "profit_change_pct": -80,
+    "revenue_change_lakh": -15,
+    "expense_change_lakh": 1
+  },
+  "evidence_ids": [
+    "KPI-OCT-001",
+    "KPI-NOV-001"
+  ],
+  "recommended_investigations": [
+    "Analyze regional order volumes",
+    "Review West operating expenses"
+  ],
+  "status": "validated"
+}</code></pre>
+<p>Store observations separately from hypotheses, recommendations and workflow execution status.</p>
+<div class="ch-part" id="c48-pm"><span class="ch-part-label">Part M</span> Predictive Analytics and Anomaly Detection</div>
+<h2 id="s48-44"><span class="sec-num">48.44</span> Forecasting service</h2>
+<p>The predictive engine should support:</p>
+<div class="tbl"><table><thead><tr><th>Business requirement</th><th>Forecast</th></tr></thead><tbody><tr><td>Financial planning</td><td>Monthly revenue and expenses</td></tr><tr><td>Inventory management</td><td>Future demand</td></tr><tr><td>Customer management</td><td>Churn probability</td></tr><tr><td>AI usage management</td><td>Daily and monthly token consumption</td></tr><tr><td>Infrastructure planning</td><td>CPU, memory and request volume</td></tr><tr><td>Document processing</td><td>Workload and completion estimates</td></tr></tbody></table></div>
+<p>Start with naive, seasonal naive, exponential smoothing and ARIMA baselines. Introduce machine learning or pretrained forecasting models if backtesting demonstrates a measurable advantage.</p>
+<h2 id="s48-45"><span class="sec-num">48.45</span> Forecasting tool interface</h2>
+<pre class="code" data-lang="python"><code>from pydantic import BaseModel, Field
+from typing import Literal
+
+class ForecastRequest(BaseModel):
+    metric: Literal[
+        "revenue",
+        "expenses",
+        "token_usage",
+        "document_volume"
+    ]
+
+    frequency: Literal[
+        "daily",
+        "weekly",
+        "monthly"
+    ]
+
+    horizon: int = Field(
+        ge=1,
+        le=90
+    )</code></pre>
+<p>The service retrieves authorized historical observations, validates their frequency and completeness, selects an approved model and generates predictions.</p>
+<p>The LLM communicates those predictions rather than inventing future values.</p>
+<h2 id="s48-46"><span class="sec-num">48.46</span> Forecast visualization</h2>
+<div class="tbl"><table><thead><tr><th>Series</th><th>Description</th></tr></thead><tbody><tr><td>Historical revenue (₹L)</td><td>Observed monthly revenue from June to November</td></tr><tr><td>Forecast revenue (₹L)</td><td>Projected revenue for December, January '27 and February</td></tr></tbody></table></div>
+<p>Illustrative forecast and uncertainty ranges, not results from a trained model.</p>
+<h2 id="s48-47"><span class="sec-num">48.47</span> Anomaly monitoring</h2>
+<p>Different metrics require different detection strategies.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Suggested detector</th></tr></thead><tbody><tr><td>Revenue</td><td>Seasonal forecast residuals</td></tr><tr><td>Daily inference cost</td><td>Rolling Z-score and forecast residuals</td></tr><tr><td>Request latency</td><td>Contextual regression residuals</td></tr><tr><td>Multivariate request behavior</td><td>Isolation Forest</td></tr><tr><td>Failure rate</td><td>Business threshold and statistical baseline</td></tr><tr><td>Processing backlog</td><td>Capacity model</td></tr><tr><td>Structural usage changes</td><td>Change-point detection</td></tr><tr><td>Customer activity</td><td>Behavioral and churn models</td></tr></tbody></table></div>
+<p>Use appropriate segmentation. A long legal-document analysis request should not necessarily be compared against a short general question.</p>
+<h2 id="s48-48"><span class="sec-num">48.48</span> Model lifecycle</h2>
+<pre class="code" data-lang="text"><code>Historical data
+      ↓
+Feature engineering
+      ↓
+Candidate models
+      ↓
+Chronological backtesting
+      ↓
+Model selection and approval
+      ↓
+Versioned model deployment
+      ↓
+Forecast generation
+      ↓
+Compare against actual results
+      ↓
+Drift detection and reviewed retraining</code></pre>
+<p>This is where traditional MLOps and GenAI engineering work together.</p>
+<div class="ch-part" id="c48-pn"><span class="ch-part-label">Part N</span> Decision Support and Scenario Planning</div>
+<div class="qa-toolbar"></div>
+<h2 id="s48-49"><span class="sec-num">48.49</span> What-if simulation engine</h2>
+<p>Management might ask:</p>
+<p>"What would happen to profitability if revenue increases by 15% and operating expenses decrease by 5%?"</p>
+<p>The system should perform a deterministic calculation.</p>
+<pre class="code" data-lang="python"><code>from decimal import Decimal
+
+def simulate_profit(
+    revenue,
+    expenses,
+    revenue_growth_pct,
+    expense_reduction_pct
+):
+    revenue = Decimal(str(revenue))
+    expenses = Decimal(str(expenses))
+
+    growth = (
+        Decimal(str(revenue_growth_pct))
+        / 100
+    )
+
+    reduction = (
+        Decimal(str(expense_reduction_pct))
+        / 100
+    )
+
+    new_revenue = revenue * (1 + growth)
+    new_expenses = expenses * (1 - reduction)
+
+    return {
+        "revenue": new_revenue,
+        "expenses": new_expenses,
+        "profit": new_revenue - new_expenses
+    }</code></pre>
+<h2 id="s48-50"><span class="sec-num">48.50</span> Interactive decision-support simulator</h2>
+<h3>Business recovery simulator</h3>
+<p>Baseline: ₹35L revenue, ₹31L expenses and ₹4L profit.</p>
+<div class="tbl"><table><thead><tr><th>Input</th><th class="num">Value</th></tr></thead><tbody><tr><td>Revenue growth</td><td class="num">15%</td></tr><tr><td>Expense reduction</td><td class="num">5%</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Baseline</th><th class="num">Scenario</th></tr></thead><tbody><tr><td>Revenue</td><td class="num">₹35L</td><td class="num">₹40.25L</td></tr><tr><td>Expenses</td><td class="num">₹31L</td><td class="num">₹29.45L</td></tr><tr><td>Profit</td><td class="num">₹4L</td><td class="num">₹10.80L</td></tr><tr><td>Profit margin</td><td class="num">11.43%</td><td class="num">26.83%</td></tr></tbody></table></div>
+<p>Estimated profit change: +₹6.80 lakh.</p>
+<p>Scenario analysis, not a forecast. Assumes independent changes in revenue and expenses and excludes additional implementation costs. Bars show absolute magnitude.</p>
+<h2 id="s48-51"><span class="sec-num">48.51</span> Human approval workflow</h2>
+<p>The AI can prepare a recommendation, but the application determines whether the proposed operation requires authorization.</p>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Execution policy</th></tr></thead><tbody><tr><td>Calculate KPIs</td><td>Automatic</td></tr><tr><td>Identify anomaly</td><td>Automatic</td></tr><tr><td>Generate report preview</td><td>Automatic</td></tr><tr><td>Send approved scheduled report</td><td>Preauthorized</td></tr><tr><td>Create investigation proposal</td><td>Automatic</td></tr><tr><td>Assign tasks to employees</td><td>Based on delegated permissions</td></tr><tr><td>Increase infrastructure spending</td><td>Budget policy and approval</td></tr><tr><td>Modify subscription plans</td><td>Explicit authorization</td></tr><tr><td>Modify production records</td><td>Strict change controls</td></tr></tbody></table></div>
+<p>Approval should be tied to the exact action arguments, authorized reviewer, expiry time and current workflow state.</p>
+<p>This prevents an agent from changing a proposed action after receiving approval.</p>
+<div class="ch-part" id="c48-po"><span class="ch-part-label">Part O</span> Workflow Automation Engine</div>
+<h2 id="s48-52"><span class="sec-num">48.52</span> What is a workflow?</h2>
+<p>A workflow is a structured sequence of tasks that executes in response to a trigger.</p>
+<p>A complete workflow consists of:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Example</th></tr></thead><tbody><tr><td>Trigger</td><td>Every Monday at 9 AM</td></tr><tr><td>Input</td><td>Previous week's financial records</td></tr><tr><td>Action</td><td>Calculate business KPIs</td></tr><tr><td>Condition</td><td>Revenue decline exceeds 10%</td></tr><tr><td>Branch</td><td>Trigger deeper AI analysis</td></tr><tr><td>Approval</td><td>Finance manager reviews report if necessary</td></tr><tr><td>Output</td><td>PDF management report</td></tr><tr><td>Notification</td><td>Send authorized report link</td></tr><tr><td>Audit</td><td>Record job execution and delivery status</td></tr></tbody></table></div>
+<h2 id="s48-53"><span class="sec-num">48.53</span> Example workflow definition</h2>
+<pre class="code" data-lang="json"><code>{
+  "name": "Weekly Executive MIS",
+  "trigger": {
+    "type": "cron",
+    "expression": "0 9 * * 1",
+    "timezone": "Asia/Kolkata"
+  },
+  "steps": [
+    {
+      "id": "extract",
+      "tool": "extract_weekly_data"
+    },
+    {
+      "id": "validate",
+      "tool": "validate_dataset",
+      "depends_on": ["extract"]
+    },
+    {
+      "id": "calculate",
+      "tool": "calculate_kpis",
+      "depends_on": ["validate"]
+    },
+    {
+      "id": "analyze",
+      "tool": "generate_insights",
+      "depends_on": ["calculate"]
+    },
+    {
+      "id": "report",
+      "tool": "generate_pdf",
+      "depends_on": ["analyze"]
+    },
+    {
+      "id": "notify",
+      "tool": "notify_authorized_recipients",
+      "depends_on": ["report"]
+    }
+  ]
+}</code></pre>
+<p>A workflow configuration should reference an approved tool registry rather than allowing arbitrary Python execution.</p>
+<h2 id="s48-54"><span class="sec-num">48.54</span> DAG-based workflow execution</h2>
+<p>DAG stands for <strong>Directed Acyclic Graph</strong>.</p>
+<p>Independent tasks can run concurrently, while dependent tasks wait for their prerequisites.</p>
+<pre class="code" data-lang="text"><code>Scheduled trigger
+   ├─ Extract sales data ──┐
+   ├─ Extract expense data ┼─→ Validate and combine datasets
+   └─ Extract customer data┘            ↓
+                                  Calculate KPIs
+                    ┌───────────────────┼───────────────────┐
+              Generate charts   AI executive summary    Forecasting
+                    └───────────────────┼───────────────────┘
+                                  Generate report
+                                        ↓
+                                  Validate report
+                                        ↓
+                                  Store artifact
+                                        ↓
+                              Authorized distribution</code></pre>
+<h2 id="s48-55"><span class="sec-num">48.55</span> Workflow state machine</h2>
+<div class="tbl"><table><thead><tr><th>State</th><th>Description</th></tr></thead><tbody><tr><td>Created</td><td>Workflow instance registered</td></tr><tr><td>Queued</td><td>Waiting for worker</td></tr><tr><td>Running</td><td>Tasks are executing</td></tr><tr><td>Waiting for approval</td><td>Human review required</td></tr><tr><td>Retry pending</td><td>Recoverable operation failed</td></tr><tr><td>Completed</td><td>Required tasks succeeded</td></tr><tr><td>Failed</td><td>Workflow could not complete</td></tr><tr><td>Cancelled</td><td>Cancellation accepted</td></tr></tbody></table></div>
+<p>Persist workflow states so that worker restarts do not erase execution history.</p>
+<h2 id="s48-56"><span class="sec-num">48.56</span> Event-driven automation</h2>
+<p>Example event:</p>
+<pre class="code" data-lang="json"><code>{
+  "event_type": "anomaly.detected",
+  "event_id": "EVENT-101",
+  "organization_id": "ORG-101",
+  "metric": "daily_inference_cost",
+  "actual": 250,
+  "expected": 110,
+  "severity": "high"
+}</code></pre>
+<p>A background worker could receive this event, trigger an analytical investigation, identify the contributing application module and generate an authorized notification.</p>
+<h2 id="s48-57"><span class="sec-num">48.57</span> Idempotency and retries</h2>
+<p>Scheduled jobs, event queues and distributed workers may deliver duplicate execution requests.</p>
+<p>Use a stable execution identity such as:</p>
+<pre class="code" data-lang="python"><code>execution_key = (
+    organization_id,
+    workflow_id,
+    scheduled_execution_time
+)</code></pre>
+<p>Enforce uniqueness in persistent storage.</p>
+<p>Retries should be limited to recoverable failures. External operations such as email delivery and report publication require their own idempotency and reconciliation strategies.</p>
+<div class="ch-part" id="c48-pp"><span class="ch-part-label">Part P</span> Automated MIS Reporting</div>
+<h2 id="s48-58"><span class="sec-num">48.58</span> Report generation architecture</h2>
+<figure class="fig"><ol class="flow"><li><strong>Validated analytical snapshot</strong><br>The single source for every output format</li><li><strong>Excel, PDF and HTML</strong><br>Excel with XlsxWriter, PDF with ReportLab and HTML with Jinja2</li><li><strong>Report validation and reconciliation</strong><br>Verify totals and structure before publication</li><li><strong>Private S3 storage and report metadata</strong><br>Versioned artifacts and generation records</li><li><strong>Authorized downloads and scheduled distribution</strong><br>Deliver reports only to permitted recipients</li></ol></figure>
+<h2 id="s48-59"><span class="sec-num">48.59</span> Suggested report contents</h2>
+<div class="tbl"><table><thead><tr><th>Section</th><th>Information</th></tr></thead><tbody><tr><td>Cover page</td><td>Organization, report title and period</td></tr><tr><td>Executive summary</td><td>Important findings</td></tr><tr><td>Financial performance</td><td>Revenue, expenses, profit and margins</td></tr><tr><td>Target analysis</td><td>Actual vs expected performance</td></tr><tr><td>Regional analysis</td><td>Segment-wise performance</td></tr><tr><td>Driver analysis</td><td>Contributions and mathematical factors</td></tr><tr><td>Forecasting</td><td>Expected future performance and uncertainty</td></tr><tr><td>Exceptions</td><td>Anomalies and operational problems</td></tr><tr><td>Recommendations</td><td>Evidence-based proposed investigations</td></tr><tr><td>Methodology</td><td>Metric definitions and limitations</td></tr><tr><td>Appendix</td><td>Detailed authorized data and sources</td></tr></tbody></table></div>
+<p>All formats should use the same analytical snapshot.</p>
+<h2 id="s48-60"><span class="sec-num">48.60</span> Report reproducibility</h2>
+<p>Store the following information alongside generated reports:</p>
+<div class="tbl"><table><thead><tr><th>Metadata</th><th>Purpose</th></tr></thead><tbody><tr><td>Report ID and version</td><td>Unique artifact identity</td></tr><tr><td>Dataset snapshot</td><td>Source data reproducibility</td></tr><tr><td>Metric version</td><td>Calculation reproducibility</td></tr><tr><td>Template version</td><td>Presentation reproducibility</td></tr><tr><td>Prompt version</td><td>AI commentary traceability</td></tr><tr><td>Model configuration</td><td>Inference traceability</td></tr><tr><td>Generation timestamp</td><td>Reporting history</td></tr><tr><td>Artifact hash</td><td>Integrity verification</td></tr><tr><td>Approval status</td><td>Governance</td></tr><tr><td>Delivery status</td><td>Distribution history</td></tr></tbody></table></div>
+<p>This is particularly important when historical financial information is revised after a report has already been published.</p>
+<div class="ch-part" id="c48-pq"><span class="ch-part-label">Part Q</span> Backend API Design</div>
+<h2 id="s48-61"><span class="sec-num">48.61</span> Complete REST API structure</h2>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Endpoint</th><th>Responsibility</th></tr></thead><tbody><tr><td>POST</td><td><code>/auth/login</code></td><td>Authenticate user</td></tr><tr><td>POST</td><td><code>/sources</code></td><td>Register data connector</td></tr><tr><td>GET</td><td><code>/sources</code></td><td>List authorized sources</td></tr><tr><td>POST</td><td><code>/sources/{id}/sync</code></td><td>Submit ingestion job</td></tr><tr><td>POST</td><td><code>/datasets/upload</code></td><td>Upload dataset</td></tr><tr><td>GET</td><td><code>/datasets/{id}/schema</code></td><td>Retrieve approved schema</td></tr><tr><td>GET</td><td><code>/jobs/{id}</code></td><td>Retrieve job status</td></tr><tr><td>POST</td><td><code>/jobs/{id}/cancel</code></td><td>Request cancellation</td></tr><tr><td>GET</td><td><code>/jobs/{id}/events</code></td><td>Stream job progress</td></tr><tr><td>GET</td><td><code>/dashboard/overview</code></td><td>Executive KPIs</td></tr><tr><td>GET</td><td><code>/dashboard/trends</code></td><td>Historical trends</td></tr><tr><td>POST</td><td><code>/analytics/query</code></td><td>Execute structured analytics</td></tr><tr><td>POST</td><td><code>/chat</code></td><td>Submit business question</td></tr><tr><td>GET</td><td><code>/conversations/{id}</code></td><td>Retrieve conversation</td></tr><tr><td>GET</td><td><code>/insights</code></td><td>Retrieve validated insights</td></tr><tr><td>POST</td><td><code>/insights/{id}/investigate</code></td><td>Trigger investigation</td></tr><tr><td>POST</td><td><code>/forecasts</code></td><td>Generate future predictions</td></tr><tr><td>GET</td><td><code>/anomalies</code></td><td>Retrieve unusual events</td></tr><tr><td>POST</td><td><code>/scenarios</code></td><td>Execute what-if calculation</td></tr><tr><td>POST</td><td><code>/reports</code></td><td>Generate report</td></tr><tr><td>GET</td><td><code>/reports/{id}/download</code></td><td>Authorized artifact access</td></tr><tr><td>POST</td><td><code>/automations</code></td><td>Create workflow</td></tr><tr><td>POST</td><td><code>/automations/{id}/run</code></td><td>Trigger workflow</td></tr><tr><td>POST</td><td><code>/approvals/{id}/decision</code></td><td>Submit approval decision</td></tr><tr><td>GET</td><td><code>/admin/usage</code></td><td>Application usage statistics</td></tr><tr><td>GET</td><td><code>/audit-logs</code></td><td>Authorized audit history</td></tr></tbody></table></div>
+<h2 id="s48-62"><span class="sec-num">48.62</span> Synchronous vs asynchronous APIs</h2>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Execution approach</th></tr></thead><tbody><tr><td>Retrieve cached KPIs</td><td>Synchronous response</td></tr><tr><td>Calculate simple metric</td><td>Synchronous response</td></tr><tr><td>Generate AI answer</td><td>Streaming response</td></tr><tr><td>Upload large dataset</td><td>Asynchronous processing</td></tr><tr><td>Train forecasting model</td><td>Background job</td></tr><tr><td>Generate large report</td><td>Background job</td></tr><tr><td>Run multi-step automation</td><td>Durable workflow execution</td></tr></tbody></table></div>
+<p>Example asynchronous response:</p>
+<pre class="code" data-lang="json"><code>{
+  "job_id": "JOB-2026-101",
+  "status": "queued",
+  "status_url": "/jobs/JOB-2026-101",
+  "events_url": "/jobs/JOB-2026-101/events"
+}</code></pre>
+<p>Return HTTP <code>202 Accepted</code> for successfully accepted asynchronous work.</p>
+<h2 id="s48-63"><span class="sec-num">48.63</span> SSE streaming architecture</h2>
+<p>This can reuse patterns from your Interact application.</p>
+<pre class="code" data-lang="text"><code>Next.js frontend
+       ↑
+Authorized SSE endpoint
+       ↑
+Redis Streams
+       ↑
+FastAPI agent / background workers
+       ↓
+PostgreSQL authoritative state</code></pre>
+<p>Example streamed events:</p>
+<pre class="code" data-lang="text"><code>event: investigation_started
+data: {"job_id":"JOB-101"}
+
+event: tool_started
+data: {"tool":"compare_periods"}
+
+event: tool_completed
+data: {"tool":"compare_periods"}
+
+event: insight_generated
+data: {"insight_id":"INS-101"}
+
+event: completed
+data: {"status":"completed"}</code></pre>
+<p>Use a consistent event contract, persistent event identifiers where replay is required, authenticated subscriptions and appropriate error handling.</p>
+<h2 id="s48-64"><span class="sec-num">48.64</span> Cancellation management</h2>
+<p>For long-running jobs, avoid relying exclusively on an in-memory cancellation dictionary.</p>
+<p>An in-memory task registry can work inside one process, but it cannot independently coordinate cancellation across multiple workers or replicas.</p>
+<p>Production cancellation should use persistent job state, distributed cancellation signals and cooperative checks between processing stages.</p>
+<p>Cancellation may not immediately stop an external provider request. The system should reconcile its final state and any incurred usage costs.</p>
+<div class="ch-part" id="c48-pr"><span class="ch-part-label">Part R</span> Security and Governance</div>
+<h2 id="s48-65"><span class="sec-num">48.65</span> Multi-tenant security</h2>
+<figure class="fig"><ol class="flow"><li><strong>Organization A</strong><br>Users, datasets, reports and AI sessions</li><li><strong>Organization B</strong><br>Users, datasets, reports and AI sessions</li><li><strong>Authentication and authorization layer</strong><br>Resolve trusted organization and user permissions</li><li><strong>Shared application infrastructure</strong><br>Tenant-scoped SQL, cache, vectors, storage and events</li></ol></figure>
+<p>Every layer must enforce the correct tenant context.</p>
+<h2 id="s48-66"><span class="sec-num">48.66</span> Security checklist</h2>
+<div class="tbl"><table><thead><tr><th>Risk</th><th>Required control</th></tr></thead><tbody><tr><td>Cross-tenant data access</td><td>Tenant-aware queries and appropriate RLS</td></tr><tr><td>Unauthorized analytical tools</td><td>Tool-level authorization</td></tr><tr><td>SQL injection</td><td>Parameterized query values</td></tr><tr><td>Unsafe generated SQL</td><td>Restricted compiler and database privileges</td></tr><tr><td>Prompt injection</td><td>Independent tool and permission controls</td></tr><tr><td>Document data leakage</td><td>Authorized retrieval filters</td></tr><tr><td>Cache data leakage</td><td>Permission-aware cache identities</td></tr><tr><td>Unauthorized report access</td><td>Protected downloads</td></tr><tr><td>Insecure credentials</td><td>Secrets Manager or equivalent</td></tr><tr><td>Excessive requests</td><td>Rate limiting and execution budgets</td></tr><tr><td>Sensitive log content</td><td>Redaction and retention policies</td></tr><tr><td>Malicious uploaded files</td><td>File validation and isolated processing</td></tr><tr><td>Arbitrary code execution</td><td>Restricted tools or designed isolation</td></tr><tr><td>Unapproved business actions</td><td>Human approval and action policies</td></tr></tbody></table></div>
+<h2 id="s48-67"><span class="sec-num">48.67</span> AI guardrail architecture</h2>
+<p>A safe agent tool pipeline should follow:</p>
+<pre class="code" data-lang="text"><code>User request
+      ↓
+Input validation
+      ↓
+Intent and scope checks
+      ↓
+LLM-generated tool request
+      ↓
+Tool schema validation
+      ↓
+Independent authorization
+      ↓
+Execution limits
+      ↓
+Controlled tool execution
+      ↓
+Output validation
+      ↓
+Grounded final answer</code></pre>
+<p>A prompt telling the model not to access private information is not sufficient security.</p>
+<p>Enforce restrictions outside the model.</p>
+<h2 id="s48-68"><span class="sec-num">48.68</span> Secure data access across applications</h2>
+<p>Authorization must remain consistent across the dashboard, AI chat, SQL tools, document retrieval, exports, workflow automation and cached results.</p>
+<p>Otherwise, a user might be denied access in the dashboard but still retrieve the same information through an AI tool.</p>
+<p>This is a common enterprise architecture mistake.</p>
+<div class="ch-part" id="c48-ps"><span class="ch-part-label">Part S</span> Performance and Cost Optimization</div>
+

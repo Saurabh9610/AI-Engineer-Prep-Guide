@@ -1,0 +1,735 @@
+<h2 id="s31-90"><span class="sec-num">31.90</span> What is distributed tracing?</h2>
+<p>Distributed tracing follows an operation across multiple application components.</p>
+<figure class="fig">
+<ol class="flow"><li>Frontend Request</li><li>Django API</li><li>FastAPI Service</li><li>Redis / SQS</li><li>Document Worker</li><li>AWS Bedrock</li><li>PostgreSQL</li></ol>
+</figure>
+<p>Each component can propagate appropriate trace context.</p>
+<p>A processing log might contain:</p>
+<pre class="code" data-lang="json"><code>{
+  "trace_id": "TRACE101",
+  "job_id": "JOB501",
+  "session_id": "SESSION201",
+  "document_id": "DOC901",
+  "stage": "llm_extraction",
+  "worker_id": "WORKER03",
+  "duration_ms": 5200,
+  "status": "completed"
+}</code></pre>
+<p>This helps investigate failures involving several independent services.</p>
+<h3>Common monitoring technologies</h3>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Flower</td><td>Celery monitoring</td></tr>
+<tr><td>Prometheus</td><td>Metrics collection</td></tr>
+<tr><td>Grafana</td><td>Monitoring dashboards</td></tr>
+<tr><td>OpenTelemetry</td><td>Instrumentation and telemetry</td></tr>
+<tr><td>Jaeger</td><td>Distributed tracing</td></tr>
+<tr><td>Sentry</td><td>Application error monitoring</td></tr>
+<tr><td>CloudWatch</td><td>AWS logs, metrics and alarms</td></tr>
+<tr><td>PostgreSQL job tables</td><td>Business execution history</td></tr>
+</tbody></table></div>
+<h2 id="s31-91"><span class="sec-num">31.91</span> Example operational dashboard</h2>
+<p>Suppose your document-processing system reports:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Value</th></tr></thead>
+<tbody>
+<tr><td>Jobs submitted</td><td class="num">10,000</td></tr>
+<tr><td>Completed</td><td class="num">8,500</td></tr>
+<tr><td>Failed</td><td class="num">300</td></tr>
+<tr><td>Running</td><td class="num">200</td></tr>
+<tr><td>Queued</td><td class="num">1,000</td></tr>
+<tr><td>Average processing time</td><td class="num">12 seconds</td></tr>
+<tr><td>Total processing expenditure</td><td class="num">₹4,250</td></tr>
+</tbody></table></div>
+<p>Completion percentage:</p>
+<tex-block>8500/10000\times100=85\%</tex-block>
+<p>Success rate among completed and failed jobs:</p>
+<tex-block>8500/(8500+300)\times100=96.59\%</tex-block>
+<p>Cost per successful job:</p>
+<tex-block>4250/8500=\text{₹}0.50</tex-block>
+<p>Notice that completion percentage and terminal-job success rate are different metrics.</p>
+<p>A good MIS dashboard should define each denominator clearly.</p>
+
+<div class="ch-part" id="c31-pt"><span class="ch-part-label">Part T</span> Practical Project — Distributed AI Document Processing Engine</div>
+
+<h2 id="s31-92"><span class="sec-num">31.92</span> Problem statement</h2>
+<p>Build a backend service capable of processing thousands of legal and business documents asynchronously.</p>
+<p>The system should accept documents, execute OCR, extract structured information using LLMs, validate responses, store results, provide real-time progress and support cancellation and failure recovery.</p>
+<h3>Technology stack</h3>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Technology</th></tr></thead>
+<tbody>
+<tr><td>API</td><td>FastAPI</td></tr>
+<tr><td>Application backend</td><td>Django</td></tr>
+<tr><td>Database</td><td>PostgreSQL</td></tr>
+<tr><td>Document storage</td><td>AWS S3</td></tr>
+<tr><td>Task queue</td><td>SQS or Celery broker</td></tr>
+<tr><td>Workers</td><td>ECS or dedicated containers</td></tr>
+<tr><td>Streaming events</td><td>Redis Streams</td></tr>
+<tr><td>OCR</td><td>Tesseract / Textract</td></tr>
+<tr><td>AI provider</td><td>Claude / AWS Bedrock</td></tr>
+<tr><td>Validation</td><td>Pydantic</td></tr>
+<tr><td>Scheduling</td><td>EventBridge / Celery Beat</td></tr>
+<tr><td>Monitoring</td><td>CloudWatch / Grafana</td></tr>
+</tbody></table></div>
+<h2 id="s31-93"><span class="sec-num">31.93</span> Complete system architecture</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                   NEXT.JS FRONTEND
+                          ↓
+                       DJANGO
+                          ↓
+                  FASTAPI AI SERVICE
+                          ↓
+              Validate User and Documents
+                          ↓
+                 Create Processing Job
+                          │
+                 PostgreSQL + Outbox
+                          ↓
+                       SQS Queue
+                          │
+         ┌────────────────┼────────────────┐
+         ↓                ↓                ↓
+      Worker 1         Worker 2         Worker 3
+         │                │                │
+         └────────────────┼────────────────┘
+                          ↓
+                    Read Document
+                          ↓
+                 Direct Text / OCR
+                          ↓
+                       Chunking
+                          ↓
+               Distributed Rate Limiter
+                          ↓
+                   Claude / Bedrock
+                          ↓
+               Structured JSON Validation
+                          ↓
+                   Persist Final Result
+                          │
+              ┌───────────┴───────────┐
+              ↓                       ↓
+         PostgreSQL              Redis Streams
+              ↓                       ↓
+        History APIs              SSE Endpoint
+              │                       │
+              └───────────┬───────────┘
+                          ↓
+                       FRONTEND</code></pre>
+</figure>
+<p>Failure handling:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Processing Error
+       ↓
+Classify Error
+       │
+       ├── Temporary → Retry Queue
+       │
+       ├── Permanent → Failed / Quarantine
+       │
+       └── Retry Limit → DLQ</code></pre>
+</figure>
+<p>Cancellation:</p>
+<figure class="fig">
+<ol class="flow"><li>Stop Button</li><li>Cancellation API</li><li>Persist Cancel Request</li><li>Worker Observes Cancellation</li><li>Stop Processing and Clean Up</li><li>Persist Final Status</li></ol>
+</figure>
+<h2 id="s31-94"><span class="sec-num">31.94</span> API endpoint design</h2>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Endpoint</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>POST</td><td><code>/jobs</code></td><td>Create processing job</td></tr>
+<tr><td>GET</td><td><code>/jobs/{id}</code></td><td>Retrieve execution state</td></tr>
+<tr><td>GET</td><td><code>/jobs/{id}/events</code></td><td>Stream progress</td></tr>
+<tr><td>POST</td><td><code>/jobs/{id}/cancel</code></td><td>Request cancellation</td></tr>
+<tr><td>POST</td><td><code>/jobs/{id}/retry</code></td><td>Retry an eligible failed job</td></tr>
+<tr><td>GET</td><td><code>/jobs/{id}/result</code></td><td>Retrieve completed result</td></tr>
+<tr><td>GET</td><td><code>/jobs</code></td><td>Retrieve authorized job history</td></tr>
+</tbody></table></div>
+<h3>Job submission response</h3>
+<pre class="code" data-lang="json"><code>{
+  "job_id": "JOB101",
+  "status": "queued",
+  "status_url": "/jobs/JOB101",
+  "events_url": "/jobs/JOB101/events"
+}</code></pre>
+<p>HTTP status:</p>
+<pre class="code" data-lang="http"><code>202 Accepted</code></pre>
+<h2 id="s31-95"><span class="sec-num">31.95</span> Define a processing job model</h2>
+<pre class="code" data-lang="python"><code>from enum import Enum
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+
+class JobStatus(str, Enum):
+
+    QUEUED = "queued"
+
+    RUNNING = "running"
+
+    RETRY_PENDING = "retry_pending"
+
+    CANCEL_REQUESTED = "cancel_requested"
+
+    CANCELLED = "cancelled"
+
+    COMPLETED = "completed"
+
+    FAILED = "failed"
+
+
+class DocumentProcessingRequest(BaseModel):
+
+    document_id: UUID
+
+    question: str = Field(
+        min_length=1,
+        max_length=10000
+    )
+
+    batch_processing: bool = False
+
+
+class JobResponse(BaseModel):
+
+    job_id: UUID
+
+    status: JobStatus
+
+    progress: float = Field(
+        default=0,
+        ge=0,
+        le=100
+    )</code></pre>
+<h2 id="s31-96"><span class="sec-num">31.96</span> Implement a conceptual worker</h2>
+<pre class="code" data-lang="python"><code>async def process_document_job(
+    job_id,
+    repository,
+    storage,
+    extractor,
+    llm,
+    events
+):
+
+    job = await repository.claim_job(job_id)
+
+    if job is None:
+
+        return
+
+    try:
+
+        await events.publish(
+            job_id,
+            {
+                "stage": "extracting",
+                "progress": 10
+            }
+        )
+
+        document = await storage.get_document(
+            job.document_id
+        )
+
+        extracted = await extractor.extract(document)
+
+        await repository.check_cancellation(job_id)
+
+        await events.publish(
+            job_id,
+            {
+                "stage": "analyzing",
+                "progress": 40
+            }
+        )
+
+        result = await llm.analyze(
+            extracted,
+            job.question
+        )
+
+        await repository.check_cancellation(job_id)
+
+        validated = validate_result(result)
+
+        await repository.complete_job(
+
+            job_id=job_id,
+
+            ownership_token=job.ownership_token,
+
+            result=validated
+        )
+
+        await events.publish(
+            job_id,
+            {
+                "stage": "completed",
+                "progress": 100
+            }
+        )
+
+    except JobCancelled:
+
+        await repository.mark_cancelled(
+            job_id,
+            job.ownership_token
+        )
+
+    except RetryableError as exc:
+
+        await repository.schedule_retry(
+            job_id,
+            job.ownership_token,
+            str(exc)
+        )
+
+    except Exception as exc:
+
+        await repository.mark_failed(
+            job_id,
+            job.ownership_token,
+            str(exc)
+        )</code></pre>
+<p>This is a service-level architectural example. The repository, storage, extractor, LLM client, custom exceptions and event publisher require actual implementations.</p>
+<p>A complete system should also manage lease renewal, provider deadlines, queue acknowledgements, reliable terminal-event publication and safe error classification.</p>
+
+<div class="ch-part" id="c31-pu"><span class="ch-part-label">Part U</span> Applying Distributed Processing to a Document-Analysis Application</div>
+
+<h2 id="s31-97"><span class="sec-num">31.97</span> Existing document-analysis execution modes</h2>
+<p>A document-analysis implementation has two major answer styles and two document-analysis modes.</p>
+<div class="tbl"><table><thead><tr><th>Configuration</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td>Narrative</td><td>Detailed natural-language analysis</td></tr>
+<tr><td>Tabular</td><td>Structured question-answer matrix</td></tr>
+<tr><td>Each</td><td>Analyze documents individually</td></tr>
+<tr><td>Overall</td><td>Analyze documents collectively</td></tr>
+</tbody></table></div>
+<p>These modes can map to different distributed execution strategies.</p>
+<h2 id="s31-98"><span class="sec-num">31.98</span> Tabular Each mode</h2>
+<p>Suppose you have five rental agreements and eight questions.</p>
+<tex-block>5\times8=40</tex-block>
+<p>There are 40 logical document-question cells.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Parent Session
+      │
+      ├── DOC1-Q1
+      ├── DOC1-Q2
+      ├── DOC1-Q3
+      ├── ...
+      └── DOC5-Q8</code></pre>
+</figure>
+<p>Each logical cell can have a stable identifier, similar to a row-key convention.</p>
+<pre class="code" data-lang="text"><code>1-1
+1-2
+1-3
+...
+5-8</code></pre>
+<p>A worker can process multiple cells per request where batching is appropriate.</p>
+<p>You do not necessarily need 40 separate LLM calls.</p>
+<h3>Advantages</h3>
+<p>Independent cell identity supports selective retries, progress calculation, deduplication of results and reconstruction of the final table.</p>
+<h2 id="s31-99"><span class="sec-num">31.99</span> Narrative batch mode</h2>
+<p>For large documents:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Parent Session
+       ↓
+Read Extracted Documents
+       ↓
+Generate Chunks
+       ↓
+Create Child Processing Jobs
+       │
+       ├── Chunk 1
+       ├── Chunk 2
+       ├── Chunk 3
+       └── Chunk N
+       ↓
+Collect Validated Results
+       ↓
+Final Aggregation</code></pre>
+</figure>
+<p>This resembles a distributed map-reduce workflow or Celery group-and-callback architecture.</p>
+<h2 id="s31-100"><span class="sec-num">31.100</span> Parent and child job structure</h2>
+<div class="tbl"><table><thead><tr><th>Job ID</th><th>Parent ID</th><th>Task type</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>SESSION101</td><td>NULL</td><td>Overall analysis</td><td>Running</td></tr>
+<tr><td>JOB001</td><td>SESSION101</td><td>Document extraction</td><td>Completed</td></tr>
+<tr><td>JOB002</td><td>SESSION101</td><td>Chunk analysis</td><td>Completed</td></tr>
+<tr><td>JOB003</td><td>SESSION101</td><td>Chunk analysis</td><td>Running</td></tr>
+<tr><td>JOB004</td><td>SESSION101</td><td>Chunk analysis</td><td>Queued</td></tr>
+<tr><td>JOB005</td><td>SESSION101</td><td>Final aggregation</td><td>Waiting</td></tr>
+</tbody></table></div>
+<p>This supports:</p>
+<ul><li>Independent execution tracking.</li><li>Selective retry of failed child jobs.</li><li>Parent-level cancellation propagation.</li><li>Final result aggregation.</li><li>More accurate processing progress.</li></ul>
+<p>Progress should be weighted appropriately when child jobs have substantially different processing costs.</p>
+<h2 id="s31-101"><span class="sec-num">31.101</span> Claude provider batches vs application task queues</h2>
+<p>This is an important distinction for an interview.</p>
+<div class="tbl"><table><thead><tr><th>Claude batch processing</th><th>Application task queue</th></tr></thead>
+<tbody>
+<tr><td>Provider executes submitted inference requests</td><td>Your infrastructure coordinates application jobs</td></tr>
+<tr><td>Provider manages inference batch lifecycle</td><td>Your workers manage application processing</td></tr>
+<tr><td>Returns provider batch identifiers</td><td>Returns internal job identifiers</td></tr>
+<tr><td>Useful for bulk model inference</td><td>Useful for OCR, scraping, validation, persistence and inference</td></tr>
+<tr><td>Provider-defined cancellation semantics</td><td>Application-defined cancellation semantics</td></tr>
+</tbody></table></div>
+<p>They complement each other.</p>
+<figure class="fig">
+<ol class="flow"><li>Application Processing Job</li><li>Prepare LLM Requests</li><li>Submit Claude Provider Batch</li><li>Persist Provider Batch ID</li><li>Scheduled Status Checker</li><li>Retrieve Completed Results</li><li>Validate and Persist</li></ol>
+</figure>
+<p>Rather than holding a worker execution slot for the entire provider batch duration, the application can persist the provider batch ID and schedule subsequent status checks.</p>
+<p>This connects directly to your <code>batch_audit_log</code>, batch-status polling and SSE notification implementation.</p>
+
+<div class="ch-part" id="c31-pv"><span class="ch-part-label">Part V</span> Advanced Interview Concepts</div>
+
+<h2 id="s31-102"><span class="sec-num">31.102</span> Queue-based load leveling</h2>
+<p>Queue-based load leveling absorbs temporary demand spikes.</p>
+<p>Suppose an application normally receives 100 document uploads per hour.</p>
+<p>Suddenly, a customer uploads 10,000 documents.</p>
+<p>Without a queue, processing infrastructure may become overloaded.</p>
+<p>With a queue:</p>
+<figure class="fig">
+<ol class="flow"><li>Demand Spike</li><li>Durable Queue</li><li>Controlled Worker Processing</li></ol>
+</figure>
+<p>The queue buffers demand while workers process documents at a sustainable rate.</p>
+<h2 id="s31-103"><span class="sec-num">31.103</span> Work stealing</h2>
+<p>Work stealing is a scheduling technique in which idle workers take eligible work from other worker queues.</p>
+<p>Its objective is to improve utilization when workloads are unevenly distributed.</p>
+<p>It must be designed carefully when jobs require specific GPUs, geographic regions, tenant isolation or ordering guarantees.</p>
+<h2 id="s31-104"><span class="sec-num">31.104</span> Graceful worker shutdown</h2>
+<p>Suppose an ECS deployment needs to replace a running worker.</p>
+<p>A graceful shutdown generally follows:</p>
+<figure class="fig">
+<ol class="flow"><li>Receive Shutdown Signal</li><li>Stop Accepting New Jobs</li><li>Finish or Safely Interrupt Active Work</li><li>Persist Progress</li><li>Acknowledge Completed Jobs</li><li>Release Resources</li><li>Exit</li></ol>
+</figure>
+<p>Unfinished jobs should remain recoverable according to the queue and job-state policy.</p>
+<p>This is especially important for OCR and long-running LLM workloads.</p>
+<h2 id="s31-105"><span class="sec-num">31.105</span> Task timeouts</h2>
+<p>Different timeout mechanisms protect different resources.</p>
+<div class="tbl"><table><thead><tr><th>Timeout</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Network timeout</td><td>Limit network waiting</td></tr>
+<tr><td>Task execution deadline</td><td>Limit total task duration</td></tr>
+<tr><td>Visibility timeout</td><td>Control temporary queue-message invisibility</td></tr>
+<tr><td>Lease timeout</td><td>Limit ownership duration</td></tr>
+<tr><td>Database statement timeout</td><td>Limit query execution</td></tr>
+<tr><td>Graceful shutdown timeout</td><td>Limit shutdown waiting</td></tr>
+</tbody></table></div>
+<p>These mechanisms should be coordinated, not configured independently without considering their interactions.</p>
+<h2 id="s31-106"><span class="sec-num">31.106</span> Batch size vs worker concurrency</h2>
+<p>Suppose you need to process 1,000 documents.</p>
+<div class="tbl"><table><thead><tr><th>Configuration</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>Batch size 1</td><td>Each task handles one document</td></tr>
+<tr><td>Batch size 10</td><td>Each task handles ten documents</td></tr>
+<tr><td>Batch size 100</td><td>Each task handles 100 documents</td></tr>
+<tr><td>Concurrency 5</td><td>Up to five execution slots</td></tr>
+</tbody></table></div>
+<p>Larger batches can reduce queue, network and scheduling overhead.</p>
+<p>However, they can also increase memory consumption, task duration and retry costs.</p>
+<p>For AI workloads, batch size should account for input tokens and document sizes, not merely the number of documents.</p>
+
+<div class="ch-part" id="c31-pw"><span class="ch-part-label">Part W</span> Important Interview Questions and Answers</div>
+
+<h2 id="s31-107"><span class="sec-num">31.107</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q31-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is a background job?</span></summary><div class="ans"><p>Work executed independently of the immediate request lifecycle.</p></div></details>
+
+<details class="qa" id="q31-2" data-level="Intermediate"><summary><span class="q-num">Q2</span><span class="q-text">Async vs background processing?</span></summary><div class="ans"><p>Async execution allows cooperative waiting; background processing separates work from the immediate request.</p></div></details>
+
+<details class="qa" id="q31-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is a task queue?</span></summary><div class="ans"><p>A mechanism for holding and delivering work to consumers.</p></div></details>
+
+<details class="qa" id="q31-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is a producer?</span></summary><div class="ans"><p>A component that submits messages or tasks.</p></div></details>
+
+<details class="qa" id="q31-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is a consumer?</span></summary><div class="ans"><p>A component that receives and processes messages.</p></div></details>
+
+<details class="qa" id="q31-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is a message broker?</span></summary><div class="ans"><p>Infrastructure that facilitates message delivery between components.</p></div></details>
+
+<details class="qa" id="q31-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is a worker?</span></summary><div class="ans"><p>A process or execution component responsible for performing tasks.</p></div></details>
+
+<details class="qa" id="q31-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is Cron?</span></summary><div class="ans"><p>A time-based operating-system scheduling mechanism.</p></div></details>
+
+<details class="qa" id="q31-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is APScheduler?</span></summary><div class="ans"><p>A Python scheduling library for time-based function execution.</p></div></details>
+
+<details class="qa" id="q31-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is Celery?</span></summary><div class="ans"><p>A distributed Python task-processing framework.</p></div></details>
+
+<details class="qa" id="q31-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is Celery Beat?</span></summary><div class="ans"><p>A scheduler that submits periodic Celery tasks.</p></div></details>
+
+<details class="qa" id="q31-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is a Celery chain?</span></summary><div class="ans"><p>Sequential task execution with compatible result passing.</p></div></details>
+
+<details class="qa" id="q31-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is a Celery group?</span></summary><div class="ans"><p>A collection of independently executable tasks.</p></div></details>
+
+<details class="qa" id="q31-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is a Celery chord?</span></summary><div class="ans"><p>Group execution followed by a callback.</p></div></details>
+
+<details class="qa" id="q31-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is a result backend?</span></summary><div class="ans"><p>Infrastructure storing configured task results and execution states.</p></div></details>
+
+<details class="qa" id="q31-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is Redis Pub/Sub?</span></summary><div class="ans"><p>Live message broadcasting to connected subscribers.</p></div></details>
+
+<details class="qa" id="q31-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is Redis Streams?</span></summary><div class="ans"><p>A retained stream of entries supporting reading and consumer-group processing.</p></div></details>
+
+<details class="qa" id="q31-18" data-level="Intermediate"><summary><span class="q-num">Q18</span><span class="q-text">Pub/Sub vs Streams?</span></summary><div class="ans"><p>Transient broadcasting versus retained and potentially replayable events.</p></div></details>
+
+<details class="qa" id="q31-19" data-level="Intermediate"><summary><span class="q-num">Q19</span><span class="q-text">What is a Redis consumer group?</span></summary><div class="ans"><p>A mechanism for coordinating message processing among consumers.</p></div></details>
+
+<details class="qa" id="q31-20" data-level="Intermediate"><summary><span class="q-num">Q20</span><span class="q-text">What is XACK?</span></summary><div class="ans"><p>Acknowledgement of a stream entry for a consumer group.</p></div></details>
+
+<details class="qa" id="q31-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">What is RabbitMQ?</span></summary><div class="ans"><p>A message broker supporting queues and flexible routing.</p></div></details>
+
+<details class="qa" id="q31-22" data-level="Intermediate"><summary><span class="q-num">Q22</span><span class="q-text">What is AWS SQS?</span></summary><div class="ans"><p>An AWS-managed message-queuing service.</p></div></details>
+
+<details class="qa" id="q31-23" data-level="Intermediate"><summary><span class="q-num">Q23</span><span class="q-text">What is Kafka?</span></summary><div class="ans"><p>A distributed event-streaming platform.</p></div></details>
+
+<details class="qa" id="q31-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">What is a Kafka partition?</span></summary><div class="ans"><p>An ordered subdivision of a topic.</p></div></details>
+
+<details class="qa" id="q31-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">What is a Kafka offset?</span></summary><div class="ans"><p>A position within a partition.</p></div></details>
+
+<details class="qa" id="q31-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">What is at-least-once delivery?</span></summary><div class="ans"><p>Delivery semantics that permit repeated message delivery to improve reliability.</p></div></details>
+
+<details class="qa" id="q31-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">What is idempotency?</span></summary><div class="ans"><p>Repeated logical operations do not produce unintended duplicate effects.</p></div></details>
+
+<details class="qa" id="q31-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">What is visibility timeout?</span></summary><div class="ans"><p>The interval during which an SQS message is temporarily hidden after retrieval.</p></div></details>
+
+<details class="qa" id="q31-29" data-level="Intermediate"><summary><span class="q-num">Q29</span><span class="q-text">What is a DLQ?</span></summary><div class="ans"><p>A queue for messages that cannot be processed under the normal delivery policy.</p></div></details>
+
+<details class="qa" id="q31-30" data-level="Intermediate"><summary><span class="q-num">Q30</span><span class="q-text">What is redrive?</span></summary><div class="ans"><p>Returning eligible failed messages to processing.</p></div></details>
+
+<details class="qa" id="q31-31" data-level="Advanced"><summary><span class="q-num">Q31</span><span class="q-text">What is a distributed lock?</span></summary><div class="ans"><p>A coordination mechanism for shared resources across processes or machines.</p></div></details>
+
+<details class="qa" id="q31-32" data-level="Intermediate"><summary><span class="q-num">Q32</span><span class="q-text">What is a lease?</span></summary><div class="ans"><p>Temporary ownership of a job or resource.</p></div></details>
+
+<details class="qa" id="q31-33" data-level="Intermediate"><summary><span class="q-num">Q33</span><span class="q-text">What is a heartbeat?</span></summary><div class="ans"><p>A periodic signal indicating continued execution or worker activity.</p></div></details>
+
+<details class="qa" id="q31-34" data-level="Intermediate"><summary><span class="q-num">Q34</span><span class="q-text">What is a fencing token?</span></summary><div class="ans"><p>An ownership version used to reject stale operations.</p></div></details>
+
+<details class="qa" id="q31-35" data-level="Advanced"><summary><span class="q-num">Q35</span><span class="q-text">What is backpressure?</span></summary><div class="ans"><p>Controlling incoming work to protect downstream processing capacity.</p></div></details>
+
+<details class="qa" id="q31-36" data-level="Intermediate"><summary><span class="q-num">Q36</span><span class="q-text">What is prefetching?</span></summary><div class="ans"><p>Reserving work before its immediate execution.</p></div></details>
+
+<details class="qa" id="q31-37" data-level="Advanced"><summary><span class="q-num">Q37</span><span class="q-text">What is horizontal scaling?</span></summary><div class="ans"><p>Increasing capacity by adding instances or workers.</p></div></details>
+
+<details class="qa" id="q31-38" data-level="Advanced"><summary><span class="q-num">Q38</span><span class="q-text">What is cooperative cancellation?</span></summary><div class="ans"><p>Tasks observe cancellation requests and stop at appropriate execution points.</p></div></details>
+
+<details class="qa" id="q31-39" data-level="Advanced"><summary><span class="q-num">Q39</span><span class="q-text">What is SKIP LOCKED?</span></summary><div class="ans"><p>A PostgreSQL mechanism allowing transactions to skip rows locked by competing operations.</p></div></details>
+
+<details class="qa" id="q31-40" data-level="Advanced"><summary><span class="q-num">Q40</span><span class="q-text">What is a transactional outbox?</span></summary><div class="ans"><p>Atomically persist business changes and outgoing messages for reliable publication.</p></div></details>
+
+<details class="qa" id="q31-41" data-level="Advanced"><summary><span class="q-num">Q41</span><span class="q-text">What is queue lag?</span></summary><div class="ans"><p>A measure of outstanding consumption or processing delay.</p></div></details>
+
+<details class="qa" id="q31-42" data-level="Advanced"><summary><span class="q-num">Q42</span><span class="q-text">What is Little's Law?</span></summary><div class="ans"><p>The relationship <tex>L=\lambda W</tex> between average work, arrival rate and time.</p></div></details>
+
+<details class="qa" id="q31-43" data-level="Advanced"><summary><span class="q-num">Q43</span><span class="q-text">What is task starvation?</span></summary><div class="ans"><p>Work waits indefinitely or excessively due to scheduling preferences.</p></div></details>
+
+<details class="qa" id="q31-44" data-level="Advanced"><summary><span class="q-num">Q44</span><span class="q-text">What is graceful shutdown?</span></summary><div class="ans"><p>Safely stop accepting and executing work while preserving recovery and cleanup.</p></div></details>
+
+<details class="qa" id="q31-45" data-level="Advanced"><summary><span class="q-num">Q45</span><span class="q-text">Why use separate worker queues?</span></summary><div class="ans"><p>To isolate workloads, allocate resources and protect important latency requirements.</p></div></details>
+
+
+<div class="ch-part" id="c31-px"><span class="ch-part-label">Part X</span> Scenario-Based Interview Questions</div>
+
+<h2 id="s31-108"><span class="sec-num">31.108</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q31-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">You need to process one million judicial documents</span></summary><div class="ans"><p><strong>Interviewer:</strong> How would you design the system?</p>
+<p>I would divide the workflow into source discovery, document downloading, normalization, deduplication, OCR, LLM extraction and persistence.</p>
+<p>Independent processing jobs would be submitted to durable queues and executed by scalable worker services.</p>
+<p>I would maintain persistent job states, checkpoints, idempotent processing identities, bounded concurrency and retry policies.</p>
+<p>Model requests would be controlled using distributed request and token-rate limits.</p>
+<p>Failed jobs would be classified and routed to appropriate retry, quarantine or dead-letter workflows.</p></div></details>
+
+<details class="qa" id="q31-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your worker crashes after processing 70% of its assigned documents</span></summary><div class="ans"><p>I would persist progress and intermediate results at appropriate processing boundaries.</p>
+<p>Unacknowledged tasks would remain recoverable according to the messaging system's delivery semantics.</p>
+<p>A lease-based recovery mechanism would identify abandoned jobs, and idempotent execution would prevent unnecessary reprocessing of completed documents.</p></div></details>
+
+<details class="qa" id="q31-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">The same LLM job executes twice</span></summary><div class="ans"><p>I would introduce a stable processing identity based on document content, model configuration, prompt version and extraction schema.</p>
+<p>Workers would atomically claim jobs and check for completed results before executing new inference.</p>
+<p>Database uniqueness constraints and ownership checks would protect persistence from concurrent duplicates.</p>
+<p>I would also account for external provider operations that cannot be made fully idempotent.</p></div></details>
+
+<details class="qa" id="q31-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Your scheduled report is generated four times</span></summary><div class="ans"><p>I would investigate whether the scheduler is running independently inside multiple application workers.</p>
+<p>I would move scheduling into a dedicated or coordinated scheduler service.</p>
+<p>Report generation and delivery would additionally use a unique reporting-period identity to prevent repeated business effects.</p></div></details>
+
+<details class="qa" id="q31-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">A user stops document-analysis analysis, but token consumption continues</span></summary><div class="ans"><p>I would distinguish frontend disconnection, backend cancellation and provider-side cancellation.</p>
+<p>The API would persist a cancellation request and communicate it to the active worker.</p>
+<p>The worker would stop scheduling additional model requests, cancel supported active operations, release resources and persist final usage information.</p>
+<p>Some already-started remote inference may still incur charges depending on the provider's execution semantics.</p></div></details>
+
+<details class="qa" id="q31-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Your Redis Stream consumer crashes before acknowledging a message</span></summary><div class="ans"><p>I would inspect the consumer group's pending entries.</p>
+<p>Eligible stale messages could be reclaimed using appropriate Redis Streams commands.</p>
+<p>The replacement worker would process the message idempotently and acknowledge it after durable completion.</p></div></details>
+
+<details class="qa" id="q31-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">Users complain that interactive AI requests are waiting behind batch jobs</span></summary><div class="ans"><p>I would isolate interactive and batch workloads using separate queues, worker pools and resource budgets.</p>
+<p>Interactive workloads would receive capacity appropriate to their latency requirements.</p>
+<p>Batch processing would use independently controlled concurrency and provider quotas.</p>
+<p>This would prevent historical processing from consuming all available application resources.</p></div></details>
+
+<details class="qa" id="q31-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">Your queue grows continuously even after adding workers</span></summary><div class="ans"><p>I would measure arrival rate, completion rate and stage-specific processing capacity.</p>
+<p>I would investigate external model quotas, database bottlenecks, memory pressure, network throughput and retry overhead.</p>
+<p>Adding workers cannot resolve a bottleneck caused by an unchanged downstream provider quota.</p>
+<p>I would introduce appropriate backpressure and optimize the constrained stage.</p></div></details>
+
+<details class="qa" id="q31-s9" data-level="Scenario-based"><summary><span class="q-num">S9</span><span class="q-text">Your PostgreSQL job is created but the SQS message is missing</span></summary><div class="ans"><p>I would identify this as a dual-write consistency problem.</p>
+<p>I would introduce a transactional outbox or another reliable publication mechanism so the job record and outgoing event are persisted together.</p>
+<p>A publisher would recover and retry unpublished events, while consumers would handle duplicate messages idempotently.</p></div></details>
+
+<details class="qa" id="q31-s10" data-level="Scenario-based"><summary><span class="q-num">S10</span><span class="q-text">How would you automate monthly MIS reporting?</span></summary><div class="ans"><p>I would use a dedicated scheduler to submit a reporting job for a specific completed reporting period.</p>
+<p>Workers would retrieve source data, validate completeness and calculate business KPIs using SQL or Pandas.</p>
+<p>An LLM could generate insights from the verified metrics.</p>
+<p>The system would generate Excel and PDF reports, store them securely, deliver them to authorized recipients and record execution and delivery status.</p></div></details>
+
+
+<div class="ch-part" id="c31-py"><span class="ch-part-label">Part Y</span> Relating this chapter to practical experience</div>
+
+<h2 id="s31-109"><span class="sec-num">31.109</span> Relating this chapter to practical experience</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>Project work provides strong examples for distributed processing interview questions.</p></aside>
+<div class="tbl"><table><thead><tr><th>Example project or feature</th><th>Relevant concept</th></tr></thead>
+<tbody>
+<tr><td>Claude asynchronous batches</td><td>Provider-side batch processing</td></tr>
+<tr><td>Narrative piece-meal processing</td><td>Map-reduce execution</td></tr>
+<tr><td>Tabular Each mode</td><td>Independent logical child tasks</td></tr>
+<tr><td><code>settings.tabular_batch_size</code></td><td>Batch-size management</td></tr>
+<tr><td><code>NARATIVE_BATCH_SIZE</code></td><td>Workload grouping</td></tr>
+<tr><td><code>batch_audit_log</code></td><td>Persistent execution state</td></tr>
+<tr><td>Five-minute batch-status polling</td><td>Scheduled synchronization</td></tr>
+<tr><td><code>RUNNING_INTERACT_TASKS</code></td><td>In-process task management</td></tr>
+<tr><td>Cancellation endpoint</td><td>Cooperative cancellation</td></tr>
+<tr><td><code>stopped_reason</code></td><td>Execution termination classification</td></tr>
+<tr><td>Redis Streams</td><td>Event-driven processing</td></tr>
+<tr><td>Django Channels</td><td>Real-time notifications</td></tr>
+<tr><td>SSE batch-status updates</td><td>Server-to-client progress delivery</td></tr>
+<tr><td>SQS case-tracking architecture</td><td>Durable message delivery</td></tr>
+<tr><td>ECS workers</td><td>Distributed task execution</td></tr>
+<tr><td>EC2 judicial scrapers</td><td>Persistent worker infrastructure</td></tr>
+<tr><td>Scraping cron jobs</td><td>Periodic scheduling</td></tr>
+<tr><td>S3 document storage</td><td>Reference-based job payloads</td></tr>
+<tr><td>Nemotron analysis pipeline</td><td>Large-scale AI inference</td></tr>
+<tr><td>JSON repair workflow</td><td>Failure classification and recovery</td></tr>
+<tr><td>Judicial deduplication</td><td>Idempotency and cost optimization</td></tr>
+<tr><td>LLM usage dashboard</td><td>Operational observability</td></tr>
+<tr><td>CLM expiry notifications</td><td>Scheduled business automation</td></tr>
+<tr><td>A local offline LLM application</td><td>Local task and model lifecycle management</td></tr>
+</tbody></table></div>
+<h3>How to explain your experience in an interview</h3>
+<blockquote class="sample"><p>I have worked with asynchronous AI processing workflows involving Django, FastAPI, Redis Streams, PostgreSQL, Anthropic Claude and AWS Bedrock.</p>
+<p>My experience includes managing long-running document analysis sessions, provider-side batch processing, batch-status polling, streaming responses and cancellation mechanisms.</p>
+<p>For large-scale document processing, I understand how to design distributed worker architectures using durable queues, persistent job states, controlled concurrency, retries and idempotent processing.</p>
+<p>I also understand the importance of workload isolation, provider rate limits, failure recovery and real-time execution monitoring.</p>
+<p>For reliable production workflows, I would use durable job coordination rather than relying exclusively on in-memory asynchronous tasks.</p></blockquote>
+<p>Keep the distinction between your completed implementations and proposed architectural enhancements clear during an interview.</p>
+<h2 id="s31-110"><span class="sec-num">31.110</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Concept</th><th>Remember it as</th></tr></thead>
+<tbody>
+<tr><td>Background job</td><td>Execute outside immediate request lifecycle</td></tr>
+<tr><td>Scheduler</td><td>Decide when work begins</td></tr>
+<tr><td>Queue</td><td>Hold and deliver work</td></tr>
+<tr><td>Producer</td><td>Submit work</td></tr>
+<tr><td>Consumer</td><td>Receive work</td></tr>
+<tr><td>Worker</td><td>Execute work</td></tr>
+<tr><td>Broker</td><td>Transport messages</td></tr>
+<tr><td>Cron</td><td>Time-based Linux scheduling</td></tr>
+<tr><td>APScheduler</td><td>Python function scheduling</td></tr>
+<tr><td>Celery</td><td>Distributed Python task execution</td></tr>
+<tr><td>Celery Beat</td><td>Periodic task submission</td></tr>
+<tr><td>Chain</td><td>Sequential tasks</td></tr>
+<tr><td>Group</td><td>Independent tasks</td></tr>
+<tr><td>Chord</td><td>Group followed by aggregation</td></tr>
+<tr><td>Redis Pub/Sub</td><td>Live broadcasting</td></tr>
+<tr><td>Redis Streams</td><td>Retained event log</td></tr>
+<tr><td>XACK</td><td>Acknowledge stream delivery</td></tr>
+<tr><td>XPENDING</td><td>Inspect outstanding deliveries</td></tr>
+<tr><td>RabbitMQ</td><td>Message routing and delivery</td></tr>
+<tr><td>SQS</td><td>Managed AWS queue</td></tr>
+<tr><td>Kafka</td><td>Distributed event streaming</td></tr>
+<tr><td>Offset</td><td>Stream partition position</td></tr>
+<tr><td>Idempotency</td><td>Prevent duplicate business effects</td></tr>
+<tr><td>DLQ</td><td>Failed-message isolation</td></tr>
+<tr><td>Redrive</td><td>Reprocess eligible failed messages</td></tr>
+<tr><td>Lease</td><td>Temporary job ownership</td></tr>
+<tr><td>Heartbeat</td><td>Execution activity signal</td></tr>
+<tr><td>Fencing token</td><td>Reject stale worker operations</td></tr>
+<tr><td>Backpressure</td><td>Control incoming workload</td></tr>
+<tr><td>Prefetch</td><td>Reserve work in advance</td></tr>
+<tr><td>Starvation</td><td>Insufficient scheduling opportunity</td></tr>
+<tr><td>Outbox</td><td>Reliable event publication</td></tr>
+<tr><td>Cancellation</td><td>Coordinated execution termination</td></tr>
+<tr><td>Consumer lag</td><td>Outstanding consumption</td></tr>
+<tr><td>Graceful shutdown</td><td>Recoverable worker termination</td></tr>
+</tbody></table></div>
+<h2 id="s31-111"><span class="sec-num">31.111</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead>
+<tbody>
+<tr><td>Background jobs vs asyncio</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Producer-consumer architecture</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Celery fundamentals</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Celery Beat</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Cron and APScheduler</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Redis Streams</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Redis Pub/Sub vs Streams</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>AWS SQS and ECS</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Message acknowledgements</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Delivery guarantees</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Idempotency</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Retries and DLQ</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Distributed cancellation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>LLM rate limiting</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Worker concurrency</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Backpressure</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Durable job-state management</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Workload isolation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Distributed locks</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Heartbeats and leases</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Celery chains, groups and chords</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Kafka fundamentals</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>RabbitMQ fundamentals</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Transactional outbox</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Graceful shutdown</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>PostgreSQL SKIP LOCKED</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Fencing tokens</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Little's Law</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Advanced Kafka configuration</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<p>The code examples are educational and have not been executed here. APScheduler examples intentionally use the 3.x API, and the worker architectures, processing rates and infrastructure configurations are illustrative rather than measured production results.</p>
+<h2 id="s31-112"><span class="sec-num">31.112</span> The most important takeaway</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>CRON / APSCHEDULER / CELERY BEAT
+    → Decide when work should start
+
+CELERY / SQS / RABBITMQ
+    → Distribute processing jobs
+
+REDIS STREAMS / KAFKA
+    → Deliver and retain events
+
+WORKERS
+    → Execute computational operations
+
+ASYNCIO
+    → Manage concurrent I/O
+
+POSTGRESQL
+    → Persist authoritative job states
+
+S3
+    → Store documents and processing results
+
+RATE LIMITERS
+    → Protect model-provider capacity
+
+IDEMPOTENCY
+    → Prevent duplicate business effects
+
+LEASES / HEARTBEATS
+    → Recover abandoned jobs
+
+RETRIES / DLQ
+    → Handle execution failures
+
+BACKPRESSURE
+    → Prevent infrastructure overload
+
+SSE / WEBSOCKETS
+    → Communicate progress to users
+
+MONITORING
+    → Measure reliability, performance and cost</code></pre>
+</figure>
+<aside class="callout remember"><p>A strong AI Engineer should be able to design systems that execute thousands or millions of AI operations reliably, recover from failures and scale independently of the user-facing application.</p></aside>

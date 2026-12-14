@@ -1,0 +1,19 @@
+[
+  {"term": "LangChain", "aliases": [], "def": "Framework for developing applications powered by language models, with abstractions for combining models, prompt templates, tools, retrievers, structured outputs and agents.", "ref": "s7-26", "cs": true},
+  {"term": "LangGraph", "aliases": [], "def": "Orchestration framework for stateful, long-running and controllable agent workflows, expressed as nodes, edges and shared state, with persistence, streaming and human intervention.", "ref": "s7-28", "cs": true},
+  {"term": "Node (LangGraph)", "aliases": ["LangGraph node"], "def": "A workflow execution step in LangGraph: a function that receives the current state and returns a state update.", "ref": "s7-29", "cs": false},
+  {"term": "Edge (LangGraph)", "aliases": ["LangGraph edge"], "def": "A connection between two LangGraph nodes that defines which step runs next.", "ref": "s7-29", "cs": false},
+  {"term": "Conditional edge", "aliases": ["conditional edges"], "def": "An edge whose destination is chosen at runtime by a routing function that inspects the workflow state.", "ref": "s7-31", "cs": false},
+  {"term": "Checkpointer", "aliases": ["checkpointing"], "def": "Component that persists workflow execution state at step boundaries so an interrupted run can be resumed instead of restarted. In-memory checkpointers suit development only.", "ref": "s7-32", "cs": false},
+  {"term": "Thread ID", "aliases": [], "def": "Identifier of a persistent LangGraph execution thread; it selects which checkpointed state a run reads, updates and resumes.", "ref": "s7-29", "cs": false},
+  {"term": "Interrupt", "aliases": [], "def": "A LangGraph mechanism that pauses a workflow for external input, such as human approval, and resumes it later with Command(resume=…). It requires a checkpointer.", "ref": "s7-33", "cs": false},
+  {"term": "Reducer", "aliases": [], "def": "Function that determines how a state update from a node is combined with the existing value of a state key, for example appending messages instead of overwriting them.", "ref": "s7-29", "cs": false},
+  {"term": "Subgraph", "aliases": [], "def": "A reusable workflow graph nested inside another graph as a single node.", "ref": "s7-29", "cs": false},
+  {"term": "OpenAI Agents SDK", "aliases": [], "def": "Framework for building tool-enabled agents with instructions, tools, handoffs, guardrails and execution tracing, run through a built-in agent loop.", "ref": "s7-35", "cs": true},
+  {"term": "n8n", "aliases": [], "def": "Visual workflow automation platform for connecting applications, APIs, databases and AI models through configurable nodes.", "ref": "s7-36", "cs": true},
+  {"term": "Webhook", "aliases": ["webhooks"], "def": "An event-triggered HTTP notification that an external system sends to your application when something happens, instead of your application polling for changes.", "ref": "s7-36", "cs": false},
+  {"term": "Scheduler", "aliases": [], "def": "An external mechanism (cron, APScheduler, Celery Beat, EventBridge Scheduler) that runs tasks at configured times; an LLM never wakes itself up.", "ref": "s7-38", "cs": false},
+  {"term": "Event-driven architecture", "aliases": ["event-driven"], "def": "Design in which work is triggered by events such as uploads or queue messages and processed asynchronously by background workers.", "ref": "s7-40", "cs": false},
+  {"term": "Durable execution", "aliases": [], "def": "Execution model in which a workflow's progress is persisted so it survives crashes and restarts and resumes where it stopped, as provided by Temporal or LangGraph persistence.", "ref": "s7-28", "cs": false},
+  {"term": "Agent framework", "aliases": ["agent frameworks"], "def": "Library that packages common agent responsibilities: tool loops, state, persistence, routing, checkpointing, human approval, monitoring and error recovery.", "ref": "s7-24", "cs": false}
+]

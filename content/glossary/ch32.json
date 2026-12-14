@@ -1,0 +1,219 @@
+[
+ {
+  "term": "Exception",
+  "aliases": [],
+  "def": "An event that interrupts normal program execution.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Custom exception",
+  "aliases": [],
+  "def": "An application-specific exception class.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Exception propagation",
+  "aliases": [],
+  "def": "An exception moving through calling functions until handled.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Exception chaining",
+  "aliases": [],
+  "def": "Preserving the original exception when translating it into another exception.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "EAFP",
+  "aliases": [],
+  "def": "Attempting an operation and handling applicable failures.",
+  "ref": "s32-1",
+  "cs": true
+ },
+ {
+  "term": "LBYL",
+  "aliases": [],
+  "def": "Checking relevant conditions before performing an operation.",
+  "ref": "s32-1",
+  "cs": true
+ },
+ {
+  "term": "Structured logging",
+  "aliases": [],
+  "def": "Recording events using consistent machine-readable fields.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Log rotation",
+  "aliases": [],
+  "def": "Managing log-file growth through rotation and retention.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "correlation ID",
+  "aliases": [],
+  "def": "An identifier connecting related operations.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Distributed tracing",
+  "aliases": [],
+  "def": "Tracking execution across multiple application components.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Observability",
+  "aliases": [],
+  "def": "Understanding internal system behaviour using external signals.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "OpenTelemetry",
+  "aliases": [],
+  "def": "A vendor-neutral telemetry instrumentation and collection framework.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Transient error",
+  "aliases": [],
+  "def": "A temporary failure that may resolve without intervention.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Retry",
+  "aliases": [],
+  "def": "Another attempt after an eligible failure.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Exponential backoff",
+  "aliases": [],
+  "def": "Increasing retry delays exponentially.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Jitter",
+  "aliases": [],
+  "def": "Random variation in retry timing.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Tenacity",
+  "aliases": [],
+  "def": "A Python retry-policy library.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Retry storm",
+  "aliases": [],
+  "def": "Excessive synchronized retry traffic that worsens an outage.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Timeout",
+  "aliases": [],
+  "def": "A configured limit on waiting or execution.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Circuit breaker",
+  "aliases": [],
+  "def": "A mechanism preventing repeated ordinary calls to an unhealthy dependency.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Bulkhead",
+  "aliases": [],
+  "def": "Resource isolation between workloads.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Fallback",
+  "aliases": [],
+  "def": "An acceptable alternative when the primary operation fails.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Graceful degradation",
+  "aliases": [],
+  "def": "Preserving useful functionality during partial system failure.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Fault tolerance",
+  "aliases": [],
+  "def": "Continuing required operation despite specified failures.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Resilience",
+  "aliases": [],
+  "def": "The ability to withstand and recover from failures.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "SLI",
+  "aliases": [],
+  "def": "A measured service-level indicator.",
+  "ref": "s32-1",
+  "cs": true
+ },
+ {
+  "term": "SLO",
+  "aliases": [],
+  "def": "A target for service-level performance.",
+  "ref": "s32-1",
+  "cs": true
+ },
+ {
+  "term": "SLA",
+  "aliases": [],
+  "def": "A contractual service-level agreement.",
+  "ref": "s32-1",
+  "cs": true
+ },
+ {
+  "term": "MTTR",
+  "aliases": [],
+  "def": "Average time required to repair or recover.",
+  "ref": "s32-1",
+  "cs": true
+ },
+ {
+  "term": "Chaos engineering",
+  "aliases": [],
+  "def": "Controlled failure experimentation to evaluate resilience.",
+  "ref": "s32-1",
+  "cs": false
+ },
+ {
+  "term": "Fault injection",
+  "aliases": [],
+  "def": "Deliberately introducing a failure for testing.",
+  "ref": "s32-1",
+  "cs": false
+ }
+]

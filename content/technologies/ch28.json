@@ -1,0 +1,87 @@
+[
+ {
+  "name": "Redis",
+  "desc": "In-memory data store used for caching, queues and streams.",
+  "cat": "Datastore"
+ },
+ {
+  "name": "Redis Streams",
+  "desc": "Redis append-only log data type with consumer groups.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "Amazon RDS",
+  "desc": "AWS managed relational database service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon Bedrock",
+  "desc": "AWS service providing access to foundation models.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "OpenSearch",
+  "desc": "Distributed search and analytics engine.",
+  "cat": "Search"
+ },
+ {
+  "name": "PostgreSQL",
+  "desc": "Open-source relational database.",
+  "cat": "Database"
+ },
+ {
+  "name": "pgvector",
+  "desc": "PostgreSQL extension for vector similarity search.",
+  "cat": "Vector search"
+ },
+ {
+  "name": "FAISS",
+  "desc": "Vector similarity search library (Meta).",
+  "cat": "Vector search"
+ },
+ {
+  "name": "pandas",
+  "desc": "Python data analysis library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework for building APIs.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Django",
+  "desc": "Python web framework.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "SQLAlchemy",
+  "desc": "Python SQL toolkit and ORM.",
+  "cat": "Python library"
+ },
+ {
+  "name": "psycopg",
+  "desc": "PostgreSQL driver for Python.",
+  "cat": "Python library"
+ },
+ {
+  "name": "asyncpg",
+  "desc": "Asynchronous PostgreSQL driver for Python.",
+  "cat": "Python library"
+ },
+ {
+  "name": "OpenPyXL",
+  "desc": "Python library for reading and writing Excel .xlsx files.",
+  "cat": "Python library"
+ },
+ {
+  "name": "XlsxWriter",
+  "desc": "Python library for creating new Excel .xlsx files.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Anthropic Claude",
+  "desc": "Large language model family from Anthropic.",
+  "cat": "LLM"
+ }
+]

@@ -1,0 +1,282 @@
+<p>In the previous topic, we learned how to build a Text-to-SQL system that allows users to ask questions about business data using natural language.</p>
+<p>Now we will go one step further.</p>
+<p>Instead of waiting for management to ask questions, what if the AI system could automatically identify:</p>
+<ul><li>Why revenue is declining.</li><li>Which departments are underperforming.</li><li>Which customers are likely to leave.</li><li>Why operational expenses are increasing.</li><li>Which business processes are inefficient.</li><li>What actions management should consider.</li><li>Whether previous management decisions improved performance.</li></ul>
+<p>This is known as AI-powered business intelligence and automated decision support.</p>
+<p>This topic is particularly important for your AI Engineer interview because it combines GenAI, agents, statistics, Python, business intelligence, automation and management reporting.</p>
+<div class="ch-part" id="c46-pa"><span class="ch-part-label">Part A</span> Business Intelligence and Decision Support</div>
+<h2 id="s46-1"><span class="sec-num">46.1</span> What is a business insight?</h2>
+<p>A business insight is a meaningful finding derived from data that helps someone understand a situation or make a better decision.</p>
+<p>Consider the difference between data, information, insights and recommendations.</p>
+<div class="tbl"><table><thead><tr><th>Level</th><th>Example</th></tr></thead><tbody><tr><td>Data</td><td>October revenue: ₹50L. November revenue: ₹35L.</td></tr><tr><td>Information</td><td>Revenue declined by 30%.</td></tr><tr><td>Insight</td><td>West accounted for 73.33% of the overall revenue decline.</td></tr><tr><td>Recommendation</td><td>Investigate West's sales volume, customer retention and operating expenses.</td></tr><tr><td>Decision</td><td>Management approves a regional performance investigation.</td></tr><tr><td>Action</td><td>Assign the investigation to the regional manager and track its outcome.</td></tr></tbody></table></div>
+<p>A number alone is not necessarily an insight. An insight explains why the number matters.</p>
+<h2 id="s46-2"><span class="sec-num">46.2</span> What is AI-powered Business Intelligence?</h2>
+<p>AI-powered BI combines traditional business analytics with artificial intelligence to automate data exploration, pattern identification, anomaly detection, forecasting, natural-language analysis and decision support.</p>
+<div class="tbl"><table><thead><tr><th>Traditional BI</th><th>AI-powered BI</th></tr></thead><tbody><tr><td>Displays predefined KPIs</td><td>Automatically investigates KPIs</td></tr><tr><td>Users manually examine charts</td><td>AI identifies important changes</td></tr><tr><td>Fixed dashboards</td><td>Dynamic analytical responses</td></tr><tr><td>Manual root cause investigation</td><td>Automated contribution analysis</td></tr><tr><td>Rule-based alerts</td><td>Statistical and ML-based alerts</td></tr><tr><td>Human-written reports</td><td>AI-generated executive summaries</td></tr><tr><td>Historical analysis</td><td>Predictive and prescriptive assistance</td></tr></tbody></table></div>
+<h2 id="s46-3"><span class="sec-num">46.3</span> Four types of business analytics</h2>
+<div class="tbl"><table><thead><tr><th class="num">Step</th><th>Type</th><th>Question</th><th>Example</th></tr></thead><tbody><tr><td class="num">1</td><td>Descriptive analytics</td><td>What happened?</td><td>November revenue declined by 30%.</td></tr><tr><td class="num">2</td><td>Diagnostic analytics</td><td>Why did it happen?</td><td>West contributed ₹11 lakh to the ₹15 lakh decline.</td></tr><tr><td class="num">3</td><td>Predictive analytics</td><td>What might happen next?</td><td>Revenue may remain below target if current conditions continue.</td></tr><tr><td class="num">4</td><td>Prescriptive analytics</td><td>What should we do?</td><td>Evaluate customer retention and regional cost-reduction opportunities.</td></tr></tbody></table></div>
+<h2 id="s46-4"><span class="sec-num">46.4</span> AI insights vs AI agents vs decision-support systems</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Responsibility</th></tr></thead><tbody><tr><td>AI insight engine</td><td>Identifies meaningful findings</td></tr><tr><td>AI analytical agent</td><td>Investigates questions using analytical tools</td></tr><tr><td>Recommendation engine</td><td>Suggests potential actions</td></tr><tr><td>Decision-support system</td><td>Helps people evaluate alternatives</td></tr><tr><td>Automation engine</td><td>Executes approved workflows</td></tr><tr><td>Human decision-maker</td><td>Exercises judgment and approves important decisions</td></tr></tbody></table></div>
+<p>An AI system can assist decision-making without having unrestricted authority to execute business decisions.</p>
+<div class="ch-part" id="c46-pb"><span class="ch-part-label">Part B</span> Sample Business Dataset</div>
+<h2 id="s46-5"><span class="sec-num">46.5</span> Financial performance dataset</h2>
+<p>We will use the following synthetic dataset throughout this lesson.</p>
+<p>All monetary values are in lakh rupees.</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th>Region</th><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Target</th><th class="num">Orders</th></tr></thead><tbody><tr><td>October</td><td>West</td><td class="num">25</td><td class="num">15</td><td class="num">26</td><td class="num">1,250</td></tr><tr><td>October</td><td>South</td><td class="num">15</td><td class="num">9</td><td class="num">16</td><td class="num">750</td></tr><tr><td>October</td><td>North</td><td class="num">10</td><td class="num">6</td><td class="num">10</td><td class="num">500</td></tr><tr><td>November</td><td>West</td><td class="num">14</td><td class="num">16</td><td class="num">28</td><td class="num">700</td></tr><tr><td>November</td><td>South</td><td class="num">12</td><td class="num">9</td><td class="num">17</td><td class="num">600</td></tr><tr><td>November</td><td>North</td><td class="num">9</td><td class="num">6</td><td class="num">10</td><td class="num">450</td></tr></tbody></table></div>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+df = pd.DataFrame({
+    "month": [
+        "2026-10", "2026-10", "2026-10",
+        "2026-11", "2026-11", "2026-11"
+    ],
+    "region": [
+        "West", "South", "North",
+        "West", "South", "North"
+    ],
+    "revenue": [25, 15, 10, 14, 12, 9],
+    "expenses": [15, 9, 6, 16, 9, 6],
+    "target": [26, 16, 10, 28, 17, 10],
+    "orders": [1250, 750, 500, 700, 600, 450]
+})
+
+df["profit"] = (
+    df["revenue"] - df["expenses"]
+)</code></pre>
+<h2 id="s46-6"><span class="sec-num">46.6</span> Executive financial overview</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">November</th><th>Change vs October</th></tr></thead><tbody><tr><td>Revenue</td><td class="num">₹35L</td><td>↓ 30% MoM</td></tr><tr><td>Expenses</td><td class="num">₹31L</td><td>↑ 3.33% MoM</td></tr><tr><td>Profit</td><td class="num">₹4L</td><td>↓ 80% MoM</td></tr><tr><td>Profit margin</td><td class="num">11.43%</td><td>↓ 28.57 percentage points</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">October (₹L)</th><th class="num">November (₹L)</th></tr></thead><tbody><tr><td>Revenue</td><td class="num">50</td><td class="num">35</td></tr><tr><td>Expenses</td><td class="num">30</td><td class="num">31</td></tr><tr><td>Profit</td><td class="num">20</td><td class="num">4</td></tr><tr><td>Target</td><td class="num">52</td><td class="num">55</td></tr></tbody></table></div>
+<p>A traditional dashboard would display these numbers.</p>
+<p>An AI insight engine should automatically recognize that profitability has deteriorated much faster than revenue and investigate the contributing factors.</p>
+<div class="ch-part" id="c46-pc"><span class="ch-part-label">Part C</span> Automated Insight Generation</div>
+<h2 id="s46-7"><span class="sec-num">46.7</span> What is automated insight generation?</h2>
+<p>Automated insight generation is the process of identifying significant patterns, changes, anomalies, relationships and business exceptions without requiring a user to manually investigate every metric.</p>
+<p>Suppose your company monitors 500 KPIs across 100 departments. Manually reviewing every combination every morning would be inefficient.</p>
+<p>An automated insight engine can identify the most important changes and bring them to management's attention.</p>
+<h2 id="s46-8"><span class="sec-num">46.8</span> Types of automated insights</h2>
+<div class="tbl"><table><thead><tr><th>Insight type</th><th>Example</th></tr></thead><tbody><tr><td>Trend</td><td>Revenue has declined for three consecutive months</td></tr><tr><td>Anomaly</td><td>Daily inference expenditure is unusually high</td></tr><tr><td>Comparison</td><td>West performs worse than other regions</td></tr><tr><td>Contribution</td><td>Interact accounts for 70% of token consumption</td></tr><tr><td>Variance</td><td>Actual revenue is below the sales target</td></tr><tr><td>Correlation</td><td>Larger document contexts are associated with higher latency</td></tr><tr><td>Concentration</td><td>A small number of customers generate most revenue</td></tr><tr><td>Exception</td><td>A region has negative profitability</td></tr><tr><td>Forecast</td><td>Processing backlog may exceed available capacity</td></tr><tr><td>Data quality</td><td>Missing court metadata increased significantly</td></tr></tbody></table></div>
+<h2 id="s46-9"><span class="sec-num">46.9</span> Rule-based vs statistical vs LLM-based insights</h2>
+<div class="tbl"><table><thead><tr><th>Approach</th><th>How it works</th><th>Example</th></tr></thead><tbody><tr><td>Rule-based</td><td>Predefined business conditions</td><td>Alert when failure rate exceeds 5%</td></tr><tr><td>Statistical</td><td>Detect deviations from expected distributions</td><td>Identify unusual daily expenditure</td></tr><tr><td>Machine learning</td><td>Learn patterns from historical information</td><td>Predict customer churn</td></tr><tr><td>LLM-based</td><td>Interpret and communicate verified findings</td><td>Generate executive explanation</td></tr><tr><td>Agentic</td><td>Dynamically investigate using analytical tools</td><td>Investigate why inference cost increased</td></tr></tbody></table></div>
+<p>An LLM should not replace every analytical method. A reliable system uses Python, SQL and statistical models for calculations, while the LLM handles interpretation, planning and communication.</p>
+<h2 id="s46-10"><span class="sec-num">46.10</span> Automated insight-generation architecture</h2>
+<figure class="fig"><ol class="flow"><li><strong>Data sources</strong><br>ERP, CRM, PostgreSQL, APIs, application logs</li><li><strong>Data quality engine</strong><br>Validate completeness, accuracy and freshness</li><li><strong>Metric engine</strong><br>Calculate standardized business KPIs</li><li><strong>Insight detectors</strong><br>Trends, deviations, anomalies and comparisons</li><li><strong>Diagnostic engine</strong><br>Investigate dimensions and performance drivers</li><li><strong>Insight ranking</strong><br>Prioritize findings by impact and confidence</li><li><strong>LLM interpretation</strong><br>Generate evidence-based explanations</li><li><strong>Decision-support engine</strong><br>Suggest investigations and evaluate actions</li><li><strong>Delivery</strong><br>Dashboard, notifications, reports and workflows</li></ol></figure>
+<div class="ch-part" id="c46-pd"><span class="ch-part-label">Part D</span> Variance Analysis</div>
+<h2 id="s46-11"><span class="sec-num">46.11</span> What is variance analysis?</h2>
+<p>Variance analysis measures the difference between actual performance and a planned, expected or historical value.</p>
+<p>For example, management expected November revenue of ₹55 lakh, but actual revenue was ₹35 lakh.</p>
+<tex-block>Variance=Actual-Target</tex-block>
+<tex-block>Variance=35-55=-20\text{ lakh}</tex-block>
+<p>Percentage variance:</p>
+<tex-block>Variance\%=\frac{Actual-Target}{Target}\times100</tex-block>
+<tex-block>=\frac{35-55}{55}\times100=-36.36\%</tex-block>
+<p>Target achievement:</p>
+<tex-block>Achievement\%=\frac{Actual}{Target}\times100</tex-block>
+<tex-block>=\frac{35}{55}\times100=63.64\%</tex-block>
+<h2 id="s46-12"><span class="sec-num">46.12</span> Interactive variance analysis calculator</h2>
+<h3>Business variance calculator</h3>
+<div class="tbl"><table><thead><tr><th>Input</th><th class="num">Value</th></tr></thead><tbody><tr><td>Actual revenue</td><td class="num">₹35L</td></tr><tr><td>Target revenue</td><td class="num">₹55L</td></tr><tr><td>Previous period revenue</td><td class="num">₹50L</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Result</th><th>Value</th></tr></thead><tbody><tr><td>Absolute variance</td><td>−₹20L</td></tr><tr><td>Percentage variance</td><td>-36.36%</td></tr><tr><td>Target achievement</td><td>63.64%</td></tr><tr><td>Period-over-period growth</td><td>-30.00%</td></tr></tbody></table></div>
+<p>Automated finding: Revenue is below target by ₹20 lakh. Performance has also declined compared with the previous period.</p>
+<h2 id="s46-13"><span class="sec-num">46.13</span> Implement variance analysis in Python</h2>
+<pre class="code" data-lang="python"><code>def calculate_variance(actual, expected):
+    difference = actual - expected
+
+    percentage = (
+        difference / expected * 100
+        if expected != 0
+        else None
+    )
+
+    return {
+        "actual": actual,
+        "expected": expected,
+        "variance": difference,
+        "variance_pct": percentage
+    }
+
+result = calculate_variance(
+    actual=35,
+    expected=55
+)
+
+print(result)</code></pre>
+<p>Expected output:</p>
+<pre class="code" data-lang="json"><code>{
+    "actual": 35,
+    "expected": 55,
+    "variance": -20,
+    "variance_pct": -36.36363636363637
+}</code></pre>
+<h2 id="s46-14"><span class="sec-num">46.14</span> Favorable vs unfavorable variance</h2>
+<p>A positive variance is not always good, and a negative variance is not always bad.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Actual</th><th>Expected</th><th>Interpretation</th></tr></thead><tbody><tr><td>Revenue</td><td>₹60L</td><td>₹55L</td><td>Favorable</td></tr><tr><td>Expenses</td><td>₹40L</td><td>₹30L</td><td>Generally unfavorable</td></tr><tr><td>Profit</td><td>₹20L</td><td>₹15L</td><td>Favorable</td></tr><tr><td>API latency</td><td>8 sec</td><td>5 sec</td><td>Unfavorable</td></tr><tr><td>Failure rate</td><td>2%</td><td>5%</td><td>Favorable</td></tr><tr><td>Processing throughput</td><td>500/sec</td><td>300/sec</td><td>Favorable</td></tr></tbody></table></div>
+<p>Each metric definition should include a performance direction, such as <code>higher_is_better</code> or <code>lower_is_better</code>.</p>
+<div class="ch-part" id="c46-pe"><span class="ch-part-label">Part E</span> Contribution Analysis</div>
+<h2 id="s46-15"><span class="sec-num">46.15</span> What is contribution analysis?</h2>
+<p>Contribution analysis identifies how much each segment contributes to an overall business change.</p>
+<p>Suppose revenue declined from ₹50 lakh to ₹35 lakh.</p>
+<p>Total decline:</p>
+<tex-block>35-50=-15\text{ lakh}</tex-block>
+<p>Regional breakdown:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">October</th><th class="num">November</th><th>Change</th></tr></thead><tbody><tr><td>West</td><td class="num">₹25L</td><td class="num">₹14L</td><td>-₹11L</td></tr><tr><td>South</td><td class="num">₹15L</td><td class="num">₹12L</td><td>-₹3L</td></tr><tr><td>North</td><td class="num">₹10L</td><td class="num">₹9L</td><td>-₹1L</td></tr><tr><td>Total</td><td class="num">₹50L</td><td class="num">₹35L</td><td>-₹15L</td></tr></tbody></table></div>
+<p>West's contribution to the net revenue decline:</p>
+<tex-block>\frac{-11}{-15}\times100=73.33\%</tex-block>
+<p>Contribution to the ₹15 lakh revenue decline:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Decline</th><th class="num">Contribution</th></tr></thead><tbody><tr><td>West</td><td class="num">₹11 lakh</td><td class="num">73.33%</td></tr><tr><td>South</td><td class="num">₹3 lakh</td><td class="num">20.00%</td></tr><tr><td>North</td><td class="num">₹1 lakh</td><td class="num">6.67%</td></tr></tbody></table></div>
+<p>Instead of telling management to investigate all regions equally, the AI system can prioritize West.</p>
+<h2 id="s46-16"><span class="sec-num">46.16</span> Implement contribution analysis</h2>
+<pre class="code" data-lang="python"><code>regional = df.pivot_table(
+    index="region",
+    columns="month",
+    values="revenue",
+    aggfunc="sum"
+)
+
+regional["change"] = (
+    regional["2026-11"]
+    - regional["2026-10"]
+)
+
+total_change = regional["change"].sum()
+
+regional["contribution_pct"] = (
+    regional["change"] / total_change * 100
+    if total_change != 0
+    else float("nan")
+)
+
+print(
+    regional.sort_values("change")
+)</code></pre>
+<p>Expected result:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Change (₹L)</th><th class="num">Contribution</th></tr></thead><tbody><tr><td>West</td><td class="num">-11</td><td class="num">73.33%</td></tr><tr><td>South</td><td class="num">-3</td><td class="num">20.00%</td></tr><tr><td>North</td><td class="num">-1</td><td class="num">6.67%</td></tr></tbody></table></div>
+<h2 id="s46-17"><span class="sec-num">46.17</span> Can contribution exceed 100%?</h2>
+<p>Yes.</p>
+<p>Suppose regional changes are:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th>Revenue change</th></tr></thead><tbody><tr><td>West</td><td>-₹20L</td></tr><tr><td>South</td><td>+₹8L</td></tr><tr><td>North</td><td>-₹3L</td></tr><tr><td>Total</td><td>-₹15L</td></tr></tbody></table></div>
+<p>West's contribution to the net decline is:</p>
+<tex-block>\frac{-20}{-15}\times100=133.33\%</tex-block>
+<p>South offsets part of the decline and has a negative contribution to the net decline.</p>
+<p>This is mathematically valid. Contributions do not always behave like ordinary percentages of a positive total.</p>
+<div class="ch-part" id="c46-pf"><span class="ch-part-label">Part F</span> Driver Analysis</div>
+<h2 id="s46-18"><span class="sec-num">46.18</span> What is driver analysis?</h2>
+<p>Driver analysis examines the factors associated with changes in a business outcome.</p>
+<p>For example:</p>
+<tex-block>Revenue=Number\ of\ Orders\times Average\ Order\ Value</tex-block>
+<p>Revenue can decline because fewer orders are placed, average order value decreases, or both.</p>
+<h2 id="s46-19"><span class="sec-num">46.19</span> KPI driver tree</h2>
+<pre class="code" data-lang="text"><code>Profit
+├── Revenue
+│   ├── Order volume
+│   └── Average order value
+└── Expenses
+    ├── Fixed costs
+    └── Variable costs</code></pre>
+<p>Illustrative profit driver tree. Revenue is orders multiplied by average order value; profit is revenue minus defined expenses.</p>
+<h2 id="s46-20"><span class="sec-num">46.20</span> Analyze order volume and average order value</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">October</th><th class="num">November</th><th class="num">Change</th></tr></thead><tbody><tr><td>Revenue</td><td class="num">₹50L</td><td class="num">₹35L</td><td class="num">-30%</td></tr><tr><td>Orders</td><td class="num">2,500</td><td class="num">1,750</td><td class="num">-30%</td></tr><tr><td>Average order value</td><td class="num">₹2,000</td><td class="num">₹2,000</td><td class="num">0%</td></tr></tbody></table></div>
+<p>Average order value:</p>
+<tex-block>AOV=\frac{Revenue}{Number\ of\ Orders}</tex-block>
+<p>Python:</p>
+<pre class="code" data-lang="python"><code>monthly = (
+    df.groupby("month")
+    [["revenue", "orders"]]
+    .sum()
+)
+
+monthly["aov"] = (
+    monthly["revenue"] * 100000
+    / monthly["orders"]
+)
+
+print(monthly)</code></pre>
+<p>The observed revenue decline is entirely attributable to reduced order volume under this mathematical decomposition.</p>
+<p>However, we still do not know why the order volume declined.</p>
+<p>Potential explanations include customer churn, reduced demand, marketing problems, product availability or increased competition. Additional evidence is required.</p>
+<h2 id="s46-21"><span class="sec-num">46.21</span> Price-volume decomposition</h2>
+<p>Suppose a business experiences the following change:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Previous period</th><th class="num">Current period</th></tr></thead><tbody><tr><td>Orders</td><td class="num">2,500</td><td class="num">1,750</td></tr><tr><td>Average order value</td><td class="num">₹2,000</td><td class="num">₹2,200</td></tr><tr><td>Revenue</td><td class="num">₹50L</td><td class="num">₹38.5L</td></tr></tbody></table></div>
+<p>Using a sequential decomposition:</p>
+<tex-block>VolumeEffect=(Q_1-Q_0)P_0</tex-block>
+<tex-block>PriceEffect=Q_1(P_1-P_0)</tex-block>
+<p>Where <tex>Q</tex> represents quantity and <tex>P</tex> represents average price or order value.</p>
+<p>Volume effect:</p>
+<tex-block>(1750-2500)\times2000=-₹15L</tex-block>
+<p>Average order value effect:</p>
+<tex-block>1750\times(2200-2000)=+₹3.5L</tex-block>
+<p>Net revenue change:</p>
+<tex-block>-15+3.5=-₹11.5L</tex-block>
+<p>Different decomposition conventions can allocate interaction effects differently. The application should use a documented method consistently.</p>
+<h2 id="s46-22"><span class="sec-num">46.22</span> Interactive revenue driver simulator</h2>
+<h3>Revenue driver analysis</h3>
+<p>Baseline: 2,500 orders × ₹2,000 = ₹50 lakh.</p>
+<div class="tbl"><table><thead><tr><th>Input</th><th class="num">Value</th></tr></thead><tbody><tr><td>Current orders</td><td class="num">1,750</td></tr><tr><td>Average order value</td><td class="num">₹2,200</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Result</th><th class="num">Value</th></tr></thead><tbody><tr><td>New revenue</td><td class="num">₹38.50L</td></tr><tr><td>Revenue change</td><td class="num">-11.50L</td></tr><tr><td>Volume effect</td><td class="num">-15.00L</td></tr><tr><td>Order value effect</td><td class="num">3.50L</td></tr></tbody></table></div>
+<p>The waterfall separates changes attributable to order volume and average order value.</p>
+<div class="ch-part" id="c46-pg"><span class="ch-part-label">Part G</span> Root Cause Analysis</div>
+<h2 id="s46-23"><span class="sec-num">46.23</span> What is Root Cause Analysis (RCA)?</h2>
+<p>Root cause analysis is a structured investigation designed to identify the underlying reason a problem occurred, rather than merely addressing its symptoms.</p>
+<p>Example:</p>
+<div class="tbl"><table><thead><tr><th>Observation</th><th>Interpretation</th></tr></thead><tbody><tr><td>Profit declined by 80%</td><td>Business symptom</td></tr><tr><td>Revenue declined by 30%</td><td>Financial contributor</td></tr><tr><td>Orders declined by 30%</td><td>Operational driver</td></tr><tr><td>Repeat purchases declined</td><td>Possible customer-related driver</td></tr><tr><td>Delivery delays increased</td><td>Possible underlying cause</td></tr><tr><td>Warehouse capacity was insufficient</td><td>Potential root cause requiring verification</td></tr></tbody></table></div>
+<p>A reliable AI system must distinguish verified facts from hypotheses.</p>
+<h2 id="s46-24"><span class="sec-num">46.24</span> The Five Whys technique</h2>
+<p>The Five Whys technique repeatedly asks why a problem occurred.</p>
+<p>Consider a hypothetical example from your judicial data-processing pipeline.</p>
+<figure class="fig"><ol class="flow"><li><strong>Problem</strong><br>Document-processing throughput declined.</li><li><strong>Why 1?</strong><br>More documents entered the retry queue.</li><li><strong>Why 2?</strong><br>More LLM responses failed JSON parsing.</li><li><strong>Why 3?</strong><br>Some responses were incomplete.</li><li><strong>Why 4?</strong><br>Long documents exceeded the configured output budget.</li><li><strong>Why 5?</strong><br>The extraction strategy did not adapt to document complexity.</li></ol></figure>
+<p>Hypothetical investigation. Each step would need supporting logs, metrics or experiments before it could be accepted as a verified cause.</p>
+<h2 id="s46-25"><span class="sec-num">46.25</span> Fishbone diagram</h2>
+<p>A fishbone diagram, also called an Ishikawa diagram, organizes potential causes into categories.</p>
+<p>Potential cause categories for an operational performance problem.</p>
+<h2 id="s46-26"><span class="sec-num">46.26</span> Pareto analysis</h2>
+<p>Pareto analysis helps prioritize the largest contributors to a problem.</p>
+<p>Suppose 1,000 document-processing failures were recorded.</p>
+<div class="tbl"><table><thead><tr><th>Failure category</th><th class="num">Count</th><th class="num">Percentage</th><th class="num">Cumulative</th></tr></thead><tbody><tr><td>OCR failure</td><td class="num">450</td><td class="num">45%</td><td class="num">45%</td></tr><tr><td>API timeout</td><td class="num">250</td><td class="num">25%</td><td class="num">70%</td></tr><tr><td>JSON parsing</td><td class="num">150</td><td class="num">15%</td><td class="num">85%</td></tr><tr><td>Missing metadata</td><td class="num">100</td><td class="num">10%</td><td class="num">95%</td></tr><tr><td>Other</td><td class="num">50</td><td class="num">5%</td><td class="num">100%</td></tr></tbody></table></div>
+<p>The three largest categories account for 85% of recorded failures.</p>
+<p>Python:</p>
+<pre class="code" data-lang="python"><code>failures = pd.Series({
+    "OCR": 450,
+    "Timeout": 250,
+    "JSON": 150,
+    "Metadata": 100,
+    "Other": 50
+}).sort_values(ascending=False)
+
+pareto = failures.to_frame("count")
+
+pareto["percentage"] = (
+    pareto["count"]
+    / pareto["count"].sum()
+    * 100
+)
+
+pareto["cumulative_pct"] = (
+    pareto["percentage"].cumsum()
+)</code></pre>
+<p>The Pareto principle is a prioritization heuristic, not a mathematical law requiring an exact 80/20 distribution.</p>
+<h2 id="s46-27"><span class="sec-num">46.27</span> Correlation vs causation</h2>
+<p>Suppose document length and response latency have a correlation of 0.85.</p>
+<p>This indicates a strong positive linear association, but it does not independently establish that document length caused all the latency differences.</p>
+<p>Other factors may include model type, output length, provider load, caching, network delay or concurrent requests.</p>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th></tr></thead><tbody><tr><td>Correlation</td><td>Variables change together</td></tr><tr><td>Causation</td><td>Changing one variable causes a change in another</td></tr><tr><td>Confounder</td><td>A third variable affects the observed relationship</td></tr><tr><td>Hypothesis</td><td>A proposed explanation requiring evaluation</td></tr><tr><td>Experiment</td><td>A controlled method for testing an explanation</td></tr></tbody></table></div>
+<p>This distinction is especially important when LLMs generate business recommendations.</p>
+<div class="ch-part" id="c46-ph"><span class="ch-part-label">Part H</span> Business Segmentation</div>
+<h2 id="s46-28"><span class="sec-num">46.28</span> What is segmentation?</h2>
+<p>Segmentation divides business information into meaningful groups for more detailed analysis.</p>
+<div class="tbl"><table><thead><tr><th>Domain</th><th>Possible segments</th></tr></thead><tbody><tr><td>Sales</td><td>Region, product, channel</td></tr><tr><td>Customers</td><td>Subscription, industry, activity</td></tr><tr><td>LLM analytics</td><td>Model, module, organization</td></tr><tr><td>Judicial data</td><td>Court, bench, year, document type</td></tr><tr><td>Contracts</td><td>Department, contract type, risk level</td></tr><tr><td>Operations</td><td>Worker, queue, processing stage</td></tr></tbody></table></div>
+<p>Overall averages can hide important differences between segments.</p>
+<h2 id="s46-29"><span class="sec-num">46.29</span> Segment profitability</h2>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">October profit (₹L)</th><th class="num">November profit (₹L)</th></tr></thead><tbody><tr><td>West</td><td class="num">10</td><td class="num">-2</td></tr><tr><td>South</td><td class="num">6</td><td class="num">3</td></tr><tr><td>North</td><td class="num">4</td><td class="num">3</td></tr></tbody></table></div>
+<p>The overall business remains profitable at ₹4 lakh.</p>
+<p>However, West is loss-making.</p>
+<p>An insight engine should detect both overall performance and significant segment-level exceptions.</p>
+<h2 id="s46-30"><span class="sec-num">46.30</span> Simpson's paradox</h2>
+<p>Simpson's paradox occurs when a pattern observed within separate groups reverses when those groups are combined.</p>
+<p>Consider the following hypothetical AI model evaluation.</p>
+<div class="tbl"><table><thead><tr><th>Document type</th><th>Model A accuracy</th><th>Model B accuracy</th></tr></thead><tbody><tr><td>Easy documents</td><td>90/100 = 90%</td><td>19/20 = 95%</td></tr><tr><td>Difficult documents</td><td>6/10 = 60%</td><td>70/100 = 70%</td></tr><tr><td>Overall</td><td>96/110 = 87.27%</td><td>89/120 = 74.17%</td></tr></tbody></table></div>
+<p>Model B performs better within both difficulty categories, but Model A appears better overall because it processed a larger proportion of easy documents.</p>
+<p>For your OCR and judicial extraction benchmarks, comparisons should control for document difficulty, scan quality, document length and other relevant variables.</p>
+<div class="ch-part" id="c46-pi"><span class="ch-part-label">Part I</span> Customer Analytics</div>
+<h2 id="s46-31"><span class="sec-num">46.31</span> Important customer metrics</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>CAC</td><td>Customer Acquisition Cost</td></tr><tr><td>CLV or LTV</td><td>Customer Lifetime Value</td></tr><tr><td>Churn rate</td><td>Percentage of eligible customers lost</td></tr><tr><td>Retention rate</td><td>Percentage of an original customer group retained</td></tr><tr><td>ARPU</td><td>Average Revenue Per User</td></tr><tr><td>MRR</td><td>Monthly Recurring Revenue</td></tr><tr><td>ARR</td><td>Annual Recurring Revenue</td></tr><tr><td>NRR</td><td>Net Revenue Retention</td></tr><tr><td>GRR</td><td>Gross Revenue Retention</td></tr><tr><td>Conversion rate</td><td>Percentage completing a desired action</td></tr><tr><td>Repeat purchase rate</td><td>Percentage purchasing more than once</td></tr></tbody></table></div>
+<p>These metrics are particularly relevant to SaaS subscription and billing systems.</p>
+

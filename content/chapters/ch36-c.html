@@ -1,0 +1,330 @@
+<h2 id="s36-35"><span class="sec-num">36.35</span> Calculate token consumption contribution</h2>
+<pre class="code" data-lang="sql"><code>WITH module_usage AS (
+    SELECT
+        module_id,
+        SUM(
+            input_tokens + output_tokens
+        ) AS total_tokens
+    FROM fact_llm_usage
+    GROUP BY module_id
+)
+SELECT
+    module_id,
+    total_tokens,
+    ROUND(
+        100.0 * total_tokens /
+        NULLIF(SUM(total_tokens) OVER (), 0),
+        2
+    ) AS contribution_pct
+FROM module_usage;</code></pre>
+<p><code>SUM(total_tokens) OVER ()</code> calculates the overall token total without collapsing the individual module rows.</p>
+<p>This is a useful example of applying SQL window functions to BI.</p>
+<h2 id="s36-36"><span class="sec-num">36.36</span> Calculate P95 latency</h2>
+<pre class="code" data-lang="sql"><code>SELECT
+    module_id,
+    PERCENTILE_CONT(0.95)
+        WITHIN GROUP (
+            ORDER BY latency_ms
+        ) AS p95_latency_ms
+FROM fact_llm_usage
+WHERE status = 'completed'
+GROUP BY module_id;</code></pre>
+<p>This produces a latency metric that helps management understand slower requests rather than relying only on averages.</p>
+<div class="ch-part" id="c36-pk"><span class="ch-part-label">Part K</span> Interactive Business Intelligence Demonstration</div>
+<p>The following dashboard demonstrates filtering, dimensional analysis, grouping, contribution analysis and comparative reporting using a synthetic LLM usage dataset.</p>
+<h3>AI Platform Business Intelligence</h3>
+<p>Interactive demonstration · Synthetic usage records</p>
+<p>Reporting periodNovember 2026</p>
+<p>Application moduleAll modules</p>
+<p>Total tokens</p>
+<p>Provider requests</p>
+<p>Avg. tokens/request</p>
+<p>Illustrative inference cost</p>
+<p><strong>Token composition</strong></p>
+<p>Input tokens</p>
+<p><strong>2,23,000</strong></p>
+<p>Output tokens</p>
+<p><strong>54,000</strong></p>
+<p><strong>Module comparison</strong></p>
+<p>TokensRequestsCost</p>
+<p>Ask</p>
+<p><strong>39,000</strong></p>
+<p>Interact</p>
+<p><strong>1,98,000</strong></p>
+<p>Draft</p>
+<p><strong>40,000</strong></p>
+<div class="tbl"><table><thead><tr><th>Module</th><th class="num">Tokens</th><th class="num">Share</th></tr></thead><tbody><tr><td>Ask</td><td class="num">39,000</td><td class="num">14.08%</td></tr><tr><td>Interact</td><td class="num">1,98,000</td><td class="num">71.48%</td></tr><tr><td>Draft</td><td class="num">40,000</td><td class="num">14.44%</td></tr></tbody></table></div>
+<p><strong>Automated analytical insight</strong></p>
+<p>Interact has the highest token consumption within the selected filters, accounting for 71.48% of that metric.</p>
+<p>Total token consumption increased by 40.61% compared with October. Interact remains the largest contributor to token usage.</p>
+<p>Insights are calculated from the sample data using deterministic logic. Costs are hypothetical and do not represent actual provider pricing.</p>
+<p>Notice how the same underlying dataset supports multiple analytical views.</p>
+<p>This is the central idea of Business Intelligence: users can explore information dynamically rather than requesting a separate manually generated report for every question.</p>
+<div class="ch-part" id="c36-pl"><span class="ch-part-label">Part L</span> BI Performance Optimization</div>
+<h2 id="s36-37"><span class="sec-num">36.37</span> Row-oriented vs column-oriented storage</h2>
+<p>Suppose a dataset contains:</p>
+<div class="tbl"><table><thead><tr><th class="num">ID</th><th>Region</th><th class="num">Revenue</th><th class="num">Expenses</th></tr></thead><tbody><tr><td class="num">1</td><td>West</td><td class="num">100</td><td class="num">70</td></tr><tr><td class="num">2</td><td>South</td><td class="num">200</td><td class="num">120</td></tr><tr><td class="num">3</td><td>North</td><td class="num">300</td><td class="num">180</td></tr></tbody></table></div>
+<h4>Row-oriented storage</h4>
+<p>1</p>
+<p>West</p>
+<p>100</p>
+<p>70</p>
+<p>2</p>
+<p>South</p>
+<p>200</p>
+<p>120</p>
+<p>3</p>
+<p>North</p>
+<p>300</p>
+<p>180</p>
+<p>Values belonging to the same row are stored together.</p>
+<h4>Column-oriented storage</h4>
+<p>ID</p>
+<p>1</p>
+<p>2</p>
+<p>3</p>
+<p>Region</p>
+<p>West</p>
+<p>South</p>
+<p>North</p>
+<p>Revenue</p>
+<p>100</p>
+<p>200</p>
+<p>300</p>
+<p>Expenses</p>
+<p>70</p>
+<p>120</p>
+<p>180</p>
+<p>A revenue-only query can benefit from reading the revenue column without decoding every unrelated value.</p>
+<div class="tbl"><table><thead><tr><th>Row-oriented</th><th>Column-oriented</th></tr></thead><tbody><tr><td>Suitable for retrieving entire records</td><td>Suitable for selected-column analytics</td></tr><tr><td>Common in transactional databases</td><td>Common in analytical systems</td></tr><tr><td>Efficient individual record operations</td><td>Efficient scans and aggregation</td></tr><tr><td>Example: Ordinary PostgreSQL tables</td><td>Example: Parquet and columnar analytical engines</td></tr></tbody></table></div>
+<h2 id="s36-38"><span class="sec-num">36.38</span> What is a materialized view?</h2>
+<p>A materialized view stores the result of a query so that it does not need to be recalculated from raw records every time.</p>
+<pre class="code" data-lang="sql"><code>CREATE MATERIALIZED VIEW monthly_llm_usage AS
+SELECT
+    DATE_TRUNC('month', created_at) AS month,
+    module_id,
+    COUNT(*) AS total_requests,
+    SUM(
+        input_tokens + output_tokens
+    ) AS total_tokens
+FROM fact_llm_usage
+GROUP BY
+    DATE_TRUNC('month', created_at),
+    module_id;</code></pre>
+<p>Dashboard query:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM monthly_llm_usage;</code></pre>
+<p>Refresh:</p>
+<pre class="code" data-lang="text"><code>REFRESH MATERIALIZED VIEW monthly_llm_usage;</code></pre>
+<p>The trade-off is data freshness. A materialized view can contain outdated information until refreshed.</p>
+<p>For business reporting, also define the reporting timezone explicitly.</p>
+<h2 id="s36-39"><span class="sec-num">36.39</span> Important BI optimization techniques</h2>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Optimization</th></tr></thead><tbody><tr><td>Repeated expensive aggregation</td><td>Materialized views</td></tr><tr><td>Querying unnecessary columns</td><td>Column projection</td></tr><tr><td>Scanning irrelevant historical data</td><td>Partition pruning</td></tr><tr><td>Frequently repeated dashboard requests</td><td>Caching</td></tr><tr><td>Millions of raw records sent to frontend</td><td>Server-side aggregation</td></tr><tr><td>High transactional database load</td><td>Separate analytical workloads</td></tr><tr><td>Slow joins</td><td>Appropriate indexes and data modeling</td></tr><tr><td>Excessive dashboard queries</td><td>Combine compatible aggregations</td></tr><tr><td>Large analytical exports</td><td>Parquet or incremental exports</td></tr><tr><td>Frequently updated dashboards</td><td>Incremental summary tables</td></tr></tbody></table></div>
+<div class="ch-part" id="c36-pm"><span class="ch-part-label">Part M</span> Self-Service BI and Conversational BI</div>
+<h2 id="s36-40"><span class="sec-num">36.40</span> What is self-service BI?</h2>
+<p>Self-service BI allows business users to explore approved datasets, create reports and answer analytical questions without requesting a developer for every query.</p>
+<p>For example, a regional manager could select a reporting month, choose product categories, compare branches and download a report independently.</p>
+<p>This requires governed datasets, standardized metric definitions and appropriate permissions.</p>
+<h2 id="s36-41"><span class="sec-num">36.41</span> What is augmented analytics?</h2>
+<p>Augmented analytics uses AI and machine learning to assist with analytical activities.</p>
+<p>Examples include automated data profiling, anomaly detection, suggested visualizations, pattern discovery, natural-language explanations and forecasting.</p>
+<h2 id="s36-42"><span class="sec-num">36.42</span> What is conversational BI?</h2>
+<p>Conversational BI allows users to interact with analytical systems through natural language.</p>
+<p>Example conversation:</p>
+<p>How much revenue did we generate in November?</p>
+<p>AI analyst</p>
+<p>November revenue was <strong>₹35 lakh</strong>, down 30% compared with October.</p>
+<p>Which region contributed most to the decline?</p>
+<p>AI analyst</p>
+<p>West contributed ₹11 lakh, representing 73.33% of the total revenue decline.</p>
+<p>West</p>
+<p>₹11L</p>
+<p>South</p>
+<p>₹3L</p>
+<p>North</p>
+<p>₹1L</p>
+<p>What should management investigate?</p>
+<p>AI analyst</p>
+<p>Prioritize West's sales volumes, conversion rates, pricing and operating expenses. The available data identifies the affected region, but does not establish the underlying cause.</p>
+<p>This demonstration uses the earlier synthetic business dataset.</p>
+<h2 id="s36-43"><span class="sec-num">36.43</span> Conversational BI architecture</h2>
+<pre class="code" data-lang="text"><code>Business User
+      ↓
+Natural-Language Question
+      ↓
+LLM Intent Recognition
+      ↓
+Semantic Layer / Metric Registry
+      ↓
+Approved SQL or Python Tool
+      ↓
+Authorization and Query Validation
+      ↓
+Analytical Execution
+      ↓
+Verified Results
+      ↓
+LLM Interpretation
+      ↓
+Chart / Table / Business Report</code></pre>
+<p>This combines concepts from RAG, function calling, AI agents, SQL, data engineering and business analytics.</p>
+<p>We will study Natural Language to SQL in much greater detail in <a class="xref" href="#ch45">Chapter 45</a>.</p>
+<div class="ch-part" id="c36-pn"><span class="ch-part-label">Part N</span> Practical Project — Python-Based BI Engine</div>
+<h2 id="s36-44"><span class="sec-num">36.44</span> Problem statement</h2>
+<p>Build a reusable BI engine that allows users to upload business datasets and calculate approved metrics across selected periods and dimensions.</p>
+<p>The engine should support filtering, grouping, aggregation, comparison, visualization and AI-generated explanations.</p>
+<h2 id="s36-45"><span class="sec-num">36.45</span> Create the business dataset</h2>
+<pre class="code" data-lang="python"><code>import pandas as pd
+df = pd.DataFrame({
+    "month": [
+        "2026-10", "2026-10", "2026-10",
+        "2026-11", "2026-11", "2026-11"
+    ],
+    "region": [
+        "West", "South", "North",
+        "West", "South", "North"
+    ],
+    "revenue": [
+        2500000, 1500000, 1000000,
+        1400000, 1200000, 900000
+    ],
+    "expenses": [
+        1500000, 900000, 600000,
+        1600000, 900000, 600000
+    ],
+    "target": [
+        2600000, 1600000, 1000000,
+        2800000, 1700000, 1000000
+    ]})</code></pre>
+<h2 id="s36-46"><span class="sec-num">36.46</span> Define a structured analytical request</h2>
+<pre class="code" data-lang="python"><code>from typing import Literal
+from pydantic import BaseModel, Field
+class AnalyticsRequest(BaseModel):
+    metric: Literal[
+        "revenue",
+        "expenses",
+        "profit",
+        "profit_margin",
+        "target_achievement"
+    ]
+    group_by: list[
+        Literal["month", "region"]
+    ] = Field(default_factory=list)
+    month: str | None = None
+    region: str | None = None</code></pre>
+<p>Instead of allowing the LLM to execute arbitrary Python code, it produces a validated analytical request.</p>
+<h2 id="s36-47"><span class="sec-num">36.47</span> Implement the BI engine</h2>
+<pre class="code" data-lang="python"><code>import numpy as np
+class BusinessIntelligenceEngine:
+    def __init__(self, dataframe):
+        self.df = dataframe.copy()
+    def analyze(self, request):
+        data = self.df
+        if request.month is not None:
+            data = data[
+                data["month"] == request.month
+            ]
+        if request.region is not None:
+            data = data[
+                data["region"] == request.region
+            ]
+        if data.empty:
+            return []
+        columns = [
+            "revenue",
+            "expenses",
+            "target"
+        ]
+        i
+f request.group_by:</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>The important engineering decision is that ratios are calculated <strong>after aggregation</strong>, rather than averaging individual row percentages.</p>
+<h2 id="s36-48"><span class="sec-num">36.48</span> Execute a business query</h2>
+<pre class="code" data-lang="python"><code>engine = BusinessIntelligenceEngine(df)
+request = AnalyticsRequest(
+    metric="profit",
+    group_by=["region"],
+    month="2026-11")
+result = engine.analyze(request)
+print(result)</code></pre>
+<p>Expected output:</p>
+<pre class="code" data-lang="json"><code>[
+  {
+    "region": "North",
+    "profit": 300000
+  },
+  {
+    "region": "South",
+    "profit": 300000
+  },
+  {
+    "region": "West",
+    "profit": -200000
+  }
+]</code></pre>
+<h2 id="s36-49"><span class="sec-num">36.49</span> Integrate this engine with an AI agent</h2>
+<p>Suppose the user asks:</p>
+<blockquote><p>Show me the profit margin of every region in November.</p></blockquote>
+<p>The LLM produces:</p>
+<pre class="code" data-lang="json"><code>{
+  "metric": "profit_margin",
+  "group_by": ["region"],
+  "month": "2026-11",
+  "region": null
+}</code></pre>
+<p>The validated request is passed to the BI engine.</p>
+<p>Expected results:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Profit margin</th></tr></thead><tbody><tr><td>North</td><td class="num">33.33%</td></tr><tr><td>South</td><td class="num">25%</td></tr><tr><td>West</td><td class="num">-14.29%</td></tr></tbody></table></div>
+<h4>Regional profit margin</h4>
+<p>The LLM can then explain:</p>
+<blockquote><p>North had the highest profit margin at 33.33%, followed by South at 25%. West recorded a negative margin of 14.29%, indicating that its expenses exceeded revenue.</p></blockquote>
+<p>The LLM did not calculate the financial figures. It selected the analytical operation and explained the verified output.</p>
+<p>For production, the engine also requires validated input data, tenant-aware authorization, resource limits, exact financial representations where required and automated tests.</p>
+<div class="ch-part" id="c36-po"><span class="ch-part-label">Part O</span> Important Interview Questions and Answers</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q36-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is Business Intelligence?</span></summary><div class="ans"><p>Technologies and processes that convert business data into meaningful analytical information.</p></div></details>
+<details class="qa" id="q36-2" data-level="Intermediate"><summary><span class="q-num">Q2</span><span class="q-text">BI vs MIS?</span></summary><div class="ans"><p>MIS focuses on management reporting, while BI also supports broader analytical exploration.</p></div></details>
+<details class="qa" id="q36-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is descriptive analytics?</span></summary><div class="ans"><p>Analysis of historical outcomes.</p></div></details>
+<details class="qa" id="q36-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is diagnostic analytics?</span></summary><div class="ans"><p>Investigation of contributing factors and potential causes.</p></div></details>
+<details class="qa" id="q36-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is predictive analytics?</span></summary><div class="ans"><p>Estimating future outcomes using data and models.</p></div></details>
+<details class="qa" id="q36-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is prescriptive analytics?</span></summary><div class="ans"><p>Recommending actions based on objectives, predictions and constraints.</p></div></details>
+<details class="qa" id="q36-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is OLTP?</span></summary><div class="ans"><p>Systems optimized for ordinary transactional workloads.</p></div></details>
+<details class="qa" id="q36-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is OLAP?</span></summary><div class="ans"><p>Systems optimized for analytical queries.</p></div></details>
+<details class="qa" id="q36-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is a data warehouse?</span></summary><div class="ans"><p>Centralized integrated storage designed for business analytics.</p></div></details>
+<details class="qa" id="q36-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is a data mart?</span></summary><div class="ans"><p>A subject-specific or department-specific analytical dataset.</p></div></details>
+<details class="qa" id="q36-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is a fact table?</span></summary><div class="ans"><p>A table storing measurable business events or observations.</p></div></details>
+<details class="qa" id="q36-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is a dimension table?</span></summary><div class="ans"><p>A table providing descriptive context for analytical facts.</p></div></details>
+<details class="qa" id="q36-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is a star schema?</span></summary><div class="ans"><p>A central fact table connected to dimension tables.</p></div></details>
+<details class="qa" id="q36-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is a snowflake schema?</span></summary><div class="ans"><p>A dimensional schema with further normalized dimensions.</p></div></details>
+<details class="qa" id="q36-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is grain?</span></summary><div class="ans"><p>The business meaning of one fact-table row.</p></div></details>
+<details class="qa" id="q36-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is an additive measure?</span></summary><div class="ans"><p>A measure that can be summed across applicable dimensions.</p></div></details>
+<details class="qa" id="q36-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is a semi-additive measure?</span></summary><div class="ans"><p>A measure that can be summed across some dimensions but not others.</p></div></details>
+<details class="qa" id="q36-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is a non-additive measure?</span></summary><div class="ans"><p>A measure that cannot meaningfully be summed directly.</p></div></details>
+<details class="qa" id="q36-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is a semantic layer?</span></summary><div class="ans"><p>A governed abstraction exposing business metrics, dimensions and relationships.</p></div></details>
+<details class="qa" id="q36-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is DAX?</span></summary><div class="ans"><p>An analytical expression language used in compatible Microsoft data models.</p></div></details>
+<details class="qa" id="q36-21" data-level="Beginner"><summary><span class="q-num">Q21</span><span class="q-text">What is an OLAP cube?</span></summary><div class="ans"><p>A multidimensional representation of analytical measures.</p></div></details>
+<details class="qa" id="q36-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is slicing?</span></summary><div class="ans"><p>Selecting a particular dimensional value.</p></div></details>
+<details class="qa" id="q36-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is dicing?</span></summary><div class="ans"><p>Selecting subsets across multiple dimensions.</p></div></details>
+<details class="qa" id="q36-24" data-level="Beginner"><summary><span class="q-num">Q24</span><span class="q-text">What is drill-through?</span></summary><div class="ans"><p>Navigating from aggregated information to underlying records.</p></div></details>
+<details class="qa" id="q36-25" data-level="Beginner"><summary><span class="q-num">Q25</span><span class="q-text">What is a materialized view?</span></summary><div class="ans"><p>A stored query result that can be refreshed.</p></div></details>
+<details class="qa" id="q36-26" data-level="Beginner"><summary><span class="q-num">Q26</span><span class="q-text">What is self-service BI?</span></summary><div class="ans"><p>Allowing users to independently explore governed analytical data.</p></div></details>
+<details class="qa" id="q36-27" data-level="Beginner"><summary><span class="q-num">Q27</span><span class="q-text">What is conversational BI?</span></summary><div class="ans"><p>Natural-language interaction with analytical systems.</p></div></details>
+<details class="qa" id="q36-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">How does AI improve BI?</span></summary><div class="ans"><p>Through analytical tool selection, anomaly detection, interpretation and automated reporting.</p></div></details>
+<details class="qa" id="q36-29" data-level="Scenario-based"><summary><span class="q-num">Q29</span><span class="q-text">How do you prevent incorrect AI calculations?</span></summary><div class="ans"><p>Use approved deterministic calculations, structured requests and result validation.</p></div></details>
+<details class="qa" id="q36-30" data-level="Scenario-based"><summary><span class="q-num">Q30</span><span class="q-text">How do you secure BI applications?</span></summary><div class="ans"><p>Enforce authorization, tenant isolation, row-level access and controlled analytical queries.</p></div></details>
+<div class="ch-part" id="c36-pp"><span class="ch-part-label">Part P</span> Scenario-Based Interview Questions</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q36-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Your BI dashboard takes 30 seconds to load</span></summary><div class="ans"><p>I would inspect the query execution plan, database load and API latency. I would investigate unnecessary scans, joins, repeated aggregations and oversized responses.</p><p>Depending on the bottleneck, I could introduce indexes, partitioning, materialized views, summary tables, caching or a dedicated analytical database.</p></div></details>
+<details class="qa" id="q36-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Management wants to compare revenue across five years</span></summary><div class="ans"><p>I would ensure that historical information is available in an analytical database with consistent KPI definitions.</p><p>I would implement a date dimension and support year, quarter, month and region-level aggregation. I would also account for changes in business definitions and incomplete reporting periods.</p></div></details>
+<details class="qa" id="q36-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">The finance dashboard reports a different profit margin than the sales dashboard</span></summary><div class="ans"><p>I would investigate source records, reporting periods, expense definitions and aggregation logic.</p><p>I would introduce a shared semantic layer that defines profit margin as total applicable profit divided by total applicable revenue.</p></div></details>
+<details class="qa" id="q36-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">How would you build an AI-powered alternative to a traditional BI dashboard?</span></summary><div class="ans"><p>I would integrate approved business datasets through ETL pipelines, define a reusable semantic layer and implement deterministic analytical tools using Python or SQL.</p><p>The LLM would translate natural-language questions into structured analytical requests, select appropriate tools and explain verified results.</p><p>The frontend would provide interactive filters, visualizations, report exports and appropriate access controls.</p></div></details>
+<details class="qa" id="q36-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Your LLM generates a SQL query that double-counts revenue</span></summary><div class="ans"><p>I would investigate table relationships, join cardinality and fact-table grain.</p><p>For example, joining an order to multiple product rows can duplicate the order-level total.</p><p>I would introduce validated join definitions, aggregation at the correct grain and tests comparing analytical results with authoritative business totals.</p></div></details>
+<details class="qa" id="q36-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Management asks why processing costs increased</span></summary><div class="ans"><p>I would compare costs across modules, models, document types and reporting periods.</p><p>I would separate changes in request volumes, average tokens per request, model pricing and retry rates.</p><p>The LLM could summarize the verified contributors, while causal conclusions would require additional evidence.</p></div></details>
+<div class="ch-part" id="c36-pq"><span class="ch-part-label">Part Q</span> Relating BI to Your Existing Projects</div>
+<div class="tbl"><table><thead><tr><th>Your project</th><th>BI application</th></tr></thead><tbody><tr><td>LLM usage dashboard</td><td>Model and module-wise dimensional analysis</td></tr><tr><td>Ask, Interact and Draft</td><td>Feature usage analytics</td></tr><tr><td>Judicial datahouse</td><td>Analytical storage and historical reporting</td></tr><tr><td>Court and judge master data</td><td>Business dimensions</td></tr><tr><td>Judicial judgments</td><td>Document and case-level facts</td></tr><tr><td>OCR benchmarks</td><td>Processing performance analytics</td></tr><tr><td>Nemotron extraction</td><td>Cost and throughput analysis</td></tr><tr><td>Batch audit logs</td><td>Job-level operational facts</td></tr><tr><td>Billing system</td><td>Subscription and financial data mart</td></tr><tr><td>Contract management</td><td>Contract risk and lifecycle analytics</td></tr><tr><td>Case tracking</td><td>Court-wise and case-status analysis</td></tr><tr><td>OpenSearch synchronization</td><td>Data freshness and ingestion monitoring</td></tr><tr><td>OfflineLM</td><td>Hardware and inference benchmark analytics</td></tr></tbody></table></div>
+<h3>Interview-ready explanation</h3>
+<blockquote class="sample"><p>My background is in AI engineering and large-scale legal data processing, which involves many concepts relevant to Business Intelligence.</p><p>I understand how to integrate data from different sources, design structured analytical datasets, define fact and dimension tables, calculate business KPIs and expose information through dashboards.</p><p>I can also build conversational BI applications using LLM function calling, semantic layers and approved SQL or Python tools.</p><p>My approach is to keep analytical calculations deterministic while using AI for interpretation, automated investigation and natural-language interaction.</p></blockquote>
+<p>Use your actual implementations as evidence and distinguish proposed analytical extensions from features you have already developed.</p>
+<h2 id="s36-rev"><span class="sec-num">★</span> Revision Cheat Sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Concept</th><th>Remember it as</th></tr></thead><tbody><tr><td>BI</td><td>Data-driven business decisions</td></tr><tr><td>Descriptive</td><td>What happened?</td></tr><tr><td>Diagnostic</td><td>What contributed to it?</td></tr><tr><td>Predictive</td><td>What might happen next?</td></tr><tr><td>Prescriptive</td><td>What should be done?</td></tr><tr><td>OLTP</td><td>Transactions</td></tr><tr><td>OLAP</td><td>Analytics</td></tr><tr><td>Data warehouse</td><td>Integrated analytical storage</td></tr><tr><td>Data mart</td><td>Subject-specific analytics</td></tr><tr><td>Fact</td><td>What to measure</td></tr><tr><td>Dimension</td><td>How to group and filter</td></tr><tr><td>Grain</td><td>Meaning of one row</td></tr><tr><td>Star schema</td><td>Facts surrounded by dimensions</td></tr><tr><td>Snowflake schema</td><td>Further normalized dimensions</td></tr><tr><td>Semantic layer</td><td>Governed business definitions</td></tr><tr><td>Measure</td><td>Context-dependent calculation</td></tr><tr><td>DAX</td><td>Analytical expression language</td></tr><tr><td>Materialized view</td><td>Stored query result</td></tr><tr><td>Self-service BI</td><td>Independent data exploration</td></tr><tr><td>Conversational BI</td><td>Natural-language analytics</td></tr><tr><td>Augmented analytics</td><td>AI-assisted analytical activities</td></tr></tbody></table></div>
+<p>The datasets, costs, dashboards and architecture choices in this lesson are illustrative. The Python and SQL snippets have not been independently executed here.</p>

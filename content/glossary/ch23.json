@@ -1,0 +1,92 @@
+[
+ {
+  "term": "Pandas",
+  "aliases": [],
+  "def": "Python library for structured data manipulation and analysis built around the Series and DataFrame objects.",
+  "ref": "s23-1",
+  "cs": false
+ },
+ {
+  "term": "DataFrame",
+  "aliases": [],
+  "def": "Two-dimensional labelled table of columns that can hold different data types.",
+  "ref": "s23-5",
+  "cs": false
+ },
+ {
+  "term": "Series",
+  "aliases": [],
+  "def": "One-dimensional labelled array, equivalent to a single DataFrame column.",
+  "ref": "s23-4",
+  "cs": false
+ },
+ {
+  "term": "GroupBy",
+  "aliases": [],
+  "def": "Split-apply-combine operation that groups rows by key columns and aggregates or transforms each group.",
+  "ref": "s23-33",
+  "cs": false
+ },
+ {
+  "term": "Pivot table",
+  "aliases": [],
+  "def": "Summary table that aggregates values across row and column categories.",
+  "ref": "s23-51",
+  "cs": false
+ },
+ {
+  "term": "Parquet",
+  "aliases": [],
+  "def": "Columnar file format suited to large analytical datasets.",
+  "ref": "s23-13",
+  "cs": false
+ },
+ {
+  "term": "Resampling",
+  "aliases": [],
+  "def": "Changing the frequency of a time series, for example from daily to monthly, with an aggregation.",
+  "ref": "s23-60",
+  "cs": false
+ },
+ {
+  "term": "Rolling window",
+  "aliases": [
+   "Moving average"
+  ],
+  "def": "A fixed-size window that slides over a series to compute statistics such as a moving average.",
+  "ref": "s23-61",
+  "cs": false
+ },
+ {
+  "term": "Merge",
+  "aliases": [
+   "Join"
+  ],
+  "def": "Combining DataFrames on key columns or indexes, similar to a SQL join.",
+  "ref": "s23-42",
+  "cs": false
+ },
+ {
+  "term": "Wide to long",
+  "aliases": [
+   "melt"
+  ],
+  "def": "Reshaping columns into rows, typically with melt().",
+  "ref": "s23-54",
+  "cs": false
+ },
+ {
+  "term": "Boolean masking",
+  "aliases": [],
+  "def": "Selecting rows with a True/False condition array.",
+  "ref": "s23-20",
+  "cs": false
+ },
+ {
+  "term": "Method chaining",
+  "aliases": [],
+  "def": "Writing a sequence of DataFrame operations as one readable pipeline.",
+  "ref": "s23-68",
+  "cs": false
+ }
+]

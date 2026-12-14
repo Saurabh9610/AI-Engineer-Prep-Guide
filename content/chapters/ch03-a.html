@@ -1,0 +1,755 @@
+<p>This topic is essential for understanding how LLMs work internally, how RAG systems retrieve relevant documents and how to optimize LLM applications.</p>
+<p>The goal is to be able to explain the complete journey from a user's text input to an LLM-generated response, including the mathematics behind attention and vector similarity.</p>
+
+<div class="ch-part" id="c3-pa"><span class="ch-part-label">Part A</span> Tokenization</div>
+
+<h2 id="s3-1"><span class="sec-num">3.1</span> What is a token?</h2>
+<p>An LLM cannot directly understand human language. It processes numerical representations of text.</p>
+<aside class="callout key">
+<p>A <dfn>tokenizer</dfn> breaks text into smaller units called <strong>tokens</strong> and assigns a numerical ID to each token.</p>
+</aside>
+<p>For example:</p>
+<pre class="code" data-lang="text"><code>Input: Artificial Intelligence is powerful.
+
+Tokens:
+["Artificial", " Intelligence", " is", " powerful", "."]</code></pre>
+<p>Illustrative token IDs:</p>
+<pre class="code" data-lang="python"><code>[12045, 8923, 318, 5621, 13]</code></pre>
+<p>Actual token IDs and token boundaries depend on the tokenizer.</p>
+<p>A token can represent a complete word, part of a word, punctuation, whitespace or other characters.</p>
+
+<h3>Are tokens and words the same?</h3>
+<p>No.</p>
+<div class="tbl"><table>
+<thead><tr><th>Text</th><th>Possible tokenization</th></tr></thead>
+<tbody>
+<tr><td>Hello</td><td>Hello</td></tr>
+<tr><td>Running</td><td>Run + ning</td></tr>
+<tr><td>Unbelievable</td><td>Un + believ + able</td></tr>
+<tr><td>AI-powered</td><td>AI + - + powered</td></tr>
+<tr><td>2026</td><td>202 + 6</td></tr>
+<tr><td>Python</td><td>Python</td></tr>
+</tbody></table></div>
+<aside class="callout remember">
+<p>For ordinary English text, one token is approximately four characters on average, although this varies significantly across languages, models and content types.</p>
+</aside>
+
+<h2 id="s3-2"><span class="sec-num">3.2</span> Why don't LLMs simply use words?</h2>
+<p>Suppose we create a vocabulary containing every possible English word.</p>
+<p>We would need separate entries for:</p>
+<pre class="code" data-lang="text"><code>Develop
+Developer
+Developers
+Developing
+Development
+Developments
+Underdeveloped</code></pre>
+<p>This would result in a very large vocabulary and difficulties processing unfamiliar words.</p>
+<p>Instead, subword tokenization allows the model to reuse smaller units.</p>
+<pre class="code" data-lang="text"><code>Develop + er
+Develop + ers
+Develop + ing
+Develop + ment</code></pre>
+<p>This helps manage vocabulary size and represent words that were not individually present in the training vocabulary.</p>
+
+<h2 id="s3-3"><span class="sec-num">3.3</span> Types of tokenization</h2>
+<div class="tbl"><table>
+<thead><tr><th>Tokenization</th><th>How it works</th><th>Limitation</th></tr></thead>
+<tbody>
+<tr><td>Character-level</td><td>Splits individual characters</td><td>Produces long sequences</td></tr>
+<tr><td>Word-level</td><td>Splits complete words</td><td>Large vocabulary and unknown words</td></tr>
+<tr><td>Subword-level</td><td>Splits words into reusable units</td><td>Token boundaries may be unintuitive</td></tr>
+<tr><td>Byte-level</td><td>Represents text using bytes or byte-derived units</td><td>Some characters require multiple tokens</td></tr>
+</tbody></table></div>
+<p>Modern LLMs commonly use subword tokenization, often with byte-level representations or byte fallback.</p>
+
+<h2 id="s3-4"><span class="sec-num">3.4</span> Tokenization algorithms</h2>
+
+<h3>A. Byte Pair Encoding (BPE)</h3>
+<p>BPE builds a vocabulary by repeatedly merging frequently occurring adjacent units.</p>
+<p>Suppose our training vocabulary contains:</p>
+<pre class="code" data-lang="text"><code>low
+lower
+lowest</code></pre>
+<p>Initially, consider each character separately.</p>
+<pre class="code" data-lang="text"><code>l o w
+l o w e r
+l o w e s t</code></pre>
+<p>The algorithm identifies frequently occurring pairs and merges them.</p>
+<pre class="code" data-lang="text"><code>Iteration 1: l + o → lo
+Iteration 2: lo + w → low
+Iteration 3: low + e → lowe</code></pre>
+<p>Eventually, the vocabulary might contain:</p>
+<pre class="code" data-lang="text"><code>low
+lowe
+r
+st</code></pre>
+<p>The tokenizer can then use these learned units to represent words.</p>
+<p><strong>Advantage:</strong> Frequently occurring words or patterns can be represented using fewer tokens.</p>
+
+<h3>B. WordPiece</h3>
+<p>WordPiece also builds reusable subword units, but its merge-selection strategy differs from BPE and considers how strongly units are associated.</p>
+<p>It is commonly associated with BERT.</p>
+<p>Example:</p>
+<pre class="code" data-lang="text"><code>unbelievable
+
+["un", "##believ", "##able"]</code></pre>
+<p>The <code>##</code> indicates that the token continues an existing word in this style of tokenizer.</p>
+
+<h3>C. Unigram Language Model</h3>
+<p>Unlike BPE, which builds larger units through merges, Unigram starts with a large candidate vocabulary and gradually removes less useful tokens.</p>
+<p>It uses probabilities to determine an appropriate segmentation of the input.</p>
+
+<h3>D. SentencePiece</h3>
+<p>SentencePiece is a tokenization library and framework that supports algorithms including BPE and Unigram.</p>
+<p>It can process raw text without requiring conventional whitespace-based word splitting.</p>
+
+<h3>Comparison</h3>
+<div class="tbl"><table>
+<thead><tr><th>Algorithm</th><th>Main concept</th></tr></thead>
+<tbody>
+<tr><td>BPE</td><td>Merge frequently occurring adjacent units</td></tr>
+<tr><td>WordPiece</td><td>Build statistically useful subwords</td></tr>
+<tr><td>Unigram</td><td>Select probable segmentations from a vocabulary</td></tr>
+<tr><td>SentencePiece</td><td>Framework for training and applying tokenizers</td></tr>
+</tbody></table></div>
+
+<h2 id="s3-5"><span class="sec-num">3.5</span> Tokenization using Python</h2>
+<p>You can inspect tokenization using <code>tiktoken</code>.</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install tiktoken</code></pre>
+<pre class="code" data-lang="python" data-file="tokenize_text.py"><code>import tiktoken
+
+encoding = tiktoken.get_encoding("cl100k_base")
+
+text = "Artificial Intelligence automates business processes."
+
+tokens = encoding.encode(text)
+
+print("Token IDs:", tokens)
+print("Token Count:", len(tokens))
+
+for token in tokens:
+    print(token, encoding.decode([token]))</code></pre>
+<p>To reconstruct the original text:</p>
+<pre class="code" data-lang="python"><code>decoded_text = encoding.decode(tokens)
+
+print(decoded_text)</code></pre>
+
+<h3>Why is token counting important?</h3>
+<p>In production applications, token counting helps with:</p>
+<ul>
+<li>Estimating LLM API costs.</li>
+<li>Managing context windows.</li>
+<li>Preventing oversized requests.</li>
+<li>Splitting large documents.</li>
+<li>Optimizing prompts.</li>
+<li>Managing token usage limits.</li>
+<li>Selecting local models based on memory requirements.</li>
+</ul>
+<aside class="callout pro">
+<p>Use the tokenizer corresponding to the target model whenever possible.</p>
+</aside>
+
+<h2 id="s3-6"><span class="sec-num">3.6</span> Token-based chunking</h2>
+<p>Suppose you have a document containing 100,000 tokens, but your processing pipeline works best with chunks of 1,000 tokens.</p>
+<p>Instead of splitting based on characters, you can split based on tokens.</p>
+<pre class="code" data-lang="python" data-file="chunking.py"><code>import tiktoken
+
+encoding = tiktoken.get_encoding("cl100k_base")
+
+
+def chunk_text(
+    text: str,
+    chunk_size: int = 1000,
+    overlap: int = 100
+) -&gt; list[str]:
+
+    if chunk_size &lt;= 0 or not 0 &lt;= overlap &lt; chunk_size:
+        raise ValueError("Invalid chunk size or overlap")
+
+    tokens = encoding.encode(text)
+    step = chunk_size - overlap
+
+    chunks = []
+
+    for start in range(0, len(tokens), step):
+
+        end = start + chunk_size
+
+        chunks.append(
+            encoding.decode(tokens[start:end])
+        )
+
+        if end &gt;= len(tokens):
+            break
+
+    return chunks</code></pre>
+
+<h3>Why do we need overlapping tokens?</h3>
+<p>Consider this document:</p>
+<pre class="code" data-lang="text"><code>The agreement shall commence on 1 January 2026
+and remain valid for a period of 36 months.</code></pre>
+<div class="compare">
+<div class="card bad"><h4>Without overlap</h4>
+<pre class="code" data-lang="text"><code>Chunk 1:
+The agreement shall commence on 1 January 2026
+
+Chunk 2:
+and remain valid for a period of 36 months.</code></pre>
+<p>Each chunk may lose part of the context.</p>
+</div>
+<div class="card good"><h4>With overlap</h4>
+<pre class="code" data-lang="text"><code>Chunk 1:
+The agreement shall commence on 1 January 2026
+
+Chunk 2:
+commence on 1 January 2026 and remain valid
+for a period of 36 months.</code></pre>
+<p>The second chunk preserves more context.</p>
+</div>
+</div>
+<aside class="callout warn">
+<p>Overlap improves continuity but increases storage, processing and token consumption.</p>
+</aside>
+<aside class="callout tip" data-title="Connect to your experience">
+<p>This is directly relevant to the large-document chunking and overlapping-token strategy you have implemented in your Interact module.</p>
+</aside>
+
+<div class="ch-part" id="c3-pb"><span class="ch-part-label">Part B</span> Embeddings and Vector Similarity</div>
+
+<h2 id="s3-7"><span class="sec-num">3.7</span> What is an embedding?</h2>
+<aside class="callout key">
+<p>An <dfn>embedding</dfn> is a numerical vector representing information such as a word, sentence, document, image or other input.</p>
+</aside>
+<p>The objective of a semantic embedding model is to represent inputs with similar meanings using vectors that are close to each other in the embedding space.</p>
+<p>For example, consider these imaginary three-dimensional embeddings:</p>
+<pre class="code" data-lang="python"><code>king   = [0.91, 0.82, 0.12]
+queen  = [0.89, 0.85, 0.15]
+
+python = [0.12, 0.24, 0.93]
+java   = [0.15, 0.21, 0.91]</code></pre>
+<p>The vectors for King and Queen are relatively similar.</p>
+<p>The vectors for Python and Java are also relatively similar.</p>
+<p>These numbers are illustrative. Real embeddings are learned by a model and commonly contain hundreds or thousands of dimensions.</p>
+
+<h2 id="s3-8"><span class="sec-num">3.8</span> Why do we need embeddings?</h2>
+<p>Suppose a user searches:</p>
+<blockquote><p>How much money did the company earn last month?</p></blockquote>
+<p>A company document contains:</p>
+<blockquote><p>The organization generated ₹50 lakh in revenue during November.</p></blockquote>
+<p>Traditional keyword matching may struggle because the sentences use different words.</p>
+<p>An embedding-based search system can recognize that:</p>
+<pre class="code" data-lang="text"><code>Money earned ≈ Revenue
+Company ≈ Organization</code></pre>
+<p>This enables <strong>semantic search</strong>, which retrieves information based on meaning rather than only exact keyword matches.</p>
+<p>Resolving phrases such as "last month" to a specific date may require additional date-processing logic.</p>
+
+<h2 id="s3-9"><span class="sec-num">3.9</span> Token embeddings vs sentence embeddings</h2>
+<aside class="callout tip">
+<p>This distinction is frequently asked in interviews.</p>
+</aside>
+<div class="tbl"><table>
+<thead><tr><th>Feature</th><th>Token Embeddings</th><th>Sentence/Document Embeddings</th></tr></thead>
+<tbody>
+<tr><td>Represents</td><td>Individual tokens</td><td>Sentences, paragraphs or documents</td></tr>
+<tr><td>Purpose</td><td>Internal neural network processing</td><td>Semantic search and similarity</td></tr>
+<tr><td>Generated by</td><td>LLM embedding layer</td><td>Dedicated embedding model or pooling architecture</td></tr>
+<tr><td>Common usage</td><td>Transformer processing</td><td>RAG, recommendation, clustering</td></tr>
+<tr><td>Output</td><td>Multiple vectors for multiple tokens</td><td>Often one vector per input</td></tr>
+</tbody></table></div>
+
+<h3>Token embedding example</h3>
+<pre class="code" data-lang="text"><code>Input: I love Python
+
+I       → [0.12, 0.46, 0.78]
+love    → [0.43, 0.98, 0.16]
+Python  → [0.78, 0.24, 0.32]</code></pre>
+
+<h3>Sentence embedding example</h3>
+<pre class="code" data-lang="text"><code>I love Python → [0.34, 0.56, 0.92, ...]</code></pre>
+<p>The sentence embedding attempts to represent the overall meaning of the sentence.</p>
+<aside class="callout mistake">
+<p>A regular LLM's internal token embeddings are not automatically suitable for high-quality semantic search.</p>
+</aside>
+
+<h2 id="s3-10"><span class="sec-num">3.10</span> What are embedding dimensions?</h2>
+<p>An embedding dimension refers to the number of numerical values in an embedding vector.</p>
+<pre class="code" data-lang="python"><code>embedding = [0.1, 0.5, 0.3, 0.8]
+
+print(len(embedding))</code></pre>
+<pre class="code" data-lang="output"><code>4</code></pre>
+<p>This is a four-dimensional vector.</p>
+<p>Common embedding dimensions include:</p>
+<div class="tbl"><table>
+<thead><tr><th class="num">Dimensions</th><th class="num">Raw memory per vector using float32</th></tr></thead>
+<tbody>
+<tr><td class="num">384</td><td class="num">1,536 bytes</td></tr>
+<tr><td class="num">768</td><td class="num">3,072 bytes</td></tr>
+<tr><td class="num">1,024</td><td class="num">4,096 bytes</td></tr>
+<tr><td class="num">1,536</td><td class="num">6,144 bytes</td></tr>
+<tr><td class="num">3,072</td><td class="num">12,288 bytes</td></tr>
+</tbody></table></div>
+
+<h3>Storage calculation</h3>
+<p>Suppose you have one million documents, with one 1,536-dimensional float32 embedding per document.</p>
+<pre class="code" data-lang="python" data-file="vector_storage.py"><code>documents = 1_000_000
+dimensions = 1536
+bytes_per_dimension = 4
+
+storage = documents * dimensions * bytes_per_dimension
+
+print(storage / 10**9)</code></pre>
+<pre class="code" data-lang="output"><code>6.144</code></pre>
+<p>That is 6.144 GB, and only raw vector storage. Vector indexes, metadata, replication and database overhead require additional storage.</p>
+
+<h3>Do higher-dimensional embeddings always perform better?</h3>
+<p>No. Retrieval quality depends on training methodology, model architecture, domain suitability, training data and query characteristics.</p>
+<p>Higher dimensions can provide greater representational capacity, but they also increase storage and computational requirements.</p>
+
+<h2 id="s3-11"><span class="sec-num">3.11</span> How do we compare embeddings?</h2>
+<p>Three commonly used similarity or distance measures are:</p>
+<div class="tbl"><table>
+<thead><tr><th>Metric</th><th>Measures</th></tr></thead>
+<tbody>
+<tr><td>Cosine similarity</td><td>Similarity in vector direction</td></tr>
+<tr><td>Euclidean distance</td><td>Straight-line distance between vectors</td></tr>
+<tr><td>Dot product</td><td>Vector alignment influenced by magnitude</td></tr>
+</tbody></table></div>
+
+<h3>A. Cosine similarity</h3>
+<p>Cosine similarity measures the cosine of the angle between two vectors.</p>
+<p>The formula is:</p>
+<tex-block>\text{Cosine Similarity}(A,B)=\frac{A \cdot B}{\lVert A\rVert \, \lVert B\rVert}</tex-block>
+<p>The value generally ranges from −1 to 1 for nonzero real vectors.</p>
+<div class="tbl"><table>
+<thead><tr><th class="num">Score</th><th>Mathematical interpretation</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>Same direction</td></tr>
+<tr><td class="num">0.9</td><td>Strongly aligned</td></tr>
+<tr><td class="num">0.5</td><td>Moderately aligned</td></tr>
+<tr><td class="num">0</td><td>Orthogonal</td></tr>
+<tr><td class="num">−1</td><td>Opposite directions</td></tr>
+</tbody></table></div>
+<aside class="callout warn">
+<p>Actual semantic relevance thresholds must be determined using the specific embedding model and dataset.</p>
+</aside>
+
+<h4>Mathematical example</h4>
+<p>Consider:</p>
+<tex-block>A=[1,2,3] \qquad B=[2,4,6]</tex-block>
+<p><strong>Step 1:</strong> Calculate the dot product.</p>
+<tex-block>A \cdot B=(1\times2)+(2\times4)+(3\times6)=28</tex-block>
+<p><strong>Step 2:</strong> Calculate the magnitudes.</p>
+<tex-block>\lVert A\rVert=\sqrt{1^2+2^2+3^2}=\sqrt{14}</tex-block>
+<tex-block>\lVert B\rVert=\sqrt{2^2+4^2+6^2}=\sqrt{56}</tex-block>
+<p><strong>Step 3:</strong> Calculate the cosine similarity.</p>
+<tex-block>\frac{28}{\sqrt{14}\,\sqrt{56}}=\frac{28}{\sqrt{784}}=\frac{28}{28}=1</tex-block>
+<p>Even though the vector values differ, they point in exactly the same direction.</p>
+
+<h4>Python implementation</h4>
+<pre class="code" data-lang="python" data-file="cosine_similarity.py"><code>import numpy as np
+
+
+def cosine_similarity(a, b):
+
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+
+    denominator = np.linalg.norm(a) * np.linalg.norm(b)
+
+    if denominator == 0:
+        raise ValueError("Similarity undefined for zero vectors")
+
+    return np.dot(a, b) / denominator
+
+
+a = [1, 2, 3]
+b = [2, 4, 6]
+
+print(cosine_similarity(a, b))</code></pre>
+<pre class="code" data-lang="output"><code>1.0</code></pre>
+
+<h3>B. Euclidean distance</h3>
+<p>Euclidean distance calculates the straight-line distance between two vectors.</p>
+<tex-block>d(A,B)=\sqrt{\sum_{i=1}^{n}(A_i-B_i)^2}</tex-block>
+<p>Example:</p>
+<tex-block>A=[1,2] \qquad B=[4,6]</tex-block>
+<tex-block>d=\sqrt{(4-1)^2+(6-2)^2}=\sqrt{9+16}=5</tex-block>
+<p>Python:</p>
+<pre class="code" data-lang="python" data-file="euclidean_distance.py"><code>import numpy as np
+
+a = np.array([1, 2])
+b = np.array([4, 6])
+
+distance = np.linalg.norm(a - b)
+
+print(distance)</code></pre>
+<pre class="code" data-lang="output"><code>5.0</code></pre>
+<p>Lower Euclidean distance indicates that vectors are closer.</p>
+
+<h3>C. Dot product</h3>
+<p>The dot product multiplies corresponding vector components and adds the results.</p>
+<tex-block>A \cdot B=\sum_{i=1}^{n}A_iB_i</tex-block>
+<p>Python:</p>
+<pre class="code" data-lang="python" data-file="dot_product.py"><code>import numpy as np
+
+a = [1, 2, 3]
+b = [2, 4, 6]
+
+print(np.dot(a, b))</code></pre>
+<pre class="code" data-lang="output"><code>28</code></pre>
+<p>Unlike cosine similarity, the dot product is influenced by vector magnitude.</p>
+
+<h3>Comparison</h3>
+<div class="tbl"><table>
+<thead><tr><th>Metric</th><th>Higher or lower is closer?</th><th>Affected by magnitude?</th></tr></thead>
+<tbody>
+<tr><td>Cosine similarity</td><td>Higher</td><td>No</td></tr>
+<tr><td>Euclidean distance</td><td>Lower</td><td>Yes</td></tr>
+<tr><td>Dot product</td><td>Higher alignment score</td><td>Yes</td></tr>
+</tbody></table></div>
+<aside class="callout tip">
+<p>For unit-normalized vectors, cosine similarity equals the dot product, and Euclidean distance produces an equivalent similarity ranking.</p>
+</aside>
+
+<h2 id="s3-12"><span class="sec-num">3.12</span> Practical implementation: semantic search</h2>
+<p>Imagine a company wants employees to search internal business reports using natural language.</p>
+<p>Install the required libraries:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install sentence-transformers numpy</code></pre>
+<pre class="code" data-lang="python" data-file="semantic_search.py"><code>from sentence_transformers import SentenceTransformer
+
+model = SentenceTransformer("all-MiniLM-L6-v2")
+
+documents = [
+    "The company generated revenue of 50 lakh in November.",
+    "Employee productivity increased by 15 percent.",
+    "Operating expenses decreased by 10 percent.",
+    "The marketing department hired five employees.",
+    "Customer complaints increased during October."
+]
+
+document_embeddings = model.encode(
+    documents,
+    normalize_embeddings=True
+)
+
+query = "How much money did the company earn?"
+
+query_embedding = model.encode(
+    query,
+    normalize_embeddings=True
+)
+
+scores = document_embeddings @ query_embedding
+
+ranked_indices = scores.argsort()[::-1]
+
+for idx in ranked_indices[:3]:
+
+    print({
+        "document": documents[idx],
+        "similarity": round(float(scores[idx]), 4)
+    })</code></pre>
+
+<h3>Expected behavior</h3>
+<p>The document discussing company revenue should be a strong match, even though the query does not explicitly contain the word "revenue".</p>
+
+<h3>What happened internally?</h3>
+<figure class="fig">
+<ol class="flow">
+<li>Business Documents</li>
+<li>Embedding Model</li>
+<li>Document Vectors</li>
+<li>User Query</li>
+<li>Same Embedding Model</li>
+<li>Query Vector</li>
+<li>Similarity Calculation</li>
+<li>Rank Relevant Documents</li>
+</ol>
+<figcaption>Semantic search: documents and queries are embedded with the same model and ranked by similarity</figcaption>
+</figure>
+<p>This is the fundamental retrieval mechanism behind many RAG applications.</p>
+
+<h2 id="s3-13"><span class="sec-num">3.13</span> What is a vector database?</h2>
+<aside class="callout key">
+<p>A <dfn>vector database</dfn> is a system designed to store, index and search numerical vectors efficiently.</p>
+</aside>
+<p>Suppose a company has 10 million document embeddings.</p>
+<p>Comparing every vector against every user query can become computationally expensive.</p>
+<p>Vector indexes help retrieve relevant vectors efficiently without necessarily comparing every stored vector.</p>
+
+<h3>Common vector search technologies</h3>
+<div class="tbl"><table>
+<thead><tr><th>Technology</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>FAISS</td><td>Vector similarity search library</td></tr>
+<tr><td>Chroma</td><td>Embedding-oriented database</td></tr>
+<tr><td>Qdrant</td><td>Vector database</td></tr>
+<tr><td>Milvus</td><td>Vector database designed for large-scale search</td></tr>
+<tr><td>Weaviate</td><td>Vector database with search capabilities</td></tr>
+<tr><td>Pinecone</td><td>Managed vector database service</td></tr>
+<tr><td>pgvector</td><td>PostgreSQL extension for vector search</td></tr>
+<tr><td>OpenSearch</td><td>Search engine supporting vector and hybrid search</td></tr>
+</tbody></table></div>
+
+<h2 id="s3-14"><span class="sec-num">3.14</span> Exact search vs approximate nearest neighbor</h2>
+
+<h3>Exact nearest-neighbor search</h3>
+<p>Compares a query against every candidate vector.</p>
+<figure class="fig">
+<ol class="flow h">
+<li>Query</li>
+<li>Compare all vectors</li>
+<li>Return nearest vectors</li>
+</ol>
+<figcaption>Exact (exhaustive) nearest-neighbor search</figcaption>
+</figure>
+<p>Its advantage is exact nearest-neighbor results under the chosen similarity metric.</p>
+<p>Its limitation is computational cost as the dataset grows.</p>
+
+<h3>Approximate Nearest Neighbor (ANN)</h3>
+<p>Uses specialized indexes to identify likely nearest neighbors without exhaustively searching every vector.</p>
+<figure class="fig">
+<ol class="flow h">
+<li>Query</li>
+<li>Navigate vector index</li>
+<li>Return likely nearest vectors</li>
+</ol>
+<figcaption>Approximate nearest-neighbor (ANN) search</figcaption>
+</figure>
+<p>ANN trades some retrieval recall for improved performance.</p>
+
+<h3>Common vector indexing algorithms</h3>
+<div class="tbl"><table>
+<thead><tr><th>Algorithm</th><th>Concept</th></tr></thead>
+<tbody>
+<tr><td>Flat</td><td>Exhaustive vector comparison</td></tr>
+<tr><td>HNSW</td><td>Hierarchical graph-based navigation</td></tr>
+<tr><td>IVF</td><td>Groups vectors into clusters</td></tr>
+<tr><td>PQ</td><td>Compresses vectors using product quantization</td></tr>
+<tr><td>IVF-PQ</td><td>Combines clustered retrieval and vector compression</td></tr>
+</tbody></table></div>
+
+<h3>What is HNSW?</h3>
+<p>HNSW stands for <strong>Hierarchical Navigable Small World</strong>.</p>
+<aside class="callout simple">
+<p>Think of navigating a country using a road network.</p>
+</aside>
+<figure class="fig">
+<ol class="flow">
+<li>National Highways</li>
+<li>State Highways</li>
+<li>City Roads</li>
+<li>Local Streets</li>
+<li>Destination</li>
+</ol>
+<figcaption>The road-network analogy for HNSW: start coarse, then move to finer levels</figcaption>
+</figure>
+<p>Similarly, HNSW builds multiple layers of interconnected vectors.</p>
+<p>Search begins in a sparse upper layer and gradually moves to more detailed lower layers to find nearby vectors.</p>
+<p>It generally offers fast retrieval and strong recall, at the cost of additional index memory.</p>
+
+<h2 id="s3-15"><span class="sec-num">3.15</span> Semantic search vs keyword search vs hybrid search</h2>
+<p>Suppose a user searches:</p>
+<blockquote><p>Find cases related to termination of employment under Section 25F.</p></blockquote>
+<div class="tbl"><table>
+<thead><tr><th>Search method</th><th>Strength</th><th>Weakness</th></tr></thead>
+<tbody>
+<tr><td>Keyword search</td><td>Exact words, section numbers, identifiers</td><td>May miss paraphrased concepts</td></tr>
+<tr><td>Semantic search</td><td>Meaning and conceptual similarity</td><td>May miss exact identifiers</td></tr>
+<tr><td>Hybrid search</td><td>Combines keyword and semantic relevance</td><td>Additional implementation complexity</td></tr>
+</tbody></table></div>
+
+<h3>What is BM25?</h3>
+<p>BM25 is a keyword-ranking algorithm that calculates relevance using factors such as:</p>
+<ul>
+<li>Frequency of query terms in a document.</li>
+<li>Rarity of those terms across documents.</li>
+<li>Document length.</li>
+<li>Saturation of term frequency.</li>
+</ul>
+<p>For legal documents, invoice numbers, employee IDs, statutory sections and product codes, keyword retrieval can be particularly important.</p>
+<aside class="callout tip" data-title="Connect to your experience">
+<p>For your judicial document search and analysis use cases, hybrid search can combine conceptual understanding with exact legal references.</p>
+</aside>
+
+<h3>What is reranking?</h3>
+<p>Reranking takes initially retrieved candidates and applies a more sophisticated relevance model to reorder them.</p>
+<figure class="fig">
+<ol class="flow">
+<li>User Query</li>
+<li>Hybrid Search</li>
+<li>Retrieve Top 50 Candidates</li>
+<li>Reranker</li>
+<li>Select Top 5 Candidates</li>
+<li>Provide Context to LLM</li>
+</ol>
+<figcaption>Two-stage retrieval: broad hybrid search followed by reranking</figcaption>
+</figure>
+<p>A common reranker is a cross-encoder that processes the query and candidate document together.</p>
+<div class="tbl"><table>
+<thead><tr><th>Bi-encoder</th><th>Cross-encoder</th></tr></thead>
+<tbody>
+<tr><td>Encodes query and documents separately</td><td>Processes query and document together</td></tr>
+<tr><td>Document embeddings can be precomputed</td><td>Usually requires computation for each query-document pair</td></tr>
+<tr><td>Fast retrieval</td><td>Slower but potentially more accurate relevance scoring</td></tr>
+<tr><td>Suitable for large-scale search</td><td>Suitable for reranking smaller candidate sets</td></tr>
+</tbody></table></div>
+
+<div class="ch-part" id="c3-pc"><span class="ch-part-label">Part C</span> Transformer Architecture</div>
+
+<h2 id="s3-16"><span class="sec-num">3.16</span> What is a Transformer?</h2>
+<aside class="callout key">
+<p>A <dfn>Transformer</dfn> is a neural network architecture introduced in the 2017 research paper <em>Attention Is All You Need</em>. It uses attention mechanisms to process relationships between tokens in a sequence.</p>
+</aside>
+<p>Before Transformers, language-processing systems commonly relied on recurrent architectures such as RNNs and LSTMs.</p>
+
+<h3>RNN vs Transformer</h3>
+<div class="tbl"><table>
+<thead><tr><th>Feature</th><th>RNN/LSTM</th><th>Transformer</th></tr></thead>
+<tbody>
+<tr><td>Processing</td><td>Sequential</td><td>Parallelizable during training</td></tr>
+<tr><td>Long-range dependencies</td><td>Can be challenging</td><td>Direct attention between tokens</td></tr>
+<tr><td>Training scalability</td><td>Comparatively limited</td><td>Highly scalable</td></tr>
+<tr><td>Main mechanism</td><td>Recurrent hidden states</td><td>Attention</td></tr>
+<tr><td>Standard attention complexity</td><td>Not applicable</td><td>Quadratic with sequence length</td></tr>
+</tbody></table></div>
+<aside class="callout remember">
+<p>Standard autoregressive Transformer inference still generates output tokens sequentially.</p>
+</aside>
+
+<h2 id="s3-17"><span class="sec-num">3.17</span> Types of Transformer architecture</h2>
+
+<h3>A. Encoder-only architecture</h3>
+<p>Designed primarily for understanding input information. Example: BERT.</p>
+<figure class="fig">
+<ol class="flow">
+<li>Input Text</li>
+<li>Encoder Layers</li>
+<li>Contextual Representations</li>
+<li>Classification / Extraction</li>
+</ol>
+<figcaption>Encoder-only architecture (e.g. BERT)</figcaption>
+</figure>
+<p>Common applications include sentiment analysis, document classification, named entity recognition and embedding generation.</p>
+
+<h3>B. Decoder-only architecture</h3>
+<p>Designed primarily for autoregressive text generation. Examples include GPT and Llama.</p>
+<figure class="fig">
+<ol class="flow">
+<li>Input Tokens</li>
+<li>Decoder Layers</li>
+<li>Predict Next Token</li>
+<li>Repeat</li>
+</ol>
+<figcaption>Decoder-only architecture (e.g. GPT, Llama)</figcaption>
+</figure>
+<p>Common applications include chatbots, code generation, report generation and AI agents.</p>
+
+<h3>C. Encoder-decoder architecture</h3>
+<p>Uses an encoder to process the input and a decoder to generate output. Examples include T5 and BART.</p>
+<figure class="fig">
+<ol class="flow">
+<li>Input Text</li>
+<li>Encoder</li>
+<li>Encoded Representation</li>
+<li>Decoder</li>
+<li>Generated Output</li>
+</ol>
+<figcaption>Encoder-decoder architecture (e.g. T5, BART)</figcaption>
+</figure>
+<p>Common applications include translation, summarization and text-to-text transformation.</p>
+
+<h3>Comparison</h3>
+<div class="tbl"><table>
+<thead><tr><th>Architecture</th><th>Example</th><th>Primary purpose</th></tr></thead>
+<tbody>
+<tr><td>Encoder-only</td><td>BERT</td><td>Understanding</td></tr>
+<tr><td>Decoder-only</td><td>GPT, Llama</td><td>Generation</td></tr>
+<tr><td>Encoder-decoder</td><td>T5, BART</td><td>Input-to-output transformation</td></tr>
+</tbody></table></div>
+
+<h2 id="s3-18"><span class="sec-num">3.18</span> Complete Transformer architecture</h2>
+<p>A simplified decoder-only Transformer used in modern LLMs works as follows:</p>
+<figure class="fig">
+<ol class="flow">
+<li>Input Text</li>
+<li>Tokenizer</li>
+<li>Token IDs</li>
+<li>Token Embeddings</li>
+<li>Positional Information</li>
+<li class="group"><span class="group-title">Transformer Block</span>
+<ol class="flow">
+<li>Normalization</li>
+<li>Masked Multi-Head Attention</li>
+<li>Residual Connection</li>
+<li>Normalization</li>
+<li>Feed-Forward Network</li>
+<li>Residual Connection</li>
+</ol>
+</li>
+<li>Repeat for Multiple Layers</li>
+<li>Final Normalization</li>
+<li>Linear Output Layer</li>
+<li>Logits</li>
+<li>Token Selection</li>
+<li>Generated Token</li>
+</ol>
+<figcaption>Simplified decoder-only Transformer, as used in modern LLMs</figcaption>
+</figure>
+<aside class="callout note" data-title="Note">
+<p>Exact normalization placement, positional methods and feed-forward architectures vary by model.</p>
+</aside>
+
+<div class="ch-part" id="c3-pd"><span class="ch-part-label">Part D</span> Positional Encoding</div>
+
+<h2 id="s3-19"><span class="sec-num">3.19</span> Why do Transformers need positional information?</h2>
+<p>Consider these two sentences:</p>
+<pre class="code" data-lang="text"><code>The dog chased the cat.
+
+The cat chased the dog.</code></pre>
+<p>Both sentences contain the same words, but their meanings differ because the word order is different.</p>
+<p>Self-attention by itself does not provide sufficient explicit information about token positions.</p>
+<p>Transformers incorporate positional information so that they can distinguish word order and relative positions.</p>
+
+<h3>Simple conceptual example</h3>
+<div class="tbl"><table>
+<thead><tr><th>Token</th><th class="num">Position</th></tr></thead>
+<tbody>
+<tr><td>The</td><td class="num">0</td></tr>
+<tr><td>dog</td><td class="num">1</td></tr>
+<tr><td>chased</td><td class="num">2</td></tr>
+<tr><td>the</td><td class="num">3</td></tr>
+<tr><td>cat</td><td class="num">4</td></tr>
+</tbody></table></div>
+<p>Positional methods allow the model to account for these relationships.</p>
+
+<h3>Common positional methods</h3>
+<div class="tbl"><table>
+<thead><tr><th>Method</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Sinusoidal encoding</td><td>Uses mathematical sine and cosine functions</td></tr>
+<tr><td>Learned positional embeddings</td><td>Learns position vectors during training</td></tr>
+<tr><td>Relative positional encoding</td><td>Represents distances between tokens</td></tr>
+<tr><td>RoPE</td><td>Rotates query and key representations based on position</td></tr>
+<tr><td>ALiBi</td><td>Adds distance-dependent biases to attention scores</td></tr>
+</tbody></table></div>
+
+<h2 id="s3-20"><span class="sec-num">3.20</span> What is RoPE?</h2>
+<p>RoPE stands for <strong>Rotary Positional Embedding</strong>.</p>
+<p>Instead of simply adding a position vector to the token embedding, RoPE applies position-dependent rotations to query and key representations.</p>
+<p>The attention calculation can therefore incorporate information about relative token positions.</p>
+<p>Conceptually:</p>
+<figure class="fig">
+<ol class="flow">
+<li>Token Representation</li>
+<li>Query and Key Projection</li>
+<li>Position-dependent Rotation</li>
+<li>Attention Calculation</li>
+</ol>
+<figcaption>Where RoPE acts: rotating queries and keys before attention</figcaption>
+</figure>
+<p>RoPE is used in many modern LLM architectures.</p>
+<aside class="callout warn">
+<p>RoPE is also relevant to techniques for extending context windows, although changing positional scaling alone does not guarantee reliable long-context performance.</p>
+</aside>

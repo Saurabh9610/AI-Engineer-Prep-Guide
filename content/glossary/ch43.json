@@ -1,0 +1,156 @@
+[
+ {
+  "term": "Dashboard",
+  "aliases": [],
+  "def": "A centralized interface for monitoring and exploring important business information.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Strategic dashboard",
+  "aliases": [],
+  "def": "A dashboard focused on high-level organizational objectives.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Operational dashboard",
+  "aliases": [],
+  "def": "A dashboard focused on current process performance and exceptions.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Analytical dashboard",
+  "aliases": [],
+  "def": "A dashboard designed for detailed investigation and exploration.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Global filter",
+  "aliases": [],
+  "def": "A filter applied consistently across applicable dashboard components.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Cascading filter",
+  "aliases": [],
+  "def": "A filter whose options depend on another selection.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Cross-filtering",
+  "aliases": [],
+  "def": "Using selections in one component to update other components.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Drill-down",
+  "aliases": [],
+  "def": "Moving from aggregated information to finer granularity.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Drill-through",
+  "aliases": [],
+  "def": "Accessing underlying detailed records.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Server-side aggregation",
+  "aliases": [],
+  "def": "Calculating analytical summaries on the backend before returning results.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Semantic layer",
+  "aliases": [],
+  "def": "A governed abstraction of business metrics, dimensions and relationships.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "KPI contract",
+  "aliases": [],
+  "def": "A standardized definition of a metric and its calculation rules.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Cache-aside",
+  "aliases": [],
+  "def": "Check the cache, retrieve from the source on a miss and cache the result.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Cache invalidation",
+  "aliases": [],
+  "def": "Removing or replacing results that are no longer valid.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Cache stampede",
+  "aliases": [],
+  "def": "Many requests simultaneously recompute an expired cache entry.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Virtualization",
+  "aliases": [],
+  "def": "Rendering only the visible portion of a large UI dataset.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Lazy loading",
+  "aliases": [],
+  "def": "Loading a component only when it is required.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "RBAC",
+  "aliases": [],
+  "def": "Permissions determined through assigned roles.",
+  "ref": "s43-1",
+  "cs": true
+ },
+ {
+  "term": "Multi-tenancy",
+  "aliases": [],
+  "def": "Serving multiple organizations while isolating their information.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Row-level security",
+  "aliases": [],
+  "def": "Database policies controlling access to individual rows.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "Data freshness",
+  "aliases": [],
+  "def": "How recently displayed information reflects its underlying source.",
+  "ref": "s43-1",
+  "cs": false
+ },
+ {
+  "term": "generative UI",
+  "aliases": [],
+  "def": "Dynamically selecting or constructing interface components using AI-generated specifications.",
+  "ref": "s43-1",
+  "cs": false
+ }
+]

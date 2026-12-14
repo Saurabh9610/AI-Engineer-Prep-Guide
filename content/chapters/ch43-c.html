@@ -1,0 +1,333 @@
+<h2 id="s43-53"><span class="sec-num">43.53</span> Backend authorization flow</h2>
+<pre class="code" data-lang="text"><code>Authenticated user
+        ↓
+Resolve organization membership
+        ↓
+Resolve role and effective permissions
+        ↓
+Validate requested filters and metrics
+        ↓
+Apply authorized row restrictions
+        ↓
+Execute analytical query
+        ↓
+Filter sensitive output fields
+        ↓
+Return dashboard response</code></pre>
+<p>Hiding a chart or navigation item in the frontend is not sufficient authorization.</p>
+<h2 id="s43-54"><span class="sec-num">43.54</span> Row-level security</h2>
+<p>PostgreSQL can enforce row-level access policies.</p>
+<p>An illustrative policy:</p>
+<pre class="code" data-lang="sql"><code>ALTER TABLE llm_usage
+ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY organization_isolation
+
+ON llm_usage
+
+USING (
+    organization_id =
+    current_setting(
+        'app.organization_id',
+        true
+    )::uuid
+);</code></pre>
+<p>An authenticated backend can set the relevant organization context for the current database transaction.</p>
+<p>Important implementation considerations include trusted context initialization, transaction-scoped settings, connection-pool isolation and the fact that table owners, superusers and roles with <code>BYPASSRLS</code> can bypass policies in relevant circumstances.</p>
+<p>RLS provides defense in depth. It does not replace application-level authorization.</p>
+<h2 id="s43-55"><span class="sec-num">43.55</span> Dashboard security risks</h2>
+<div class="tbl"><table><thead><tr><th>Risk</th><th>Mitigation</th></tr></thead><tbody><tr><td>Cross-organization access</td><td>Tenant-aware backend queries</td></tr><tr><td>IDOR/BOLA</td><td>Object-level authorization</td></tr><tr><td>SQL injection</td><td>Parameterized SQL</td></tr><tr><td>Cached data leakage</td><td>Permission-aware cache keys</td></tr><tr><td>Sensitive browser payloads</td><td>Return only authorized fields</td></tr><tr><td>Unauthorized report downloads</td><td>Protected export endpoints</td></tr><tr><td>Prompt injection</td><td>Treat document and dataset content as untrusted</td></tr><tr><td>Expensive query abuse</td><td>Query timeouts and resource limits</td></tr><tr><td>Arbitrary AI tool execution</td><td>Approved tool registry</td></tr><tr><td>Unauthorized live events</td><td>Authenticate and scope subscriptions</td></tr></tbody></table></div>
+<div class="ch-part" id="c43-pl"><span class="ch-part-label">Part L</span> Dashboard Alerts and Notifications</div>
+<h2 id="s43-56"><span class="sec-num">43.56</span> Threshold-based alerts</h2>
+<p>Suppose management wants to receive alerts when:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Illustrative condition</th></tr></thead><tbody><tr><td>Document-processing failure rate</td><td>Above 5%</td></tr><tr><td>Token quota utilization</td><td>Above 90%</td></tr><tr><td>P95 latency</td><td>Above 10 seconds</td></tr><tr><td>Daily inference expenditure</td><td>Above ₹20,000</td></tr><tr><td>Contract renewal</td><td>Due within 30 days</td></tr><tr><td>Revenue target achievement</td><td>Below 75%</td></tr></tbody></table></div>
+<p>Python implementation:</p>
+<pre class="code" data-lang="python"><code>def evaluate_alerts(metrics):
+    alerts = []
+    if metrics["failure_rate"] &gt; 5:
+        alerts.append({
+            "severity": "critical",
+            "metric": "failure_rate",
+            "message": "Processing failure rate exceeds 5%"
+        })
+    if metrics["quota_utilization"] &gt;= 90:
+        alerts.append({
+            "severity": "warning",
+            "metric": "quota_utilization",
+            "message": "Token quota is approaching exhaustion"
+        })
+    return alerts</code></pre>
+<h2 id="s43-57"><span class="sec-num">43.57</span> Static vs dynamic thresholds</h2>
+<div class="tbl"><table><thead><tr><th>Static threshold</th><th>Dynamic threshold</th></tr></thead><tbody><tr><td>Fixed business rule</td><td>Changes with expected behaviour</td></tr><tr><td>Latency above 10 seconds</td><td>Latency above historical baseline</td></tr><tr><td>Simple and understandable</td><td>Adaptive to changing workloads</td></tr><tr><td>May ignore seasonality</td><td>Requires more analytical complexity</td></tr></tbody></table></div>
+<p>Dynamic alerts can use rolling statistics, historical percentiles, seasonal baselines or anomaly-detection models.</p>
+<h2 id="s43-58"><span class="sec-num">43.58</span> Alert fatigue</h2>
+<p>Alert fatigue occurs when users receive so many notifications that important warnings are ignored.</p>
+<p>A production alert engine should consider minimum duration, severity, deduplication, cooldown periods, escalation rules and recovery notifications.</p>
+<p>An ordinary dashboard component displaying an alert should not repeatedly send a notification each time the page renders.</p>
+<div class="ch-part" id="c43-pm"><span class="ch-part-label">Part M</span> AI-Powered Dashboard Architecture</div>
+<h2 id="s43-59"><span class="sec-num">43.59</span> Traditional dashboard vs AI-powered dashboard</h2>
+<div class="tbl"><table><thead><tr><th>Traditional dashboard</th><th>AI-powered dashboard</th></tr></thead><tbody><tr><td>Predefined charts</td><td>Dynamic analytical questions</td></tr><tr><td>Manual filtering</td><td>Natural-language filtering</td></tr><tr><td>Human investigates anomalies</td><td>AI-assisted investigation</td></tr><tr><td>Static commentary</td><td>Contextual summaries</td></tr><tr><td>Fixed reports</td><td>On-demand report generation</td></tr><tr><td>Manual query selection</td><td>Agent-driven tool selection</td></tr><tr><td>Historical analytics</td><td>Predictive and diagnostic assistance</td></tr></tbody></table></div>
+<p>The underlying numerical calculations should remain verifiable in both systems.</p>
+<h2 id="s43-60"><span class="sec-num">43.60</span> Conversational dashboard workflow</h2>
+<p>The agent may perform multiple analytical operations, but every operation should be constrained by authorization, execution budgets and approved tools.</p>
+<h2 id="s43-61"><span class="sec-num">43.61</span> Structured analytical tool request</h2>
+<pre class="code" data-lang="python"><code>from typing import Literal
+from pydantic import BaseModel, ConfigDict
+class DashboardAnalysisRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    metric: Literal[
+        "total_tokens",
+        "request_count",
+        "inference_cost",
+        "average_latency",
+        "success_rate"
+    ]
+    group_by: Literal[
+        "module",
+        "model",
+        "day",
+        "organization"
+    ]
+    start_date: date
+    end_date: date</code></pre>
+<p>Example LLM-generated tool call:</p>
+<pre class="code" data-lang="json"><code>{
+  "metric": "inference_cost",
+  "group_by": "module",
+  "start_date": "2026-11-01",
+  "end_date": "2026-12-01"
+}</code></pre>
+<p>The model selects an analytical operation. The backend decides whether that operation is authorized and executes the appropriate deterministic calculation.</p>
+<h2 id="s43-62"><span class="sec-num">43.62</span> AI-generated dashboard widgets</h2>
+<p>An advanced dashboard can dynamically display widgets based on the analytical result.</p>
+<pre class="code" data-lang="json"><code>{
+  "widgets": [
+    {
+      "type": "metric",
+      "title": "Monthly Revenue",
+      "metric_id": "revenue"
+    },
+    {
+      "type": "line_chart",
+      "title": "Revenue Trend",
+      "metric_id": "revenue",
+      "dimension": "month"
+    },
+    {
+      "type": "bar_chart",
+      "title": "Regional Performance",
+      "metric_id": "profit",
+      "dimension": "region"
+    }
+  ]
+}</code></pre>
+<p>The frontend maps approved widget types to registered components.</p>
+<pre class="code" data-lang="text"><code>const widgetRegistry = {
+  metric: MetricCard,
+  line_chart: LineChart,
+  bar_chart: BarChart,
+  table: DataTable
+};</code></pre>
+<p>This pattern is sometimes called <strong>schema-driven UI</strong> or <strong>generative UI</strong> when an AI system selects or constructs the structured interface specification.</p>
+<p>The model should not be allowed to inject arbitrary JavaScript or invent financial values.</p>
+<h2 id="s43-63"><span class="sec-num">43.63</span> AI insight caching</h2>
+<p>Suppose 500 users request a management summary based on the same unchanged analytical snapshot.</p>
+<p>Instead of repeatedly generating an identical summary, cache it using a combination of:</p>
+<div class="tbl"><table><thead><tr><th>Cache dimension</th><th>Purpose</th></tr></thead><tbody><tr><td>Analytical snapshot ID</td><td>Detect changes in underlying metrics</td></tr><tr><td>Organization and permissions</td><td>Prevent data leakage</td></tr><tr><td>Question or analysis type</td><td>Distinguish requested insights</td></tr><tr><td>Prompt version</td><td>Support prompt updates</td></tr><tr><td>Model configuration</td><td>Distinguish generation behaviour</td></tr><tr><td>Reporting language</td><td>Preserve output requirements</td></tr></tbody></table></div>
+<p>AI insight caching should remain separate from numerical KPI caching.</p>
+<div class="ch-part" id="c43-pn"><span class="ch-part-label">Part N</span> Dashboard Performance and Scalability</div>
+<h2 id="s43-64"><span class="sec-num">43.64</span> Performance metrics</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>TTFB</td><td>Time to First Byte</td></tr><tr><td>FCP</td><td>First Contentful Paint</td></tr><tr><td>LCP</td><td>Largest Contentful Paint</td></tr><tr><td>INP</td><td>Interaction to Next Paint</td></tr><tr><td>API P95 latency</td><td>Slow-end API response measurement</td></tr><tr><td>Query execution time</td><td>Database operation duration</td></tr><tr><td>Cache hit rate</td><td>Percentage of eligible cached lookups</td></tr><tr><td>Data freshness</td><td>Age of displayed source information</td></tr><tr><td>Payload size</td><td>Information transferred over the network</td></tr><tr><td>Rendering time</td><td>Time required to display chart components</td></tr></tbody></table></div>
+<h2 id="s43-65"><span class="sec-num">43.65</span> Illustrative dashboard latency budget</h2>
+<p>Suppose your target dashboard response time is two seconds.</p>
+<h3>2,000 ms</h3>
+<p>This is a planning example, not a measured benchmark. Actual stages may execute sequentially or in parallel.</p>
+<p>AI-generated explanations can load independently so that the main dashboard does not wait for LLM inference.</p>
+<h2 id="s43-66"><span class="sec-num">43.66</span> Lazy loading</h2>
+<p>Lazy loading delays loading a component until it is required.</p>
+<p>For example, the main dashboard immediately loads its primary KPI cards and revenue trend. The following components can load later or on demand:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Loading strategy</th></tr></thead><tbody><tr><td>Primary KPIs</td><td>Immediately</td></tr><tr><td>Main chart</td><td>Immediately</td></tr><tr><td>Detailed historical breakdown</td><td>When requested</td></tr><tr><td>Drill-through records</td><td>On selection</td></tr><tr><td>Large correlation matrix</td><td>When analytics tab opens</td></tr><tr><td>AI explanation</td><td>Independently or on demand</td></tr><tr><td>PDF report</td><td>Background job</td></tr></tbody></table></div>
+<h2 id="s43-67"><span class="sec-num">43.67</span> Virtualization</h2>
+<p>Suppose a table contains 100,000 records.</p>
+<p>Rendering all 100,000 rows as browser elements is inefficient.</p>
+<p>Virtualization renders only the currently visible rows and a small surrounding buffer.</p>
+<p>Only a small portion of the table needs to exist as rendered interface elements at a given time.</p>
+<p>Virtualization reduces rendering overhead. Server-side pagination separately reduces database and network overhead.</p>
+<h2 id="s43-68"><span class="sec-num">43.68</span> Dashboard optimization checklist</h2>
+<div class="tbl"><table><thead><tr><th>Bottleneck</th><th>Optimization</th></tr></thead><tbody><tr><td>Expensive SQL</td><td>Indexes and query-plan analysis</td></tr><tr><td>Repeated aggregation</td><td>Materialized views and summary tables</td></tr><tr><td>Duplicate requests</td><td>Caching and request coalescing</td></tr><tr><td>Large response payload</td><td>Return aggregated values</td></tr><tr><td>Too many chart points</td><td>Downsampling</td></tr><tr><td>Slow frontend rendering</td><td>Lazy loading and virtualization</td></tr><tr><td>Expensive AI summaries</td><td>On-demand inference and caching</td></tr><tr><td>Slow report generation</td><td>Background jobs</td></tr><tr><td>Excessive live updates</td><td>Controlled refresh and batched events</td></tr><tr><td>Database contention</td><td>Read replicas or dedicated analytics infrastructure</td></tr></tbody></table></div>
+<div class="ch-part" id="c43-po"><span class="ch-part-label">Part O</span> Dashboard Testing</div>
+<h2 id="s43-69"><span class="sec-num">43.69</span> Different types of testing</h2>
+<div class="tbl"><table><thead><tr><th>Test type</th><th>Purpose</th></tr></thead><tbody><tr><td>Unit testing</td><td>Verify individual KPI formulas</td></tr><tr><td>Integration testing</td><td>Verify database and API communication</td></tr><tr><td>Contract testing</td><td>Validate API response structure</td></tr><tr><td>Data-quality testing</td><td>Check underlying dataset correctness</td></tr><tr><td>Authorization testing</td><td>Verify tenant isolation</td></tr><tr><td>UI testing</td><td>Verify filters and interactions</td></tr><tr><td>End-to-end testing</td><td>Verify complete user workflows</td></tr><tr><td>Load testing</td><td>Evaluate expected concurrent usage</td></tr><tr><td>Regression testing</td><td>Detect unexpected metric changes</td></tr><tr><td>AI evaluation</td><td>Verify generated insights</td></tr></tbody></table></div>
+<h2 id="s43-70"><span class="sec-num">43.70</span> Test KPI calculations</h2>
+<pre class="code" data-lang="python"><code>from decimal import Decimal
+import pytest
+def profit_margin(revenue, expenses):
+    if revenue == 0:
+        return None
+    return (
+        (revenue - expenses)
+        / revenue
+        * 100
+    )
+def test_profit_margin():
+    result = profit_margin(
+        Decimal("3500000"),
+        Decimal("3100000")
+    )
+    assert result == pytest.approx(
+        Decimal("11.4285714286")
+    )
+def test_zero_revenue():
+    assert profit_margin(
+        Decimal("0"),
+        Decimal("10000")
+    ) is None</code></pre>
+<h2 id="s43-71"><span class="sec-num">43.71</span> Test filter consistency</h2>
+<p>Suppose a user selects West.</p>
+<p>Verify that revenue, expenses, profit, regional charts, detailed records, downloadable reports and AI insights all use the same authorized filter context.</p>
+<p>For our November dataset, West should produce:</p>
+<div class="tbl"><table><thead><tr><th>KPI</th><th>Expected value</th></tr></thead><tbody><tr><td>Revenue</td><td>₹14 lakh</td></tr><tr><td>Expenses</td><td>₹16 lakh</td></tr><tr><td>Profit</td><td>-₹2 lakh</td></tr><tr><td>Profit margin</td><td>-14.29%</td></tr><tr><td>Target achievement</td><td>50%</td></tr></tbody></table></div>
+<h2 id="s43-72"><span class="sec-num">43.72</span> Test multi-tenant isolation</h2>
+<p>A critical test is to authenticate as Organization A and attempt to request Organization B's analytical information.</p>
+<p>Expected behaviour:</p>
+<pre class="code" data-lang="text"><code>Unauthorized cross-tenant request:
+    HTTP 403 Forbidden
+    or an appropriate resource-not-found response
+
+No unauthorized records returned.
+No unauthorized cached results returned.
+No unauthorized SSE events delivered.</code></pre>
+<p>Test this separately for overview APIs, detailed records, exports, AI tools and live event subscriptions.</p>
+<h2 id="s43-73"><span class="sec-num">43.73</span> Test AI-generated insights</h2>
+<p>Suppose the verified analytical result is:</p>
+<pre class="code" data-lang="json"><code>{
+  "revenue_growth_pct": -30,
+  "profit_growth_pct": -80
+}</code></pre>
+<p>The AI should not report that revenue declined by 40% or invent an unsupported explanation.</p>
+<p>An AI dashboard evaluation should measure numerical correctness, factual grounding, appropriate uncertainty, correct filter interpretation, tool-call validity and security compliance.</p>
+<div class="ch-part" id="c43-pp"><span class="ch-part-label">Part P</span> Practical Project — AI Platform Super-Admin Dashboard</div>
+<p>This example is particularly relevant to your existing work with Ask, Interact, Draft, LLM token tracking and judicial document-processing systems.</p>
+<h2 id="s43-74"><span class="sec-num">43.74</span> Business requirements</h2>
+<p>Design a super-admin dashboard containing the following modules.</p>
+<div class="tbl"><table><thead><tr><th>Module</th><th>Features</th></tr></thead><tbody><tr><td>Executive overview</td><td>Total users, requests, tokens and expenditure</td></tr><tr><td>Usage analytics</td><td>Hourly, daily, monthly and yearly usage</td></tr><tr><td>Module analytics</td><td>Ask, Interact, Draft and Mira comparisons</td></tr><tr><td>Model analytics</td><td>Model-wise consumption and latency</td></tr><tr><td>Organization analytics</td><td>Organization-level usage</td></tr><tr><td>Billing analytics</td><td>Subscription and quota utilization</td></tr><tr><td>Operational analytics</td><td>Processing success, failure and backlog</td></tr><tr><td>AI quality</td><td>Accuracy, citations and schema validity</td></tr><tr><td>Alerts</td><td>Abnormal cost, failures and quota usage</td></tr><tr><td>AI analyst</td><td>Natural-language investigation</td></tr><tr><td>Reports</td><td>Export and scheduled delivery</td></tr></tbody></table></div>
+<h2 id="s43-75"><span class="sec-num">43.75</span> Interactive dashboard demonstration</h2>
+<h3>AI Platform Analytics</h3>
+<p>Super-admin workspace</p>
+<p>Demo data</p>
+<p>Reporting periodNovember 2026</p>
+<p>Application moduleAll modules</p>
+<p>Total tokens</p>
+<p>+40.61% MoM</p>
+<p>Provider requests</p>
+<p>Illustrative inference cost</p>
+<p>Avg. tokens/request</p>
+<p><strong>Token composition</strong></p>
+<p>Input tokens</p>
+<p><strong>2,23,000</strong></p>
+<p>Output tokens</p>
+<p><strong>54,000</strong></p>
+<p><strong>Module comparison</strong></p>
+<p>TokensRequestsCost</p>
+<p>Ask39,000Interact1,98,000Draft40,000Click a module to cross-filter the KPI cards and detailed table.</p>
+<p><strong>Detailed usage breakdown</strong></p>
+<div class="tbl"><table><thead><tr><th>Module</th><th class="num">Requests</th><th class="num">Tokens</th><th class="num">Cost</th></tr></thead><tbody><tr><td>Ask</td><td class="num">75</td><td class="num">39,000</td><td class="num">$0.26</td></tr><tr><td>Interact</td><td class="num">55</td><td class="num">1,98,000</td><td class="num">$1.18</td></tr><tr><td>Draft</td><td class="num">30</td><td class="num">40,000</td><td class="num">$0.32</td></tr></tbody></table></div>
+<p> Analyze usage patterns</p>
+<p> Copy CSV dataReset</p>
+<p>Functional educational simulation. All usage records and costs are synthetic. Insights are calculated deterministically rather than generated by a live LLM.</p>
+<h2 id="s43-76"><span class="sec-num">43.76</span> Proposed production project structure</h2>
+<pre class="code" data-lang="text"><code>ai_analytics_platform/
+│
+├── frontend/
+│   ├── app/
+│   │   └── dashboard/
+│   ├── components/
+│   │   ├── charts/
+│   │   ├── filters/
+│   │   ├── metrics/
+│   │   └── tables/
+│   ├── hooks/
+│   ├── stores/
+│   └── services/
+│
+├── backend/
+│   ├── api/
+│   │   ├── dashboard.py
+│   │   ├── analytics.py
+│   │   ├── reports.py
+│   │   └── events.py
+│   ├── analytics/
+│   │   ├── kpis.py
+│   │   ├── registry.py
+│   │   ├── aggregations.py
+│   │   └── anomalies.py
+│   ├── repositories/
+│   ├── models/
+│   ├── schemas/
+│   ├── security/
+│   ├── caching/
+│   ├── agents/
+│   │   ├── planner.py
+│   │   ├── tools.py
+│   │   └── prompts.py
+│   ├── workers/
+│   └── tests/
+│
+├── infrastructure/
+│   ├── docker/
+│   ├── migrations/
+│   └── monitoring/
+│
+└── README.md</code></pre>
+<h2 id="s43-77"><span class="sec-num">43.77</span> Technology stack</h2>
+<div class="tbl"><table><thead><tr><th>Layer</th><th>Technology</th></tr></thead><tbody><tr><td>Frontend</td><td>Next.js, TypeScript</td></tr><tr><td>UI components</td><td>Tailwind CSS, component library</td></tr><tr><td>Visualization</td><td>Plotly.js, Recharts</td></tr><tr><td>Frontend server state</td><td>TanStack Query</td></tr><tr><td>Authentication</td><td>Django</td></tr><tr><td>Analytics APIs</td><td>FastAPI</td></tr><tr><td>Database</td><td>PostgreSQL</td></tr><tr><td>Cache</td><td>Redis</td></tr><tr><td>Real-time events</td><td>Redis Streams and SSE</td></tr><tr><td>Background processing</td><td>Celery or SQS workers</td></tr><tr><td>Business analytics</td><td>Pandas, NumPy, SQL</td></tr><tr><td>Statistical analysis</td><td>SciPy, Statsmodels</td></tr><tr><td>AI orchestration</td><td>Structured tool calling and agents</td></tr><tr><td>LLM providers</td><td>Anthropic, AWS Bedrock</td></tr><tr><td>File storage</td><td>S3</td></tr><tr><td>Deployment</td><td>Docker, ECS</td></tr><tr><td>Monitoring</td><td>CloudWatch and OpenTelemetry</td></tr></tbody></table></div>
+<p>This proposed architecture aligns with much of your existing technology stack without requiring a completely new infrastructure.</p>
+<div class="ch-part" id="c43-pq"><span class="ch-part-label">Part Q</span> Important Interview Questions and Answers</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q43-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is a dashboard?</span></summary><div class="ans"><p>A centralized interface for monitoring and exploring important business information.</p></div></details>
+<details class="qa" id="q43-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is a strategic dashboard?</span></summary><div class="ans"><p>A dashboard focused on high-level organizational objectives.</p></div></details>
+<details class="qa" id="q43-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is an operational dashboard?</span></summary><div class="ans"><p>A dashboard focused on current process performance and exceptions.</p></div></details>
+<details class="qa" id="q43-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is an analytical dashboard?</span></summary><div class="ans"><p>A dashboard designed for detailed investigation and exploration.</p></div></details>
+<details class="qa" id="q43-5" data-level="Intermediate"><summary><span class="q-num">Q5</span><span class="q-text">Dashboard vs report?</span></summary><div class="ans"><p>Dashboards support interactive monitoring; reports provide structured information for defined contexts.</p></div></details>
+<details class="qa" id="q43-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is a global filter?</span></summary><div class="ans"><p>A filter applied consistently across applicable dashboard components.</p></div></details>
+<details class="qa" id="q43-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is a cascading filter?</span></summary><div class="ans"><p>A filter whose options depend on another selection.</p></div></details>
+<details class="qa" id="q43-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is cross-filtering?</span></summary><div class="ans"><p>Using selections in one component to update other components.</p></div></details>
+<details class="qa" id="q43-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is drill-down?</span></summary><div class="ans"><p>Moving from aggregated information to finer granularity.</p></div></details>
+<details class="qa" id="q43-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is drill-through?</span></summary><div class="ans"><p>Accessing underlying detailed records.</p></div></details>
+<details class="qa" id="q43-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is server-side aggregation?</span></summary><div class="ans"><p>Calculating analytical summaries on the backend before returning results.</p></div></details>
+<details class="qa" id="q43-12" data-level="Intermediate"><summary><span class="q-num">Q12</span><span class="q-text">Why use materialized views?</span></summary><div class="ans"><p>To reduce repeated expensive analytical calculations.</p></div></details>
+<details class="qa" id="q43-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is a semantic layer?</span></summary><div class="ans"><p>A governed abstraction of business metrics, dimensions and relationships.</p></div></details>
+<details class="qa" id="q43-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is a KPI contract?</span></summary><div class="ans"><p>A standardized definition of a metric and its calculation rules.</p></div></details>
+<details class="qa" id="q43-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is cache-aside?</span></summary><div class="ans"><p>Check the cache, retrieve from the source on a miss and cache the result.</p></div></details>
+<details class="qa" id="q43-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is cache invalidation?</span></summary><div class="ans"><p>Removing or replacing results that are no longer valid.</p></div></details>
+<details class="qa" id="q43-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is a cache stampede?</span></summary><div class="ans"><p>Many requests simultaneously recompute an expired cache entry.</p></div></details>
+<details class="qa" id="q43-18" data-level="Intermediate"><summary><span class="q-num">Q18</span><span class="q-text">Debouncing vs throttling?</span></summary><div class="ans"><p>Waiting for inactivity versus limiting execution frequency.</p></div></details>
+<details class="qa" id="q43-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is virtualization?</span></summary><div class="ans"><p>Rendering only the visible portion of a large UI dataset.</p></div></details>
+<details class="qa" id="q43-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is lazy loading?</span></summary><div class="ans"><p>Loading a component only when it is required.</p></div></details>
+<details class="qa" id="q43-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">Polling vs SSE?</span></summary><div class="ans"><p>Repeated HTTP requests versus a persistent server-to-client event stream.</p></div></details>
+<details class="qa" id="q43-22" data-level="Intermediate"><summary><span class="q-num">Q22</span><span class="q-text">SSE vs WebSocket?</span></summary><div class="ans"><p>Unidirectional event streaming versus bidirectional communication.</p></div></details>
+<details class="qa" id="q43-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is RBAC?</span></summary><div class="ans"><p>Permissions determined through assigned roles.</p></div></details>
+<details class="qa" id="q43-24" data-level="Beginner"><summary><span class="q-num">Q24</span><span class="q-text">What is multi-tenancy?</span></summary><div class="ans"><p>Serving multiple organizations while isolating their information.</p></div></details>
+<details class="qa" id="q43-25" data-level="Beginner"><summary><span class="q-num">Q25</span><span class="q-text">What is row-level security?</span></summary><div class="ans"><p>Database policies controlling access to individual rows.</p></div></details>
+<details class="qa" id="q43-26" data-level="Beginner"><summary><span class="q-num">Q26</span><span class="q-text">What is data freshness?</span></summary><div class="ans"><p>How recently displayed information reflects its underlying source.</p></div></details>
+<details class="qa" id="q43-27" data-level="Beginner"><summary><span class="q-num">Q27</span><span class="q-text">What is generative UI?</span></summary><div class="ans"><p>Dynamically selecting or constructing interface components using AI-generated specifications.</p></div></details>
+<details class="qa" id="q43-28" data-level="Scenario-based"><summary><span class="q-num">Q28</span><span class="q-text">How do you optimize dashboard performance?</span></summary><div class="ans"><p>Use appropriate aggregation, caching, indexing, pagination and rendering optimization.</p></div></details>
+<details class="qa" id="q43-29" data-level="Scenario-based"><summary><span class="q-num">Q29</span><span class="q-text">How do you test dashboard accuracy?</span></summary><div class="ans"><p>Validate KPI definitions, source reconciliation, filter consistency and API results.</p></div></details>
+<details class="qa" id="q43-30" data-level="Intermediate"><summary><span class="q-num">Q30</span><span class="q-text">How can AI improve dashboards?</span></summary><div class="ans"><p>Through conversational analytics, automated investigation, anomaly detection and grounded summaries.</p></div></details>
+<div class="ch-part" id="c43-pr"><span class="ch-part-label">Part R</span> System Design Interview Scenarios</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q43-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Design a dashboard for 10 million LLM requests</span></summary><div class="ans"><p>I would store request-level usage records in PostgreSQL or an appropriate analytical data platform. I would define standardized KPI calculations and maintain aggregated hourly, daily and monthly summaries.</p><p>FastAPI would expose authorized analytical endpoints, Redis would cache common queries, and the frontend would render aggregated information using interactive charts.</p><p>For detailed records, I would implement cursor-based pagination. I would monitor query performance, data freshness, API latency and cache effectiveness.</p></div></details>
+<details class="qa" id="q43-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your dashboard takes 15 seconds to load</span></summary><div class="ans"><p>I would trace the request through the frontend, API, database and analytical services to identify the actual bottleneck.</p><p>Depending on the results, I would optimize database queries, introduce preaggregation, cache frequently requested results and reduce frontend rendering overhead.</p><p>I would load AI-generated explanations separately from primary KPIs.</p></div></details>
+<details class="qa" id="q43-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Two users receive different totals for the same organization</span></summary><div class="ans"><p>I would investigate authorization scope, reporting periods, timezone differences, data freshness, cached responses and metric definitions.</p><p>Different totals could be legitimate if the users have different permissions. Otherwise, I would reconcile both responses against an authoritative analytical snapshot.</p></div></details>
+<details class="qa" id="q43-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Management wants live document-processing progress</span></summary><div class="ans"><p>I would store authoritative job states in PostgreSQL and publish processing events through a durable event architecture.</p><p>The dashboard would retrieve an initial snapshot and subscribe to SSE updates. I would implement event deduplication, reconnection, authorization and periodic reconciliation.</p></div></details>
+<details class="qa" id="q43-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Your dashboard has 20 charts and makes 20 simultaneous API calls</span></summary><div class="ans"><p>I would evaluate which components share the same dataset and analytical context.</p><p>I might combine related KPI requests, maintain independent APIs for expensive charts, introduce caching and defer nonessential components.</p><p>I would also prevent the frontend from issuing obsolete requests after filters change.</p></div></details>
+<details class="qa" id="q43-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">An AI-generated insight does not match the selected dashboard filters</span></summary><div class="ans"><p>I would include the current filter context and analytical snapshot identity in the AI request.</p><p>The agent would execute approved analytical tools against that context. Its result would be invalidated or regenerated when relevant filters changed.</p><p>This prevents an insight generated for all regions from being displayed as an explanation of West-only performance.</p></div></details>
+<details class="qa" id="q43-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">How would you design an enterprise-ready AI-powered dashboard?</span></summary><div class="ans"><p>I would begin with business requirements, KPI contracts and authorization rules.</p><p>The architecture would include data ingestion, analytical storage, a semantic layer, deterministic KPI calculations, authenticated APIs, caching, interactive frontend components and AI tool orchestration.</p><p>I would design for performance, reproducibility, tenant isolation, monitoring and testability.</p></div></details>
+<div class="ch-part" id="c43-ps"><span class="ch-part-label">Part S</span> Relating Dashboard Architecture to Your Professional Experience</div>
+<div class="tbl"><table><thead><tr><th>Existing project or feature</th><th>Relevant dashboard concept</th></tr></thead><tbody><tr><td>Super-admin LLM usage dashboard</td><td>Executive analytics and time granularity</td></tr><tr><td>Ask, Interact, Draft and Mira</td><td>Module-wise cross-filtering</td></tr><tr><td>Organization token allocation</td><td>Quota utilization and RBAC</td></tr><tr><td>Billing system</td><td>Financial analytics and subscription dashboards</td></tr><tr><td>Interact streaming</td><td>Real-time event delivery</td></tr><tr><td>Redis Streams</td><td>Event distribution</td></tr><tr><td>Claude batch processing</td><td>Asynchronous job monitoring</td></tr><tr><td>Judicial data ingestion</td><td>Operational analytics</td></tr><tr><td>Metadata normalization</td><td>Data-quality dashboards</td></tr><tr><td>Judicial deduplication</td><td>Canonical-document and duplicate metrics</td></tr><tr><td>Nemotron extraction</td><td>Cost, accuracy and throughput analysis</td></tr><tr><td>Contract lifecycle management</td><td>Funnel, approval and risk dashboards</td></tr><tr><td>Litigation management</td><td>Case, hearing and compliance analytics</td></tr><tr><td>OfflineLM</td><td>Local inference performance dashboard</td></tr><tr><td>AI Business Analyst</td><td>Conversational BI and generative UI</td></tr></tbody></table></div>
+<h3>Interview-ready explanation</h3>
+<blockquote class="sample"><p>I have experience working with AI applications built using Django, FastAPI, Next.js, PostgreSQL and Redis.</p><p>I understand how to design dashboard architectures that combine analytical APIs, standardized KPI calculations, interactive charts, global filters, caching and real-time updates.</p><p>For large datasets, I would use server-side aggregation, appropriate indexing and analytical summaries rather than sending raw records to the frontend.</p><p>I can also integrate AI-powered conversational analytics through structured tool calling, where an LLM selects analytical operations and explains verified results.</p><p>My approach considers multi-tenant authorization, performance optimization, data consistency, background processing and production monitoring.</p></blockquote>
+<p>Use actual implemented features as evidence and present additional dashboard architecture as your proposed design.</p>
+<h2 id="s43-rev"><span class="sec-num">★</span> Revision Cheat Sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Requirement</th><th>Technique</th></tr></thead><tbody><tr><td>Executive monitoring</td><td>Strategic dashboard</td></tr><tr><td>Process monitoring</td><td>Operational dashboard</td></tr><tr><td>Detailed investigation</td><td>Analytical dashboard</td></tr><tr><td>Standardized calculations</td><td>KPI contract</td></tr><tr><td>Shared business definitions</td><td>Semantic layer</td></tr><tr><td>Consistent filtering</td><td>Global filter context</td></tr><tr><td>Related filter options</td><td>Cascading filters</td></tr><tr><td>Linked visualizations</td><td>Cross-filtering</td></tr><tr><td>Finer aggregation</td><td>Drill-down</td></tr><tr><td>Underlying records</td><td>Drill-through</td></tr><tr><td>Frontend server state</td><td>TanStack Query</td></tr><tr><td>Reproducible dashboard views</td><td>URL state</td></tr><tr><td>Reduce repeated computation</td><td>Redis caching</td></tr><tr><td>Precompute aggregations</td><td>Materialized views</td></tr><tr><td>Large data tables</td><td>Pagination and virtualization</td></tr><tr><td>Live status updates</td><td>SSE</td></tr><tr><td>Bidirectional communication</td><td>WebSocket</td></tr><tr><td>Long-running tasks</td><td>Background workers</td></tr><tr><td>Organization isolation</td><td>Multi-tenancy and RLS</td></tr><tr><td>Permission management</td><td>RBAC</td></tr><tr><td>Dynamic analytical components</td><td>Schema-driven UI</td></tr><tr><td>AI-generated insights</td><td>Grounded LLM tool calling</td></tr><tr><td>Dashboard reliability</td><td>Unit, integration, security and load testing</td></tr></tbody></table></div>
+<p>The datasets, performance budgets, alert thresholds and architecture in this lesson are illustrative. The code snippets have not been independently executed here. Production implementation requires your actual database schema, authorization model, workload measurements and integration testing.</p>

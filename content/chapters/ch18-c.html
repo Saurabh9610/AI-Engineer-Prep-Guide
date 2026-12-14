@@ -1,0 +1,652 @@
+<h2 id="s18-67"><span class="sec-num">18.67</span> Does the GIL make multithreading useless?</h2>
+<p>No.</p>
+<h3>I/O-bound tasks</h3>
+<p>Consider threads making network requests.</p>
+<pre class="code" data-lang="text"><code>Thread A → Waiting for LLM API response
+
+Thread B → Waiting for database response
+
+Thread C → Waiting for file download</code></pre>
+<p>While one thread waits for I/O, another may execute.</p>
+<p>Multithreading is therefore useful for many I/O-bound workloads.</p>
+<h3>CPU-bound tasks</h3>
+<p>For workloads involving intensive pure-Python computation, traditional GIL-enabled threads generally cannot achieve true multicore Python-bytecode parallelism.</p>
+<p>Multiprocessing is one possible alternative.</p>
+<div class="tbl"><table><thead><tr><th>Workload</th><th>Suitable starting approach</th></tr></thead><tbody>
+<tr><td>LLM API requests</td><td>Asyncio or threading</td></tr>
+<tr><td>Web scraping</td><td>Asyncio or threading</td></tr>
+<tr><td>File downloads</td><td>Asyncio or threading</td></tr>
+<tr><td>Pure-Python CPU computation</td><td>Multiprocessing</td></tr>
+<tr><td>NumPy operations</td><td>Optimized native execution</td></tr>
+<tr><td>Local neural network inference</td><td>Native CPU/GPU runtime</td></tr>
+</tbody></table></div>
+<p>Some native extensions release the GIL during computations, enabling parallel work.</p>
+<h2 id="s18-68"><span class="sec-num">18.68</span> Modern Python and free-threaded execution</h2>
+<p><strong>Important interview update:</strong> Do not answer that every Python version and implementation always requires the GIL.</p>
+<p>CPython introduced an optional experimental free-threaded build in Python 3.13. Free-threaded Python became officially supported in Python 3.14, allowing compatible applications to execute Python threads in parallel across CPU cores. Conventional GIL-enabled builds remain available, and incompatible extension modules can affect free-threaded operation. <a href="https://docs.python.org/3.14/howto/free-threading-python.html?utm_source=chatgpt.com" target="_blank" rel="noopener">Python documentation</a></p>
+<h3>Updated interview answer</h3>
+<blockquote class="sample"><p>In traditional CPython builds, the GIL generally allows only one thread at a time to execute Python bytecode within an interpreter. However, Python also supports optional free-threaded builds starting with Python 3.13, with official support from Python 3.14. Therefore, the concurrency behavior depends on the Python implementation, build and extension compatibility.</p></blockquote>
+<p>Given that you work with both Python 3.12 and 3.13 environments, understanding this distinction is particularly useful.</p>
+<h2 id="s18-69"><span class="sec-num">18.69</span> Does the GIL prevent race conditions?</h2>
+<p>No.</p>
+<p>The GIL is not a substitute for application-level synchronization.</p>
+<p>Consider a shared bank account.</p>
+<pre class="code" data-lang="python"><code>def withdraw(amount):
+
+    global balance
+
+    if balance &gt;= amount:
+
+        balance -= amount</code></pre>
+<p>Multiple threads could interfere with the check-and-update operation.</p>
+<p>A lock can protect the complete operation.</p>
+<pre class="code" data-lang="python"><code>import threading
+
+lock = threading.Lock()
+
+
+def withdraw(amount):
+
+    global balance
+
+    with lock:
+
+        if balance &gt;= amount:
+
+            balance -= amount
+
+            return True
+
+        return False</code></pre>
+<p>This protects shared state within the relevant process and threading architecture.</p>
+<p>For database transactions or distributed workers, additional database-level or distributed coordination is required.</p>
+<p>We will study concurrency, threading, multiprocessing and asyncio extensively in <a class="xref" href="#ch21">Chapter 21</a>.</p>
+<div class="ch-part" id="c18-pq"><span class="ch-part-label">Part Q</span> Tricky Python Output-Based Interview Questions</div>
+<h2 id="s18-70"><span class="sec-num">18.71</span> Tricky output-based questions</h2>
+<div class="qa-toolbar"></div>
+
+<p>Try predicting the output before reading the answer.</p>
+<details class="qa" id="q18-t1" data-level="Coding"><summary><span class="q-num">Q1</span><span class="q-text">Shared list references</span></summary><div class="ans"><pre class="code" data-lang="python"><code>a = [1, 2, 3]
+
+b = a
+
+a.append(4)
+
+print(b)</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>[1, 2, 3, 4]</code></pre>
+<p>Both names reference the same object.</p></div></details>
+<details class="qa" id="q18-t2" data-level="Coding"><summary><span class="q-num">Q2</span><span class="q-text">Nested list multiplication</span></summary><div class="ans"><pre class="code" data-lang="python"><code>matrix = [[0] * 3] * 3
+
+matrix[0][0] = 1
+
+print(matrix)</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>[[1, 0, 0], [1, 0, 0], [1, 0, 0]]</code></pre>
+<p>All three outer elements reference the same inner list.</p>
+<p>Correct implementation:</p>
+<pre class="code" data-lang="python"><code>matrix = [
+
+    [0] * 3
+
+    for _ in range(3)
+]</code></pre>
+<p>This creates separate inner lists.</p></div></details>
+<details class="qa" id="q18-t3" data-level="Coding"><summary><span class="q-num">Q3</span><span class="q-text">Immutable object reassignment</span></summary><div class="ans"><pre class="code" data-lang="python"><code>a = 10
+
+b = a
+
+a += 5
+
+print(a, b)</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>15 10</code></pre>
+<p>Integers are immutable. The name <code>a</code> is rebound.</p></div></details>
+<details class="qa" id="q18-t4" data-level="Coding"><summary><span class="q-num">Q4</span><span class="q-text">List augmentation</span></summary><div class="ans"><pre class="code" data-lang="python"><code>a = [1, 2]
+
+b = a
+
+a += [3]
+
+print(b)</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>[1, 2, 3]</code></pre>
+<p>List <code>+=</code> generally modifies the list in place.</p>
+<p>Compare:</p>
+<pre class="code" data-lang="python"><code>a = [1, 2]
+
+b = a
+
+a = a + [3]
+
+print(b)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1, 2]</code></pre>
+<p>The second operation creates a new list.</p></div></details>
+<details class="qa" id="q18-t5" data-level="Coding"><summary><span class="q-num">Q5</span><span class="q-text">Boolean and integer comparison</span></summary><div class="ans"><pre class="code" data-lang="python"><code>print(True == 1)
+
+print(False == 0)
+
+print(isinstance(True, int))</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>True
+True
+True</code></pre>
+<p>Python's <code>bool</code> type is a subclass of <code>int</code>.</p></div></details>
+<details class="qa" id="q18-t6" data-level="Coding"><summary><span class="q-num">Q6</span><span class="q-text">Floor division</span></summary><div class="ans"><pre class="code" data-lang="python"><code>print(7 // 2)
+
+print(-7 // 2)</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>3
+-4</code></pre>
+<p>Floor division rounds toward negative infinity, not toward zero.</p></div></details>
+<details class="qa" id="q18-t7" data-level="Coding"><summary><span class="q-num">Q7</span><span class="q-text">Floating-point precision</span></summary><div class="ans"><pre class="code" data-lang="python"><code>print(0.1 + 0.2 == 0.3)</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>False</code></pre>
+<p>Binary floating-point cannot exactly represent many decimal fractions.</p>
+<p>For exact decimal arithmetic:</p>
+<pre class="code" data-lang="python"><code>from decimal import Decimal
+
+print(
+
+    Decimal("0.1")
+
+    + Decimal("0.2")
+
+    == Decimal("0.3")
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>True</code></pre>
+<p>This is particularly important for billing, financial reporting and token-cost calculations.</p></div></details>
+<details class="qa" id="q18-t8" data-level="Coding"><summary><span class="q-num">Q8</span><span class="q-text">Dictionary missing keys</span></summary><div class="ans"><pre class="code" data-lang="python"><code>data = {"a": 10}
+
+print(data.get("b"))</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>None</code></pre>
+<p>Whereas:</p>
+<pre class="code" data-lang="python"><code>print(data["b"])</code></pre>
+<p>Raises:</p>
+<pre class="code" data-lang="text"><code>KeyError</code></pre></div></details>
+<details class="qa" id="q18-t9" data-level="Coding"><summary><span class="q-num">Q9</span><span class="q-text">Boolean truthiness</span></summary><div class="ans"><pre class="code" data-lang="python"><code>print(bool([]))
+
+print(bool("False"))
+
+print(bool("0"))
+
+print(bool(0))</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>False
+True
+True
+False</code></pre>
+<p>Nonempty strings are truthy regardless of their textual meaning.</p>
+<p>This is a common configuration bug:</p>
+<pre class="code" data-lang="python"><code>enabled = bool(
+    os.getenv("ENABLE_FEATURE")
+)</code></pre>
+<p>If the environment variable contains <code>"false"</code>, the result is still <code>True</code>.</p>
+<p>Use explicit parsing.</p></div></details>
+<details class="qa" id="q18-t10" data-level="Coding"><summary><span class="q-num">Q10</span><span class="q-text">Function scope</span></summary><div class="ans"><pre class="code" data-lang="python"><code>x = 10
+
+
+def test():
+
+    print(x)
+
+    x = 20
+
+
+test()</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>UnboundLocalError</code></pre>
+<p>The assignment makes <code>x</code> a local variable within the function, but it is accessed before being assigned a local value.</p></div></details>
+<details class="qa" id="q18-t11" data-level="Coding"><summary><span class="q-num">Q11</span><span class="q-text">Function return value</span></summary><div class="ans"><pre class="code" data-lang="python"><code>def test():
+
+    print("Hello")
+
+
+result = test()
+
+print(result)</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>Hello
+None</code></pre>
+<p>A function without an explicit return value returns <code>None</code>.</p></div></details>
+<details class="qa" id="q18-t12" data-level="Coding"><summary><span class="q-num">Q12</span><span class="q-text">Sorting</span></summary><div class="ans"><pre class="code" data-lang="python"><code>numbers = [3, 1, 2]
+
+result = numbers.sort()
+
+print(result)</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>None</code></pre>
+<p>The original list is sorted in place.</p></div></details>
+<details class="qa" id="q18-t13" data-level="Coding"><summary><span class="q-num">Q13</span><span class="q-text">Dictionary views</span></summary><div class="ans"><pre class="code" data-lang="python"><code>data = {"a": 1}
+
+keys = data.keys()
+
+data["b"] = 2
+
+print(list(keys))</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>['a', 'b']</code></pre>
+<p>Dictionary views reflect changes to the underlying dictionary.</p></div></details>
+<details class="qa" id="q18-t14" data-level="Coding"><summary><span class="q-num">Q14</span><span class="q-text">Short-circuit evaluation</span></summary><div class="ans"><pre class="code" data-lang="python"><code>print(0 or 10)
+
+print(5 and 20)
+
+print("" or "default")</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>10
+20
+default</code></pre>
+<p>Python's <code>and</code> and <code>or</code> operators return selected operands, not necessarily Boolean values.</p></div></details>
+<details class="qa" id="q18-t15" data-level="Coding"><summary><span class="q-num">Q15</span><span class="q-text">Tuple unpacking</span></summary><div class="ans"><pre class="code" data-lang="python"><code>a, *b, c = [1, 2, 3, 4, 5]
+
+print(a)
+
+print(b)
+
+print(c)</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>1
+[2, 3, 4]
+5</code></pre>
+<p>Extended unpacking collects intermediate values into a list.</p></div></details>
+<details class="qa" id="q18-t16" data-level="Coding"><summary><span class="q-num">Q16</span><span class="q-text">List slicing</span></summary><div class="ans"><pre class="code" data-lang="python"><code>numbers = [1, 2, 3, 4, 5]
+
+print(numbers[::-1])
+
+print(numbers[1:4:2])</code></pre>
+<p><strong>Answer:</strong></p>
+<pre class="code" data-lang="output"><code>[5, 4, 3, 2, 1]
+[2, 4]</code></pre>
+<p>The slicing format is:</p>
+<pre class="code" data-lang="python"><code>sequence[start:stop:step]</code></pre>
+<p>The stop index is exclusive.</p></div></details>
+<div class="ch-part" id="c18-pr"><span class="ch-part-label">Part R</span> Practical Python Coding Interview Questions</div>
+<h2 id="s18-71"><span class="sec-num">18.72</span> Remove duplicates while preserving order</h2>
+<p><strong>Input:</strong></p>
+<pre class="code" data-lang="python"><code>numbers = [1, 2, 1, 3, 2, 4]</code></pre>
+<p><strong>Expected output:</strong></p>
+<pre class="code" data-lang="python"><code>[1, 2, 3, 4]</code></pre>
+<h3>Solution</h3>
+<pre class="code" data-lang="python"><code>def remove_duplicates(numbers):
+
+    return list(
+        dict.fromkeys(numbers)
+    )</code></pre>
+<p>Expected average complexity:</p>
+<ul><li>Time: O(n)</li><li>Space: O(n)</li></ul>
+<p>This solution requires hashable elements.</p>
+<h2 id="s18-72"><span class="sec-num">18.73</span> Find the first non-repeating character</h2>
+<p><strong>Input:</strong></p>
+<pre class="code" data-lang="text"><code>swiss</code></pre>
+<p><strong>Output:</strong></p>
+<pre class="code" data-lang="output"><code>w</code></pre>
+<h3>Solution</h3>
+<pre class="code" data-lang="python"><code>from collections import Counter
+
+
+def first_unique_character(text):
+
+    counts = Counter(text)
+
+    return next(
+
+        (
+            char
+
+            for char in text
+
+            if counts[char] == 1
+        ),
+
+        None
+    )</code></pre>
+<p>Expected time complexity: O(n).</p>
+<h2 id="s18-73"><span class="sec-num">18.74</span> Two Sum problem</h2>
+<p><strong>Input:</strong></p>
+<pre class="code" data-lang="python"><code>numbers = [2, 7, 11, 15]
+
+target = 9</code></pre>
+<p><strong>Expected output:</strong></p>
+<pre class="code" data-lang="python"><code>[0, 1]</code></pre>
+<h3>Optimized solution</h3>
+<pre class="code" data-lang="python"><code>def two_sum(numbers, target):
+
+    seen = {}
+
+    for index, number in enumerate(numbers):
+
+        complement = target - number
+
+        if complement in seen:
+
+            return [
+                seen[complement],
+                index
+            ]
+
+        seen[number] = index
+
+    return None</code></pre>
+<p>Expected complexity:</p>
+<div class="tbl"><table><thead><tr><th>Resource</th><th>Complexity</th></tr></thead><tbody>
+<tr><td>Time</td><td>O(n) average</td></tr>
+<tr><td>Space</td><td>O(n)</td></tr>
+</tbody></table></div>
+<p>This is a classic demonstration of using dictionary lookup instead of nested loops.</p>
+<h2 id="s18-74"><span class="sec-num">18.75</span> Find the second-largest distinct number</h2>
+<pre class="code" data-lang="python"><code>def second_largest(numbers):
+
+    first = None
+
+    second = None
+
+    for number in numbers:
+
+        if first is None or number &gt; first:
+
+            second = first
+
+            first = number
+
+        elif number != first:
+
+            if second is None or number &gt; second:
+
+                second = number
+
+    return second</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>print(
+    second_largest(
+        [10, 50, 20, 50, 40]
+    )
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>40</code></pre>
+<p>Time complexity: O(n).</p>
+<p>Additional space complexity: O(1).</p>
+<h2 id="s18-75"><span class="sec-num">18.76</span> Check whether two strings are anagrams</h2>
+<pre class="code" data-lang="python"><code>from collections import Counter
+
+
+def is_anagram(a, b):
+
+    return Counter(a) == Counter(b)</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>print(
+    is_anagram("listen", "silent")
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>True</code></pre>
+<p>If the requirements specify case-insensitive comparison or ignoring whitespace, normalize both inputs first.</p>
+<h2 id="s18-76"><span class="sec-num">18.77</span> Group records by category</h2>
+<p>This is particularly relevant to a Python data analysis interview.</p>
+<p><strong>Input:</strong></p>
+<pre class="code" data-lang="python"><code>records = [
+
+    {"region": "West", "revenue": 1000},
+
+    {"region": "South", "revenue": 2000},
+
+    {"region": "West", "revenue": 3000}
+]</code></pre>
+<h3>Solution</h3>
+<pre class="code" data-lang="python"><code>from collections import defaultdict
+
+
+def revenue_by_region(records):
+
+    totals = defaultdict(int)
+
+    for record in records:
+
+        totals[record["region"]] += (
+            record["revenue"]
+        )
+
+    return dict(totals)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="python"><code>{
+    "West": 4000,
+    "South": 2000
+}</code></pre>
+<p>This demonstrates that basic analytical aggregation can be implemented in core Python without Pandas.</p>
+<h2 id="s18-77"><span class="sec-num">18.78</span> Merge multiple dictionaries</h2>
+<pre class="code" data-lang="python"><code>defaults = {
+
+    "temperature": 0.3,
+
+    "max_tokens": 1000
+}
+
+custom = {
+
+    "temperature": 0.7
+}</code></pre>
+<p>Solution:</p>
+<pre class="code" data-lang="python"><code>config = defaults | custom
+
+print(config)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="python"><code>{
+    "temperature": 0.7,
+    "max_tokens": 1000
+}</code></pre>
+<p>The right-hand dictionary overrides conflicting keys.</p>
+<p>This is a shallow merge, not a recursive merge of nested dictionaries.</p>
+<h2 id="s18-78"><span class="sec-num">18.79</span> Process large files without loading everything into memory</h2>
+<h3>Inefficient approach</h3>
+<pre class="code" data-lang="python"><code>with open("records.txt") as file:
+
+    records = file.readlines()
+
+for record in records:
+
+    process(record)</code></pre>
+<p>The entire file is loaded into a list.</p>
+<h3>Memory-efficient approach</h3>
+<pre class="code" data-lang="python"><code>with open(
+    "records.txt",
+    encoding="utf-8"
+) as file:
+
+    for record in file:
+
+        process(record)</code></pre>
+<p>The file is processed incrementally.</p>
+<aside class="callout tip" data-title="Connect to your experience"><p>This is directly applicable to your large-scale judicial ingestion and metadata-processing workloads.</p></aside>
+<h2 id="s18-79"><span class="sec-num">18.79</span> Split a list into batches</h2>
+<pre class="code" data-lang="python"><code>def batches(items, batch_size):
+
+    if batch_size &lt;= 0:
+
+        raise ValueError(
+            "Batch size must be positive"
+        )
+
+    for index in range(
+
+        0,
+
+        len(items),
+
+        batch_size
+    ):
+
+        yield items[
+            index:index + batch_size
+        ]</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>for batch in batches(
+
+    list(range(10)),
+
+    3
+):
+
+    print(batch)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[0, 1, 2]
+[3, 4, 5]
+[6, 7, 8]
+[9]</code></pre>
+<p>Useful for batch API requests, bulk database operations, embedding generation and document processing.</p>
+<div class="ch-part" id="c18-ps"><span class="ch-part-label">Part S</span> Important Interview Questions and Answers</div>
+<h2 id="s18-80"><span class="sec-num">18.80</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q18-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">Is Python compiled or interpreted?</span></summary><div class="ans"><p>CPython compiles source code into bytecode and executes it through its interpreter.</p></div></details>
+<details class="qa" id="q18-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is CPython?</span></summary><div class="ans"><p>The standard Python implementation, primarily written in C.</p></div></details>
+<details class="qa" id="q18-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is bytecode?</span></summary><div class="ans"><p>An intermediate instruction representation executed by the Python interpreter.</p></div></details>
+<details class="qa" id="q18-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is dynamic typing?</span></summary><div class="ans"><p>Object types are determined at runtime, and names can refer to objects of different types.</p></div></details>
+<details class="qa" id="q18-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">Is Python strongly typed?</span></summary><div class="ans"><p>Yes. Incompatible operations generally require explicit conversion.</p></div></details>
+<details class="qa" id="q18-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">Are Python type hints enforced at runtime?</span></summary><div class="ans"><p>Not automatically by ordinary Python execution.</p></div></details>
+<details class="qa" id="q18-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is mutability?</span></summary><div class="ans"><p>The ability to modify an object after creation.</p></div></details>
+<details class="qa" id="q18-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is the difference between <code>is</code> and <code>==</code>?</span></summary><div class="ans"><p><code>is</code> compares identity, while <code>==</code> compares values according to equality semantics.</p></div></details>
+<details class="qa" id="q18-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">Can tuples contain mutable objects?</span></summary><div class="ans"><p>Yes. Tuple references remain fixed, but referenced mutable objects can change.</p></div></details>
+<details class="qa" id="q18-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is shallow copying?</span></summary><div class="ans"><p>Creating a new outer object while retaining references to nested objects.</p></div></details>
+<details class="qa" id="q18-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is deep copying?</span></summary><div class="ans"><p>Recursively copying supported nested objects.</p></div></details>
+<details class="qa" id="q18-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">How does Python manage memory?</span></summary><div class="ans"><p>Through automatic allocation, object lifetime management and garbage collection mechanisms.</p></div></details>
+<details class="qa" id="q18-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is reference counting?</span></summary><div class="ans"><p>Tracking references to objects to determine when they may be deallocated.</p></div></details>
+<details class="qa" id="q18-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is a circular reference?</span></summary><div class="ans"><p>A group of objects that reference each other, directly or indirectly.</p></div></details>
+<details class="qa" id="q18-15" data-level="Intermediate"><summary><span class="q-num">Q15</span><span class="q-text">What is garbage collection?</span></summary><div class="ans"><p>Reclaiming memory occupied by unreachable objects.</p></div></details>
+<details class="qa" id="q18-16" data-level="Intermediate"><summary><span class="q-num">Q16</span><span class="q-text">Does <code>del</code> immediately free memory?</span></summary><div class="ans"><p>Not necessarily. It removes a binding or reference; other references may remain.</p></div></details>
+<details class="qa" id="q18-17" data-level="Intermediate"><summary><span class="q-num">Q17</span><span class="q-text">What is a Python list internally?</span></summary><div class="ans"><p>In CPython, a resizable array of object references.</p></div></details>
+<details class="qa" id="q18-18" data-level="Intermediate"><summary><span class="q-num">Q18</span><span class="q-text">Why is list append O(1)?</span></summary><div class="ans"><p>Additional allocated capacity makes append amortized constant time.</p></div></details>
+<details class="qa" id="q18-19" data-level="Intermediate"><summary><span class="q-num">Q19</span><span class="q-text">Why are dictionaries fast?</span></summary><div class="ans"><p>Hash-table-based lookup provides average constant-time access.</p></div></details>
+<details class="qa" id="q18-20" data-level="Intermediate"><summary><span class="q-num">Q20</span><span class="q-text">What is a hash collision?</span></summary><div class="ans"><p>Different keys producing the same hash.</p></div></details>
+<details class="qa" id="q18-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">Why can't lists be dictionary keys?</span></summary><div class="ans"><p>Lists are mutable and unhashable.</p></div></details>
+<details class="qa" id="q18-22" data-level="Intermediate"><summary><span class="q-num">Q22</span><span class="q-text">Can tuples be dictionary keys?</span></summary><div class="ans"><p>Yes, when every contained element is hashable.</p></div></details>
+<details class="qa" id="q18-23" data-level="Intermediate"><summary><span class="q-num">Q23</span><span class="q-text">Are dictionaries ordered?</span></summary><div class="ans"><p>Yes, insertion order is guaranteed from Python 3.7.</p></div></details>
+<details class="qa" id="q18-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">What is call-by-sharing?</span></summary><div class="ans"><p>Function parameters reference supplied objects; mutations can affect shared objects.</p></div></details>
+<details class="qa" id="q18-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">What is a mutable default argument problem?</span></summary><div class="ans"><p>A default mutable object is reused across function calls.</p></div></details>
+<details class="qa" id="q18-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">What are <code>*args</code> and <code>**kwargs</code>?</span></summary><div class="ans"><p>Additional positional arguments collected into a tuple and keyword arguments into a dictionary.</p></div></details>
+<details class="qa" id="q18-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">What is LEGB?</span></summary><div class="ans"><p>Local, Enclosing, Global and Built-in name resolution.</p></div></details>
+<details class="qa" id="q18-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">What is a closure?</span></summary><div class="ans"><p>A function retaining access to variables in its enclosing lexical scope.</p></div></details>
+<details class="qa" id="q18-29" data-level="Intermediate"><summary><span class="q-num">Q29</span><span class="q-text">What is lambda?</span></summary><div class="ans"><p>An anonymous function defined using a single expression.</p></div></details>
+<details class="qa" id="q18-30" data-level="Intermediate"><summary><span class="q-num">Q30</span><span class="q-text">What is <code>map()</code>?</span></summary><div class="ans"><p>Lazily applies a function to iterable elements.</p></div></details>
+<details class="qa" id="q18-31" data-level="Advanced"><summary><span class="q-num">Q31</span><span class="q-text">What is <code>filter()</code>?</span></summary><div class="ans"><p>Lazily selects elements satisfying a condition.</p></div></details>
+<details class="qa" id="q18-32" data-level="Advanced"><summary><span class="q-num">Q32</span><span class="q-text">What is <code>reduce()</code>?</span></summary><div class="ans"><p>Cumulatively combines iterable elements into one result.</p></div></details>
+<details class="qa" id="q18-33" data-level="Advanced"><summary><span class="q-num">Q33</span><span class="q-text">What is string interning?</span></summary><div class="ans"><p>Reusing a canonical string object in supported circumstances.</p></div></details>
+<details class="qa" id="q18-34" data-level="Advanced"><summary><span class="q-num">Q34</span><span class="q-text">What is the GIL?</span></summary><div class="ans"><p>A lock controlling Python-bytecode execution in conventional CPython builds.</p></div></details>
+<details class="qa" id="q18-35" data-level="Advanced"><summary><span class="q-num">Q35</span><span class="q-text">Does Python support execution without the GIL?</span></summary><div class="ans"><p>Yes, optional free-threaded CPython builds are available from Python 3.13.</p></div></details>
+<details class="qa" id="q18-36" data-level="Advanced"><summary><span class="q-num">Q36</span><span class="q-text">Does the GIL prevent race conditions?</span></summary><div class="ans"><p>No. Shared application state still requires appropriate synchronization.</p></div></details>
+<details class="qa" id="q18-37" data-level="Advanced"><summary><span class="q-num">Q37</span><span class="q-text">What is the difference between <code>sort()</code> and <code>sorted()</code>?</span></summary><div class="ans"><p><code>sort()</code> modifies a list; <code>sorted()</code> returns a new list.</p></div></details>
+<details class="qa" id="q18-38" data-level="Advanced"><summary><span class="q-num">Q38</span><span class="q-text">What is a deque?</span></summary><div class="ans"><p>A double-ended queue supporting efficient operations at both ends.</p></div></details>
+<details class="qa" id="q18-39" data-level="Advanced"><summary><span class="q-num">Q39</span><span class="q-text">Why use Decimal instead of float?</span></summary><div class="ans"><p>To support decimal arithmetic without ordinary binary floating-point representation errors.</p></div></details>
+<details class="qa" id="q18-40" data-level="Advanced"><summary><span class="q-num">Q40</span><span class="q-text">How do you process large datasets efficiently?</span></summary><div class="ans"><p>Use lazy iteration, batching, suitable data structures and memory-efficient analytical tools.</p></div></details>
+<div class="ch-part" id="c18-pt"><span class="ch-part-label">Part T</span> Scenario-Based Interview Questions</div>
+<h2 id="s18-81"><span class="sec-num">18.81</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q18-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Your Python application consumes increasing RAM</span></summary><div class="ans"><p><strong>Interviewer:</strong></p>
+<blockquote><p>A Python service starts with 500 MB RAM but consumes 8 GB after running for two days. How would you investigate?</p></blockquote>
+<p><strong>Suggested answer:</strong></p>
+<p>I would first monitor process-level memory and determine whether growth is continuous or related to specific workloads.</p>
+<p>I would use <code>tracemalloc</code> to compare Python allocation snapshots and investigate unbounded caches, global dictionaries, retained request objects and incomplete resource cleanup.</p>
+<p>For native libraries, I would also inspect process-level memory and library-specific allocations.</p>
+<p>After identifying the cause, I would implement bounded storage, explicit resource cleanup and regression tests to ensure memory consumption remains stable.</p></div></details>
+<details class="qa" id="q18-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">You need to identify duplicates among 10 million document IDs</span></summary><div class="ans"><p>I would avoid pairwise comparison because of its O(n²) complexity.</p>
+<p>If sufficient memory is available, I would use a hash-based set or dictionary for expected O(n) processing.</p>
+<p>For datasets exceeding available memory, I would consider database uniqueness constraints, external sorting, partitioned processing or disk-backed structures.</p></div></details>
+<details class="qa" id="q18-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Two API requests unexpectedly share conversation history</span></summary><div class="ans"><p>I would investigate mutable default arguments, shared class attributes, global variables and incorrect cache keys.</p>
+<p>Each request or session should maintain appropriately isolated state.</p>
+<p>For multi-tenant applications, authorization and organization-level data isolation must be enforced independently of Python object management.</p></div></details>
+<details class="qa" id="q18-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Your Python program needs to process a 20 GB JSON dataset</span></summary><div class="ans"><p>I would avoid loading the entire dataset using <code>json.load()</code> if memory is insufficient.</p>
+<p>Depending on its structure, I would use incremental JSON parsing, line-delimited JSON, chunked processing or conversion to a more efficient analytical format such as Parquet.</p>
+<p>I would also use generators and bounded batch sizes to control memory consumption.</p></div></details>
+<details class="qa" id="q18-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">The token-cost calculation is slightly inaccurate</span></summary><div class="ans"><p>I would investigate floating-point representation and rounding behavior.</p>
+<p>For billing calculations requiring exact decimal precision, I would use <code>Decimal</code>, integer minor units or another explicitly defined monetary representation.</p>
+<p>I would also centralize pricing definitions and rounding policies.</p></div></details>
+<details class="qa" id="q18-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">The interviewer asks whether Python is suitable for AI despite being slow</span></summary><div class="ans"><p>I would explain that Python provides a productive orchestration and application-development layer.</p>
+<p>Computationally expensive operations are frequently executed by optimized native libraries such as NumPy, PyTorch and GPU-specific kernels.</p>
+<p>Therefore, Python can provide both development productivity and high-performance numerical execution when used with appropriate libraries.</p></div></details>
+<div class="ch-part" id="c18-pu"><span class="ch-part-label">Part U</span> Connecting this chapter to real projects</div>
+<h2 id="s18-82"><span class="sec-num">18.82</span> Connecting this chapter to real projects</h2>
+<aside class="callout tip" data-title="Connect to your experience">
+<div class="tbl"><table><thead><tr><th>Project area</th><th>Core Python concept</th></tr></thead><tbody>
+<tr><td>Judicial document deduplication</td><td>Hashing, sets and algorithm complexity</td></tr>
+<tr><td>Metadata normalization</td><td>String operations and dictionaries</td></tr>
+<tr><td>Large document processing</td><td>Generators and memory management</td></tr>
+<tr><td>Claude batch requests</td><td>List processing and batching</td></tr>
+<tr><td>Structured JSON responses</td><td>Dictionaries and nested collections</td></tr>
+<tr><td>Interact session tracking</td><td>Object references and cleanup</td></tr>
+<tr><td>LLM tool registries</td><td>First-class functions</td></tr>
+<tr><td>Configurable model execution</td><td>Closures and function factories</td></tr>
+<tr><td>Redis event processing</td><td>Collections and state management</td></tr>
+<tr><td>Token billing calculations</td><td>Decimal arithmetic</td></tr>
+<tr><td>FastAPI request processing</td><td>Mutable state isolation</td></tr>
+<tr><td>OfflineLM model management</td><td>Memory allocation and resource lifecycle</td></tr>
+</tbody></table></div>
+<p>A strong interview answer should connect Python fundamentals to actual engineering problems instead of presenting only memorized definitions.</p>
+</aside>
+<div class="ch-part" id="c18-prev"><span class="ch-part-label">Review</span> Revision and priorities</div>
+<h2 id="s18-83"><span class="sec-num">18.83</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Concept</th><th>Key point</th></tr></thead><tbody>
+<tr><td>Python variable</td><td>Name bound to an object</td></tr>
+<tr><td>CPython</td><td>Standard Python implementation</td></tr>
+<tr><td>Bytecode</td><td>Intermediate execution instructions</td></tr>
+<tr><td>Dynamic typing</td><td>Types determined at runtime</td></tr>
+<tr><td>Strong typing</td><td>Incompatible types generally require explicit conversion</td></tr>
+<tr><td>Mutable</td><td>Object can be modified</td></tr>
+<tr><td>Immutable</td><td>Object's value cannot be modified in place</td></tr>
+<tr><td><code>is</code></td><td>Object identity</td></tr>
+<tr><td><code>==</code></td><td>Value equality</td></tr>
+<tr><td>Shallow copy</td><td>Copies outer structure</td></tr>
+<tr><td>Deep copy</td><td>Recursively copies nested structures</td></tr>
+<tr><td>Reference counting</td><td>Tracks object references</td></tr>
+<tr><td>Garbage collection</td><td>Reclaims unreachable objects</td></tr>
+<tr><td>Circular reference</td><td>Objects reference one another</td></tr>
+<tr><td>List</td><td>Resizable ordered collection</td></tr>
+<tr><td>Tuple</td><td>Immutable ordered collection</td></tr>
+<tr><td>Set</td><td>Unique hashable elements</td></tr>
+<tr><td>Dictionary</td><td>Hash-based key-value mapping</td></tr>
+<tr><td>Hash collision</td><td>Different keys share a hash</td></tr>
+<tr><td>Counter</td><td>Frequency counting</td></tr>
+<tr><td>defaultdict</td><td>Default values for missing keys</td></tr>
+<tr><td>Deque</td><td>Efficient double-ended queue</td></tr>
+<tr><td>O(1)</td><td>Constant growth</td></tr>
+<tr><td>O(n)</td><td>Linear growth</td></tr>
+<tr><td>O(n²)</td><td>Quadratic growth</td></tr>
+<tr><td>Interning</td><td>Canonical object reuse</td></tr>
+<tr><td>Closure</td><td>Function retaining enclosing variables</td></tr>
+<tr><td>LEGB</td><td>Name resolution order</td></tr>
+<tr><td>Lambda</td><td>Anonymous single-expression function</td></tr>
+<tr><td><code>*args</code></td><td>Extra positional arguments</td></tr>
+<tr><td><code>**kwargs</code></td><td>Extra keyword arguments</td></tr>
+<tr><td>Generator expression</td><td>Lazy value generation</td></tr>
+<tr><td>GIL</td><td>Interpreter execution lock in conventional CPython</td></tr>
+<tr><td>Free threading</td><td>Compatible CPython execution without the GIL</td></tr>
+<tr><td>Decimal</td><td>Decimal numerical arithmetic</td></tr>
+</tbody></table></div>
+<h2 id="s18-84"><span class="sec-num">18.84</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead><tbody>
+<tr><td>Mutable vs immutable objects</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Object identity and equality</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Shallow copy vs deep copy</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Python memory management</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Reference counting and garbage collection</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Lists, dictionaries and sets</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Dictionary internal working</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Hashing and collisions</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Time and space complexity</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Mutable default arguments</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Argument passing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Functions and closures</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>LEGB scope</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td><code>*args</code> and <code>**kwargs</code></td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>List comprehensions</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>GIL and free-threaded Python</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Output-based coding questions</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Counter, defaultdict and deque</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Python bytecode</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>String interning</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Floating-point precision</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Memory profiling</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Functional programming</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>CPython internal implementation</td><td><span class="prio" data-p="High">High</span></td></tr>
+</tbody></table></div>
+<p>The code examples in this chapter are educational and have not been independently executed here. Implementation-specific behavior, particularly memory management and concurrency, can differ across Python versions and builds.</p>

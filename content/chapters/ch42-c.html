@@ -1,0 +1,458 @@
+<h2 id="s42-57"><span class="sec-num">42.57</span> Display a chart inside an AI conversation</h2>
+<pre class="code" data-lang="python"><code>with st.chat_message("assistant"):
+    st.write(
+        "Here is the revenue comparison "
+        "for each region."
+    )
+    fig = px.bar(
+        regional_data,
+        x="region",
+        y="revenue"
+    )
+    st.plotly_chart(
+        fig,
+        key="regional_analysis_chart"
+    )
+    st.dataframe(
+        regional_data
+    )</code></pre>
+<p>An AI analyst can return richer responses than plain text.</p>
+<p>Possible outputs include:</p>
+<div class="tbl"><table><thead><tr><th>Output</th><th>Example</th></tr></thead><tbody><tr><td>Text</td><td>Executive summary</td></tr><tr><td>Table</td><td>Regional revenue breakdown</td></tr><tr><td>Chart</td><td>Monthly financial trend</td></tr><tr><td>KPI</td><td>Overall profit margin</td></tr><tr><td>Alert</td><td>Unexpected cost increase</td></tr><tr><td>Evidence</td><td>Source transaction references</td></tr><tr><td>File</td><td>Generated Excel or PDF report</td></tr></tbody></table></div>
+<h2 id="s42-58"><span class="sec-num">42.58</span> AI analytical tools</h2>
+<p>For your proposed AI Business Analyst project, you could define the following tools.</p>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Responsibility</th></tr></thead><tbody><tr><td><code>profile_dataset</code></td><td>Understand uploaded data</td></tr><tr><td><code>calculate_kpis</code></td><td>Calculate approved metrics</td></tr><tr><td><code>compare_periods</code></td><td>Compare reporting periods</td></tr><tr><td><code>analyze_segments</code></td><td>Compare business categories</td></tr><tr><td><code>detect_anomalies</code></td><td>Identify unusual observations</td></tr><tr><td><code>execute_approved_query</code></td><td>Retrieve authorized business information</td></tr><tr><td><code>generate_chart</code></td><td>Create an appropriate visualization</td></tr><tr><td><code>generate_report</code></td><td>Produce an exportable report</td></tr><tr><td><code>explain_findings</code></td><td>Generate evidence-based summaries</td></tr></tbody></table></div>
+<p>The Streamlit application acts as the user interface, while an agent orchestrates the required analytical tools.</p>
+<div class="ch-part" id="c42-po"><span class="ch-part-label">Part O</span> Background Jobs and Live Status</div>
+<h2 id="s42-59"><span class="sec-num">42.59</span> Why not execute every long-running task directly?</h2>
+<p>Suppose a user uploads 800 PDF pages and requests a comprehensive document analysis.</p>
+<p>If your Streamlit script directly performs the entire operation, the current execution remains occupied while processing continues.</p>
+<p>Potential problems include slow interactions, lost progress after disconnection, duplicate processing and difficult cancellation handling.</p>
+<p>A better architecture for long-running jobs is:</p>
+<figure class="fig"><ol class="flow"><li><strong>Streamlit UI</strong><br>Submit analysis request</li><li><strong>FastAPI job endpoint</strong><br>Create durable session ID</li><li><strong>Queue</strong><br>SQS, Redis or another broker</li><li><strong>Background workers</strong><br>OCR, retrieval and LLM processing</li><li><strong>PostgreSQL</strong><br>Persist results and job status</li><li><strong>Streamlit status fragment</strong><br>Retrieve and display progress</li></ol></figure>
+<h2 id="s42-60"><span class="sec-num">42.60</span> Track a background job</h2>
+<pre class="code" data-lang="python"><code>if st.button("Start Analysis"):
+    response = submit_analysis_job()
+    st.session_state.job_id = (
+        response["session_id"]
+    )</code></pre>
+<p>Display job status:</p>
+<pre class="code" data-lang="python"><code>@st.fragment(run_every="5s")
+def show_job_progress():
+    job_id = st.session_state.get("job_id")
+    if not job_id:
+        return
+    status = get_job_status(job_id)
+    st.progress(
+        status["progress"] / 100
+    )
+    st.write(
+        status["status"]
+    )
+    if status["status"] == "completed":
+        st.success("Analysis completed")
+        st.write(status["result"])
+show_job_progress()</code></pre>
+<p>The submission and status functions represent your existing backend APIs.</p>
+<p>This design would fit your Interact batch-processing architecture, where a session ID can be used to retrieve persisted results.</p>
+<p>A production implementation should stop unnecessary polling after the job reaches a terminal state and provide appropriate cancellation and failure recovery.</p>
+<div class="ch-part" id="c42-pp"><span class="ch-part-label">Part P</span> Downloading Reports</div>
+<h2 id="s42-61"><span class="sec-num">42.61</span> Download CSV data</h2>
+<pre class="code" data-lang="python"><code>csv_bytes = df.to_csv(
+    index=False).encode("utf-8")
+st.download_button(
+    label="Download CSV Report",
+    data=csv_bytes,
+    file_name="business_report.csv",
+    mime="text/csv")</code></pre>
+<p>When exporting spreadsheet-compatible CSV files containing untrusted text, account for spreadsheet formula injection.</p>
+<h2 id="s42-62"><span class="sec-num">42.62</span> Download Excel reports</h2>
+<pre class="code" data-lang="python"><code>from io import BytesIO
+buffer = BytesIO()
+with pd.ExcelWriter(
+    buffer,
+    engine="xlsxwriter",
+    engine_kwargs={
+        "options": {
+            "strings_to_formulas": False,
+            "strings_to_urls": False
+        }
+    }) as writer:
+    df.to_excel(
+        writer,
+        sheet_name="Business Data",
+        index=False
+    )
+s
+t.d
+o
+w
+n
+l
+o
+a
+d_
+b
+u
+t
+ton(
+    "Download Excel Report",
+    data=buffer.getvalue(),
+    file_name="business_report.xlsx",</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<h2 id="s42-63"><span class="sec-num">42.63</span> Download generated PDF reports</h2>
+<pre class="code" data-lang="python"><code>pdf_bytes = generate_pdf_report(
+    metrics,
+    analysis)
+st.download_button(
+    "Download PDF Report",
+    data=pdf_bytes,
+    file_name="management_report.pdf",
+    mime="application/pdf")</code></pre>
+<p>The <code>generate_pdf_report()</code> function represents the report-generation service we studied in earlier topics.</p>
+<p>For large reports, store generated artifacts in S3 and provide authorized download URLs rather than retaining every report in Streamlit server memory.</p>
+<div class="ch-part" id="c42-pq"><span class="ch-part-label">Part Q</span> Multipage Streamlit Applications</div>
+<h2 id="s42-64"><span class="sec-num">42.64</span> Why use multiple pages?</h2>
+<p>A complete AI-powered business application should separate related functionality instead of putting everything into a single Python file.</p>
+<p>A proposed project structure:</p>
+<pre class="code" data-lang="text"><code>ai_business_analyst/
+│
+├── app.py
+│
+├── pages/
+│   ├── overview.py
+│   ├── financial.py
+│   ├── operations.py
+│   ├── data_explorer.py
+│   ├── ai_analyst.py
+│   └── reports.py
+│
+├── services/
+│   ├── database.py
+│   ├── llm_service.py
+│   ├── analytics_service.py
+│   ├── report_service.py
+│   └── job_service.py
+│
+├── analytics/
+│   ├── kpis.py
+│   ├── eda.py
+│   ├── statistics.py
+│   ├── forecasting.py
+│   └── anomalies.py
+│
+├── agents/
+│   ├── planner.py
+│   ├── tools.py
+│   ├── prompts.py
+│   └── schemas.py
+│
+├── components/
+│   ├── charts.py
+│   ├── filters.py
+│   └── kpi_cards.py
+│
+├── tests/
+│
+├── .streamlit/
+│   ├── config.toml
+│   └── secrets.toml
+│
+├── requirements.txt
+├── Dockerfile
+└── README.md</code></pre>
+<h2 id="s42-65"><span class="sec-num">42.65</span> Automatic pages directory</h2>
+<p>Streamlit supports automatic multipage navigation using a <code>pages/</code> directory.</p>
+<pre class="code" data-lang="text"><code>app.py
+
+pages/
+    1_Overview.py
+    2_Financial_Analysis.py
+    3_AI_Analyst.py
+    4_Reports.py</code></pre>
+<h2 id="s42-66"><span class="sec-num">42.66</span> Custom navigation using <code>st.navigation()</code></h2>
+<p>For greater control:</p>
+<pre class="code" data-lang="python"><code>import streamlit as st
+st.set_page_config(
+    page_title="AI Business Analyst",
+    layout="wide")
+pages = {
+    "Management": [
+        st.Page(
+            "pages/overview.py",
+            title="Executive Overview"
+        ),
+        st.Page(
+            "pages/financial.py",
+            title="Financial Analytics"
+        )
+    ],
+    "Artificial Intelligence": [
+        st.Page(
+            "pages/ai_analyst.py",
+            title="AI Analyst"
+        ),
+        st.Page(
+            "pages/data_explorer.py",
+            title="Data Explorer"
+        )
+    ],
+    "Reports": [</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p><code>st.Page()</code> defines pages, while <code>st.navigation()</code> manages page selection and execution. </p>
+<p>This provides more flexibility than a single-page dashboard.</p>
+<div class="ch-part" id="c42-pr"><span class="ch-part-label">Part R</span> Authentication, Authorization and Security</div>
+<h2 id="s42-67"><span class="sec-num">42.67</span> Streamlit authentication</h2>
+<p>Streamlit supports authentication through configured OpenID Connect identity providers.</p>
+<pre class="code" data-lang="text"><code>if not st.user.is_logged_in:    st.title("Login Required")    if st.button("Sign In"):        st.login()    st.stop()st.write(    f"Welcome, {st.user.name}")if st.button("Logout"):    st.logout()</code></pre>
+<p>The identity provider and application credentials must first be configured through Streamlit secrets.</p>
+<p>OpenID Connect establishes the user's identity. Business authorization must still be implemented independently. </p>
+<h2 id="s42-68"><span class="sec-num">42.68</span> Authentication vs authorization</h2>
+<div class="tbl"><table><thead><tr><th>Authentication</th><th>Authorization</th></tr></thead><tbody><tr><td>Who are you?</td><td>What are you allowed to access?</td></tr><tr><td>Login through Google or Microsoft</td><td>Access Finance dashboard</td></tr><tr><td>Verify user identity</td><td>Verify organization membership</td></tr><tr><td>Identity provider</td><td>Application permissions and RBAC</td></tr></tbody></table></div>
+<p>For your multi-tenant legal technology platform, authenticating a user does not automatically authorize them to access every organization's documents, analytics or billing information.</p>
+<h2 id="s42-69"><span class="sec-num">42.69</span> Secrets management</h2>
+<p>Do not write secrets directly into application source code.</p>
+<p>Incorrect:</p>
+<pre class="code" data-lang="text"><code>api_key = "actual-secret-api-key"</code></pre>
+<p>Better:</p>
+<pre class="code" data-lang="text"><code>api_key = st.secrets["ANTHROPIC_API_KEY"]</code></pre>
+<p>Add the local secrets file to <code>.gitignore</code>.</p>
+<pre class="code" data-lang="text"><code>.streamlit/secrets.toml
+.env
+__pycache__/
+.venv/</code></pre>
+<p>For production AWS deployments, use appropriate secret-management services and IAM permissions.</p>
+<h2 id="s42-70"><span class="sec-num">42.70</span> Important security considerations</h2>
+<div class="tbl"><table><thead><tr><th>Risk</th><th>Mitigation</th></tr></thead><tbody><tr><td>Cross-tenant cached data</td><td>Permission-aware caching</td></tr><tr><td>Unauthorized SQL queries</td><td>Parameterized queries and read-only roles</td></tr><tr><td>Malicious uploaded files</td><td>File validation and resource limits</td></tr><tr><td>Prompt injection</td><td>Treat uploaded content as untrusted data</td></tr><tr><td>API key exposure</td><td>Server-side secret management</td></tr><tr><td>Excessive LLM requests</td><td>Rate limits and quotas</td></tr><tr><td>Unauthorized exports</td><td>Backend permission verification</td></tr><tr><td>Sensitive chart metadata</td><td>Remove unauthorized fields before rendering</td></tr><tr><td>Untrusted HTML</td><td>Avoid unrestricted HTML or JavaScript execution</td></tr><tr><td>Arbitrary Python execution</td><td>Expose approved analytical tools</td></tr></tbody></table></div>
+<p>These considerations are essential when transitioning from a portfolio prototype to an enterprise application.</p>
+<div class="ch-part" id="c42-ps"><span class="ch-part-label">Part S</span> Performance Optimization</div>
+<h2 id="s42-71"><span class="sec-num">42.71</span> Common Streamlit performance problems</h2>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Cause</th><th>Solution</th></tr></thead><tbody><tr><td>Slow filter changes</td><td>Expensive full-script reruns</td><td>Caching and fragments</td></tr><tr><td>Repeated LLM calls</td><td>Inference inside unconditional code</td><td>Forms, buttons and Session State</td></tr><tr><td>Large model memory usage</td><td>Model repeatedly initialized</td><td>Resource caching</td></tr><tr><td>Slow database queries</td><td>Repeated aggregation</td><td>Cached queries and materialized views</td></tr><tr><td>Application memory growth</td><td>Retaining large datasets</td><td>External storage and bounded caches</td></tr><tr><td>Slow chart rendering</td><td>Too many observations</td><td>Server-side aggregation</td></tr><tr><td>Excessive API requests</td><td>Frequent widget changes</td><td>Forms and controlled refresh</td></tr><tr><td>Lost job progress</td><td>Job stored only in session</td><td>Persistent job records</td></tr><tr><td>Duplicate processing</td><td>Repeated submission</td><td>Idempotency keys</td></tr><tr><td>Slow reports</td><td>Synchronous generation</td><td>Background workers</td></tr></tbody></table></div>
+<h2 id="s42-72"><span class="sec-num">42.72</span> Avoid repeated LLM inference</h2>
+<p>Incorrect:</p>
+<pre class="code" data-lang="python"><code>question = st.text_input("Question")
+if question:
+    answer = call_llm(question)
+    st.write(answer)</code></pre>
+<p>Any subsequent full-script rerun while the question remains populated may trigger another LLM call.</p>
+<p>Better:</p>
+<pre class="code" data-lang="python"><code>with st.form("ai_analysis"):
+    question = st.text_area(
+        "Business question"
+    )
+    submitted = st.form_submit_button(
+        "Analyze"
+    )
+if submitted and question.strip():
+    st.session_state.answer = (
+        call_llm(question)
+    )
+if "answer" in st.session_state:
+    st.write(
+        st.session_state.answer
+    )</code></pre>
+<p>This separates generating an answer from displaying an already generated answer.</p>
+<h2 id="s42-73"><span class="sec-num">42.73</span> Async programming in Streamlit</h2>
+<p>Streamlit is primarily designed around synchronous script execution.</p>
+<p>Async operations can be integrated, but you should carefully manage event-loop ownership and async client lifecycles.</p>
+<p>Avoid casually caching asynchronous clients that may become associated with a closed or incompatible event loop.</p>
+<p>For your existing AsyncAnthropic and asynchronous Bedrock-related workflows, a cleaner architecture may be to keep asynchronous orchestration inside FastAPI and call that service from Streamlit.</p>
+<h2 id="s42-74"><span class="sec-num">42.74</span> Scaling Streamlit applications</h2>
+<p>For a production deployment, consider:</p>
+<div class="tbl"><table><thead><tr><th>Concern</th><th>Design approach</th></tr></thead><tbody><tr><td>Multiple users</td><td>Server resource sizing</td></tr><tr><td>Multiple application replicas</td><td>Load balancing and appropriate session routing</td></tr><tr><td>Durable conversation history</td><td>PostgreSQL</td></tr><tr><td>Distributed cache</td><td>Redis</td></tr><tr><td>Long-running processing</td><td>Background worker infrastructure</td></tr><tr><td>Shared document files</td><td>S3</td></tr><tr><td>Model inference</td><td>Separate inference service</td></tr><tr><td>Monitoring</td><td>Application logs and metrics</td></tr><tr><td>Authentication</td><td>OIDC and backend RBAC</td></tr></tbody></table></div>
+<p>Ordinary Streamlit caching and Session State should not be treated as distributed application state across multiple containers.</p>
+<div class="ch-part" id="c42-pt"><span class="ch-part-label">Part T</span> Deployment and Testing</div>
+<h2 id="s42-75"><span class="sec-num">42.75</span> Streamlit configuration</h2>
+<p>Create:</p>
+<pre class="code" data-lang="text"><code>.streamlit/config.toml</code></pre>
+<p>Example:</p>
+<pre class="code" data-lang="text"><code>[theme]
+primaryColor = "#2563EB"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F4F6"
+textColor = "#111827"
+
+[server]
+headless = true
+maxUploadSize = 100
+
+[browser]
+gatherUsageStats = false</code></pre>
+<p>The configured upload size is measured in megabytes.</p>
+<p>Application-level limits should still be enforced according to the workload and security requirements.</p>
+<h2 id="s42-76"><span class="sec-num">42.76</span> Deployment using Docker</h2>
+<p>Example <code>requirements.txt</code>:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>streamlit
+pandas
+numpy
+plotly
+openpyxl
+xlsxwriter
+anthropic
+sqlalchemy
+psycopg[binary]
+requests</code></pre>
+<p>For production deployments, pin tested dependency versions.</p>
+<p>Dockerfile:</p>
+<pre class="code" data-lang="text"><code>FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir \
+    -r requirements.txt
+
+COPY . .
+
+EXPOSE 8501
+
+CMD ["streamlit", "run", "app.py", \
+     "--server.address=0.0.0.0", \
+     "--server.port=8501", \
+     "--server.headless=true"]</code></pre>
+<p>Build:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>docker build -t ai-business-analyst .</code></pre>
+<p>Run:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>docker run \
+  -p 127.0.0.1:8501:8501 \
+  ai-business-analyst</code></pre>
+<p>This starts the application on a locally accessible port.</p>
+<p>Streamlit also documents container-based deployment for cloud environments. </p>
+<p>Do not include local secrets inside the Docker image. Exclude them through <code>.dockerignore</code> and inject production credentials securely.</p>
+<h2 id="s42-77"><span class="sec-num">42.77</span> Deployment architecture on AWS</h2>
+<p><strong>Business users</strong></p>
+<figure class="fig"><ol class="flow"><li><strong>Application Load Balancer</strong><br>HTTPS and traffic routing</li><li><strong>ECS / EC2</strong><br>Containerized Streamlit application</li><li><strong>FastAPI analytics backend</strong><br>Business calculations and agent orchestration</li></ol></figure>
+<p>RDS</p>
+<p>Business data</p>
+<p>Redis</p>
+<p>Distributed cache</p>
+<p>S3</p>
+<p>Reports and documents</p>
+<p>Bedrock / LLM API</p>
+<p>AI inference</p>
+<p>SQS / Workers</p>
+<p>Background jobs</p>
+<p>CloudWatch</p>
+<p>Monitoring</p>
+<p>This is a proposed enterprise deployment architecture, not a requirement for a small portfolio application.</p>
+<h2 id="s42-78"><span class="sec-num">42.78</span> Testing Streamlit applications</h2>
+<p>Streamlit provides an application testing framework called <code>AppTest</code>.</p>
+<p>Example application:</p>
+<pre class="code" data-lang="python"><code># counter_app.pyimport streamlit as stif "count" not in st.session_state:    st.session_state.count = 0if st.button("Increment"):    st.session_state.count += 1st.write(st.session_state.count)</code></pre>
+<p>Test:</p>
+<pre class="code" data-lang="python"><code># test_counter.pyfrom streamlit.testing.v1 import AppTestdef test_counter():    app = AppTest.from_file(        "counter_app.py"    ).run()    assert not app.exception    app.button[0].click().run()    assert app.session_state["count"] == 1</code></pre>
+<p>Run:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pytest -v</code></pre>
+<p><code>AppTest</code> supports simulated application execution, widget interactions and state assertions. </p>
+<p>You should also independently test your KPI calculations, database queries and AI analytical tools.</p>
+<div class="ch-part" id="c42-pu"><span class="ch-part-label">Part U</span> Practical Project — Complete AI Business Analyst Dashboard</div>
+<h2 id="s42-79"><span class="sec-num">42.79</span> Project requirements</h2>
+<p>Build an application where users can upload business datasets, calculate KPIs, explore financial performance and interact with an AI analyst.</p>
+<p>Core features:</p>
+<div class="tbl"><table><thead><tr><th>Module</th><th>Functionality</th></tr></thead><tbody><tr><td>Data ingestion</td><td>CSV and Excel upload</td></tr><tr><td>Validation</td><td>Required columns and numeric data</td></tr><tr><td>Executive dashboard</td><td>Revenue, expenses, profit and margins</td></tr><tr><td>Filters</td><td>Reporting period and region</td></tr><tr><td>Analytics</td><td>Period comparisons and contribution analysis</td></tr><tr><td>Visualization</td><td>Interactive Plotly charts</td></tr><tr><td>Data explorer</td><td>Interactive tabular information</td></tr><tr><td>AI analyst</td><td>Natural-language business questions</td></tr><tr><td>Reports</td><td>CSV, Excel and PDF exports</td></tr><tr><td>Monitoring</td><td>API errors and AI usage</td></tr><tr><td>Security</td><td>Authentication and access controls</td></tr></tbody></table></div>
+<h2 id="s42-80"><span class="sec-num">42.80</span> Interactive application demonstration</h2>
+<h3>AI Business Analyst</h3>
+<p>Executive intelligence workspace</p>
+<p>Demo</p>
+<p>OverviewDataAI AnalystReports</p>
+<p>Reporting periodNovember 2026</p>
+<p>RegionAll regions</p>
+<p>Total revenue</p>
+<p>-30.0% MoM</p>
+<p>Total expenses</p>
+<p>Profit</p>
+<p>Profit margin</p>
+<p>Target achievement</p>
+<p><strong>63.64%</strong></p>
+<p><strong>Regional financial performance</strong></p>
+<p>Revenue</p>
+<p>Expenses</p>
+<p><strong>Executive summary</strong></p>
+<p>November revenue declined by 30%, while total expenses increased by ₹1 lakh. West accounted for 73.33% of the revenue decline.</p>
+<p>Functional educational simulation using synthetic data. Analytical responses are calculated deterministically; no external LLM or database is connected.</p>
+<p>This demonstrates how the concepts from our previous 41 topics can come together in a single analytical product.</p>
+<h2 id="s42-81"><span class="sec-num">42.81</span> Complete starter application</h2>
+<p>The following is a runnable-style starter implementation for the dashboard. It supports CSV and Excel uploads, dataset validation, business filtering, KPI calculation, Plotly visualization and CSV export.</p>
+<p>Create <code>app.py</code>:</p>
+<pre class="code" data-lang="python"><code>from io import BytesIO
+import numpy as np
+import pandas as pd
+import plotly.express as px
+import streamlit as st# -----------------------------------# Application configuration# -----------------------------------st.set_page_config(
+    page_title="AI Business Analyst",
+    layout="wide")
+st.title("AI Business Analyst")
+st.caption(
+    "Interactive business intelligence "
+    "and management reporting")# -----------------------------------# Data ingestion# -----------------------------------@st.cache_data(
+    scope="session",
+    max_entries=3)
+def load_dataset(content, extension):
+    buffer = BytesIO(content)</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>Run:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>streamlit run app.py</code></pre>
+<p>Example input dataset:</p>
+<pre class="code" data-lang="text"><code>month,region,revenue,expenses
+2026-10,West,2500000,1500000
+2026-10,South,1500000,900000
+2026-10,North,1000000,600000
+2026-11,West,1400000,1600000
+2026-11,South,1200000,900000
+2026-11,North,900000,600000</code></pre>
+<p>For the complete six-row dataset, expected KPIs are:</p>
+<div class="tbl"><table><thead><tr><th>KPI</th><th class="num">Expected value</th></tr></thead><tbody><tr><td>Total revenue</td><td class="num">₹85,00,000</td></tr><tr><td>Total expenses</td><td class="num">₹61,00,000</td></tr><tr><td>Total profit</td><td class="num">₹24,00,000</td></tr><tr><td>Profit margin</td><td class="num">28.24%</td></tr></tbody></table></div>
+<p>The starter assumes ISO-formatted reporting months and monetary values in rupees. The management summaries are currently deterministic. LLM tool calling, authentication, production-grade schema validation and background processing are proposed extensions.</p>
+<div class="ch-part" id="c42-pv"><span class="ch-part-label">Part V</span> Important Interview Questions and Answers</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q42-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is Streamlit?</span></summary><div class="ans"><p>A Python framework for building interactive data and AI applications.</p></div></details>
+<details class="qa" id="q42-2" data-level="Intermediate"><summary><span class="q-num">Q2</span><span class="q-text">Why use Streamlit?</span></summary><div class="ans"><p>It enables rapid application development without requiring a separate frontend implementation.</p></div></details>
+<details class="qa" id="q42-3" data-level="Intermediate"><summary><span class="q-num">Q3</span><span class="q-text">How does Streamlit execute code?</span></summary><div class="ans"><p>It normally reruns the application script from top to bottom on widget interactions.</p></div></details>
+<details class="qa" id="q42-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is Session State?</span></summary><div class="ans"><p>Session-specific storage that preserves values across reruns.</p></div></details>
+<details class="qa" id="q42-5" data-level="Intermediate"><summary><span class="q-num">Q5</span><span class="q-text">Does Session State provide permanent storage?</span></summary><div class="ans"><p>No. It is associated with the active application session.</p></div></details>
+<details class="qa" id="q42-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is <code>st.cache_data</code>?</span></summary><div class="ans"><p>A decorator for caching reusable data and computed results.</p></div></details>
+<details class="qa" id="q42-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is <code>st.cache_resource</code>?</span></summary><div class="ans"><p>A decorator for reusing initialized resources such as models and database engines.</p></div></details>
+<details class="qa" id="q42-8" data-level="Intermediate"><summary><span class="q-num">Q8</span><span class="q-text">Difference between the two cache decorators?</span></summary><div class="ans"><p>Data caching returns copies, whereas resource caching returns cached resource instances.</p></div></details>
+<details class="qa" id="q42-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is TTL?</span></summary><div class="ans"><p>The lifetime of a cached entry before it becomes expired.</p></div></details>
+<details class="qa" id="q42-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is a widget key?</span></summary><div class="ans"><p>An identifier used to distinguish and access widget state.</p></div></details>
+<details class="qa" id="q42-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is a callback?</span></summary><div class="ans"><p>A function executed in response to a widget event.</p></div></details>
+<details class="qa" id="q42-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is a form?</span></summary><div class="ans"><p>A container that batches input values until submission.</p></div></details>
+<details class="qa" id="q42-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is a fragment?</span></summary><div class="ans"><p>A section of an application that can rerun independently.</p></div></details>
+<details class="qa" id="q42-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What does <code>st.rerun()</code> do?</span></summary><div class="ans"><p>Stops the current execution and requests a rerun.</p></div></details>
+<details class="qa" id="q42-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What does <code>st.stop()</code> do?</span></summary><div class="ans"><p>Immediately stops execution of the current script run.</p></div></details>
+<details class="qa" id="q42-16" data-level="Scenario-based"><summary><span class="q-num">Q16</span><span class="q-text">How do you upload files?</span></summary><div class="ans"><p>Use <code>st.file_uploader()</code> and validate the uploaded content.</p></div></details>
+<details class="qa" id="q42-17" data-level="Scenario-based"><summary><span class="q-num">Q17</span><span class="q-text">How do you display interactive charts?</span></summary><div class="ans"><p>Use components such as <code>st.plotly_chart()</code>.</p></div></details>
+<details class="qa" id="q42-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is <code>st.data_editor()</code>?</span></summary><div class="ans"><p>A component for displaying and editing tabular information.</p></div></details>
+<details class="qa" id="q42-19" data-level="Scenario-based"><summary><span class="q-num">Q19</span><span class="q-text">How do you create KPI cards?</span></summary><div class="ans"><p>Use <code>st.metric()</code> with an appropriate value and optional delta.</p></div></details>
+<details class="qa" id="q42-20" data-level="Scenario-based"><summary><span class="q-num">Q20</span><span class="q-text">How do you create a chatbot?</span></summary><div class="ans"><p>Use chat input, chat message components and conversation state.</p></div></details>
+<details class="qa" id="q42-21" data-level="Scenario-based"><summary><span class="q-num">Q21</span><span class="q-text">How do you stream LLM output?</span></summary><div class="ans"><p>Pass an appropriate generator or stream to <code>st.write_stream()</code>.</p></div></details>
+<details class="qa" id="q42-22" data-level="Scenario-based"><summary><span class="q-num">Q22</span><span class="q-text">How do you connect PostgreSQL?</span></summary><div class="ans"><p>Use <code>st.connection()</code>, SQLAlchemy or an authenticated backend API.</p></div></details>
+<details class="qa" id="q42-23" data-level="Scenario-based"><summary><span class="q-num">Q23</span><span class="q-text">How do you create multiple pages?</span></summary><div class="ans"><p>Use the pages directory or <code>st.Page()</code> with <code>st.navigation()</code>.</p></div></details>
+<details class="qa" id="q42-24" data-level="Scenario-based"><summary><span class="q-num">Q24</span><span class="q-text">How do you protect credentials?</span></summary><div class="ans"><p>Use secrets management and avoid committing credentials to source control.</p></div></details>
+<details class="qa" id="q42-25" data-level="Scenario-based"><summary><span class="q-num">Q25</span><span class="q-text">How do you authenticate users?</span></summary><div class="ans"><p>Configure an appropriate OIDC provider or an external authentication architecture.</p></div></details>
+<details class="qa" id="q42-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">Is Streamlit caching globally shared?</span></summary><div class="ans"><p>It can be shared by default; use appropriate session scoping or permission-aware cache identities.</p></div></details>
+<details class="qa" id="q42-27" data-level="Scenario-based"><summary><span class="q-num">Q27</span><span class="q-text">How do you handle long-running AI jobs?</span></summary><div class="ans"><p>Submit them to durable background workers and retrieve progress through APIs.</p></div></details>
+<details class="qa" id="q42-28" data-level="Scenario-based"><summary><span class="q-num">Q28</span><span class="q-text">How do you deploy Streamlit?</span></summary><div class="ans"><p>Use a Python hosting service, virtual machine or containerized cloud deployment.</p></div></details>
+<details class="qa" id="q42-29" data-level="Beginner"><summary><span class="q-num">Q29</span><span class="q-text">What is AppTest?</span></summary><div class="ans"><p>Streamlit's framework for simulated application and widget testing.</p></div></details>
+<details class="qa" id="q42-30" data-level="Intermediate"><summary><span class="q-num">Q30</span><span class="q-text">Streamlit vs Dash?</span></summary><div class="ans"><p>Streamlit emphasizes rapid script-based development; Dash emphasizes component-driven callbacks.</p></div></details>
+<details class="qa" id="q42-31" data-level="Intermediate"><summary><span class="q-num">Q31</span><span class="q-text">Streamlit vs FastAPI?</span></summary><div class="ans"><p>Streamlit provides interactive application interfaces; FastAPI provides programmable API services.</p></div></details>
+<details class="qa" id="q42-32" data-level="Intermediate"><summary><span class="q-num">Q32</span><span class="q-text">Can Streamlit and FastAPI be combined?</span></summary><div class="ans"><p>Yes. Streamlit can act as the frontend of a FastAPI analytical backend.</p></div></details>
+<div class="ch-part" id="c42-pw"><span class="ch-part-label">Part W</span> Scenario-Based Interview Questions</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q42-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Your Streamlit application calls an LLM every time a filter changes</span></summary><div class="ans"><p>I would investigate the script rerun mechanism. If the LLM call is located in unconditional code or a condition that remains true across reruns, changing unrelated widgets may trigger duplicate inference.</p><p>I would move inference behind a deliberate form submission or button click and persist the generated result in Session State.</p><p>This would reduce latency, token consumption and unnecessary provider expenditure.</p></div></details>
+<details class="qa" id="q42-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your application loads a 2 GB dataset whenever a widget changes</span></summary><div class="ans"><p>I would avoid repeatedly loading the entire dataset. Depending on the requirements, I would use database-side aggregation, Parquet projection, DuckDB queries or incremental processing.</p><p>I would cache appropriate analytical results and use fragments to isolate independent dashboard sections.</p><p>For private datasets, I would ensure cached results respect access restrictions.</p></div></details>
+<details class="qa" id="q42-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">How would you build a Streamlit RAG application?</span></summary><div class="ans"><p>I would create a document-upload interface, validate files and submit document-ingestion jobs.</p><p>The backend would extract and chunk text, generate embeddings and store them in an appropriate vector database.</p><p>The Streamlit chat interface would submit questions to the RAG service, stream the generated answer and display supporting citations.</p><p>Persistent storage would maintain document permissions, conversation history and job status.</p></div></details>
+<details class="qa" id="q42-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">One user's analytical results appear in another user's session</span></summary><div class="ans"><p>I would investigate global mutable resources, shared caches and insufficient authorization checks.</p><p>I would ensure that private information is stored in session-specific or durable tenant-isolated storage and that all cache identities include relevant permission context.</p><p>I would also verify authorization before querying or returning analytical data.</p></div></details>
+<details class="qa" id="q42-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Management wants real-time operational processing statistics</span></summary><div class="ans"><p>I would expose an authorized backend endpoint returning current job statistics.</p><p>The Streamlit frontend could periodically refresh a status fragment. For higher-frequency or complex interactions, a custom frontend might be preferable.</p><p>The underlying processing jobs and authoritative status records would remain in separate durable infrastructure.</p></div></details>
+<details class="qa" id="q42-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">How would you build a complete AI-powered MIS application in Streamlit?</span></summary><div class="ans"><p>I would separate the system into data ingestion, validation, analytical calculations, visualization, AI orchestration and report generation.</p><p>Streamlit would provide file uploads, filters, KPI cards, interactive charts and conversational analysis.</p><p>The LLM would select approved tools, while Python or SQL would calculate business metrics. I would introduce caching, authorization, persistent storage and background workers as required.</p></div></details>
+<details class="qa" id="q42-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">Would you choose Streamlit for an enterprise legal SaaS product?</span></summary><div class="ans"><p>Streamlit would be useful for internal analytics, prototypes, model evaluation and administrative tools.</p><p>For a complex product requiring custom contract workflows, real-time collaborative editing, multi-tenant authorization and extensive UI customization, I would generally retain a dedicated frontend such as Next.js and backend services such as Django and FastAPI.</p></div></details>
+<div class="ch-part" id="c42-px"><span class="ch-part-label">Part X</span> Relating Streamlit to Your Professional Experience</div>
+<div class="tbl"><table><thead><tr><th>Your project</th><th>Potential Streamlit application</th></tr></thead><tbody><tr><td>Interact</td><td>Document upload and conversational analysis</td></tr><tr><td>Claude batch processing</td><td>Batch status monitoring dashboard</td></tr><tr><td>Judicial ingestion</td><td>Court-wise processing analytics</td></tr><tr><td>Metadata normalization</td><td>Data-quality investigation interface</td></tr><tr><td>Judicial deduplication</td><td>Duplicate and canonical document explorer</td></tr><tr><td>OCR benchmarks</td><td>Compare extraction accuracy and speed</td></tr><tr><td>Nemotron analysis</td><td>Model performance and cost dashboard</td></tr><tr><td>JSON repair</td><td>Inspect failed extraction outputs</td></tr><tr><td>OpenSearch synchronization</td><td>Indexing status dashboard</td></tr><tr><td>LLM usage analytics</td><td>RPM, TPM and inference cost monitoring</td></tr><tr><td>Billing system</td><td>Subscription and quota analytics</td></tr><tr><td>Contract management</td><td>Contract risk and lifecycle dashboards</td></tr><tr><td>OfflineLM</td><td>Local model benchmark interface</td></tr><tr><td>AI Business Analyst</td><td>Complete conversational analytics application</td></tr></tbody></table></div>
+<h3>Interview-ready explanation</h3>
+<blockquote class="sample"><p>I understand how to develop interactive data and AI applications using Streamlit, including file ingestion, session management, caching, Plotly visualization and conversational interfaces.</p><p>I can connect Streamlit applications to PostgreSQL and existing FastAPI services, integrate LLM streaming and expose approved analytical tools to AI agents.</p><p>For longer-running AI workflows, I would use durable background processing rather than relying on the Streamlit session itself.</p><p>I also understand how to optimize script reruns, prevent duplicate LLM requests, maintain tenant isolation and deploy containerized analytical applications.</p></blockquote>
+<p>Use this explanation to communicate your understanding while distinguishing actual Streamlit implementations from proposed projects.</p>
+<h2 id="s42-rev"><span class="sec-num">★</span> Revision Cheat Sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Requirement</th><th>Streamlit technique</th></tr></thead><tbody><tr><td>Start application</td><td><code>streamlit run app.py</code></td></tr><tr><td>Configure page</td><td><code>st.set_page_config()</code></td></tr><tr><td>KPI cards</td><td><code>st.metric()</code></td></tr><tr><td>Dropdown</td><td><code>st.selectbox()</code></td></tr><tr><td>Multiple selection</td><td><code>st.multiselect()</code></td></tr><tr><td>Numerical filter</td><td><code>st.slider()</code></td></tr><tr><td>Preserve state</td><td><code>st.session_state</code></td></tr><tr><td>Cache calculations</td><td><code>@st.cache_data</code></td></tr><tr><td>Cache models</td><td><code>@st.cache_resource</code></td></tr><tr><td>Sidebar</td><td><code>st.sidebar</code></td></tr><tr><td>Horizontal layout</td><td><code>st.columns()</code></td></tr><tr><td>Group sections</td><td><code>st.tabs()</code></td></tr><tr><td>Optional details</td><td><code>st.expander()</code></td></tr><tr><td>Batch input submission</td><td><code>st.form()</code></td></tr><tr><td>Independent rerun</td><td><code>@st.fragment</code></td></tr><tr><td>Trigger rerun</td><td><code>st.rerun()</code></td></tr><tr><td>Stop execution</td><td><code>st.stop()</code></td></tr><tr><td>Upload documents</td><td><code>st.file_uploader()</code></td></tr><tr><td>Download reports</td><td><code>st.download_button()</code></td></tr><tr><td>Interactive tables</td><td><code>st.dataframe()</code></td></tr><tr><td>Editable tables</td><td><code>st.data_editor()</code></td></tr><tr><td>Interactive charts</td><td><code>st.plotly_chart()</code></td></tr><tr><td>Chat input</td><td><code>st.chat_input()</code></td></tr><tr><td>Chat output</td><td><code>st.chat_message()</code></td></tr><tr><td>Streaming output</td><td><code>st.write_stream()</code></td></tr><tr><td>Processing updates</td><td><code>st.status()</code></td></tr><tr><td>Progress indicator</td><td><code>st.progress()</code></td></tr><tr><td>Database connection</td><td><code>st.connection()</code></td></tr><tr><td>Secrets management</td><td><code>st.secrets</code></td></tr><tr><td>Authentication</td><td><code>st.login()</code></td></tr><tr><td>Multipage navigation</td><td><code>st.navigation()</code></td></tr><tr><td>Application testing</td><td><code>AppTest</code></td></tr></tbody></table></div>
+<p>Official reference: <a href="https://docs.streamlit.io/">Streamlit Documentation</a>.</p>
+<p>The datasets and visual demonstrations in this lesson are educational examples. The Python snippets have not been independently executed here. Some APIs require recent Streamlit versions, and the proposed production architecture requires additional security, integration and deployment testing.</p>

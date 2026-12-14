@@ -1,0 +1,240 @@
+<h2 id="s35-35"><span class="sec-num">35.35</span> Interactive MIS dashboard demonstration</h2>
+<h3>Executive Business MIS</h3>
+<div class="tbl"><table><thead><tr><th>Region</th><th>Profit</th><th class="num">Achievement</th></tr></thead><tbody><tr><td>West</td><td>₹-2L</td><td class="num">50.0%</td></tr><tr><td>South</td><td>₹3L</td><td class="num">70.6%</td></tr><tr><td>North</td><td>₹3L</td><td class="num">90.0%</td></tr></tbody></table></div>
+<p>Revenue declined by 30%, while expenses increased by ₹1 lakh. West contributed 73.33% of the overall revenue decline and recorded a ₹2 lakh loss.</p>
+<p>Interactive demonstration using synthetic data and predefined analytical summaries, not live LLM inference.</p>
+<p>Notice how the dashboard brings together filters, calculations, visualizations, target tracking and management insights.</p>
+<p>This is the type of application your target job responsibilities are describing.</p>
+<div class="ch-part" id="c35-pj"><span class="ch-part-label">Part J</span> Implement MIS Calculations Using Python</div>
+<h2 id="s35-36"><span class="sec-num">35.36</span> Create the dataset</h2>
+<pre class="code" data-lang="python"><code>import pandas as pd
+import numpy as np
+df = pd.DataFrame({
+    "month": [
+        "October", "October", "October",
+        "November", "November", "November"
+    ],
+    "region": [
+        "West", "South", "North",
+        "West", "South", "North"
+    ],
+    "revenue": [
+        2500000, 1500000, 1000000,
+        1400000, 1200000, 900000
+    ],
+    "expenses": [
+        1500000, 900000, 600000,
+        1600000, 900000, 600000
+    ],
+    "target": [
+        2600000, 1600000, 1000000,
+        2800000, 1700000, 1000000
+    ]})</code></pre>
+<h2 id="s35-37"><span class="sec-num">35.37</span> Calculate business KPIs</h2>
+<pre class="code" data-lang="text"><code>df["profit"] = df["revenue"] - df["expenses"]df["profit_margin"] = (    df["profit"]    / df["revenue"].replace(0, np.nan)) * 100df["target_achievement"] = (    df["revenue"]    / df["target"].replace(0, np.nan)) * 100df["variance"] = (    df["revenue"] - df["target"])</code></pre>
+<h2 id="s35-38"><span class="sec-num">35.38</span> Generate monthly MIS</h2>
+<pre class="code" data-lang="python"><code>monthly = df.groupby(
+    "month",
+    as_index=False).agg(
+    revenue=("revenue", "sum"),
+    expenses=("expenses", "sum"),
+    profit=("profit", "sum"),
+    target=("target", "sum"))
+monthly["profit_margin"] = (
+    monthly["profit"]
+    / monthly["revenue"].replace(0, np.nan)) * 100
+monthly["target_achievement"] = (
+    monthly["revenue"]
+    / monthly["target"].replace(0, np.nan)) * 100</code></pre>
+<p>Expected output:</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Profit</th><th class="num">Margin</th></tr></thead><tbody><tr><td>October</td><td class="num">₹50L</td><td class="num">₹30L</td><td class="num">₹20L</td><td class="num">40%</td></tr><tr><td>November</td><td class="num">₹35L</td><td class="num">₹31L</td><td class="num">₹4L</td><td class="num">11.43%</td></tr></tbody></table></div>
+<h2 id="s35-39"><span class="sec-num">35.39</span> Why should you not average profit margins?</h2>
+<p>Suppose two departments report:</p>
+<div class="tbl"><table><thead><tr><th>Department</th><th class="num">Revenue</th><th class="num">Profit</th><th class="num">Margin</th></tr></thead><tbody><tr><td>A</td><td class="num">₹10 lakh</td><td class="num">₹5 lakh</td><td class="num">50%</td></tr><tr><td>B</td><td class="num">₹90 lakh</td><td class="num">₹9 lakh</td><td class="num">10%</td></tr></tbody></table></div>
+<p>Incorrect company margin:</p>
+<tex-block>\frac{50+10}{2}=30\%</tex-block>
+<p>Correct company margin:</p>
+<tex-block>\frac{5+9}{10+90}\times100=14\%</tex-block>
+<p>The correct organization-wide margin is <strong>14%, not 30%</strong>.</p>
+<p>This is a particularly important MIS interview question because incorrectly aggregating ratios can lead to misleading management reports.</p>
+<h2 id="s35-40"><span class="sec-num">35.40</span> Generate automatic business alerts</h2>
+<pre class="code" data-lang="python"><code>conditions = [
+    df["profit"] &lt; 0,
+    df["target_achievement"].isna(),
+    df["target_achievement"] &lt; 75,
+    df["target_achievement"] &lt; 100]
+statuses = [
+    "Critical",
+    "Data unavailable",
+    "Red",
+    "Amber"]
+df["status"] = np.select(
+    conditions,
+    statuses,
+    default="Green")</code></pre>
+<p>Extract November exceptions:</p>
+<pre class="code" data-lang="python"><code>alerts = df[
+    (df["month"] == "November")
+    &amp; (df["status"] != "Green")]</code></pre>
+<p>Expected results:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Target achievement</th><th>Status</th></tr></thead><tbody><tr><td>West</td><td class="num">50%</td><td>Critical</td></tr><tr><td>South</td><td class="num">70.59%</td><td>Red</td></tr><tr><td>North</td><td class="num">90%</td><td>Amber</td></tr></tbody></table></div>
+<p>This demonstrates rule-based management alerts without requiring AI inference.</p>
+<div class="ch-part" id="c35-pk"><span class="ch-part-label">Part K</span> Role of AI in MIS</div>
+<h2 id="s35-41"><span class="sec-num">35.41</span> Where should AI be used?</h2>
+<div class="tbl"><table><thead><tr><th>Task</th><th>Preferred approach</th></tr></thead><tbody><tr><td>Calculate total revenue</td><td>SQL or Python</td></tr><tr><td>Calculate profit margin</td><td>SQL or Python</td></tr><tr><td>Join business datasets</td><td>SQL or Pandas</td></tr><tr><td>Validate financial balances</td><td>Deterministic rules</td></tr><tr><td>Extract invoice information</td><td>OCR and AI</td></tr><tr><td>Explain revenue decline</td><td>AI with verified metrics</td></tr><tr><td>Answer natural-language questions</td><td>LLM and analytical tools</td></tr><tr><td>Forecast future demand</td><td>Statistical or ML models</td></tr><tr><td>Detect unusual transactions</td><td>Rules or anomaly-detection models</td></tr><tr><td>Generate executive summaries</td><td>LLM</td></tr><tr><td>Send scheduled reports</td><td>Automation workflow</td></tr></tbody></table></div>
+<p><strong>Do not use an LLM for work that ordinary deterministic code can perform more accurately and cheaply.</strong></p>
+<h2 id="s35-42"><span class="sec-num">35.42</span> AI-generated executive summaries</h2>
+<pre class="code" data-lang="json"><code>{
+  "month": "November",
+  "revenue": 3500000,
+  "expenses": 3100000,
+  "profit": 400000,
+  "profit_margin": 11.43,
+  "revenue_growth": -30,
+  "profit_growth": -80,
+  "west_revenue_decline": 1100000,
+  "west_decline_contribution": 73.33
+}</code></pre>
+<p>The application sends these metrics to the LLM with instructions to use only verified information and distinguish findings from potential explanations.</p>
+<blockquote><p>November revenue declined by 30% compared with October, while profit decreased by 80%. Profit margins contracted from 40% to 11.43%.</p><p>The West region contributed 73.33% of the overall revenue decline and should be prioritized for investigation. Management should review regional sales activity and operating expenses.</p></blockquote>
+<p>Notice that the summary does not invent a reason for the decline.</p>
+<p>The underlying data establishes where the decline occurred, but additional information would be needed to establish why it happened.</p>
+<h2 id="s35-43"><span class="sec-num">35.43</span> Conversational MIS</h2>
+<p>Traditional dashboards require users to manually select filters and inspect charts.</p>
+<p>Conversational MIS allows users to ask questions such as:</p>
+<div class="tbl"><table><thead><tr><th>Management question</th><th>Backend operation</th></tr></thead><tbody><tr><td>What was November revenue?</td><td>SUM aggregation</td></tr><tr><td>Which region performed worst?</td><td>Grouping and ranking</td></tr><tr><td>Why did profit decline?</td><td>Comparative analysis and investigation</td></tr><tr><td>Show top five customers</td><td>Ranking query</td></tr><tr><td>Generate last month's report</td><td>Report-generation tool</td></tr><tr><td>Which contracts expire next month?</td><td>Date filtering</td></tr><tr><td>Which AI module consumes most tokens?</td><td>Module-wise aggregation</td></tr><tr><td>Show processing failures by court</td><td>Grouped operational report</td></tr></tbody></table></div>
+<h3>Architecture</h3>
+<pre class="code" data-lang="text"><code>Manager's Question
+        ↓
+LLM Understands Analytical Intent
+        ↓
+Select Approved Analytical Tool
+        ↓
+SQL / Pandas Executes Calculation
+        ↓
+Validate Results
+        ↓
+LLM Explains Findings
+        ↓
+Display Chart or Generate Report</code></pre>
+<p>This is an excellent practical application of AI agents, function calling and business analytics.</p>
+<div class="ch-part" id="c35-pl"><span class="ch-part-label">Part L</span> MIS Data Quality and Governance</div>
+<h2 id="s35-44"><span class="sec-num">35.44</span> What makes an MIS report reliable?</h2>
+<div class="tbl"><table><thead><tr><th>Quality dimension</th><th>Meaning</th></tr></thead><tbody><tr><td>Accuracy</td><td>Numbers correctly represent the business</td></tr><tr><td>Completeness</td><td>Required information is available</td></tr><tr><td>Timeliness</td><td>Data is sufficiently current</td></tr><tr><td>Consistency</td><td>Departments use compatible definitions</td></tr><tr><td>Relevance</td><td>Information addresses management needs</td></tr><tr><td>Traceability</td><td>Results can be traced to underlying records</td></tr><tr><td>Accessibility</td><td>Authorized users can access information</td></tr><tr><td>Security</td><td>Sensitive data is protected</td></tr></tbody></table></div>
+<h2 id="s35-45"><span class="sec-num">35.45</span> What is a single source of truth?</h2>
+<p>A single source of truth means establishing an authoritative representation or definition for important business information.</p>
+<p>Suppose three departments calculate November revenue differently.</p>
+<div class="tbl"><table><thead><tr><th>Department</th><th class="num">Reported revenue</th></tr></thead><tbody><tr><td>Sales</td><td class="num">₹37 lakh</td></tr><tr><td>Finance</td><td class="num">₹35 lakh</td></tr><tr><td>Operations</td><td class="num">₹36 lakh</td></tr></tbody></table></div>
+<p>Possible reasons include tax treatment, cancelled orders, invoice dates, payment dates and inconsistent reporting periods.</p>
+<p>Rather than arbitrarily selecting one value, management should define the authoritative revenue metric and its calculation rules.</p>
+<p>A centralized MIS should preserve these definitions consistently.</p>
+<h2 id="s35-46"><span class="sec-num">35.46</span> What is a KPI dictionary?</h2>
+<p>A KPI dictionary documents how business metrics are calculated.</p>
+<p>Example:</p>
+<div class="tbl"><table><thead><tr><th>Field</th><th>Definition</th></tr></thead><tbody><tr><td>KPI name</td><td>Document-processing success rate</td></tr><tr><td>Formula</td><td>Successful jobs / Terminal eligible jobs × 100</td></tr><tr><td>Data source</td><td>PostgreSQL processing jobs</td></tr><tr><td>Frequency</td><td>Daily</td></tr><tr><td>Owner</td><td>Engineering operations</td></tr><tr><td>Target</td><td>98%</td></tr><tr><td>Exclusions</td><td>Cancelled jobs, according to policy</td></tr><tr><td>Unit</td><td>Percentage</td></tr></tbody></table></div>
+<p>Without consistent metric definitions, two dashboards can show different values even when both are technically functioning correctly.</p>
+<h2 id="s35-47"><span class="sec-num">35.47</span> Role-based access in MIS</h2>
+<p>Different users should see different information.</p>
+<div class="tbl"><table><thead><tr><th>User</th><th>Authorized information</th></tr></thead><tbody><tr><td>CEO</td><td>Organization-wide performance</td></tr><tr><td>Department head</td><td>Relevant departmental performance</td></tr><tr><td>Regional manager</td><td>Assigned regional information</td></tr><tr><td>Employee</td><td>Authorized individual or team information</td></tr><tr><td>Finance administrator</td><td>Approved financial information</td></tr></tbody></table></div>
+<p>For your multi-tenant legal technology platform, authorization should be enforced at the backend and database-query boundaries, not merely by hiding dashboard components in Next.js.</p>
+<div class="ch-part" id="c35-pm"><span class="ch-part-label">Part M</span> MIS Automation Project</div>
+<h2 id="s35-48"><span class="sec-num">35.48</span> How would you replace a manual MIS reporting process?</h2>
+<p>Imagine an employee spends two hours every morning generating reports from Excel and internal business systems.</p>
+<p>A proposed automated solution:</p>
+<p>1</p>
+<p><strong>Scheduled execution</strong></p>
+<p>Cron / Celery Beat / EventBridge</p>
+<p>2</p>
+<p><strong>Data extraction</strong></p>
+<p>ERP, CRM, databases and APIs</p>
+<p>3</p>
+<p><strong>Data validation</strong></p>
+<p>Pandas / Pydantic</p>
+<p>4</p>
+<p><strong>KPI calculation</strong></p>
+<p>SQL / Pandas / NumPy</p>
+<p>5</p>
+<p><strong>Business analysis</strong></p>
+<p>Variance, trends and exception detection</p>
+<p>6</p>
+<p><strong>AI-generated insights</strong></p>
+<p>LLM receives verified analytical results</p>
+<p>7</p>
+<p><strong>Report generation</strong></p>
+<p>Excel, PDF and interactive dashboards</p>
+<p>8</p>
+<p><strong>Report distribution</strong></p>
+<p>Authorized recipients and notifications</p>
+<p>9</p>
+<p><strong>Monitoring</strong></p>
+<p>Job status, failures and data freshness</p>
+<h2 id="s35-49"><span class="sec-num">35.49</span> Calculate automation ROI</h2>
+<p>Suppose:</p>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody><tr><td>Manual reporting effort</td><td>120 minutes/day</td></tr><tr><td>Automated human oversight</td><td>10 minutes/day</td></tr><tr><td>Working days per month</td><td>22</td></tr><tr><td>Employee cost</td><td>₹500/hour</td></tr><tr><td>Monthly automation operating cost</td><td>₹3,000</td></tr></tbody></table></div>
+<h3>MIS automation benefit calculator</h3>
+<p>Assumes 22 working days per month. Excludes one-time development costs. Saved employee time represents potential productivity value, not necessarily direct cash savings.</p>
+<p>During interviews, demonstrating the business value of automation is as important as explaining the underlying technology.</p>
+<div class="ch-part" id="c35-pn"><span class="ch-part-label">Part N</span> Relating MIS to Your Existing Projects</div>
+<p>You already have several projects and requirements that relate directly to MIS, even though they may not have been explicitly named MIS applications.</p>
+<div class="tbl"><table><thead><tr><th>Your project</th><th>MIS capability</th></tr></thead><tbody><tr><td>LLM usage dashboard</td><td>Token consumption and cost monitoring</td></tr><tr><td>Ask, Interact and Draft analytics</td><td>Module-wise performance</td></tr><tr><td>Batch audit logs</td><td>Operational processing reports</td></tr><tr><td>Judicial scraping</td><td>Data acquisition and success reports</td></tr><tr><td>Court datahouse</td><td>Data warehouse and analytical reporting</td></tr><tr><td>OCR benchmarks</td><td>Processing efficiency reports</td></tr><tr><td>Judicial deduplication</td><td>Data quality and cost-saving metrics</td></tr><tr><td>OpenSearch synchronization</td><td>Data ingestion monitoring</td></tr><tr><td>Billing system</td><td>Financial and subscription MIS</td></tr><tr><td>Contract lifecycle management</td><td>Contract pipeline and risk dashboard</td></tr><tr><td>Case tracking application</td><td>Litigation status and hearing reports</td></tr><tr><td>OfflineLM</td><td>Model benchmarking and resource utilization</td></tr></tbody></table></div>
+<h2 id="s35-50"><span class="sec-num">35.50</span> Your LLM usage dashboard as an MIS system</h2>
+<h4>Module-wise token consumption</h4>
+<p><strong>Interact</strong></p>
+<p>1,43,000 tokens</p>
+<p>72.59%</p>
+<p><strong>Ask</strong></p>
+<p>30,000 tokens</p>
+<p>15.23%</p>
+<p><strong>Draft</strong></p>
+<p>24,000 tokens</p>
+<p>12.18%</p>
+<p><strong>Management insight</strong></p>
+<p>Interact accounts for approximately 72.59% of total token consumption. Evaluating its document context sizes, batch configuration and model routing could identify potential optimization opportunities.</p>
+<p>You can use this example in your interview to demonstrate that you understand how technical system metrics can be transformed into management information.</p>
+<div class="ch-part" id="c35-po"><span class="ch-part-label">Part O</span> Important Interview Questions and Answers</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q35-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is MIS?</span></summary><div class="ans"><p>A system that collects, processes and presents information to support management decision-making.</p></div></details>
+<details class="qa" id="q35-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is the objective of MIS?</span></summary><div class="ans"><p>Improve business visibility, monitoring and decision-making.</p></div></details>
+<details class="qa" id="q35-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is an MIS report?</span></summary><div class="ans"><p>A structured report containing relevant business performance information.</p></div></details>
+<details class="qa" id="q35-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is a KPI?</span></summary><div class="ans"><p>A measurable indicator associated with an important business objective.</p></div></details>
+<details class="qa" id="q35-5" data-level="Intermediate"><summary><span class="q-num">Q5</span><span class="q-text">Metric vs KPI?</span></summary><div class="ans"><p>A metric measures something; a KPI measures progress toward a meaningful objective.</p></div></details>
+<details class="qa" id="q35-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is ERP?</span></summary><div class="ans"><p>Software integrating core organizational business processes.</p></div></details>
+<details class="qa" id="q35-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is CRM?</span></summary><div class="ans"><p>Software for managing customer relationships and sales activities.</p></div></details>
+<details class="qa" id="q35-8" data-level="Intermediate"><summary><span class="q-num">Q8</span><span class="q-text">ERP vs MIS?</span></summary><div class="ans"><p>ERP manages operations; MIS converts operational information into management reports.</p></div></details>
+<details class="qa" id="q35-9" data-level="Intermediate"><summary><span class="q-num">Q9</span><span class="q-text">MIS vs BI?</span></summary><div class="ans"><p>MIS emphasizes management reporting, while BI also supports broader analytical exploration.</p></div></details>
+<details class="qa" id="q35-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is operational MIS?</span></summary><div class="ans"><p>Reporting focused on daily business activities.</p></div></details>
+<details class="qa" id="q35-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is strategic MIS?</span></summary><div class="ans"><p>Reporting supporting long-term executive decisions.</p></div></details>
+<details class="qa" id="q35-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is an exception report?</span></summary><div class="ans"><p>A report highlighting records violating defined conditions.</p></div></details>
+<details class="qa" id="q35-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is an ad hoc report?</span></summary><div class="ans"><p>A report created to answer a specific, unplanned question.</p></div></details>
+<details class="qa" id="q35-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is a scorecard?</span></summary><div class="ans"><p>A representation of performance against defined objectives and targets.</p></div></details>
+<details class="qa" id="q35-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is variance?</span></summary><div class="ans"><p>The difference between actual and expected performance.</p></div></details>
+<details class="qa" id="q35-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is target achievement?</span></summary><div class="ans"><p>Actual performance divided by target, expressed as a percentage.</p></div></details>
+<details class="qa" id="q35-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is MoM?</span></summary><div class="ans"><p>Month-over-month comparison.</p></div></details>
+<details class="qa" id="q35-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is YoY?</span></summary><div class="ans"><p>Year-over-year comparison.</p></div></details>
+<details class="qa" id="q35-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is RAG status in MIS?</span></summary><div class="ans"><p>Red, Amber and Green performance classification.</p></div></details>
+<details class="qa" id="q35-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is drill-down?</span></summary><div class="ans"><p>Moving from summarized information to detailed records.</p></div></details>
+<details class="qa" id="q35-21" data-level="Beginner"><summary><span class="q-num">Q21</span><span class="q-text">What is roll-up?</span></summary><div class="ans"><p>Aggregating detailed information into higher-level summaries.</p></div></details>
+<details class="qa" id="q35-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is a leading indicator?</span></summary><div class="ans"><p>A measure providing information about potential future outcomes.</p></div></details>
+<details class="qa" id="q35-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is a lagging indicator?</span></summary><div class="ans"><p>A measure of outcomes that have already occurred.</p></div></details>
+<details class="qa" id="q35-24" data-level="Beginner"><summary><span class="q-num">Q24</span><span class="q-text">What is a single source of truth?</span></summary><div class="ans"><p>An authoritative representation or definition of important information.</p></div></details>
+<details class="qa" id="q35-25" data-level="Beginner"><summary><span class="q-num">Q25</span><span class="q-text">What is a KPI dictionary?</span></summary><div class="ans"><p>Documentation of KPI definitions, formulas, sources and targets.</p></div></details>
+<details class="qa" id="q35-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">Can AI automate MIS?</span></summary><div class="ans"><p>Yes, through data extraction, analytical tool calling, insight generation and reporting automation.</p></div></details>
+<details class="qa" id="q35-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">Should AI calculate financial totals directly?</span></summary><div class="ans"><p>Prefer deterministic Python or SQL calculations and use AI for interpretation.</p></div></details>
+<details class="qa" id="q35-28" data-level="Scenario-based"><summary><span class="q-num">Q28</span><span class="q-text">How do you ensure MIS accuracy?</span></summary><div class="ans"><p>Validate source data, reconcile totals, standardize metrics and test calculations.</p></div></details>
+<details class="qa" id="q35-29" data-level="Scenario-based"><summary><span class="q-num">Q29</span><span class="q-text">How do you automate MIS reports?</span></summary><div class="ans"><p>Combine ETL, analytical processing, scheduled jobs, report generation and controlled distribution.</p></div></details>
+<details class="qa" id="q35-30" data-level="Scenario-based"><summary><span class="q-num">Q30</span><span class="q-text">How do you measure MIS automation value?</span></summary><div class="ans"><p>Measure saved effort, reporting accuracy, turnaround time, operating cost and business outcomes.</p></div></details>
+<div class="ch-part" id="c35-pp"><span class="ch-part-label">Part P</span> Scenario-Based Interview Questions</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q35-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Management spends three hours every day creating reports manually</span></summary><div class="ans"><p>I would first understand the existing workflow, identify the data sources and confirm the required KPI definitions.</p><p>I would automate extraction through APIs or SQL, clean and transform the information using Python and calculate standardized business metrics.</p><p>The system would automatically generate Excel reports, PDFs and dashboards according to a defined schedule.</p><p>An LLM could generate executive insights from the verified results. I would measure time saved, reporting accuracy and operating costs to evaluate the automation.</p></div></details>
+<details class="qa" id="q35-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Different departments report different revenue numbers</span></summary><div class="ans"><p>I would investigate differences in business definitions, source systems, reporting dates, cancelled transactions, taxes and data freshness.</p><p>I would work with relevant stakeholders to define an authoritative revenue calculation and introduce reconciliation checks.</p><p>The MIS application would use that standardized definition across reports and dashboards.</p></div></details>
+<details class="qa" id="q35-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">The CEO asks why revenue declined by 30%</span></summary><div class="ans"><p>I would first perform period-over-period analysis and identify the regions, products or customer segments contributing most to the decline.</p><p>I would then investigate changes in order volumes, pricing, conversions and customer activity.</p><p>AI could summarize the verified findings, but I would distinguish observed contributions from unverified causal explanations.</p></div></details>
+<details class="qa" id="q35-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Your dashboard shows the wrong profit margin</span></summary><div class="ans"><p>I would inspect the formula, data filters, aggregation levels and underlying financial records.</p><p>A common mistake is averaging individual departmental profit margins instead of dividing total profit by total revenue.</p><p>I would introduce deterministic validation and automated regression tests.</p></div></details>
+<details class="qa" id="q35-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Management wants a real-time operational dashboard</span></summary><div class="ans"><p>I would identify the required freshness level and expected event volume.</p><p>Depending on the requirements, I could use event-driven processing, Redis Streams, incremental database updates and SSE or WebSockets.</p><p>I would retain authoritative business records in persistent storage and display data-freshness indicators.</p></div></details>
+<details class="qa" id="q35-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">How would you build an AI-powered MIS application from scratch?</span></summary><div class="ans"><p>I would collect data from approved source systems, validate and normalize it through ETL pipelines, and store it in suitable analytical storage.</p><p>I would implement reusable KPI calculations using Python or SQL, then expose approved analytical tools to an LLM.</p><p>The frontend would provide dashboards, filters, natural-language questions and report exports.</p><p>I would include scheduling, access control, monitoring, validation and error handling to make the solution reliable.</p></div></details>
+<div class="ch-part" id="c35-pq"><span class="ch-part-label">Part Q</span> How to explain MIS in your interview</div>
+<p>If the interviewer asks, <strong>"Do you have experience with MIS development?"</strong>, you could connect the topic to your technical background using an answer like this:</p>
+<blockquote class="sample"><p>My experience is primarily in AI engineering and legal technology, but several of my projects involve MIS-related capabilities, including LLM usage analytics, document-processing statistics, judicial data ingestion and operational reporting.</p><p>I understand how to collect information from multiple APIs and databases, transform it using Python and SQL, calculate KPIs and present results through dashboards and automated reports.</p><p>I can also integrate AI to generate management summaries, support natural-language queries and identify unusual performance patterns while keeping numerical calculations deterministic and verifiable.</p></blockquote>
+<p>Distinguish the reporting capabilities you have already implemented from those you have designed or intend to build.</p>
+<h2 id="s35-rev"><span class="sec-num">★</span> Revision Cheat Sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Business term</th><th>Remember it as</th></tr></thead><tbody><tr><td>MIS</td><td>Information for management decisions</td></tr><tr><td>ERP</td><td>Integrated business operations</td></tr><tr><td>CRM</td><td>Customer and sales management</td></tr><tr><td>TPS</td><td>Daily transaction recording</td></tr><tr><td>DSS</td><td>Decision support</td></tr><tr><td>ESS</td><td>Executive information</td></tr><tr><td>KPI</td><td>Important performance measurement</td></tr><tr><td>Target</td><td>Desired result</td></tr><tr><td>Actual</td><td>Achieved result</td></tr><tr><td>Variance</td><td>Difference from expectation</td></tr><tr><td>Revenue</td><td>Business income</td></tr><tr><td>Expense</td><td>Business cost</td></tr><tr><td>Profit</td><td>Revenue minus applicable costs</td></tr><tr><td>Profit margin</td><td>Profit relative to revenue</td></tr><tr><td>MoM</td><td>Month-over-month</td></tr><tr><td>YoY</td><td>Year-over-year</td></tr><tr><td>RAG status</td><td>Red, Amber, Green</td></tr><tr><td>Drill-down</td><td>Summary to detail</td></tr><tr><td>Roll-up</td><td>Detail to summary</td></tr><tr><td>Exception reporting</td><td>Highlight problems</td></tr><tr><td>Ad hoc reporting</td><td>On-demand reporting</td></tr><tr><td>Scorecard</td><td>Performance against goals</td></tr><tr><td>Data governance</td><td>Controlled and reliable information</td></tr><tr><td>Conversational MIS</td><td>Ask business questions in natural language</td></tr></tbody></table></div>
+<p>The examples, dashboards, business thresholds and financial figures in this lesson are illustrative. The Python snippets have not been independently executed here.</p>

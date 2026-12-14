@@ -1,0 +1,121 @@
+[
+ {
+  "term": "Plotly",
+  "aliases": [],
+  "def": "A visualization library for creating interactive charts and analytical visualizations.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Plotly.js",
+  "aliases": [],
+  "def": "A JavaScript library responsible for rendering Plotly visualizations.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Plotly Express",
+  "aliases": [],
+  "def": "A high-level Python interface for quickly creating interactive figures.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Trace",
+  "aliases": [],
+  "def": "An individual graphical data series within a figure.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Layout",
+  "aliases": [],
+  "def": "Figure-level configuration for titles, axes, legends and styling.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Hover data",
+  "aliases": [],
+  "def": "Additional information displayed when inspecting chart observations.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Treemap",
+  "aliases": [],
+  "def": "Hierarchical data represented through nested rectangles.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Sunburst chart",
+  "aliases": [],
+  "def": "Hierarchical information represented through concentric rings.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Sankey diagram",
+  "aliases": [],
+  "def": "A visualization of flows where connection width represents magnitude.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Waterfall chart",
+  "aliases": [],
+  "def": "Sequential contributions leading to a cumulative total.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Candlestick chart",
+  "aliases": [],
+  "def": "A chart representing open, high, low and close values.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "WebGL",
+  "aliases": [],
+  "def": "A browser graphics API supporting hardware-accelerated rendering.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Scattergl",
+  "aliases": [],
+  "def": "Plotly's WebGL-based scatter trace.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Kaleido",
+  "aliases": [],
+  "def": "A utility used for exporting Plotly visualizations to static images.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Dash",
+  "aliases": [],
+  "def": "A Python framework for interactive analytical web applications.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Dash callback",
+  "aliases": [],
+  "def": "A function triggered by component input changes that updates output properties.",
+  "ref": "s41-1",
+  "cs": false
+ },
+ {
+  "term": "Cross-filtering",
+  "aliases": [],
+  "def": "Using selections in one visualization to filter other dashboard components.",
+  "ref": "s41-1",
+  "cs": false
+ }
+]

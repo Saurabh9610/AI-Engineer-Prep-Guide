@@ -1,0 +1,379 @@
+<h2 id="s41-22"><span class="sec-num">41.22</span> Range sliders and range selectors</h2>
+<p>Range sliders allow users to explore a subset of historical data.</p>
+<pre class="code" data-lang="python"><code>dates = pd.date_range(
+    "2026-01-01",
+    periods=12,
+    freq="MS")
+monthly_revenue = [
+    22, 25, 28, 26, 31, 35,
+    38, 40, 45, 50, 35, 42]
+fig = go.Figure(
+    go.Scatter(
+        x=dates,
+        y=monthly_revenue
+    ))
+fig.update_xaxes(
+    rangeslider_visible=True,
+    rangeselector={
+        "buttons": [
+            {
+                "count": 1,
+                "label": "1M",
+                "step": "month",
+                "stepmode": "backward"
+            },
+            {
+                "count": 6,
+                "label": "6M",
+                "step": "month",
+                "stepmode": "backward"
+            },
+            {</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<h3>Historical revenue explorer</h3>
+<p>Synthetic full-year data, including a hypothetical December value.</p>
+<div class="ch-part" id="c41-pf"><span class="ch-part-label">Part F</span> Advanced Business Visualizations</div>
+<h2 id="s41-23"><span class="sec-num">41.23</span> Candlestick chart</h2>
+<p>Candlestick charts are commonly used for financial market data.</p>
+<p>Each candle contains four values:</p>
+<div class="tbl"><table><thead><tr><th>Value</th><th>Meaning</th></tr></thead><tbody><tr><td>Open</td><td>Price at the beginning of the interval</td></tr><tr><td>High</td><td>Highest observed price</td></tr><tr><td>Low</td><td>Lowest observed price</td></tr><tr><td>Close</td><td>Price at the end of the interval</td></tr></tbody></table></div>
+<p>Illustrative OHLC data. Green represents close above open; red represents close below open.</p>
+<pre class="code" data-lang="python"><code>fig = go.Figure(
+    go.Candlestick(
+        x=["Day 1", "Day 2", "Day 3"],
+        open=[100, 110, 115],
+        high=[112, 118, 120],
+        low=[95, 105, 102],
+        close=[110, 115, 105]
+    ))
+fig.show()</code></pre>
+<h2 id="s41-24"><span class="sec-num">41.24</span> Waterfall chart</h2>
+<p>Plotly provides a dedicated waterfall trace, unlike the manual bar-positioning approach we studied in Matplotlib.</p>
+<pre class="code" data-lang="python"><code>fig = go.Figure(
+    go.Waterfall(
+        measure=[
+            "absolute",
+            "relative",
+            "relative",
+            "relative",
+            "relative",
+            "relative",
+            "total"
+        ],
+        x=[
+            "Revenue", "COGS", "OPEX",
+            "D&amp;A", "Interest", "Tax",
+            "Net Profit"
+        ],
+        y=[50, -20, -15, -3, -2, -3, 0],
+        connector={
+            "line": {"dash": "dot"}
+        }
+    ))
+fig.show()</code></pre>
+<h4>Financial waterfall — ₹ lakh</h4>
+<p>The <code>measure</code> parameter determines whether a value establishes an absolute total, modifies the running total or displays the accumulated total.</p>
+<h2 id="s41-25"><span class="sec-num">41.25</span> Funnel chart</h2>
+<pre class="code" data-lang="python"><code>contracts = pd.DataFrame({
+    "stage": [
+        "Created",
+        "Reviewed",
+        "Approved",
+        "Signature",
+        "Executed"
+    ],
+    "count": [1000, 750, 500, 400, 350]})
+fig = px.funnel(
+    contracts,
+    x="count",
+    y="stage",
+    title="Contract Lifecycle Funnel")
+fig.show()</code></pre>
+<p>Created · <strong>1000</strong></p>
+<p>Reviewed · <strong>750</strong></p>
+<p>Approved · <strong>500</strong></p>
+<p>Signature · <strong>400</strong></p>
+<p>Executed · <strong>350</strong></p>
+<p>Overall execution conversion: 35% for this illustrative contract cohort.</p>
+<p>This can be applied to your Contract Lifecycle Management workflow, lead conversion pipelines and customer onboarding.</p>
+<h2 id="s41-26"><span class="sec-num">41.26</span> Indicator charts and KPI cards</h2>
+<p>Plotly supports indicators for displaying current measurements, changes and gauges.</p>
+<pre class="code" data-lang="python"><code>fig = go.Figure(
+    go.Indicator(
+        mode="number+delta",
+        value=35,
+        number={
+            "prefix": "₹",
+            "suffix": "L"
+        },
+        delta={
+            "reference": 50,
+            "relative": True,
+            "valueformat": ".1%"
+        },
+        title={"text": "Monthly Revenue"}
+    ))
+fig.show()</code></pre>
+<p>Revenue</p>
+<p>↓ 30% MoM</p>
+<p>Profit</p>
+<p>↓ 80% MoM</p>
+<p>In custom React dashboards, ordinary HTML KPI cards may be lighter and easier to customize than chart-based indicators.</p>
+<h2 id="s41-27"><span class="sec-num">41.27</span> Gauge chart</h2>
+<p>Gauge charts represent a measurement relative to a defined range or target.</p>
+<pre class="code" data-lang="python"><code>fig = go.Figure(
+    go.Indicator(
+        mode="gauge+number",
+        value=63.64,
+        number={"suffix": "%"},
+        gauge={
+            "axis": {"range": [0, 120]},
+            "steps": [
+                {"range": [0, 75], "color": "#f4b4b4"},
+                {"range": [75, 100], "color": "#f5d48b"},
+                {"range": [100, 120], "color": "#a8d5ba"}
+            ],
+            "threshold": {
+                "value": 100,
+                "line": {"width": 3}
+            }
+        },
+        title={"text": "Target Achievement"}
+    ))
+fig.show()</code></pre>
+<h3>Sales target achievement</h3>
+<p>Actual revenue</p>
+<p><strong>₹35 lakh</strong></p>
+<p>Below illustrative performance threshold</p>
+<p>For dashboards containing many metrics, progress bars often use screen space more efficiently than gauges.</p>
+<div class="ch-part" id="c41-pg"><span class="ch-part-label">Part G</span> Hierarchical Data Visualization</div>
+<h2 id="s41-28"><span class="sec-num">41.28</span> Treemap</h2>
+<p>A treemap represents hierarchical data using nested rectangles. Rectangle area corresponds to a numerical measurement.</p>
+<p>For example, consider your judicial datahouse.</p>
+<h4>Judicial document distribution</h4>
+<p>Hypothetical distribution of one million documents; not your actual dataset counts.</p>
+<p>Python implementation:</p>
+<pre class="code" data-lang="python"><code>documents = pd.DataFrame({
+    "category": [
+        "High Courts",
+        "High Courts",
+        "Supreme Court",
+        "Tribunals"
+    ],
+    "authority": [
+        "Allahabad HC",
+        "Other HCs",
+        "Supreme Court",
+        "Other Tribunals"
+    ],
+    "count": [
+        450000, 250000,
+        170000, 130000
+    ]})
+fig = px.treemap(
+    documents,
+    path=["category", "authority"],
+    values="count")
+fig.show()</code></pre>
+<p>Treemaps are useful for court-wise document distribution, organization-wise token consumption and product-category revenue.</p>
+<h2 id="s41-29"><span class="sec-num">41.29</span> Sunburst chart</h2>
+<p>Sunburst charts display hierarchical relationships using concentric rings.</p>
+<pre class="code" data-lang="python"><code>fig = px.sunburst(
+    documents,
+    path=["category", "authority"],
+    values="count")
+fig.show()</code></pre>
+<div class="tbl"><table><thead><tr><th>Treemap</th><th>Sunburst</th></tr></thead><tbody><tr><td>Uses nested rectangles</td><td>Uses concentric rings</td></tr><tr><td>Efficient use of rectangular screen space</td><td>Highlights hierarchical levels</td></tr><tr><td>Good for category magnitude</td><td>Good for parent-child relationships</td></tr></tbody></table></div>
+<div class="ch-part" id="c41-ph"><span class="ch-part-label">Part H</span> Sankey Diagrams and Workflow Visualization</div>
+<h2 id="s41-30"><span class="sec-num">41.30</span> What is a Sankey diagram?</h2>
+<p>A Sankey diagram visualizes flows between stages or entities. The width of each connection represents the magnitude of the flow.</p>
+<p>Consider your judicial document-processing pipeline.</p>
+<p>Illustrative document flows from acquisition to deduplication, extraction and indexing.</p>
+<h2 id="s41-31"><span class="sec-num">41.31</span> Implement Sankey diagram using Plotly</h2>
+<pre class="code" data-lang="python"><code>fig = go.Figure(
+    go.Sankey(
+        node={
+            "label": [
+                "Raw Documents",
+                "Unique Documents",
+                "Duplicates",
+                "Extracted",
+                "Failed",
+                "Indexed",
+                "Pending Indexing"
+            ]
+        },
+        link={
+            "source": [0, 0, 1, 1, 3, 3],
+            "target": [1, 2, 3, 4, 5, 6],
+            "value": [
+                8000, 2000,
+                7000, 1000,
+                6500, 500
+            ]
+        }
+    ))
+fig.show()</code></pre>
+<p>Sankey diagrams are particularly useful for:</p>
+<div class="tbl"><table><thead><tr><th>Application</th><th>Flow</th></tr></thead><tbody><tr><td>Judicial ingestion</td><td>Raw → Clean → Extracted → Indexed</td></tr><tr><td>Billing</td><td>Revenue → Inference costs → Operating expenses → Profit</td></tr><tr><td>Sales</td><td>Lead sources → Sales stages → Customers</td></tr><tr><td>AI agents</td><td>User request → Selected tool → Execution outcome</td></tr><tr><td>Customer support</td><td>Tickets → AI resolution → Human escalation</td></tr></tbody></table></div>
+<div class="ch-part" id="c41-pi"><span class="ch-part-label">Part I</span> Animation and Advanced Interactivity</div>
+<h2 id="s41-32"><span class="sec-num">41.32</span> Animated charts</h2>
+<p>Plotly supports animations using a variable that defines the animation frames.</p>
+<pre class="code" data-lang="python"><code>regional = pd.DataFrame({
+    "month": [
+        "October", "October", "October",
+        "November", "November", "November"
+    ],
+    "region": [
+        "West", "South", "North",
+        "West", "South", "North"
+    ],
+    "revenue": [25, 15, 10, 14, 12, 9]})
+fig = px.bar(
+    regional,
+    x="region",
+    y="revenue",
+    color="region",
+    animation_frame="month",
+    range_y=[0, 30])
+fig.show()</code></pre>
+<h3>Regional performance frame explorer</h3>
+<p>Manual frame comparison. Plotly can provide animated transitions between these states.</p>
+<p>When using animated charts, maintain consistent axis ranges across frames. Otherwise, automatic rescaling may exaggerate or conceal changes.</p>
+<h2 id="s41-33"><span class="sec-num">41.33</span> Click events and selected data</h2>
+<p>Interactive charts can communicate user actions back to the application.</p>
+<p>For example:</p>
+<pre class="code" data-lang="text"><code>User clicks Interact in token consumption chart
+                  ↓
+Frontend captures selected module
+                  ↓
+API retrieves Interact-specific statistics
+                  ↓
+Latency, cost and usage charts update</code></pre>
+<p>This is known as <strong>cross-filtering</strong> or linked interaction between charts.</p>
+<p>Important Plotly interaction events include:</p>
+<div class="tbl"><table><thead><tr><th>Event</th><th>Meaning</th></tr></thead><tbody><tr><td>Click</td><td>User clicks an observation</td></tr><tr><td>Hover</td><td>User hovers over an observation</td></tr><tr><td>Selected</td><td>User selects multiple observations</td></tr><tr><td>Relayout</td><td>User changes chart layout or axis ranges</td></tr><tr><td>Restyle</td><td>User changes trace properties</td></tr></tbody></table></div>
+<p>These are essential for creating genuinely interactive BI applications.</p>
+<div class="ch-part" id="c41-pj"><span class="ch-part-label">Part J</span> Subplots and Dashboard Composition</div>
+<h2 id="s41-34"><span class="sec-num">41.34</span> Create multiple Plotly charts in one figure</h2>
+<p>Plotly provides <code>make_subplots()</code> for combining multiple plots.</p>
+<pre class="code" data-lang="python"><code>from plotly.subplots import make_subplots
+fig = make_subplots(
+    rows=2,
+    cols=2,
+    subplot_titles=[
+        "Revenue Trend",
+        "Monthly Profit",
+        "Token Consumption",
+        "Target Achievement"
+    ])
+fig.add_trace(
+    go.Scatter(
+        x=df["month"],
+        y=df["revenue"]
+    ),
+    row=1,
+    col=1)
+fig.add_trace(
+    go.Bar(
+        x=df["month"],
+        y=df["profit"]
+    ),
+    row=1,
+    col=2)
+fig.add_trace(
+    g
+o.Bar(
+        x=usage["module"],
+        y=usage["total_tokens"]</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<h2 id="s41-35"><span class="sec-num">41.35</span> Secondary Y-axis</h2>
+<pre class="code" data-lang="python"><code>fig = make_subplots(
+    specs=[[{"secondary_y": True}]])
+fig.add_trace(
+    go.Scatter(
+        x=df["month"],
+        y=df["revenue"],
+        name="Revenue"
+    ),
+    secondary_y=False)
+fig.add_trace(
+    go.Scatter(
+        x=df["month"],
+        y=df["profit_margin"],
+        name="Profit Margin"
+    ),
+    secondary_y=True)
+fig.update_yaxes(
+    title_text="Revenue (INR lakh)",
+    secondary_y=False)
+fig.update_yaxes(
+    title_text="Profit Margin (%)",
+    secondary_y=True)
+fig.show()</code></pre>
+<p>As discussed in <a class="xref" href="#ch40">Chapter 40</a>, independent Y-axis scaling can create misleading visual relationships. Use secondary axes carefully.</p>
+<div class="ch-part" id="c41-pk"><span class="ch-part-label">Part K</span> Plotly Performance Optimization</div>
+<h2 id="s41-36"><span class="sec-num">41.36</span> SVG vs Canvas vs WebGL</h2>
+<p>Browser visualization performance becomes important when displaying large datasets.</p>
+<div class="tbl"><table><thead><tr><th>Rendering approach</th><th>Characteristics</th></tr></thead><tbody><tr><td>SVG</td><td>Scalable vector elements; convenient for ordinary chart sizes</td></tr><tr><td>Canvas</td><td>Pixel-based drawing surface; useful for many drawing operations</td></tr><tr><td>WebGL</td><td>GPU-accelerated rendering for supported large or complex visualizations</td></tr></tbody></table></div>
+<p>Plotly uses different rendering technologies depending on the trace type.</p>
+<h2 id="s41-37"><span class="sec-num">41.37</span> What is Scattergl?</h2>
+<p><code>Scattergl</code> is a WebGL-based scatter trace suitable for rendering large numerical datasets.</p>
+<pre class="code" data-lang="python"><code>import numpy as np
+rng = np.random.default_rng(42)
+x = rng.normal(size=100000)
+y = rng.normal(size=100000)
+fig = go.Figure(
+    go.Scattergl(
+        x=x,
+        y=y,
+        mode="markers",
+        marker={"size": 3}
+    ))
+fig.show()</code></pre>
+<p>Plotly Express also supports explicit WebGL selection:</p>
+<pre class="code" data-lang="python"><code>fig = px.scatter(
+    large_dataframe,
+    x="input_tokens",
+    y="latency_ms",
+    render_mode="webgl")</code></pre>
+<p>WebGL can accelerate rendering, but browsers have limited WebGL contexts, and some features differ from ordinary SVG-based traces. </p>
+<h2 id="s41-38"><span class="sec-num">41.38</span> Why WebGL alone is insufficient</h2>
+<p>Suppose your PostgreSQL database contains 10 million LLM request records.</p>
+<p>Even if the browser can render a large number of observations, sending every record to the frontend introduces database, network, serialization and browser-memory overhead.</p>
+<p>Consider two numerical arrays containing 10 million <code>float64</code> values each:</p>
+<tex-block>10{,}000{,}000\times8\times2</tex-block>
+<p>Raw array size is approximately 160 MB, before additional metadata, transport encoding and browser overhead.</p>
+<p>Instead:</p>
+<pre class="code" data-lang="text"><code>PostgreSQL: 10 million requests
+              ↓
+Server-side filtering and aggregation
+              ↓
+Relevant time-series summaries
+              ↓
+Hundreds or thousands of chart points
+              ↓
+Fast interactive visualization</code></pre>
+<h2 id="s41-39"><span class="sec-num">41.39</span> Dashboard optimization techniques</h2>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Solution</th></tr></thead><tbody><tr><td>Too many chart points</td><td>Aggregation or downsampling</td></tr><tr><td>Large scatter plots</td><td>WebGL or density visualization</td></tr><tr><td>Slow dashboard queries</td><td>Indexes, materialized views and analytical databases</td></tr><tr><td>Repeated identical queries</td><td>Permission-aware Redis caching</td></tr><tr><td>Excessive API calls</td><td>Debounce filter changes</td></tr><tr><td>Large JSON payloads</td><td>Send only required fields</td></tr><tr><td>Numerous WebGL charts</td><td>Limit simultaneous rendering</td></tr><tr><td>Expensive analytics</td><td>Background workers</td></tr><tr><td>Frequent live updates</td><td>Incremental chart updates</td></tr><tr><td>User loses zoom after refresh</td><td>Preserve UI state using <code>uirevision</code> where suitable</td></tr></tbody></table></div>
+<h2 id="s41-40"><span class="sec-num">41.40</span> Preserve zoom across updates</h2>
+<pre class="code" data-lang="text"><code>fig.update_layout(    uirevision="usage-dashboard-v1")</code></pre>
+<p>Keeping <code>uirevision</code> consistent can help preserve supported user interaction state across figure updates.</p>
+<p>Changing it can intentionally reset that state.</p>
+<p>This is useful for your LLM usage dashboard when new data arrives while a user is inspecting a particular time range.</p>
+<div class="ch-part" id="c41-pl"><span class="ch-part-label">Part L</span> Exporting Plotly Charts</div>
+<h2 id="s41-41"><span class="sec-num">41.41</span> Export interactive HTML</h2>
+<pre class="code" data-lang="text"><code>fig.write_html(    "revenue_dashboard.html",    include_plotlyjs=True)</code></pre>
+<p>This creates an HTML file containing the chart and the JavaScript required for rendering ordinary self-contained figures.</p>
+<p>For a smaller HTML file:</p>
+<pre class="code" data-lang="text"><code>fig.write_html(    "revenue_dashboard.html",    include_plotlyjs="cdn")</code></pre>
+<div class="tbl"><table><thead><tr><th>Embedded Plotly.js</th><th>CDN</th></tr></thead><tbody><tr><td>Larger file</td><td>Smaller file</td></tr><tr><td>Suitable for offline rendering</td><td>Usually requires network access</td></tr><tr><td>Bundles JavaScript</td><td>Loads JavaScript externally</td></tr></tbody></table></div>
+<p>This distinction would be relevant for visualization features in an offline application such as OfflineLM.</p>
+<h2 id="s41-42"><span class="sec-num">41.42</span> Export PNG, SVG and PDF</h2>
+<p>Install Kaleido:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install -U plotly kaleido</code></pre>
+<pre class="code" data-lang="text"><code>fig.write_image("revenue.png")fig.write_image("revenue.svg")fig.write_image("revenue.pdf")</code></pre>
+<p>For higher-resolution output:</p>
+<pre class="code" data-lang="text"><code>fig.write_image(    "revenue.png",    width=1200,    height=800,    scale=2)</code></pre>
+<p>Modern Kaleido releases require access to a compatible Chrome or Chromium installation. Account for this dependency when building Docker images for automated reporting services. </p>
+

@@ -1,0 +1,77 @@
+[
+ {
+  "name": "CrewAI",
+  "desc": "Python framework for role-based multi-agent teams.",
+  "cat": "Agent framework"
+ },
+ {
+  "name": "AutoGen",
+  "desc": "Microsoft-associated conversational multi-agent framework.",
+  "cat": "Agent framework"
+ },
+ {
+  "name": "Microsoft Agent Framework",
+  "desc": "Microsoft's agent and workflow framework.",
+  "cat": "Agent framework"
+ },
+ {
+  "name": "OpenAI Agents SDK",
+  "desc": "Agent execution, delegation and handoffs.",
+  "cat": "Agent framework"
+ },
+ {
+  "name": "PydanticAI",
+  "desc": "Typed Python agent framework.",
+  "cat": "Agent framework"
+ },
+ {
+  "name": "AWS Strands Agents",
+  "desc": "Model-driven agent development toolkit.",
+  "cat": "Agent framework"
+ },
+ {
+  "name": "n8n",
+  "desc": "Visual business automation and integrations platform.",
+  "cat": "Automation"
+ },
+ {
+  "name": "A2A",
+  "desc": "Open Agent2Agent protocol for agent interoperability.",
+  "cat": "Protocol"
+ },
+ {
+  "name": "MCP",
+  "desc": "Model Context Protocol for tool and context access.",
+  "cat": "Protocol"
+ },
+ {
+  "name": "RabbitMQ",
+  "desc": "Message broker for task distribution.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "AWS SQS",
+  "desc": "Managed message queue.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "Apache Kafka",
+  "desc": "Distributed event streaming platform.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "Celery",
+  "desc": "Python background task queue.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "Redis Streams",
+  "desc": "Append-only streams with consumer groups.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "langchain-anthropic",
+  "desc": "LangChain integration for Anthropic models.",
+  "cat": "Python library"
+ }
+]

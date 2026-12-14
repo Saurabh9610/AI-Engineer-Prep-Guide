@@ -1,0 +1,282 @@
+[
+ {
+  "term": "Latency",
+  "aliases": [],
+  "def": "Latency: Time required to complete a request.",
+  "ref": "s16-2",
+  "cs": false
+ },
+ {
+  "term": "Throughput",
+  "aliases": [],
+  "def": "Throughput: Work completed per unit time.",
+  "ref": "s16-2",
+  "cs": false
+ },
+ {
+  "term": "Time to First Token",
+  "aliases": [
+   "TTFT"
+  ],
+  "def": "TTFT measures the time between submitting an LLM request and receiving its first generated token.",
+  "ref": "s16-3",
+  "cs": false
+ },
+ {
+  "term": "Time Per Output Token",
+  "aliases": [
+   "TPOT"
+  ],
+  "def": "TPOT measures the average time required to generate subsequent output tokens after the first token.",
+  "ref": "s16-4",
+  "cs": false
+ },
+ {
+  "term": "Tokens Per Second",
+  "aliases": [
+   "TPS"
+  ],
+  "def": "TPS measures the token generation or processing rate.",
+  "ref": "s16-5",
+  "cs": false
+ },
+ {
+  "term": "P50",
+  "aliases": [],
+  "def": "P50: Median latency.",
+  "ref": "s16-7",
+  "cs": true
+ },
+ {
+  "term": "P95",
+  "aliases": [],
+  "def": "P95: 95th-percentile latency.",
+  "ref": "s16-7",
+  "cs": true
+ },
+ {
+  "term": "P99",
+  "aliases": [],
+  "def": "P99: 99th-percentile latency.",
+  "ref": "s16-7",
+  "cs": true
+ },
+ {
+  "term": "Prefill",
+  "aliases": [],
+  "def": "Prefill: Process input context.",
+  "ref": "s16-8",
+  "cs": false
+ },
+ {
+  "term": "Decode",
+  "aliases": [],
+  "def": "Decode: Generate output tokens.",
+  "ref": "s16-8",
+  "cs": false
+ },
+ {
+  "term": "Requests Per Minute",
+  "aliases": [
+   "RPM"
+  ],
+  "def": "Requests Per Minute, commonly abbreviated RPM.",
+  "ref": "s16-15",
+  "cs": false
+ },
+ {
+  "term": "Tokens Per Minute",
+  "aliases": [
+   "TPM"
+  ],
+  "def": "Tokens Per Minute, commonly abbreviated TPM.",
+  "ref": "s16-15",
+  "cs": false
+ },
+ {
+  "term": "Concurrency",
+  "aliases": [],
+  "def": "Concurrency: Simultaneously active requests.",
+  "ref": "s16-17",
+  "cs": false
+ },
+ {
+  "term": "Semaphore",
+  "aliases": [],
+  "def": "Semaphore: Restricts concurrent execution.",
+  "ref": "s16-21",
+  "cs": false
+ },
+ {
+  "term": "Token bucket",
+  "aliases": [],
+  "def": "A token bucket allows controlled traffic while accommodating limited bursts.",
+  "ref": "s16-22",
+  "cs": false
+ },
+ {
+  "term": "Backpressure",
+  "aliases": [],
+  "def": "Backpressure: Control excessive incoming workloads.",
+  "ref": "s16-89",
+  "cs": false
+ },
+ {
+  "term": "Batch inference",
+  "aliases": [],
+  "def": "Batch inference submits multiple independent requests for asynchronous processing.",
+  "ref": "s16-25",
+  "cs": false
+ },
+ {
+  "term": "Response caching",
+  "aliases": [],
+  "def": "Response caching: Reuse previously generated answers.",
+  "ref": "s16-30",
+  "cs": false
+ },
+ {
+  "term": "Semantic caching",
+  "aliases": [],
+  "def": "Semantic caching retrieves previous answers based on similarity in meaning rather than an exact question match.",
+  "ref": "s16-32",
+  "cs": false
+ },
+ {
+  "term": "Prompt caching",
+  "aliases": [],
+  "def": "Prompt caching allows supported inference systems to reuse computation associated with previously processed input prefixes.",
+  "ref": "s16-34",
+  "cs": false
+ },
+ {
+  "term": "KV cache",
+  "aliases": [],
+  "def": "KV cache stands for Key-Value Cache.",
+  "ref": "s16-51",
+  "cs": false
+ },
+ {
+  "term": "PagedAttention",
+  "aliases": [],
+  "def": "PagedAttention is a technique for efficiently managing KV cache memory using blocks rather than requiring each request to reserve a large contiguous memory region.",
+  "ref": "s16-55",
+  "cs": false
+ },
+ {
+  "term": "FlashAttention",
+  "aliases": [],
+  "def": "FlashAttention is an IO-aware attention computation approach designed to reduce costly data movement between different levels of GPU memory.",
+  "ref": "s16-62",
+  "cs": false
+ },
+ {
+  "term": "Continuous batching",
+  "aliases": [],
+  "def": "Continuous batching allows the inference scheduler to admit new requests and remove completed requests during generation.",
+  "ref": "s16-58",
+  "cs": false
+ },
+ {
+  "term": "Chunked prefill",
+  "aliases": [],
+  "def": "Chunked prefill: Schedule large input processing in portions.",
+  "ref": "s16-59",
+  "cs": false
+ },
+ {
+  "term": "Speculative decoding",
+  "aliases": [],
+  "def": "Speculative decoding accelerates autoregressive generation by proposing several candidate tokens and verifying them using the target model.",
+  "ref": "s16-60",
+  "cs": false
+ },
+ {
+  "term": "Quantization",
+  "aliases": [],
+  "def": "Quantization: Reduce numerical precision.",
+  "ref": "s16-54",
+  "cs": false
+ },
+ {
+  "term": "Grouped-Query Attention",
+  "aliases": [
+   "GQA"
+  ],
+  "def": "Grouped-Query Attention, commonly abbreviated GQA.",
+  "ref": "s16-53",
+  "cs": false
+ },
+ {
+  "term": "Multi-Query Attention",
+  "aliases": [
+   "MQA"
+  ],
+  "def": "Multi-Query Attention, commonly abbreviated MQA.",
+  "ref": "s16-53",
+  "cs": false
+ },
+ {
+  "term": "Model routing",
+  "aliases": [],
+  "def": "Model routing selects an appropriate LLM according to the complexity, cost, latency and quality requirements of a task.",
+  "ref": "s16-44",
+  "cs": false
+ },
+ {
+  "term": "Model cascade",
+  "aliases": [],
+  "def": "Model cascade: Escalate to stronger model when necessary.",
+  "ref": "s16-46",
+  "cs": false
+ },
+ {
+  "term": "Tensor parallelism",
+  "aliases": [],
+  "def": "Tensor parallelism divides individual model-layer computations across multiple GPUs.",
+  "ref": "s16-66",
+  "cs": false
+ },
+ {
+  "term": "Pipeline parallelism",
+  "aliases": [],
+  "def": "Pipeline parallelism assigns different groups of model layers to different GPUs.",
+  "ref": "s16-67",
+  "cs": false
+ },
+ {
+  "term": "Data parallelism",
+  "aliases": [],
+  "def": "For inference serving, data parallelism commonly involves deploying multiple model replicas that process independent requests.",
+  "ref": "s16-68",
+  "cs": false
+ },
+ {
+  "term": "Autoscaling",
+  "aliases": [],
+  "def": "Autoscaling dynamically changes the number of workers or replicas according to workload.",
+  "ref": "s16-71",
+  "cs": false
+ },
+ {
+  "term": "Cold start",
+  "aliases": [],
+  "def": "Cold start: Initialization delay before service readiness.",
+  "ref": "s16-72",
+  "cs": false
+ },
+ {
+  "term": "Cache hit rate",
+  "aliases": [],
+  "def": "Cache hit rate measures the percentage of eligible requests successfully served from cache.",
+  "ref": "s16-33",
+  "cs": false
+ },
+ {
+  "term": "Cost per successful task",
+  "aliases": [],
+  "def": "Cost per successful task: Cost normalized by correct task completion.",
+  "ref": "s16-13",
+  "cs": false
+ }
+]

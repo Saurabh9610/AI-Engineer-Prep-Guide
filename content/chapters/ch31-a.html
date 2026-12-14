@@ -1,0 +1,855 @@
+<aside class="callout tip" data-title="Target role"><p>This is a <strong>very high-priority topic for an AI Engineer interview</strong>, especially for candidates with experience in Claude batch processing, Redis Streams, FastAPI, Django, scheduled judicial scraping, session cancellation and SQS/ECS worker architecture.</p></aside>
+<p>In production AI applications, many operations cannot be completed within an ordinary API request. Document processing, OCR, bulk LLM inference, report generation and data synchronization may take minutes or hours.</p>
+<p>An AI Engineer must know how to execute these operations reliably without blocking the application.</p>
+
+<div class="ch-part" id="c31-pa"><span class="ch-part-label">Part A</span> Background Processing Fundamentals</div>
+
+<h2 id="s31-1"><span class="sec-num">31.1</span> What is a background job?</h2>
+<p>A background job is an operation executed independently of the immediate user-facing request lifecycle.</p>
+<h3>Layman's example</h3>
+<p>Imagine uploading 500 documents for AI analysis.</p>
+<p>Without background processing:</p>
+<figure class="fig">
+<ol class="flow"><li>User Uploads Documents</li><li>API Starts Processing</li><li>OCR</li><li>LLM Analysis</li><li>User Waits Until Everything Finishes</li><li>Response</li></ol>
+</figure>
+<p>Problems include request timeouts, interrupted connections, poor user experience and difficulty recovering failed operations.</p>
+<p>With background processing:</p>
+<figure class="fig">
+<ol class="flow"><li>User Uploads Documents</li><li>API Creates Processing Job</li><li>Returns Job ID Immediately</li><li>Background Workers Process Documents</li><li>Database Stores Progress</li><li>User Receives Completion Notification</li></ol>
+</figure>
+<p>The user can continue using the application while the processing infrastructure executes the job.</p>
+<h2 id="s31-2"><span class="sec-num">31.2</span> Common background job use cases</h2>
+<div class="tbl"><table><thead><tr><th>Application</th><th>Background operation</th></tr></thead>
+<tbody>
+<tr><td>Document intelligence</td><td>OCR and metadata extraction</td></tr>
+<tr><td>RAG</td><td>Document chunking and embedding generation</td></tr>
+<tr><td>AI agents</td><td>Long-running research workflows</td></tr>
+<tr><td>Judicial scraping</td><td>Daily court data synchronization</td></tr>
+<tr><td>Contract management</td><td>Expiry and renewal notifications</td></tr>
+<tr><td>Billing</td><td>Payment reconciliation</td></tr>
+<tr><td>MIS reporting</td><td>Monthly Excel and PDF generation</td></tr>
+<tr><td>Email</td><td>Sending scheduled reports</td></tr>
+<tr><td>Machine learning</td><td>Model training and evaluation</td></tr>
+<tr><td>Search</td><td>OpenSearch index synchronization</td></tr>
+<tr><td>LLM applications</td><td>Bulk inference and batch-status polling</td></tr>
+</tbody></table></div>
+<h2 id="s31-3"><span class="sec-num">31.3</span> Synchronous vs asynchronous vs background vs distributed execution</h2>
+<p>These concepts are frequently confused.</p>
+<div class="tbl"><table><thead><tr><th>Execution type</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Synchronous</td><td>Caller waits for the operation to finish</td></tr>
+<tr><td>Asynchronous</td><td>Execution can yield control while awaiting an operation</td></tr>
+<tr><td>Concurrent</td><td>Multiple operations make progress during overlapping periods</td></tr>
+<tr><td>Parallel</td><td>Multiple operations execute simultaneously</td></tr>
+<tr><td>Background</td><td>Work executes independently of the immediate request lifecycle</td></tr>
+<tr><td>Distributed</td><td>Work executes across multiple processes or machines</td></tr>
+<tr><td>Scheduled</td><td>Work starts at a defined time or interval</td></tr>
+<tr><td>Durable</td><td>Work survives specified process or infrastructure failures</td></tr>
+</tbody></table></div>
+<h3>Important distinction</h3>
+<p>An asynchronous function is not automatically a durable background job.</p>
+<pre class="code" data-lang="python"><code>async def analyze_document():
+
+    result = await call_llm()
+
+    return result</code></pre>
+<p>If the FastAPI endpoint awaits this function, the request remains dependent on its completion.</p>
+<p>Likewise:</p>
+<pre class="code" data-lang="python"><code>asyncio.create_task(analyze_document())</code></pre>
+<p>creates an in-process asynchronous task, but that task can disappear if the application process crashes.</p>
+<p>For reliable long-running processing, persistent job state and durable execution infrastructure are required.</p>
+
+<div class="ch-part" id="c31-pb"><span class="ch-part-label">Part B</span> Task Queues and Worker Architecture</div>
+
+<h2 id="s31-4"><span class="sec-num">31.4</span> What is a task queue?</h2>
+<p>A task queue holds work that needs to be executed.</p>
+<p>Suppose 100 users simultaneously upload documents.</p>
+<p>Instead of immediately launching 100 expensive OCR operations, the application places processing requests into a queue.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Incoming Requests
+        ↓
+     Task Queue
+        │
+   ┌────┼────┐
+   ↓    ↓    ↓
+Worker Worker Worker
+   1      2      3</code></pre>
+</figure>
+<p>Workers retrieve and process available tasks according to their configured capacity.</p>
+<h2 id="s31-5"><span class="sec-num">31.5</span> Important components</h2>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Responsibility</th></tr></thead>
+<tbody>
+<tr><td>Producer</td><td>Creates and submits tasks</td></tr>
+<tr><td>Message broker</td><td>Manages message transport and delivery</td></tr>
+<tr><td>Queue</td><td>Holds messages awaiting processing</td></tr>
+<tr><td>Consumer</td><td>Receives messages</td></tr>
+<tr><td>Worker</td><td>Executes the requested operation</td></tr>
+<tr><td>Scheduler</td><td>Determines when tasks should be submitted</td></tr>
+<tr><td>Result backend</td><td>Stores task results or execution status</td></tr>
+<tr><td>Orchestrator</td><td>Coordinates dependencies between tasks</td></tr>
+<tr><td>Dead Letter Queue</td><td>Holds jobs that cannot be processed under normal retry policies</td></tr>
+</tbody></table></div>
+<h3>Example from a judicial pipeline</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Court Scraper
+    → Producer
+
+SQS
+    → Message Queue
+
+ECS Containers
+    → Workers
+
+PostgreSQL
+    → Persistent Job State
+
+S3
+    → Document and Result Storage
+
+EventBridge / Cron
+    → Scheduler
+
+CloudWatch
+    → Infrastructure Monitoring</code></pre>
+</figure>
+<h2 id="s31-6"><span class="sec-num">31.6</span> What does a task message contain?</h2>
+<p>A task message should generally contain the information necessary to identify and execute the job.</p>
+<pre class="code" data-lang="json"><code>{
+  "job_id": "JOB101",
+  "task_type": "document_analysis",
+  "document_id": "DOC501",
+  "s3_key": "clean/DOC501.pdf",
+  "schema_version": "v2",
+  "attempt": 0
+}</code></pre>
+<p>Avoid placing entire 500 MB PDFs or enormous extracted documents inside queue messages.</p>
+<p>Store large content in S3 or another appropriate storage system and pass references through the queue.</p>
+<h2 id="s31-7"><span class="sec-num">31.7</span> Queue vs database</h2>
+<div class="tbl"><table><thead><tr><th>Queue</th><th>Database</th></tr></thead>
+<tbody>
+<tr><td>Delivers work or events</td><td>Stores authoritative information</td></tr>
+<tr><td>Supports producer-consumer communication</td><td>Supports queries and relationships</td></tr>
+<tr><td>Messages may expire</td><td>Records persist according to retention policies</td></tr>
+<tr><td>Optimized for task delivery</td><td>Optimized for data management</td></tr>
+<tr><td>Example: SQS</td><td>Example: PostgreSQL</td></tr>
+</tbody></table></div>
+<p>A queue should not automatically be treated as the authoritative source of job status.</p>
+<p>A production application will frequently use both.</p>
+
+<div class="ch-part" id="c31-pc"><span class="ch-part-label">Part C</span> Scheduling with Cron</div>
+
+<h2 id="s31-8"><span class="sec-num">31.8</span> What is Cron?</h2>
+<p>Cron is a time-based scheduling mechanism available on Unix-like operating systems.</p>
+<p>It can automatically execute commands at specified times.</p>
+<p>Common examples include daily scraping, database backups, report generation and cleanup jobs.</p>
+<p>Open the current user's Crontab:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>crontab -e</code></pre>
+<p>View existing schedules:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>crontab -l</code></pre>
+<h2 id="s31-9"><span class="sec-num">31.9</span> Cron expression syntax</h2>
+<p>A traditional five-field Cron expression consists of:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>* * * * *
+│ │ │ │ │
+│ │ │ │ └── Day of week
+│ │ │ └──── Month
+│ │ └────── Day of month
+│ └──────── Hour
+└────────── Minute</code></pre>
+</figure>
+<div class="tbl"><table><thead><tr><th>Field</th><th>Range</th></tr></thead>
+<tbody>
+<tr><td>Minute</td><td>0–59</td></tr>
+<tr><td>Hour</td><td>0–23</td></tr>
+<tr><td>Day of month</td><td>1–31</td></tr>
+<tr><td>Month</td><td>1–12</td></tr>
+<tr><td>Day of week</td><td>0–7, with Sunday commonly 0 or 7</td></tr>
+</tbody></table></div>
+<h3>Common Cron expressions</h3>
+<div class="tbl"><table><thead><tr><th>Expression</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>* * * * *</code></td><td>Every minute</td></tr>
+<tr><td><code>*/5 * * * *</code></td><td>Every five minutes</td></tr>
+<tr><td><code>0 * * * *</code></td><td>Every hour</td></tr>
+<tr><td><code>0 2 * * *</code></td><td>Every day at 2 AM</td></tr>
+<tr><td><code>0 8 * * 1-5</code></td><td>Weekdays at 8 AM</td></tr>
+<tr><td><code>0 0 * * 0</code></td><td>Every Sunday at midnight</td></tr>
+<tr><td><code>0 8 1 * *</code></td><td>First day of every month at 8 AM</td></tr>
+<tr><td><code>0 */6 * * *</code></td><td>Every six hours</td></tr>
+</tbody></table></div>
+<p>These schedules follow the applicable Cron timezone configuration.</p>
+<h2 id="s31-10"><span class="sec-num">31.10</span> Schedule a Python scraper</h2>
+<pre class="code" data-lang="text"><code>0 2 * * * /opt/scraper/venv/bin/python /opt/scraper/main.py &gt;&gt; /var/log/scraper.log 2&gt;&amp;1</code></pre>
+<p>Explanation:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>0 2 * * *</code></td><td>Execute daily at 2 AM</td></tr>
+<tr><td><code>/opt/scraper/venv/bin/python</code></td><td>Python virtual environment executable</td></tr>
+<tr><td><code>/opt/scraper/main.py</code></td><td>Script to execute</td></tr>
+<tr><td><code>&gt;&gt;</code></td><td>Append standard output</td></tr>
+<tr><td><code>2&gt;&amp;1</code></td><td>Redirect standard error to the same destination</td></tr>
+</tbody></table></div>
+<p>Use absolute paths because Cron jobs may execute with a different working directory and environment from your interactive terminal.</p>
+<h2 id="s31-11"><span class="sec-num">31.11</span> Prevent overlapping Cron jobs</h2>
+<p>Suppose a scraper runs every five minutes, but each execution requires eight minutes.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>10:00 → Job A starts
+
+10:05 → Job B starts
+
+10:08 → Job A completes</code></pre>
+</figure>
+<p>Two jobs are now running simultaneously.</p>
+<p>This may create duplicate downloads, duplicate LLM requests or database conflicts.</p>
+<p>On a single Linux host, you can use <code>flock</code>:</p>
+<pre class="code" data-lang="text"><code>*/5 * * * * flock -n /tmp/scraper.lock /opt/scraper/venv/bin/python /opt/scraper/main.py</code></pre>
+<p>If another cooperating process already holds the lock, the new invocation does not acquire it.</p>
+<p>For multiple servers, a local file lock is insufficient. Use an appropriate distributed coordination mechanism.</p>
+<h2 id="s31-12"><span class="sec-num">31.12</span> Cron limitations</h2>
+<div class="tbl"><table><thead><tr><th>Limitation</th><th>Explanation</th></tr></thead>
+<tbody>
+<tr><td>Limited dependency management</td><td>Difficult to coordinate complex workflows</td></tr>
+<tr><td>No built-in application job history</td><td>Requires separate persistent logging</td></tr>
+<tr><td>Limited failure recovery</td><td>Retries must be implemented</td></tr>
+<tr><td>Overlapping execution</td><td>Requires coordination</td></tr>
+<tr><td>Missed execution</td><td>Ordinary Cron may not recover missed schedules</td></tr>
+<tr><td>Distributed execution</td><td>Requires additional infrastructure</td></tr>
+<tr><td>Monitoring</td><td>Requires external monitoring mechanisms</td></tr>
+</tbody></table></div>
+<p>Cron is perfectly reasonable for simple periodic scripts.</p>
+<p>For complex, distributed AI processing, use scheduling together with task queues or an orchestration platform.</p>
+
+<div class="ch-part" id="c31-pd"><span class="ch-part-label">Part D</span> APScheduler</div>
+
+<h2 id="s31-13"><span class="sec-num">31.13</span> What is APScheduler?</h2>
+<p>APScheduler stands for <strong>Advanced Python Scheduler</strong>.</p>
+<p>It allows you to schedule Python functions within an application or a dedicated scheduling service.</p>
+<p>Unlike Cron, which schedules operating-system commands, APScheduler works directly with Python functions.</p>
+<h3>Types of scheduling triggers</h3>
+<div class="tbl"><table><thead><tr><th>Trigger</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Date</td><td>Execute once at a specified time</td></tr>
+<tr><td>Interval</td><td>Execute repeatedly after a defined interval</td></tr>
+<tr><td>Cron</td><td>Execute according to calendar-based conditions</td></tr>
+</tbody></table></div>
+<p>For example:</p>
+<pre class="code" data-lang="text"><code>Date trigger:
+Send a contract renewal reminder tomorrow.
+
+Interval trigger:
+Check Claude batch status every five minutes.
+
+Cron trigger:
+Generate monthly MIS reports on the first day.</code></pre>
+<h2 id="s31-14"><span class="sec-num">31.14</span> APScheduler implementation</h2>
+<p>The following example uses the APScheduler 3.x API.</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install "apscheduler&gt;=3,&lt;4"</code></pre>
+<pre class="code" data-lang="python"><code>from apscheduler.schedulers.blocking import (
+    BlockingScheduler
+)
+
+from datetime import datetime
+
+scheduler = BlockingScheduler(
+    timezone="Asia/Kolkata"
+)
+
+
+def check_batch_status():
+
+    print(
+        "Checking batch status:",
+        datetime.now()
+    )
+
+
+scheduler.add_job(
+
+    check_batch_status,
+
+    trigger="interval",
+
+    minutes=5,
+
+    id="batch_status_checker",
+
+    max_instances=1,
+
+    coalesce=True
+)
+
+scheduler.start()</code></pre>
+<h3>Important parameters</h3>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>Unique scheduler job identifier</td></tr>
+<tr><td><code>max_instances</code></td><td>Maximum simultaneous instances of that job within the scheduler</td></tr>
+<tr><td><code>coalesce</code></td><td>Combine applicable missed executions into one execution</td></tr>
+<tr><td><code>misfire_grace_time</code></td><td>Allowable delay for a missed scheduled execution</td></tr>
+<tr><td><code>replace_existing</code></td><td>Replace an existing scheduled job with the same ID</td></tr>
+</tbody></table></div>
+<h2 id="s31-15"><span class="sec-num">31.15</span> What is a misfire?</h2>
+<p>A misfire occurs when a scheduled execution cannot begin at its intended time.</p>
+<p>Suppose a report is scheduled at 9 AM, but the scheduler is unavailable until 9:15 AM.</p>
+<p>Depending on configuration, the scheduler may execute the missed job, skip it or consolidate multiple missed executions.</p>
+<h2 id="s31-16"><span class="sec-num">31.16</span> Important FastAPI scheduling mistake</h2>
+<p>Suppose you start APScheduler inside every FastAPI worker.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>FastAPI Worker 1 → Scheduler
+
+FastAPI Worker 2 → Scheduler
+
+FastAPI Worker 3 → Scheduler
+
+FastAPI Worker 4 → Scheduler</code></pre>
+</figure>
+<p>The same scheduled operation could be submitted four times.</p>
+<p>For production, a safer starting architecture is:</p>
+<figure class="fig">
+<ol class="flow"><li>Dedicated Scheduler</li><li>Task Queue</li><li>Multiple Application Workers</li></ol>
+</figure>
+<p>Even with a dedicated scheduler, downstream jobs should remain idempotent.</p>
+
+<div class="ch-part" id="c31-pe"><span class="ch-part-label">Part E</span> FastAPI BackgroundTasks and asyncio Tasks</div>
+
+<h2 id="s31-17"><span class="sec-num">31.17</span> What is FastAPI BackgroundTasks?</h2>
+<p>FastAPI provides a mechanism to execute functions after the response has been sent.</p>
+<pre class="code" data-lang="python"><code>from fastapi import FastAPI, BackgroundTasks
+
+app = FastAPI()
+
+
+def write_audit_log(message):
+
+    with open("audit.log", "a") as file:
+
+        file.write(message + "\n")
+
+
+@app.post("/submit")
+async def submit(
+    background_tasks: BackgroundTasks
+):
+
+    background_tasks.add_task(
+
+        write_audit_log,
+
+        "Request submitted"
+    )
+
+    return {
+        "status": "accepted"
+    }</code></pre>
+<p>Suitable use cases include lightweight, best-effort post-response operations.</p>
+<h2 id="s31-18"><span class="sec-num">31.18</span> Limitations of BackgroundTasks</h2>
+<p><code>BackgroundTasks</code> executes within the application process. It does not automatically provide a durable task queue, persistent job recovery, distributed scheduling or retry management.</p>
+<p>If the process crashes before the task completes, the operation may be lost.</p>
+<h3>BackgroundTasks vs Celery</h3>
+<div class="tbl"><table><thead><tr><th>BackgroundTasks</th><th>Celery</th></tr></thead>
+<tbody>
+<tr><td>Runs within the API process</td><td>Executes through separate workers</td></tr>
+<tr><td>Simple implementation</td><td>Requires broker and worker infrastructure</td></tr>
+<tr><td>No built-in durable job recovery</td><td>Supports durable configurations</td></tr>
+<tr><td>Suitable for lightweight operations</td><td>Suitable for substantial distributed workloads</td></tr>
+<tr><td>Limited execution coordination</td><td>Supports task retries and workflow primitives</td></tr>
+</tbody></table></div>
+<p>For a 1,000-page PDF requiring OCR and LLM extraction, a durable worker system is generally a better choice.</p>
+<h2 id="s31-19"><span class="sec-num">31.19</span> What is <code>asyncio.create_task()</code>?</h2>
+<p>It schedules a coroutine to execute concurrently within the event loop.</p>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+async def process():
+
+    await asyncio.sleep(2)
+
+    print("Processing completed")
+
+
+async def main():
+
+    task = asyncio.create_task(
+        process()
+    )
+
+    print("Task created")
+
+    await task
+
+
+asyncio.run(main())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Task created
+Processing completed</code></pre>
+<h3>Important limitation</h3>
+<p><code>asyncio.create_task()</code> does not automatically persist work.</p>
+<p>A process restart, worker shutdown or deployment can interrupt the task.</p>
+<p>Additionally, applications should retain references to independently running tasks and handle their exceptions and cleanup.</p>
+<h2 id="s31-20"><span class="sec-num">31.20</span> Choosing an execution mechanism</h2>
+<div class="tbl"><table><thead><tr><th>Requirement</th><th>Suitable starting point</th></tr></thead>
+<tbody>
+<tr><td>Concurrent LLM requests</td><td>asyncio</td></tr>
+<tr><td>Lightweight post-response logging</td><td>BackgroundTasks</td></tr>
+<tr><td>Daily Python script</td><td>Cron</td></tr>
+<tr><td>Periodic Python function</td><td>APScheduler</td></tr>
+<tr><td>Long-running document processing</td><td>Celery or SQS workers</td></tr>
+<tr><td>Millions of independent processing jobs</td><td>Durable distributed queues</td></tr>
+<tr><td>Complex scheduled ETL dependencies</td><td>Airflow</td></tr>
+<tr><td>Managed AWS workflow</td><td>Step Functions</td></tr>
+</tbody></table></div>
+
+<div class="ch-part" id="c31-pf"><span class="ch-part-label">Part F</span> Celery</div>
+
+<h2 id="s31-21"><span class="sec-num">31.21</span> What is Celery?</h2>
+<p>Celery is a Python distributed task-processing framework.</p>
+<p>It allows an application to submit tasks that are executed by separate worker processes.</p>
+<figure class="fig">
+<ol class="flow"><li>Django / FastAPI</li><li>Celery Task</li><li>Message Broker</li><li>Celery Worker</li><li>Task Execution</li><li>Result Backend / Database</li></ol>
+</figure>
+<p>Celery is useful for OCR, report generation, notification delivery, scheduled processing and computational workloads.</p>
+<h2 id="s31-22"><span class="sec-num">31.22</span> Celery components</h2>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Responsibility</th></tr></thead>
+<tbody>
+<tr><td>Celery application</td><td>Task definitions and configuration</td></tr>
+<tr><td>Broker</td><td>Delivers task messages</td></tr>
+<tr><td>Worker</td><td>Executes task functions</td></tr>
+<tr><td>Result backend</td><td>Stores configured task results and states</td></tr>
+<tr><td>Celery Beat</td><td>Submits periodic tasks</td></tr>
+<tr><td>Flower</td><td>Celery monitoring interface</td></tr>
+</tbody></table></div>
+<p>RabbitMQ and Redis are commonly used as Celery brokers. Redis can also serve as a result backend.</p>
+<h2 id="s31-23"><span class="sec-num">31.23</span> Basic Celery implementation</h2>
+<p>Installation:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install "celery[redis]"</code></pre>
+<p>Create <code>tasks.py</code>:</p>
+<pre class="code" data-lang="python"><code>from celery import Celery
+
+app = Celery(
+
+    "document_processing",
+
+    broker="redis://localhost:6379/0",
+
+    backend="redis://localhost:6379/1"
+)
+
+
+@app.task
+def calculate_profit(revenue, expenses):
+
+    return revenue - expenses</code></pre>
+<p>Start a worker:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>celery -A tasks worker --loglevel=INFO</code></pre>
+<p>Submit the task from another Python process:</p>
+<pre class="code" data-lang="python"><code>from tasks import calculate_profit
+
+result = calculate_profit.delay(
+    100000,
+    70000
+)
+
+print(result.id)</code></pre>
+<p>The task is submitted to the broker.</p>
+<p>A worker executes the function and can store its result in the configured backend.</p>
+<h2 id="s31-24"><span class="sec-num">31.24</span> <code>.delay()</code> vs <code>.apply_async()</code></h2>
+<pre class="code" data-lang="python"><code>calculate_profit.delay(
+    100000,
+    70000
+)</code></pre>
+<p><code>.delay()</code> is a convenience method for submitting a task.</p>
+<p><code>.apply_async()</code> provides additional execution options.</p>
+<pre class="code" data-lang="python"><code>calculate_profit.apply_async(
+
+    args=[100000, 70000],
+
+    countdown=60,
+
+    queue="reports"
+)</code></pre>
+<p>This requests execution no earlier than the specified delay through the selected queue.</p>
+<div class="tbl"><table><thead><tr><th><code>.delay()</code></th><th><code>.apply_async()</code></th></tr></thead>
+<tbody>
+<tr><td>Simpler syntax</td><td>More execution control</td></tr>
+<tr><td>Pass task arguments</td><td>Configure task arguments and execution options</td></tr>
+<tr><td>Ordinary task submission</td><td>Routing, scheduling and other options</td></tr>
+</tbody></table></div>
+<p>Execution timing is not necessarily exact because worker availability and queue conditions can introduce delays.</p>
+<h2 id="s31-25"><span class="sec-num">31.25</span> Celery task states</h2>
+<div class="tbl"><table><thead><tr><th>State</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>PENDING</td><td>State is unknown or task has not yet reported execution</td></tr>
+<tr><td>STARTED</td><td>Execution started, when tracking is enabled</td></tr>
+<tr><td>SUCCESS</td><td>Task completed successfully</td></tr>
+<tr><td>FAILURE</td><td>Task failed</td></tr>
+<tr><td>RETRY</td><td>Task is scheduled for retry</td></tr>
+<tr><td>REVOKED</td><td>Task was revoked</td></tr>
+</tbody></table></div>
+<p>A particularly important distinction is that <code>PENDING</code> does not prove a task is currently waiting in the broker. It can also mean the result backend has no state for that task ID.</p>
+<p>For business-critical workflows, maintain your own persistent job table.</p>
+<h2 id="s31-26"><span class="sec-num">31.26</span> Celery retries</h2>
+<pre class="code" data-lang="python"><code>@app.task(
+
+    bind=True,
+
+    autoretry_for=(ConnectionError,),
+
+    retry_backoff=True,
+
+    retry_jitter=True,
+
+    retry_kwargs={
+        "max_retries": 3
+    }
+)
+def process_document(self, document_id):
+
+    return extract_document(document_id)</code></pre>
+<p><code>extract_document()</code> represents the actual document-processing implementation.</p>
+<p>This example automatically retries the specified exception type.</p>
+<p>In production, define retryable exceptions carefully.</p>
+<div class="tbl"><table><thead><tr><th>Failure</th><th>Retry?</th></tr></thead>
+<tbody>
+<tr><td>Temporary network error</td><td>Usually yes</td></tr>
+<tr><td>Temporary provider outage</td><td>Usually yes</td></tr>
+<tr><td>LLM rate limit</td><td>According to provider instructions</td></tr>
+<tr><td>Invalid PDF format</td><td>Usually no</td></tr>
+<tr><td>Missing permissions</td><td>No, until resolved</td></tr>
+<tr><td>Invalid task payload</td><td class="no">No</td></tr>
+<tr><td>Temporary database connection failure</td><td>Usually yes</td></tr>
+</tbody></table></div>
+<h2 id="s31-27"><span class="sec-num">31.27</span> Celery worker concurrency</h2>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>celery -A tasks worker --loglevel=INFO --concurrency=4</code></pre>
+<p>This configures four execution slots under the selected worker-pool implementation.</p>
+<p>Common pool approaches include:</p>
+<div class="tbl"><table><thead><tr><th>Pool</th><th>Typical use</th></tr></thead>
+<tbody>
+<tr><td>Prefork</td><td>Process-based execution, commonly used for CPU-intensive tasks</td></tr>
+<tr><td>Threads</td><td>Suitable blocking I/O workloads</td></tr>
+<tr><td>Gevent/Eventlet</td><td>Cooperative I/O workloads with compatible libraries</td></tr>
+<tr><td>Solo</td><td>Sequential execution and debugging</td></tr>
+</tbody></table></div>
+<p>For OCR and PDF processing, process-based workers may be appropriate.</p>
+<p>For external LLM requests, dedicated asynchronous workers or another suitable I/O-oriented architecture can provide efficient concurrency.</p>
+<p>Do not assume that declaring a Celery task as <code>async def</code> automatically makes ordinary Celery workers await it correctly.</p>
+
+<div class="ch-part" id="c31-pg"><span class="ch-part-label">Part G</span> Celery Beat and Workflow Primitives</div>
+
+<h2 id="s31-28"><span class="sec-num">31.28</span> What is Celery Beat?</h2>
+<p>Celery Beat is a scheduler that periodically submits Celery tasks.</p>
+<p>It does not itself execute the actual task workload.</p>
+<figure class="fig">
+<ol class="flow"><li>Celery Beat</li><li>Submit Scheduled Task</li><li>Redis / RabbitMQ</li><li>Celery Worker</li><li>Execute Function</li></ol>
+</figure>
+<h3>Example configuration</h3>
+<pre class="code" data-lang="python"><code>from celery.schedules import crontab
+
+app.conf.timezone = "Asia/Kolkata"
+
+app.conf.beat_schedule = {
+
+    "daily-judicial-sync": {
+
+        "task": "tasks.sync_judgments",
+
+        "schedule": crontab(
+            hour=2,
+            minute=0
+        )
+    },
+
+    "monthly-mis-report": {
+
+        "task": "tasks.generate_mis_report",
+
+        "schedule": crontab(
+            day_of_month=1,
+            hour=8,
+            minute=0
+        )
+    }
+}</code></pre>
+<p>Start Beat:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>celery -A tasks beat --loglevel=INFO</code></pre>
+<p>Start workers separately:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>celery -A tasks worker --loglevel=INFO</code></pre>
+<p>Normally, only one active scheduler should manage a given periodic schedule unless an appropriate coordinated scheduling solution is used.</p>
+<h2 id="s31-29"><span class="sec-num">31.29</span> What is a Celery chain?</h2>
+<p>A chain executes tasks sequentially, passing a task's result to the next compatible task.</p>
+<figure class="fig">
+<ol class="flow"><li>Extract PDF</li><li>Clean Text</li><li>Analyze Text</li><li>Save Result</li></ol>
+</figure>
+<pre class="code" data-lang="python"><code>from celery import chain
+
+workflow = chain(
+
+    extract_pdf.s("DOC101"),
+
+    clean_text.s(),
+
+    analyze_text.s(),
+
+    save_result.s()
+)
+
+workflow.apply_async()</code></pre>
+<p>The <code>.s()</code> syntax creates a task signature.</p>
+<p>For large document results, pass storage references rather than returning enormous intermediate payloads between tasks.</p>
+<h2 id="s31-30"><span class="sec-num">31.30</span> What is a Celery group?</h2>
+<p>A group submits multiple tasks that can execute independently.</p>
+<pre class="code" data-lang="python"><code>from celery import group
+
+job = group(
+
+    analyze_document.s("DOC101"),
+
+    analyze_document.s("DOC102"),
+
+    analyze_document.s("DOC103")
+)
+
+job.apply_async()</code></pre>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>            Document Group
+                   ↓
+      ┌────────────┼────────────┐
+      ↓            ↓            ↓
+    DOC101       DOC102       DOC103</code></pre>
+</figure>
+<p>Actual simultaneous execution depends on available workers and configured concurrency.</p>
+<p>This is similar to a document-analysis <code>each</code> mode, where individual documents can be analyzed separately.</p>
+<h2 id="s31-31"><span class="sec-num">31.31</span> What is a Celery chord?</h2>
+<p>A chord executes a group of tasks and then invokes a callback after the group completes successfully under normal chord execution.</p>
+<pre class="code" data-lang="python"><code>from celery import chord
+
+workflow = chord(
+
+    [
+        analyze_document.s("DOC101"),
+
+        analyze_document.s("DOC102"),
+
+        analyze_document.s("DOC103")
+    ]
+
+)(combine_results.s())</code></pre>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Analyze DOC101 ───┐
+Analyze DOC102 ───┼── Combine Results
+Analyze DOC103 ───┘</code></pre>
+</figure>
+<p>Chords require compatible result-backend support.</p>
+<h3>Chain vs group vs chord</h3>
+<div class="tbl"><table><thead><tr><th>Primitive</th><th>Execution behaviour</th><th>AI application</th></tr></thead>
+<tbody>
+<tr><td>Chain</td><td>Sequential dependencies</td><td>OCR → extraction → validation</td></tr>
+<tr><td>Group</td><td>Independent tasks</td><td>Analyze ten documents</td></tr>
+<tr><td>Chord</td><td>Parallelizable tasks followed by aggregation</td><td>Analyze document chunks, then summarize</td></tr>
+<tr><td>Signature</td><td>Reusable task invocation description</td><td>Define configurable workflows</td></tr>
+</tbody></table></div>
+<p>Celery also provides immutable signatures using <code>.si()</code> when a task should not receive the preceding task's result.</p>
+
+<div class="ch-part" id="c31-ph"><span class="ch-part-label">Part H</span> Message Brokers — Redis, RabbitMQ, SQS and Kafka</div>
+
+<h2 id="s31-32"><span class="sec-num">31.32</span> What is a message broker?</h2>
+<p>A message broker enables communication between independent application components.</p>
+<p>Suppose your Django application needs to trigger a document-processing operation in another service.</p>
+<p>Instead of waiting for that service:</p>
+<figure class="fig">
+<ol class="flow"><li>Django</li><li>Publish Processing Message</li><li>Message Infrastructure</li><li>Document Worker</li><li>Process Document</li></ol>
+</figure>
+<p>The producer and consumer do not necessarily need to execute at the same time.</p>
+<p>This is called <strong>decoupling</strong>.</p>
+<h2 id="s31-33"><span class="sec-num">31.33</span> Redis</h2>
+<p>Redis is an in-memory data platform supporting several data structures and communication mechanisms.</p>
+<div class="tbl"><table><thead><tr><th>Redis capability</th><th>Application</th></tr></thead>
+<tbody>
+<tr><td>Strings</td><td>Cache values</td></tr>
+<tr><td>Hashes</td><td>Store temporary structured state</td></tr>
+<tr><td>Lists</td><td>Queue-like operations</td></tr>
+<tr><td>Sets</td><td>Track unique identifiers</td></tr>
+<tr><td>Sorted sets</td><td>Priority and time-based ordering</td></tr>
+<tr><td>Pub/Sub</td><td>Live message broadcasting</td></tr>
+<tr><td>Streams</td><td>Retained event processing</td></tr>
+<tr><td>Expiration</td><td>Automatic temporary-key cleanup</td></tr>
+</tbody></table></div>
+<p>A typical Redis infrastructure can support session events, caching, distributed coordination and selected task-processing workflows.</p>
+<p>However, reliability depends on Redis persistence, replication, retention and application acknowledgement design.</p>
+<h2 id="s31-34"><span class="sec-num">31.34</span> RabbitMQ</h2>
+<p>RabbitMQ is a message broker commonly used for task distribution and message routing.</p>
+<h3>Important RabbitMQ concepts</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Producer
+    ↓
+Exchange
+    ↓ Routing Rules
+Queue
+    ↓
+Consumer</code></pre>
+</figure>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Exchange</td><td>Receives and routes messages</td></tr>
+<tr><td>Queue</td><td>Stores messages for consumers</td></tr>
+<tr><td>Binding</td><td>Defines a routing relationship</td></tr>
+<tr><td>Routing key</td><td>Helps determine message destination</td></tr>
+<tr><td>Acknowledgement</td><td>Confirms message handling</td></tr>
+<tr><td>Publisher confirm</td><td>Confirms broker acceptance according to configuration</td></tr>
+<tr><td>Prefetch</td><td>Limits outstanding unacknowledged deliveries</td></tr>
+</tbody></table></div>
+<h3>Exchange types</h3>
+<div class="tbl"><table><thead><tr><th>Exchange</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td>Direct</td><td>Route according to matching routing keys</td></tr>
+<tr><td>Fanout</td><td>Broadcast to bound queues</td></tr>
+<tr><td>Topic</td><td>Route according to routing-key patterns</td></tr>
+<tr><td>Headers</td><td>Route using message headers</td></tr>
+</tbody></table></div>
+<p>For a system with different document-processing requirements:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                   Exchange
+                       │
+       ┌───────────────┼───────────────┐
+       ↓               ↓               ↓
+   OCR Queue       LLM Queue       Email Queue
+       ↓               ↓               ↓
+   OCR Workers     AI Workers      Email Workers</code></pre>
+</figure>
+<h2 id="s31-35"><span class="sec-num">31.35</span> AWS SQS</h2>
+<p>SQS stands for <strong>Simple Queue Service</strong>.</p>
+<p>It is an AWS-managed message-queuing service.</p>
+<figure class="fig">
+<ol class="flow"><li>Scraper</li><li>AWS SQS</li><li>ECS Worker</li><li>Process Document</li><li>Store Result</li><li>Delete Message</li></ol>
+</figure>
+<h3>Standard vs FIFO queues</h3>
+<div class="tbl"><table><thead><tr><th>Standard queue</th><th>FIFO queue</th></tr></thead>
+<tbody>
+<tr><td>At-least-once delivery</td><td>FIFO ordering and deduplication capabilities within their defined scope</td></tr>
+<tr><td>Best-effort ordering</td><td>Ordering within message groups</td></tr>
+<tr><td>Suitable for independent jobs</td><td>Suitable for order-sensitive workflows</td></tr>
+<tr><td>Duplicate delivery possible</td><td>Consumers must still account for processing retries</td></tr>
+</tbody></table></div>
+<p>For independent judicial document analysis, a Standard queue may be sufficient.</p>
+<p>For ordered state changes involving a particular contract or account, FIFO message groups could be evaluated.</p>
+<p>FIFO queues do not eliminate the need for idempotent database updates.</p>
+<h2 id="s31-36"><span class="sec-num">31.36</span> What is Kafka?</h2>
+<p>Apache Kafka is a distributed event-streaming platform.</p>
+<p>Unlike a traditional task queue that removes acknowledged work, Kafka retains events according to configured retention policies, allowing consumers to maintain their own reading positions.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Producers
+    ↓
+Kafka Topic
+    │
+    ├── Partition 0
+    ├── Partition 1
+    └── Partition 2
+          ↓
+     Consumer Groups</code></pre>
+</figure>
+<h3>Important Kafka concepts</h3>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Topic</td><td>Named event collection</td></tr>
+<tr><td>Partition</td><td>Ordered subdivision of a topic</td></tr>
+<tr><td>Offset</td><td>Position within a partition</td></tr>
+<tr><td>Producer</td><td>Publishes events</td></tr>
+<tr><td>Consumer</td><td>Reads events</td></tr>
+<tr><td>Consumer group</td><td>Coordinates consumption among members</td></tr>
+<tr><td>Broker</td><td>Kafka server component</td></tr>
+<tr><td>Retention</td><td>Controls how long events remain available</td></tr>
+<tr><td>Consumer lag</td><td>Difference between available and consumed positions</td></tr>
+</tbody></table></div>
+<p>Kafka ordering is primarily guaranteed within individual partitions, not across the entire topic.</p>
+<h3>Example: LLM usage analytics</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Ask / Interact / Draft
+          ↓
+Publish Usage Events
+          ↓
+       Kafka
+          │
+     ┌────┴──────────┐
+     ↓               ↓
+Billing Consumer   Analytics Consumer
+     ↓               ↓
+Usage Ledger       MIS Dashboard</code></pre>
+</figure>
+<p>Different consumer groups can independently process the same event stream.</p>
+<h2 id="s31-37"><span class="sec-num">31.37</span> Redis vs RabbitMQ vs SQS vs Kafka</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Redis Streams</th><th>RabbitMQ</th><th>AWS SQS</th><th>Kafka</th></tr></thead>
+<tbody>
+<tr><td>Main purpose</td><td>Retained event processing</td><td>Message delivery and routing</td><td>Managed message queuing</td><td>Distributed event streaming</td></tr>
+<tr><td>Infrastructure</td><td>Redis deployment</td><td>RabbitMQ deployment</td><td>AWS managed</td><td>Kafka deployment or managed service</td></tr>
+<tr><td>Replay</td><td>Supported with retained entries</td><td>Not generally its ordinary queue model</td><td>Not generally its ordinary queue model</td><td>Core capability within retention</td></tr>
+<tr><td>Consumer groups</td><td class="ok">Yes</td><td>Competing consumers</td><td>Competing consumers</td><td class="ok">Yes</td></tr>
+<tr><td>Typical use</td><td>AI events and application workflows</td><td>Distributed tasks</td><td>AWS worker pipelines</td><td>High-volume event infrastructure</td></tr>
+<tr><td>Operational complexity</td><td>Depends on deployment</td><td>Moderate</td><td>Lower broker-management burden</td><td>Can be substantial</td></tr>
+</tbody></table></div>
+<h3>Which should you choose for a legal AI platform?</h3>
+<div class="tbl"><table><thead><tr><th>Project</th><th>Suitable starting point</th></tr></thead>
+<tbody>
+<tr><td>Live LLM response events</td><td>Redis Streams</td></tr>
+<tr><td>Django email and report jobs</td><td>Celery with Redis or RabbitMQ</td></tr>
+<tr><td>Large-scale AWS judicial processing</td><td>SQS and ECS</td></tr>
+<tr><td>Enterprise-wide event analytics</td><td>Kafka where justified</td></tr>
+<tr><td>Small scheduled scraper</td><td>Cron plus persistent job state</td></tr>
+</tbody></table></div>
+<p>These are architectural recommendations, not universal rules.</p>
+
+<div class="ch-part" id="c31-pi"><span class="ch-part-label">Part I</span> Redis Streams — Particularly Important for Interviews</div>
+
+<h2 id="s31-38"><span class="sec-num">31.38</span> What is Redis Pub/Sub?</h2>
+<p>Pub/Sub stands for Publish/Subscribe.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Publisher
+    ↓
+Redis Channel
+    │
+    ├── Subscriber A
+    └── Subscriber B</code></pre>
+</figure>
+<p>Messages are broadcast to currently connected subscribers.</p>
+<p>If a subscriber is disconnected when a message is published, ordinary Redis Pub/Sub does not retain that message for later replay.</p>
+<h2 id="s31-39"><span class="sec-num">31.39</span> What is Redis Streams?</h2>
+<p>Redis Streams provides a log-like data structure containing entries with identifiers and field-value pairs.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Stream: interact:SESSION101
+
+ID 1 → Session started
+
+ID 2 → Text delta
+
+ID 3 → Text delta
+
+ID 4 → Citation
+
+ID 5 → Usage information
+
+ID 6 → Completed</code></pre>
+</figure>
+<p>Clients can read retained entries using stream IDs.</p>
+<p>This is useful for restoring interrupted LLM responses after a browser refresh.</p>
+<h2 id="s31-40"><span class="sec-num">31.40</span> Redis Pub/Sub vs Redis Streams</h2>
+<div class="tbl"><table><thead><tr><th>Redis Pub/Sub</th><th>Redis Streams</th></tr></thead>
+<tbody>
+<tr><td>Live broadcasting</td><td>Retained event log</td></tr>
+<tr><td>Disconnected subscribers miss messages</td><td>Retained messages can be replayed</td></tr>
+<tr><td>No ordinary acknowledgement mechanism</td><td>Supports consumer-group acknowledgements</td></tr>
+<tr><td>Simple notifications</td><td>Stateful event processing</td></tr>
+<tr><td>Suitable for transient events</td><td>Suitable for replayable application events</td></tr>
+</tbody></table></div>
+<h2 id="s31-41"><span class="sec-num">31.41</span> Important Redis Streams commands</h2>
+<div class="tbl"><table><thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>XADD</code></td><td>Append an entry</td></tr>
+<tr><td><code>XREAD</code></td><td>Read stream entries</td></tr>
+<tr><td><code>XGROUP CREATE</code></td><td>Create a consumer group</td></tr>
+<tr><td><code>XREADGROUP</code></td><td>Read entries through a consumer group</td></tr>
+<tr><td><code>XACK</code></td><td>Acknowledge processed entries</td></tr>
+<tr><td><code>XPENDING</code></td><td>Inspect pending entries</td></tr>
+<tr><td><code>XCLAIM</code></td><td>Transfer ownership of pending entries</td></tr>
+<tr><td><code>XAUTOCLAIM</code></td><td>Claim eligible idle pending entries</td></tr>
+<tr><td><code>XRANGE</code></td><td>Read entries within an ID range</td></tr>
+<tr><td><code>XTRIM</code></td><td>Limit stream retention</td></tr>
+<tr><td><code>XLEN</code></td><td>Count current stream entries</td></tr>
+</tbody></table></div>

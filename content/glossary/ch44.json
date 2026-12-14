@@ -1,0 +1,121 @@
+[
+ {
+  "term": "Automated reporting",
+  "aliases": [],
+  "def": "Programmatically collecting, processing, analyzing, formatting and distributing reports.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "MIS reporting",
+  "aliases": [],
+  "def": "Structured management reporting used to monitor business performance and support decisions.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "Conditional formatting",
+  "aliases": [],
+  "def": "Automatically formatting cells according to specified rules.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "ReportLab",
+  "aliases": [],
+  "def": "A Python toolkit for PDF generation.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "Platypus",
+  "aliases": [],
+  "def": "ReportLab's higher-level flow-based document layout framework.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "WeasyPrint",
+  "aliases": [],
+  "def": "An HTML and CSS rendering engine for documents such as PDF.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "Playwright PDF generation",
+  "aliases": [],
+  "def": "Printing browser-rendered HTML content to PDF.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "Jinja2",
+  "aliases": [],
+  "def": "A Python templating engine for combining dynamic data with reusable templates.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "Template inheritance",
+  "aliases": [],
+  "def": "Reusing shared document structure across specialized templates.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "Pagination",
+  "aliases": [],
+  "def": "Dividing report content across multiple pages.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "Report data contract",
+  "aliases": [],
+  "def": "A standardized structure defining report data and metadata.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "Base64",
+  "aliases": [],
+  "def": "A representation for encoding binary data as text.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "Report versioning",
+  "aliases": [],
+  "def": "Preserving distinct report revisions and their source context.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "Report idempotency",
+  "aliases": [],
+  "def": "Preventing duplicate generation or publication for the same logical report request.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "presigned URL",
+  "aliases": [],
+  "def": "A time-limited signed URL granting specified access to an object.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "Financial reconciliation",
+  "aliases": [],
+  "def": "Verifying that financial report figures agree with approved source data and calculation rules.",
+  "ref": "s44-1",
+  "cs": false
+ },
+ {
+  "term": "Formula injection",
+  "aliases": [],
+  "def": "Untrusted spreadsheet content being interpreted as executable formulas.",
+  "ref": "s44-1",
+  "cs": false
+ }
+]

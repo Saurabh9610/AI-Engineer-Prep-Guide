@@ -1,0 +1,668 @@
+<p>This is one of the core topics for your AI Engineer interview because the target role specifically requires:</p>
+<ul><li>Developing AI-powered solutions for data analysis and reporting.</li><li>Writing Python scripts for data extraction, transformation and analysis.</li><li>Generating meaningful business insights and visualizations.</li><li>Tracking business performance, productivity and operational metrics.</li></ul>
+<p>As an AI Engineer, you should understand not only how to develop LLM applications but also <strong>how to convert raw business data into meaningful information that management can use to make decisions.</strong></p>
+<div class="ch-part" id="c12-pa"><span class="ch-part-label">Part A</span> Data Analytics Fundamentals</div>
+
+<h2 id="s12-1"><span class="sec-num">12.1</span> What is data analysis?</h2>
+<p>Data analysis is the process of inspecting, cleaning, transforming and interpreting data to discover useful information and support decision-making.</p>
+<h3>Layman's example</h3>
+<p>Suppose you own a clothing store.</p>
+<p>You have the following data:</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Customers</th></tr></thead><tbody>
+<tr><td>August</td><td class="num">₹5 lakh</td><td class="num">₹3 lakh</td><td class="num">500</td></tr>
+<tr><td>September</td><td class="num">₹6 lakh</td><td class="num">₹4 lakh</td><td class="num">600</td></tr>
+<tr><td>October</td><td class="num">₹8 lakh</td><td class="num">₹5 lakh</td><td class="num">800</td></tr>
+<tr><td>November</td><td class="num">₹4 lakh</td><td class="num">₹3.5 lakh</td><td class="num">400</td></tr>
+</tbody></table></div>
+<p>Looking at the raw data is not enough.</p>
+<p>As a business owner, you want to know:</p>
+<ul><li>Which month performed best?</li><li>Why did November sales decline?</li><li>Is the business profitable?</li><li>How much does each customer spend?</li><li>Are expenses increasing faster than revenue?</li><li>What could happen next month?</li><li>What actions should management take?</li></ul>
+<p>Data analysis helps answer these questions.</p>
+<h2 id="s12-2"><span class="sec-num">12.2</span> Four types of data analytics</h2>
+<p>This is a <strong>very important interview question</strong>.</p>
+<div class="tbl"><table><thead><tr><th>Type</th><th>Question answered</th><th>Example</th></tr></thead><tbody>
+<tr><td>Descriptive analytics</td><td>What happened?</td><td>November revenue declined by 50%</td></tr>
+<tr><td>Diagnostic analytics</td><td>Why did it happen?</td><td>Customer visits declined significantly</td></tr>
+<tr><td>Predictive analytics</td><td>What might happen next?</td><td>December revenue may decline further</td></tr>
+<tr><td>Prescriptive analytics</td><td>What should we do?</td><td>Improve customer acquisition or inventory availability</td></tr>
+</tbody></table></div>
+<h3>1. Descriptive Analytics</h3>
+<p>Descriptive analytics summarizes historical information.</p>
+<figure class="fig">
+<ol class="flow"><li>Historical Data</li><li>Calculate Metrics</li><li>Identify What Happened</li></ol>
+</figure>
+<p>Examples:</p>
+<ul><li>Total monthly revenue.</li><li>Average employee productivity.</li><li>Number of customer complaints.</li><li>Highest-performing region.</li><li>Monthly profit margin.</li></ul>
+<p>Technologies commonly used include SQL, Pandas, Excel and dashboards.</p>
+<h3>2. Diagnostic Analytics</h3>
+<p>Diagnostic analytics investigates the reasons behind a business outcome.</p>
+<p>Suppose November revenue declined by 50%.</p>
+<p>You investigate:</p>
+<figure class="fig">
+<ol class="flow"><li>Revenue Declined</li><li>Analyze Regional Sales</li><li>Analyze Product Categories</li><li>Analyze Customer Visits</li><li>Analyze Inventory Availability</li><li>Identify Potential Contributing Factors</li></ol>
+</figure>
+<p>An AI agent is particularly useful here because the investigation path may change depending on intermediate findings.</p>
+<h3>3. Predictive Analytics</h3>
+<p>Predictive analytics uses historical data and statistical or machine learning models to estimate future outcomes.</p>
+<p>Examples:</p>
+<div class="tbl"><table><thead><tr><th>Business problem</th><th>Prediction</th></tr></thead><tbody>
+<tr><td>Retail</td><td>Next month's product demand</td></tr>
+<tr><td>Finance</td><td>Future cash flow</td></tr>
+<tr><td>HR</td><td>Employee attrition probability</td></tr>
+<tr><td>Customer support</td><td>Expected ticket volume</td></tr>
+<tr><td>Inventory</td><td>Upcoming stock requirements</td></tr>
+<tr><td>Sales</td><td>Expected quarterly revenue</td></tr>
+</tbody></table></div>
+<p>Common techniques include linear regression, time-series forecasting, random forests, gradient boosting and neural networks.</p>
+<p>An LLM is not inherently a reliable forecasting model. For numerical forecasts, use validated statistical or machine learning models and let the LLM explain the results.</p>
+<h3>4. Prescriptive Analytics</h3>
+<p>Prescriptive analytics recommends actions based on available data, predictions and business constraints.</p>
+<p>For example:</p>
+<pre class="code" data-lang="text"><code>Prediction:
+Product A may run out of stock next week.
+
+Recommendation:
+Reorder additional inventory before the expected stockout.</code></pre>
+<p>More sophisticated prescriptive systems use optimization algorithms, simulation and constraint-based decision-making.</p>
+<h3>Complete analytics example</h3>
+<div class="tbl"><table><thead><tr><th>Analytics type</th><th>Business insight</th></tr></thead><tbody>
+<tr><td>Descriptive</td><td>Revenue declined by 30%</td></tr>
+<tr><td>Diagnostic</td><td>Electronics accounted for most of the decline</td></tr>
+<tr><td>Predictive</td><td>Demand may remain below target next month</td></tr>
+<tr><td>Prescriptive</td><td>Investigate stock availability and review product pricing</td></tr>
+</tbody></table></div>
+<div class="ch-part" id="c12-pb"><span class="ch-part-label">Part B</span> Understanding Business Metrics</div>
+
+<p>Before building an AI data analyst, you need to understand the terminology used in business reporting.</p>
+<h2 id="s12-3"><span class="sec-num">12.3</span> What is a KPI?</h2>
+<p>KPI stands for <strong>Key Performance Indicator</strong>.</p>
+<p>A KPI is a measurable indicator used to assess progress toward an important business objective.</p>
+<h3>Metric vs KPI</h3>
+<p>Every KPI is a metric, but not every metric is a KPI.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>KPI?</th></tr></thead><tbody>
+<tr><td>Number of website visitors</td><td>Depends on business objective</td></tr>
+<tr><td>Number of employees</td><td>Generally contextual information</td></tr>
+<tr><td>Monthly revenue compared with target</td><td>Yes, if revenue growth is an objective</td></tr>
+<tr><td>Customer retention rate</td><td>Yes, if retention is an objective</td></tr>
+<tr><td>Number of database records</td><td>Usually not a business KPI</td></tr>
+<tr><td>Percentage of orders delivered on time</td><td>Yes, if delivery performance is important</td></tr>
+</tbody></table></div>
+<p>A metric measures something. A KPI measures something important to achieving a defined objective.</p>
+<h2 id="s12-4"><span class="sec-num">12.4</span> Important financial KPIs</h2>
+<div class="tbl"><table><thead><tr><th>KPI</th><th>Formula</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Revenue</td><td>Sum of recognized sales revenue</td><td>Income generated from business activities</td></tr>
+<tr><td>Expenses</td><td>Sum of relevant expenses</td><td>Cost of operating the business</td></tr>
+<tr><td>Profit</td><td>Revenue − Expenses</td><td>Amount remaining after applicable expenses</td></tr>
+<tr><td>Profit margin</td><td>Profit ÷ Revenue × 100</td><td>Profit earned per ₹100 of revenue</td></tr>
+<tr><td>Revenue growth</td><td>Change in revenue ÷ Previous revenue × 100</td><td>How quickly revenue changes</td></tr>
+<tr><td>Target achievement</td><td>Actual revenue ÷ Target revenue × 100</td><td>Percentage of target achieved</td></tr>
+<tr><td>Average order value</td><td>Sales revenue ÷ Number of orders</td><td>Average revenue per order</td></tr>
+<tr><td>Cost per transaction</td><td>Total processing cost ÷ Transactions</td><td>Cost of processing one transaction</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<p>Suppose a company generates:</p>
+<pre class="code" data-lang="text"><code>Revenue: ₹10,00,000
+Expenses: ₹7,00,000
+Revenue target: ₹12,00,000
+Total orders: 500</code></pre>
+<p><strong>Profit:</strong></p>
+<tex-block>10{,}00{,}000-7{,}00{,}000=₹3{,}00{,}000</tex-block>
+<p><strong>Profit margin:</strong></p>
+<tex-block>\frac{3{,}00{,}000}{10{,}00{,}000}\times100=30\%</tex-block>
+<p><strong>Target achievement:</strong></p>
+<tex-block>\frac{10{,}00{,}000}{12{,}00{,}000}\times100=83.33\%</tex-block>
+<p><strong>Average order value:</strong></p>
+<tex-block>\frac{10{,}00{,}000}{500}=₹2{,}000</tex-block>
+<h2 id="s12-5"><span class="sec-num">12.5</span> Gross profit vs operating profit vs net profit</h2>
+<p>These terms should not be used interchangeably.</p>
+<p>Suppose a company sells laptops.</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th class="num">Amount</th></tr></thead><tbody>
+<tr><td>Revenue</td><td class="num">₹10 lakh</td></tr>
+<tr><td>Cost of goods sold (COGS)</td><td class="num">₹6 lakh</td></tr>
+<tr><td>Operating expenses</td><td class="num">₹2 lakh</td></tr>
+<tr><td>Interest and taxes</td><td class="num">₹50,000</td></tr>
+</tbody></table></div>
+<h3>Gross profit</h3>
+<p>Revenue minus the direct cost of producing or purchasing the goods sold.</p>
+<tex-block>Gross\ Profit=10-6=₹4\text{ lakh}</tex-block>
+<h3>Operating profit</h3>
+<p>Gross profit minus operating expenses.</p>
+<tex-block>Operating\ Profit=4-2=₹2\text{ lakh}</tex-block>
+<h3>Net profit</h3>
+<p>In this simplified example, operating profit minus interest and taxes.</p>
+<tex-block>Net\ Profit=2-0.5=₹1.5\text{ lakh}</tex-block>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Result</th></tr></thead><tbody>
+<tr><td>Gross profit margin</td><td class="num">40%</td></tr>
+<tr><td>Operating profit margin</td><td class="num">20%</td></tr>
+<tr><td>Net profit margin</td><td class="num">15%</td></tr>
+</tbody></table></div>
+<p>In production reporting, always retrieve the organization's approved accounting definitions instead of allowing an LLM to decide which expenses should be included.</p>
+<h2 id="s12-6"><span class="sec-num">12.6</span> Sales and customer KPIs</h2>
+<div class="tbl"><table><thead><tr><th>KPI</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Conversion rate</td><td>Percentage of potential customers who complete a purchase or another defined action</td></tr>
+<tr><td>Customer acquisition cost (CAC)</td><td>Average cost of acquiring a new customer</td></tr>
+<tr><td>Customer lifetime value (CLV)</td><td>Estimated economic value of a customer over the relationship</td></tr>
+<tr><td>Customer retention rate</td><td>Percentage of existing customers retained during a period</td></tr>
+<tr><td>Churn rate</td><td>Percentage of existing customers lost during a period</td></tr>
+<tr><td>Average order value (AOV)</td><td>Average revenue per order</td></tr>
+<tr><td>Sales growth</td><td>Percentage increase or decrease in sales</td></tr>
+<tr><td>Repeat purchase rate</td><td>Percentage of customers making repeat purchases</td></tr>
+</tbody></table></div>
+<h3>Conversion rate example</h3>
+<pre class="code" data-lang="text"><code>Website visitors: 10,000
+Customers who purchased: 500</code></pre>
+<tex-block>Conversion\ Rate=\frac{500}{10000}\times100=5\%</tex-block>
+<h3>Customer acquisition cost example</h3>
+<pre class="code" data-lang="text"><code>Customer acquisition expenditure: ₹2,00,000
+New customers acquired: 400</code></pre>
+<tex-block>CAC=\frac{200000}{400}=₹500</tex-block>
+<p>The company spends an average of ₹500 to acquire each new customer under the selected attribution method.</p>
+<h2 id="s12-7"><span class="sec-num">12.7</span> Operational and productivity KPIs</h2>
+<div class="tbl"><table><thead><tr><th>KPI</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Throughput</td><td>Units of work completed per time period</td></tr>
+<tr><td>Productivity</td><td>Output relative to input or effort</td></tr>
+<tr><td>Utilization rate</td><td>Percentage of available capacity being used</td></tr>
+<tr><td>Turnaround time (TAT)</td><td>Time required to complete a task</td></tr>
+<tr><td>SLA compliance</td><td>Percentage of tasks completed within agreed service targets</td></tr>
+<tr><td>Error rate</td><td>Percentage of operations containing errors</td></tr>
+<tr><td>Order fulfilment rate</td><td>Percentage of orders successfully fulfilled</td></tr>
+<tr><td>Inventory turnover</td><td>How frequently inventory is sold or consumed relative to average inventory</td></tr>
+<tr><td>Automation rate</td><td>Percentage of eligible tasks automated</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<p>A document processing team has five employees.</p>
+<p>During an eight-hour working day, the team processes 400 documents.</p>
+<tex-block>Productivity=\frac{400}{5\times8}</tex-block>
+<tex-block>=10\text{ documents per employee-hour}</tex-block>
+<p>After automation, the same team processes 1,200 documents in eight hours.</p>
+<tex-block>New\ Productivity=\frac{1200}{40}=30</tex-block>
+<p>Productivity has increased threefold, equivalent to a 200% increase.</p>
+<p>Quality and error rates should also be measured to ensure that higher throughput does not come at the cost of accuracy.</p>
+<div class="ch-part" id="c12-pc"><span class="ch-part-label">Part C</span> Exploratory Data Analysis (EDA)</div>
+
+<h2 id="s12-8"><span class="sec-num">12.8</span> What is EDA?</h2>
+<p>EDA stands for <strong>Exploratory Data Analysis</strong>.</p>
+<p>It is the process of understanding a dataset before performing detailed analysis, building models or generating reports.</p>
+<p>Imagine someone gives you an Excel file containing one million transactions.</p>
+<p>Before analyzing it, you need to understand:</p>
+<pre class="code" data-lang="text"><code>What columns exist?
+How many records are available?
+Are values missing?
+Are there duplicates?
+Are the data types correct?
+Are there unusual values?
+What relationships exist between variables?</code></pre>
+<h3>EDA workflow</h3>
+<figure class="fig">
+<ol class="flow"><li>Load Dataset</li><li>Understand Structure</li><li>Inspect Data Types</li><li>Identify Missing Values</li><li>Detect Duplicates</li><li>Analyze Distributions</li><li>Identify Outliers</li><li>Analyze Relationships</li><li>Generate Initial Findings</li></ol>
+<figcaption>EDA workflow</figcaption>
+</figure>
+<h2 id="s12-9"><span class="sec-num">12.9</span> Practical EDA using Pandas</h2>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+df = pd.read_csv("sales.csv")</code></pre>
+<h3>Inspect the dataset</h3>
+<pre class="code" data-lang="python"><code>df.head()
+
+df.tail()
+
+df.shape
+
+df.columns
+
+df.info()
+
+df.dtypes</code></pre>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>head()</code></td><td>Inspect initial records</td></tr>
+<tr><td><code>tail()</code></td><td>Inspect final records</td></tr>
+<tr><td><code>shape</code></td><td>Number of rows and columns</td></tr>
+<tr><td><code>columns</code></td><td>Column names</td></tr>
+<tr><td><code>info()</code></td><td>Data types and non-null information</td></tr>
+<tr><td><code>dtypes</code></td><td>Column data types</td></tr>
+<tr><td><code>describe()</code></td><td>Summary statistics</td></tr>
+</tbody></table></div>
+<h3>Statistical summary</h3>
+<pre class="code" data-lang="python"><code>df.describe(include="all")</code></pre>
+<p>For numerical columns, this can provide count, mean, standard deviation, minimum, quartiles and maximum.</p>
+<h3>Missing values</h3>
+<pre class="code" data-lang="python"><code>df.isna().sum()</code></pre>
+<p>Percentage of missing values:</p>
+<pre class="code" data-lang="python"><code>missing_pct = (
+    df.isna().mean() * 100
+)
+
+print(missing_pct)</code></pre>
+<h3>Duplicate records</h3>
+<pre class="code" data-lang="python"><code>df.duplicated().sum()</code></pre>
+<p>Check duplicate transaction IDs:</p>
+<pre class="code" data-lang="python"><code>df["transaction_id"].duplicated().sum()</code></pre>
+<h3>Unique values</h3>
+<pre class="code" data-lang="python"><code>df["region"].unique()
+
+df["region"].nunique()
+
+df["region"].value_counts()</code></pre>
+<h3>Group-based analysis</h3>
+<pre class="code" data-lang="python"><code>df.groupby("region")["revenue"].sum()</code></pre>
+<h3>Correlation analysis</h3>
+<pre class="code" data-lang="python"><code>df.select_dtypes(
+    include="number"
+).corr()</code></pre>
+<p>EDA helps you determine whether the data is suitable for the intended analysis.</p>
+<h2 id="s12-10"><span class="sec-num">12.10</span> Univariate, bivariate and multivariate analysis</h2>
+<div class="tbl"><table><thead><tr><th>Analysis type</th><th>Meaning</th><th>Example</th></tr></thead><tbody>
+<tr><td>Univariate</td><td>Analyze one variable</td><td>Distribution of revenue</td></tr>
+<tr><td>Bivariate</td><td>Analyze two variables</td><td>Marketing expenditure vs revenue</td></tr>
+<tr><td>Multivariate</td><td>Analyze multiple variables</td><td>Revenue, pricing, marketing and inventory</td></tr>
+</tbody></table></div>
+<h3>Univariate analysis</h3>
+<pre class="code" data-lang="python"><code>df["revenue"].describe()</code></pre>
+<p>You examine one variable's distribution, average and variability.</p>
+<h3>Bivariate analysis</h3>
+<pre class="code" data-lang="python"><code>df.groupby("region")["revenue"].mean()</code></pre>
+<p>You examine the relationship between region and revenue.</p>
+<h3>Multivariate analysis</h3>
+<pre class="code" data-lang="python"><code>df.groupby(
+    ["region", "product_category"]
+)["revenue"].sum()</code></pre>
+<p>You examine how multiple variables relate to business performance.</p>
+<div class="ch-part" id="c12-pd"><span class="ch-part-label">Part D</span> Statistical Analysis Fundamentals</div>
+
+<h2 id="s12-11"><span class="sec-num">12.11</span> Mean, median and mode</h2>
+<p>Suppose five employees earn the following monthly salaries:</p>
+<pre class="code" data-lang="python"><code>salaries = [
+    30000,
+    35000,
+    40000,
+    45000,
+    500000
+]</code></pre>
+<h3>Mean</h3>
+<p>The arithmetic average.</p>
+<tex-block>Mean=\frac{650000}{5}=₹130000</tex-block>
+<h3>Median</h3>
+<p>The middle value after sorting.</p>
+<tex-block>Median=₹40000</tex-block>
+<h3>Mode</h3>
+<p>The most frequently occurring value.</p>
+<p>In this example, every salary occurs once, so there is no unique most frequent value.</p>
+<h3>Why is median sometimes better?</h3>
+<p>One extremely high salary increases the average significantly.</p>
+<p>The median may provide a more representative picture of a typical employee's salary in this dataset.</p>
+<div class="tbl"><table><thead><tr><th>Statistic</th><th>Suitable for</th></tr></thead><tbody>
+<tr><td>Mean</td><td>Relatively balanced numerical data</td></tr>
+<tr><td>Median</td><td>Skewed data or data containing outliers</td></tr>
+<tr><td>Mode</td><td>Most frequently occurring categories or values</td></tr>
+</tbody></table></div>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>import statistics
+
+print(statistics.mean(salaries))
+
+print(statistics.median(salaries))
+
+print(statistics.multimode(salaries))</code></pre>
+<h2 id="s12-12"><span class="sec-num">12.12</span> Variance and standard deviation</h2>
+<p>These measure how spread out values are.</p>
+<p>Consider two stores.</p>
+<pre class="code" data-lang="text"><code>Store A daily revenue:
+₹49,000, ₹50,000, ₹51,000
+
+Store B daily revenue:
+₹10,000, ₹50,000, ₹90,000</code></pre>
+<p>Both stores have the same average daily revenue of ₹50,000.</p>
+<p>However, Store B's revenue is much more volatile.</p>
+<p>Standard deviation helps quantify this difference.</p>
+<pre class="code" data-lang="python"><code>import numpy as np
+
+store_a = [49000, 50000, 51000]
+
+store_b = [10000, 50000, 90000]
+
+print(np.std(store_a))
+
+print(np.std(store_b))</code></pre>
+<p>These calculations use population standard deviation by default. Use <code>ddof=1</code> when the sample standard deviation is appropriate.</p>
+<h3>Business applications</h3>
+<p>Standard deviation is useful for monitoring revenue volatility, delivery time variation, manufacturing quality, employee output variation and unusual operational changes.</p>
+<h2 id="s12-13"><span class="sec-num">12.13</span> Percentiles and quartiles</h2>
+<p>A percentile indicates a position within a distribution.</p>
+<p>For example, if an API has a P95 response latency of two seconds, approximately 95% of measured requests completed within two seconds.</p>
+<div class="tbl"><table><thead><tr><th>Percentile</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>P25</td><td>First quartile</td></tr>
+<tr><td>P50</td><td>Median</td></tr>
+<tr><td>P75</td><td>Third quartile</td></tr>
+<tr><td>P90</td><td>90th percentile</td></tr>
+<tr><td>P95</td><td>95th percentile</td></tr>
+<tr><td>P99</td><td>99th percentile</td></tr>
+</tbody></table></div>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>import numpy as np
+
+latencies = [
+    100, 120, 150, 180,
+    200, 300, 500, 1000
+]
+
+print(np.percentile(latencies, 50))
+
+print(np.percentile(latencies, 95))</code></pre>
+<p>Percentiles are particularly relevant when monitoring AI API latency, document processing times and application performance.</p>
+<p>An average latency can hide a small proportion of extremely slow requests.</p>
+<div class="ch-part" id="c12-pe"><span class="ch-part-label">Part E</span> Correlation and Causation</div>
+
+<h2 id="s12-14"><span class="sec-num">12.14</span> What is correlation?</h2>
+<p>Correlation measures the association between variables.</p>
+<h3>Example</h3>
+<div class="tbl"><table><thead><tr><th class="num">Marketing expenditure</th><th class="num">Revenue</th></tr></thead><tbody>
+<tr><td class="num">₹10,000</td><td class="num">₹1 lakh</td></tr>
+<tr><td class="num">₹20,000</td><td class="num">₹2 lakh</td></tr>
+<tr><td class="num">₹30,000</td><td class="num">₹3 lakh</td></tr>
+<tr><td class="num">₹40,000</td><td class="num">₹4 lakh</td></tr>
+</tbody></table></div>
+<p>Marketing expenditure and revenue increase together.</p>
+<p>This suggests a positive association.</p>
+<h3>Pearson correlation coefficient</h3>
+<p>Pearson correlation ranges from -1 to +1.</p>
+<div class="tbl"><table><thead><tr><th class="num">Correlation</th><th>Interpretation</th></tr></thead><tbody>
+<tr><td class="num">+1</td><td>Perfect positive linear relationship</td></tr>
+<tr><td class="num">+0.8</td><td>Strong positive linear relationship</td></tr>
+<tr><td class="num">0</td><td>No linear correlation</td></tr>
+<tr><td class="num">-0.8</td><td>Strong negative linear relationship</td></tr>
+<tr><td class="num">-1</td><td>Perfect negative linear relationship</td></tr>
+</tbody></table></div>
+<p>A correlation of zero does not necessarily mean that no nonlinear relationship exists.</p>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+df = pd.DataFrame({
+    "marketing_spend": [
+        10000, 20000, 30000, 40000
+    ],
+    "revenue": [
+        100000, 200000, 300000, 400000
+    ]
+})
+
+correlation = df[
+    "marketing_spend"
+].corr(df["revenue"])
+
+print(correlation)</code></pre>
+<p>Expected result:</p>
+<pre class="code" data-lang="text"><code>1.0</code></pre>
+<h2 id="s12-15"><span class="sec-num">12.15</span> Correlation vs causation</h2>
+<p>This is extremely important for AI-generated business reports.</p>
+<p>Suppose the data shows:</p>
+<pre class="code" data-lang="text"><code>Ice cream sales increased.
+Electricity consumption increased.</code></pre>
+<p>Does buying ice cream cause higher electricity consumption?</p>
+<p>Not necessarily.</p>
+<p>A third factor, hot weather, may influence both.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>             Hot Weather
+              /       \
+             ↓         ↓
+Higher Ice Cream    Increased AC
+     Sales          Consumption</code></pre>
+</figure>
+<p>The third factor is an example of a <strong>confounding variable</strong>.</p>
+<h3>Business example</h3>
+<p>Suppose revenue declines during a month when employee attendance also declines.</p>
+<p>An LLM may incorrectly conclude:</p>
+<blockquote><p>Revenue declined because employee attendance decreased.</p></blockquote>
+<p>The available information establishes a relationship, not necessarily a causal explanation.</p>
+<p>A better output would be:</p>
+<blockquote><p>Revenue and employee attendance both declined during the reporting period. Further analysis is required to determine whether attendance contributed to the revenue decline.</p></blockquote>
+<h3>Interview answer</h3>
+<p>Correlation indicates an association between variables, whereas causation establishes that changes in one variable produce changes in another. I would ensure that AI-generated reports distinguish observed relationships from verified causal conclusions.</p>
+<h2 id="s12-16"><span class="sec-num">12.16</span> Pearson vs Spearman correlation</h2>
+<div class="tbl"><table><thead><tr><th>Pearson</th><th>Spearman</th></tr></thead><tbody>
+<tr><td>Measures linear association</td><td>Measures monotonic association using ranks</td></tr>
+<tr><td>Sensitive to extreme values</td><td>Generally less sensitive to extreme magnitudes</td></tr>
+<tr><td>Suitable for linear relationships</td><td>Suitable for ordered or nonlinear monotonic relationships</td></tr>
+<tr><td>Uses original numerical values</td><td>Uses ranked values</td></tr>
+</tbody></table></div>
+<pre class="code" data-lang="python"><code>pearson = df.corr(
+    method="pearson"
+)
+
+spearman = df.corr(
+    method="spearman"
+)</code></pre>
+<p>Choose the appropriate method according to the data distribution and the type of relationship being investigated.</p>
+<div class="ch-part" id="c12-pf"><span class="ch-part-label">Part F</span> Outliers and Anomaly Detection</div>
+
+<h2 id="s12-17"><span class="sec-num">12.17</span> What is an outlier?</h2>
+<p>An outlier is an observation that differs substantially from most other observations in a dataset.</p>
+<p>Suppose daily sales are:</p>
+<pre class="code" data-lang="python"><code>sales = [
+    48000,
+    51000,
+    49000,
+    52000,
+    50000,
+    500000
+]</code></pre>
+<p>The ₹5 lakh transaction-day stands out from the other values.</p>
+<p>However, an outlier is not necessarily an error.</p>
+<p>It could represent a bulk customer order, a promotional event, duplicate transactions or an incorrect data entry.</p>
+<p><strong>Detecting an outlier and determining its cause are separate tasks.</strong></p>
+<h2 id="s12-18"><span class="sec-num">12.18</span> Z-score method</h2>
+<p>A Z-score indicates how many standard deviations an observation is from the mean.</p>
+<tex-block>Z=\frac{x-\mu}{\sigma}</tex-block>
+<p>Where:</p>
+<div class="tbl"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><tex>x</tex></td><td>Observed value</td></tr>
+<tr><td><tex>\mu</tex></td><td>Mean</td></tr>
+<tr><td><tex>\sigma</tex></td><td>Standard deviation</td></tr>
+</tbody></table></div>
+<p>Suppose historical daily revenue has:</p>
+<pre class="code" data-lang="text"><code>Mean revenue: ₹50,000
+Standard deviation: ₹5,000
+Today's revenue: ₹70,000</code></pre>
+<tex-block>Z=\frac{70000-50000}{5000}=4</tex-block>
+<p>Today's revenue is four standard deviations above the historical mean.</p>
+<p>A common heuristic is to investigate observations with an absolute Z-score greater than three.</p>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>def detect_zscore_outliers(df, column):
+
+    mean = df[column].mean()
+    std = df[column].std()
+
+    if pd.isna(std) or std == 0:
+        return df.iloc[0:0].copy()
+
+    z_scores = (
+        df[column] - mean
+    ) / std
+
+    return df[z_scores.abs() &gt; 3]</code></pre>
+<h3>Limitations</h3>
+<p>Z-score detection can perform poorly on highly skewed datasets, small samples and distributions containing substantial extreme values.</p>
+<p>For operational monitoring, calculate the baseline from an appropriate historical period rather than including future information.</p>
+<h2 id="s12-19"><span class="sec-num">12.19</span> IQR method</h2>
+<p>IQR stands for <strong>Interquartile Range</strong>.</p>
+<tex-block>IQR=Q3-Q1</tex-block>
+<p>Common outlier boundaries:</p>
+<tex-block>Lower\ Bound=Q1-1.5\times IQR</tex-block>
+<tex-block>Upper\ Bound=Q3+1.5\times IQR</tex-block>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>def detect_iqr_outliers(df, column):
+
+    q1 = df[column].quantile(0.25)
+    q3 = df[column].quantile(0.75)
+
+    iqr = q3 - q1
+
+    lower = q1 - 1.5 * iqr
+    upper = q3 + 1.5 * iqr
+
+    return df[
+        (df[column] &lt; lower)
+        | (df[column] &gt; upper)
+    ]</code></pre>
+<h3>Z-score vs IQR</h3>
+<div class="tbl"><table><thead><tr><th>Z-score</th><th>IQR</th></tr></thead><tbody>
+<tr><td>Uses mean and standard deviation</td><td>Uses quartiles</td></tr>
+<tr><td>More sensitive to extreme values</td><td>Generally more robust to extremes</td></tr>
+<tr><td>Useful for approximately symmetric distributions</td><td>Useful for many skewed datasets</td></tr>
+<tr><td>Measures standardized distance</td><td>Identifies observations outside quartile boundaries</td></tr>
+</tbody></table></div>
+<h2 id="s12-20"><span class="sec-num">12.20</span> Machine learning-based anomaly detection</h2>
+<p>More complex applications may require machine learning algorithms.</p>
+<div class="tbl"><table><thead><tr><th>Algorithm</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Isolation Forest</td><td>Isolate unusual observations</td></tr>
+<tr><td>Local Outlier Factor</td><td>Detect observations with unusual local density</td></tr>
+<tr><td>One-Class SVM</td><td>Identify observations outside learned normal patterns</td></tr>
+<tr><td>Autoencoder</td><td>Detect unusually high reconstruction errors</td></tr>
+<tr><td>Time-series residual detection</td><td>Identify deviations from expected temporal behavior</td></tr>
+</tbody></table></div>
+<h3>Isolation Forest</h3>
+<p>Isolation Forest randomly partitions data. Unusual observations often require fewer partitions to isolate than typical observations.</p>
+<pre class="code" data-lang="python"><code>from sklearn.ensemble import IsolationForest
+
+features = df[
+    ["revenue", "expenses"]
+]
+
+model = IsolationForest(
+    contamination=0.02,
+    random_state=42
+)
+
+df["anomaly"] = model.fit_predict(
+    features
+)
+
+anomalies = df[
+    df["anomaly"] == -1
+]</code></pre>
+<p>Output labels:</p>
+<div class="tbl"><table><thead><tr><th>Value</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>1</code></td><td>Normal observation according to the model</td></tr>
+<tr><td><code>-1</code></td><td>Potential anomaly</td></tr>
+</tbody></table></div>
+<p>The contamination parameter is an assumed anomaly proportion used for threshold selection. It is not proof that 2% of the records contain errors.</p>
+<h2 id="s12-21"><span class="sec-num">12.21</span> Combining anomaly detection with LLMs</h2>
+<p>An effective AI system separates detection from investigation.</p>
+<figure class="fig">
+<ol class="flow"><li>Historical Business Data</li><li>Python / Statistical Model</li><li>Detect Unusual Performance</li><li>AI Investigation Agent</li><li>Retrieve Related Information</li><li>Generate Evidence-Based Findings</li><li>Management Notification</li></ol>
+</figure>
+<p>For example, Isolation Forest may flag unusually low revenue alongside high expenses.</p>
+<p>The AI agent can then investigate regional sales, customer churn, supplier expenses and inventory shortages using authorized tools.</p>
+<p>The LLM should not replace the anomaly detection model when measurable detection criteria are available.</p>
+<div class="ch-part" id="c12-pg"><span class="ch-part-label">Part G</span> AI-Assisted Data Cleaning</div>
+
+<h2 id="s12-22"><span class="sec-num">12.22</span> Where does AI help with data cleaning?</h2>
+<p>Traditional data cleaning works well when the expected rules are known.</p>
+<pre class="code" data-lang="python"><code>df["city"] = (
+    df["city"]
+    .str.strip()
+    .str.title()
+)</code></pre>
+<p>But consider the following values:</p>
+<pre class="code" data-lang="text"><code>Mumbai
+Bombay
+MUMBAI
+Mumbai City
+Mumbi
+Mumbai, Maharashtra</code></pre>
+<p>Some values are spelling variations, some are historical names and others may contain additional geographic information.</p>
+<p>An AI-assisted system can suggest normalized values, while application logic validates them against an approved master dataset.</p>
+<h3>Common AI data cleaning applications</h3>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Possible technique</th></tr></thead><tbody>
+<tr><td>Inconsistent company names</td><td>Fuzzy matching and embeddings</td></tr>
+<tr><td>Misspelled values</td><td>Edit distance and reference dictionaries</td></tr>
+<tr><td>Unstructured address fields</td><td>LLM structured extraction</td></tr>
+<tr><td>Inconsistent product descriptions</td><td>Semantic classification</td></tr>
+<tr><td>Duplicate business entities</td><td>Entity resolution</td></tr>
+<tr><td>Unclear column names</td><td>LLM-assisted schema mapping</td></tr>
+<tr><td>Missing categorical labels</td><td>Classification with validation</td></tr>
+<tr><td>Inconsistent document metadata</td><td>Normalization rules and AI extraction</td></tr>
+</tbody></table></div>
+<h2 id="s12-23"><span class="sec-num">12.23</span> Fuzzy matching</h2>
+<p>Fuzzy matching identifies approximately similar strings.</p>
+<p>For example:</p>
+<pre class="code" data-lang="text"><code>Tata Consultancy Services Ltd
+Tata Consultancy Services Limited
+TCS Ltd
+Tata Consultncy Services</code></pre>
+<p>Exact string matching would treat these as different values.</p>
+<p>Fuzzy matching can identify some of these as possible matches.</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install rapidfuzz</code></pre>
+<pre class="code" data-lang="python"><code>from rapidfuzz import process, fuzz
+
+master_names = [
+    "Tata Consultancy Services",
+    "Infosys",
+    "Wipro"
+]
+
+result = process.extractOne(
+    "Tata Consultncy Services",
+    master_names,
+    scorer=fuzz.WRatio
+)
+
+print(result)</code></pre>
+<p>The result contains the matched string, similarity score and its index in the candidate collection.</p>
+<p>Abbreviations such as TCS may require additional alias dictionaries rather than string similarity alone.</p>
+<h3>Combining fuzzy matching and AI</h3>
+<figure class="fig">
+<ol class="flow"><li>Raw Entity Name</li><li>Exact Match</li><li>Alias Dictionary</li><li>Fuzzy Matching</li><li>Semantic Matching</li><li>Human Review for Ambiguous Matches</li><li>Canonical Entity ID</li></ol>
+<figcaption>Combining fuzzy matching and AI</figcaption>
+</figure>
+<aside class="callout tip" data-title="Connect to your experience"><p>This directly relates to metadata normalization work involving court names, judges, parties, case types, Soundex and string matching.</p></aside>
+<h2 id="s12-24"><span class="sec-num">12.24</span> AI-assisted schema mapping</h2>
+<p>Suppose four departments maintain different spreadsheets.</p>
+<div class="tbl"><table><thead><tr><th>Sales department</th><th>Finance department</th><th>ERP system</th></tr></thead><tbody>
+<tr><td>Customer Name</td><td>Client</td><td>customer_name</td></tr>
+<tr><td>Sale Amount</td><td>Invoice Value</td><td>gross_amount</td></tr>
+<tr><td>Date</td><td>Transaction Date</td><td>created_on</td></tr>
+</tbody></table></div>
+<p>An LLM can suggest mappings into a common schema.</p>
+<pre class="code" data-lang="json"><code>{
+  "Customer Name": "customer_name",
+  "Client": "customer_name",
+  "Sale Amount": "gross_amount",
+  "Transaction Date": "transaction_date"
+}</code></pre>
+<p>However, apparently similar fields may have different meanings. Invoice value might include tax, while recognized revenue may exclude tax.</p>
+<h3>Recommended architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>Source Schema</li><li>LLM Suggests Field Mapping</li><li>Validate Against Target Schema</li><li>Verify Business Definitions</li><li>Approve Mapping</li><li>Execute Deterministic Transformation</li></ol>
+<figcaption>Recommended architecture</figcaption>
+</figure>
+<p>Use the LLM to propose the mapping, not to silently define financial semantics.</p>
+<div class="ch-part" id="c12-ph"><span class="ch-part-label">Part H</span> Natural Language to SQL</div>
+
+<h2 id="s12-25"><span class="sec-num">12.25</span> What is Text-to-SQL?</h2>
+<p>Text-to-SQL converts natural-language questions into SQL queries that retrieve information from a database.</p>
+<p>Instead of requiring business users to understand SQL, you allow them to ask questions conversationally.</p>
+<h3>Example</h3>
+<p>User:</p>
+<blockquote><p>Which region generated the highest revenue in November?</p></blockquote>
+<p>Generated SQL:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    region,
+    SUM(revenue) AS total_revenue
+FROM sales
+WHERE sale_date &gt;= '2026-11-01'
+  AND sale_date &lt; '2026-12-01'
+GROUP BY region
+ORDER BY total_revenue DESC
+LIMIT 1;</code></pre>
+<p>Database response:</p>
+<pre class="code" data-lang="json"><code>{
+  "region": "West",
+  "total_revenue": 2500000
+}</code></pre>
+<p>Final AI response:</p>
+<blockquote><p>The West region recorded the highest November revenue at ₹25 lakh.</p></blockquote>
+<h2 id="s12-26"><span class="sec-num">12.26</span> Text-to-SQL architecture</h2>
+<figure class="fig">
+<ol class="flow"><li>User Question</li><li>Understand Intent</li><li>Retrieve Relevant Schema</li><li>Retrieve Business Rules</li><li>LLM Generates SQL</li><li>SQL Validation</li><li>Authorization Checks</li><li>Execute Read-Only Query</li><li>Verified Results</li><li>LLM Explains Results</li><li>Answer / Chart / Report</li></ol>
+</figure>
+<p>The LLM generates the query, but the database performs the actual calculation.</p>

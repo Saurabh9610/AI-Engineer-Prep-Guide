@@ -1,0 +1,422 @@
+<h2 id="s41-43"><span class="sec-num">41.43</span> Export figures as JSON</h2>
+<pre class="code" data-lang="python"><code>figure_json = fig.to_json()</code></pre>
+<p>Reconstruct a figure:</p>
+<pre class="code" data-lang="python"><code>import plotly.io as pio
+restored_figure = pio.from_json(
+    figure_json)
+restored_figure.show()</code></pre>
+<p>This enables figure persistence, API transmission, report regeneration and chart caching.</p>
+<div class="ch-part" id="c41-pm"><span class="ch-part-label">Part M</span> Plotly Dash</div>
+<h2 id="s41-44"><span class="sec-num">41.44</span> What is Dash?</h2>
+<p>Dash is a Python framework for building interactive analytical web applications.</p>
+<p>It combines frontend components, Plotly charts and Python callbacks.</p>
+<p>Unlike creating a standalone Plotly figure, Dash allows developers to build complete applications containing filters, buttons, tables, graphs and backend analytical operations.</p>
+<h2 id="s41-45"><span class="sec-num">41.45</span> Dash architecture</h2>
+<p>Dropdowns and filters</p>
+<p>Chart interactions</p>
+<p><strong>Dash callback</strong></p>
+<p>Executes when an input changes</p>
+<p><strong>Python analytics</strong></p>
+<p>SQL queries, Pandas, statistics or approved AI tools</p>
+<p>Updated chart</p>
+<p>Updated KPI</p>
+<p>Updated table</p>
+<h2 id="s41-46"><span class="sec-num">41.46</span> Create your first Dash application</h2>
+<p>Install Dash:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install dash</code></pre>
+<p>Create <code>app.py</code>:</p>
+<pre class="code" data-lang="python"><code>from dash import Dash, dcc, html
+import plotly.express as px
+app = Dash(__name__)
+fig = px.line(
+    df,
+    x="month",
+    y="revenue",
+    markers=True)
+app.layout = html.Div([
+    html.H1("Business MIS Dashboard"),
+    dcc.Graph(
+        id="revenue-chart",
+        figure=fig
+    )])
+if __name__ == "__main__":
+    app.run(debug=True)</code></pre>
+<p>Run locally:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>python app.py</code></pre>
+<p>The development server provides a URL for viewing the dashboard.</p>
+<p>Do not enable development debugging in production.</p>
+<h2 id="s41-47"><span class="sec-num">41.47</span> Important Dash components</h2>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Purpose</th></tr></thead><tbody><tr><td><code>html.Div()</code></td><td>Container</td></tr><tr><td><code>html.H1()</code></td><td>Heading</td></tr><tr><td><code>html.Button()</code></td><td>Button</td></tr><tr><td><code>dcc.Graph()</code></td><td>Plotly visualization</td></tr><tr><td><code>dcc.Dropdown()</code></td><td>Dropdown selector</td></tr><tr><td><code>dcc.Slider()</code></td><td>Numerical slider</td></tr><tr><td><code>dcc.DatePickerRange()</code></td><td>Date-range selection</td></tr><tr><td><code>dcc.Input()</code></td><td>User input</td></tr><tr><td><code>dcc.Store()</code></td><td>Browser-side state storage</td></tr><tr><td><code>dcc.Interval()</code></td><td>Periodic component updates</td></tr><tr><td><code>dcc.Download()</code></td><td>File download</td></tr><tr><td><code>dcc.Loading()</code></td><td>Loading indicator</td></tr></tbody></table></div>
+<h2 id="s41-48"><span class="sec-num">41.48</span> What is a callback?</h2>
+<p>A callback is a function that executes in response to a change in an input component and updates an output component.</p>
+<p>Dash callbacks declare dependencies between component properties. </p>
+<p>For example:</p>
+<pre class="code" data-lang="text"><code>Input:
+Selected metric changes to Profit
+
+Callback:
+Calculate or retrieve profit values
+
+Output:
+Update chart figure</code></pre>
+<h2 id="s41-49"><span class="sec-num">41.49</span> Implement an interactive callback</h2>
+<pre class="code" data-lang="python"><code>from dash import (
+    Dash,
+    dcc,
+    html,
+    Input,
+    Output,
+    callback)
+import plotly.express as px
+app = Dash(__name__)
+app.layout = html.Div([
+    html.H1("Executive Dashboard"),
+    dcc.Dropdown(
+        id="metric-dropdown",
+        options=[
+            {"label": "Revenue", "value": "revenue"},
+            {"label": "Expenses", "value": "expenses"},
+            {"label": "Profit", "value": "profit"}
+        ],
+        value="revenue",
+        clearable=False
+    ),
+    dcc.Graph(id="financial-chart")])
+@c
+allback(</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>Whenever the dropdown value changes, Dash executes <code>update_chart()</code> and replaces the chart.</p>
+<h2 id="s41-50"><span class="sec-num">41.50</span> Input vs State vs Output</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th></tr></thead><tbody><tr><td>Input</td><td>A property whose change triggers a callback</td></tr><tr><td>State</td><td>A property read during callback execution without triggering it</td></tr><tr><td>Output</td><td>A property updated by the callback</td></tr></tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>from dash import State
+@callback(
+    Output("result", "children"),
+    Input("analyze-button", "n_clicks"),
+    State("question-input", "value"),
+    prevent_initial_call=True)
+def analyze_question(n_clicks, question):
+    return run_approved_analysis(question)</code></pre>
+<p>In this example, typing a question does not trigger the callback. Clicking the Analyze button does.</p>
+<p><code>run_approved_analysis()</code> represents your analytical service.</p>
+<p>This pattern is particularly useful for AI applications because it prevents unnecessary LLM requests on every keystroke.</p>
+<h2 id="s41-51"><span class="sec-num">41.51</span> Cross-filtering between charts</h2>
+<p>Dash graphs expose interaction properties such as <code>clickData</code>, <code>selectedData</code>, <code>hoverData</code> and <code>relayoutData</code>. </p>
+<pre class="code" data-lang="python"><code>@callback(
+    Output("latency-chart", "figure"),
+    Input("module-chart", "clickData"))
+def update_latency_chart(click_data):
+    selected_module = None
+    if click_data:
+        selected_module = (
+            click_data["points"][0]["x"]
+        )
+    filtered = request_data
+    if selected_module in {
+        "Ask", "Interact", "Draft"
+    }:
+        filtered = request_data[
+            request_data["module"]
+            == selected_module
+        ]
+    return px.box(
+        filtered,
+        x="model",
+        y="latency_ms"
+    )</code></pre>
+<p>This allows selecting an AI module in one chart to update the latency distribution displayed in another.</p>
+<p>In a production application, apply tenant authorization before filtering or returning the dataset.</p>
+<h2 id="s41-52"><span class="sec-num">41.52</span> Live dashboards using intervals</h2>
+<pre class="code" data-lang="text"><code>dcc.Interval(    id="refresh-interval",    interval=30000,    n_intervals=0)</code></pre>
+<pre class="code" data-lang="python"><code>@callback(
+    Output("usage-chart", "figure"),
+    Input("refresh-interval", "n_intervals"))
+def refresh_dashboard(n_intervals):
+    latest_data = fetch_latest_usage()
+    return px.line(
+        latest_data,
+        x="timestamp",
+        y="total_tokens"
+    )</code></pre>
+<p>The dashboard refreshes approximately every 30 seconds while active.</p>
+<p>This is a polling-based approach.</p>
+<p>For frequent event-driven updates, a custom frontend using SSE or WebSockets may be more suitable.</p>
+<div class="ch-part" id="c41-pn"><span class="ch-part-label">Part N</span> Dash vs Streamlit vs Next.js</div>
+<h2 id="s41-53"><span class="sec-num">41.53</span> Which dashboard technology should you choose?</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Dash</th><th>Streamlit</th><th>Next.js</th></tr></thead><tbody><tr><td>Primary language</td><td>Python</td><td>Python</td><td>JavaScript/TypeScript</td></tr><tr><td>Development speed</td><td>Fast</td><td>Very fast</td><td>Depends on complexity</td></tr><tr><td>Interaction model</td><td>Component callbacks</td><td>Script reruns and state</td><td>React state and events</td></tr><tr><td>UI customization</td><td>Good</td><td>More opinionated</td><td>Extensive</td></tr><tr><td>Plotly integration</td><td>Native</td><td>Supported</td><td>React Plotly.js</td></tr><tr><td>Best use case</td><td>Analytical applications</td><td>Rapid data and AI applications</td><td>Customized SaaS products</td></tr><tr><td>Backend architecture</td><td>Python application</td><td>Python application</td><td>Usually separate API or full-stack services</td></tr></tbody></table></div>
+<p>For your proposed AI Business Analyst project, Streamlit is a practical option for rapid development.</p>
+<p>For your existing Next.js and FastAPI-based SaaS architecture, React Plotly.js can integrate with your existing authentication, navigation, API and application design.</p>
+<div class="ch-part" id="c41-po"><span class="ch-part-label">Part O</span> FastAPI and Next.js Integration</div>
+<h2 id="s41-54"><span class="sec-num">41.54</span> Generate interactive charts from FastAPI</h2>
+<p>Instead of returning a PNG image, your backend can return the entire Plotly figure specification.</p>
+<pre class="code" data-lang="python"><code>from fastapi import FastAPI, Response
+import plotly.express as px
+app = FastAPI()
+@app.get("/analytics/revenue/figure")
+def get_revenue_figure():
+    fig = px.line(
+        df,
+        x="month",
+        y="revenue",
+        markers=True,
+        title="Monthly Revenue"
+    )
+    return Response(
+        content=fig.to_json(),
+        media_type="application/json"
+    )</code></pre>
+<p>The API returns JSON containing the traces and layout necessary to render the interactive chart.</p>
+<h2 id="s41-55"><span class="sec-num">41.55</span> Install Plotly in Next.js</h2>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>npm install react-plotly.js plotly.js</code></pre>
+<p>For TypeScript projects:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>npm install -D @types/react-plotly.js</code></pre>
+<h2 id="s41-56"><span class="sec-num">41.56</span> Render the chart in Next.js</h2>
+<pre class="code" data-lang="python"><code>"use client";
+
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
+
+import type { Figure } from "react-plotly.js";
+
+const Plot = dynamic(
+  () =&gt; import("react-plotly.js"),
+  { ssr: false }
+);
+
+export default function RevenueChart() {
+  const [figure, setFigure] =
+    useState&lt;Figure | null&gt;(null);
+
+  const [error, setError] = useState("");
+
+  useEffect(() =&gt; {
+    const controller = new AbortController();
+
+    async function loadChart() {
+      try {
+        const response = await fetch(
+          "/api/analytics/revenue/figure",
+          { signal: controller.signal }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to load chart");
+        }
+
+        const data = await response.json();
+
+        setFigure(data);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setError("Unable to load chart");
+        }
+      }
+    }
+
+    loadChart();
+
+    return () =&gt; controller.abort();
+  }, []);
+
+  if (error) return &lt;p&gt;{error}&lt;/p&gt;;
+
+  if (!figure) return &lt;p&gt;Loading chart...&lt;/p&gt;;
+
+  return (
+    &lt;Plot
+      data={figure.data}
+      layout={{
+        ...figure.layout,
+        autosize: true
+      }}
+      config={{
+        responsive: true,
+        displaylogo: false
+      }}
+      useResizeHandler={true}
+      style={{
+        width: "100%",
+        height: "400px"
+      }}
+    /&gt;
+  );
+}</code></pre>
+<p>This example assumes that <code>/api/analytics/revenue/figure</code> is routed or proxied to your authenticated backend.</p>
+<p>Disabling server-side rendering for the chart component helps avoid browser-dependent library initialization during Next.js server rendering.</p>
+<h2 id="s41-57"><span class="sec-num">41.57</span> Proposed architecture for your AI platform</h2>
+<p><strong>Next.js Dashboard</strong></p>
+<p>Plotly.js, filters, KPI cards and tables</p>
+<p>Authenticated API requests</p>
+<p><strong>Django SaaS API</strong></p>
+<p>Authentication, RBAC and organization context</p>
+<p><strong>FastAPI Analytics Service</strong></p>
+<p>KPI calculations, AI analysis and Plotly specifications</p>
+<p>Usage records</p>
+<p>Redis</p>
+<p>Analytical cache</p>
+<p>LLM service</p>
+<p>Business insights</p>
+<p>You could also return only aggregated data and render Plotly figures entirely in Next.js. That approach may be preferable when the frontend owns chart design and interaction behaviour.</p>
+<div class="ch-part" id="c41-pp"><span class="ch-part-label">Part P</span> AI-Powered Interactive Chart Generation</div>
+<h2 id="s41-58"><span class="sec-num">41.58</span> How should AI generate Plotly charts?</h2>
+<p>Suppose a user asks:</p>
+<blockquote><p>Compare the monthly token consumption of Ask, Interact and Draft for the last six months.</p></blockquote>
+<p>An AI-powered application should identify the analytical intent and select the necessary tools.</p>
+<pre class="code" data-lang="text"><code>User question
+      ↓
+LLM identifies metric and dimensions
+      ↓
+Approved analytical query
+      ↓
+Verified aggregated results
+      ↓
+LLM selects chart type
+      ↓
+Validated Plotly specification
+      ↓
+Interactive dashboard</code></pre>
+<p>The LLM should not invent chart values.</p>
+<h2 id="s41-59"><span class="sec-num">41.59</span> Structured chart generation request</h2>
+<pre class="code" data-lang="python"><code>from typing import Literal
+from pydantic import (
+    BaseModel,
+    Field,
+    ConfigDict)
+class InteractiveChartRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid"
+    )
+    chart_type: Literal[
+        "line",
+        "bar",
+        "scatter",
+        "pie",
+        "box",
+        "histogram"
+    ]
+    title: str = Field(
+        min_length=1,
+        max_length=120
+    )
+    x: str
+    y: str | None = None
+    color: str | None = None
+    b
+a
+r
+m
+o
+d
+e: L
+i
+t
+e
+r
+a
+l[</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>Example LLM output:</p>
+<pre class="code" data-lang="json"><code>{
+  "chart_type": "line",
+  "title": "Monthly Token Consumption",
+  "x": "month",
+  "y": "total_tokens",
+  "color": "module",
+  "barmode": "group"
+}</code></pre>
+<p>This allows the application to validate the model's intended visualization before rendering.</p>
+<h2 id="s41-60"><span class="sec-num">41.60</span> Implement the Plotly chart-generation engine</h2>
+<pre class="code" data-lang="python"><code>import plotly.express as px
+class InteractiveChartEngine:
+    def generate(self, df, spec):
+        if df.empty:
+            raise ValueError("No data available")
+        if len(df) &gt; 100000:
+            raise ValueError(
+                "Aggregate or sample the data first"
+            )
+        for column in [
+            spec.x,
+            spec.y,
+            spec.color
+        ]:
+            if (
+                column is not None
+                and column not in df.columns
+            ):
+                raise ValueError(
+                    f"Invalid column: {column}"
+                )
+        if spec.chart_type in {
+            "line", "bar",
+            "scatter", "box", "pie"
+        } and spec.y is None:
+            r
+a
+i
+s
+e ValueError(</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>The engine executes an approved set of visualization operations rather than arbitrary LLM-generated Python code.</p>
+<p>A production implementation should also validate measurement types, finite numerical values, time ordering, aggregation semantics, nonnegative pie values and user permissions.</p>
+<h2 id="s41-61"><span class="sec-num">41.61</span> Where should visualization logic reside?</h2>
+<div class="tbl"><table><thead><tr><th>Responsibility</th><th>Component</th></tr></thead><tbody><tr><td>Understand user intent</td><td>LLM</td></tr><tr><td>Validate analytical request</td><td>Pydantic and application rules</td></tr><tr><td>Retrieve business information</td><td>SQL or approved API</td></tr><tr><td>Calculate KPIs</td><td>Python or SQL</td></tr><tr><td>Choose visualization type</td><td>Rules or LLM</td></tr><tr><td>Validate chart arguments</td><td>Visualization service</td></tr><tr><td>Render chart</td><td>Plotly</td></tr><tr><td>Explain findings</td><td>LLM</td></tr><tr><td>Enforce access control</td><td>Backend</td></tr></tbody></table></div>
+<p>This separation makes the analytical application more reliable, testable and secure.</p>
+<div class="ch-part" id="c41-pq"><span class="ch-part-label">Part Q</span> Practical Project — Interactive Executive MIS Dashboard</div>
+<p>The following dashboard combines global filtering, KPI calculations, interactive charts, cross-filtering and automated analytical summaries.</p>
+<h3>Executive MIS Analytics</h3>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Revenue</th><th>Profit</th></tr></thead><tbody><tr><td>West </td><td class="num">₹14L</td><td>₹-2L</td></tr><tr><td>South </td><td class="num">₹12L</td><td>₹3L</td></tr><tr><td>North </td><td class="num">₹9L</td><td>₹3L</td></tr></tbody></table></div>
+<p>Select a region in the table to filter the dashboard.</p>
+<p>Revenue fell by 30% while expenses increased by ₹1 lakh. Profit declined by 80%. West is the largest contributor to the revenue shortfall.</p>
+<p>Reset filtersFunctional educational dashboard using synthetic data and deterministic summaries, not an actual deployed Plotly application.</p>
+<h2 id="s41-62"><span class="sec-num">41.62</span> Features demonstrated by this project</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Implementation</th></tr></thead><tbody><tr><td>Global filters</td><td>Period and region selection</td></tr><tr><td>Dynamic KPI cards</td><td>Recalculate filtered metrics</td></tr><tr><td>Multiple chart modes</td><td>Financial, targets and profitability</td></tr><tr><td>Cross-filtering</td><td>Select a region in the data table</td></tr><tr><td>Conditional visualization</td><td>Highlight negative profitability</td></tr><tr><td>Target tracking</td><td>Actual revenue relative to sales target</td></tr><tr><td>Automated insights</td><td>Summarize verified findings</td></tr><tr><td>State management</td><td>Maintain selected filters</td></tr><tr><td>Reset functionality</td><td>Restore default dashboard state</td></tr></tbody></table></div>
+<p>This would be an excellent component of your proposed AI Business Analyst portfolio project.</p>
+<div class="ch-part" id="c41-pr"><span class="ch-part-label">Part R</span> Important Interview Questions and Answers</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q41-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is Plotly?</span></summary><div class="ans"><p>A visualization library for creating interactive charts and analytical visualizations.</p></div></details>
+<details class="qa" id="q41-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is Plotly.js?</span></summary><div class="ans"><p>A JavaScript library responsible for rendering Plotly visualizations.</p></div></details>
+<details class="qa" id="q41-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is Plotly Express?</span></summary><div class="ans"><p>A high-level Python interface for quickly creating interactive figures.</p></div></details>
+<details class="qa" id="q41-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What are Graph Objects?</span></summary><div class="ans"><p>Lower-level Python objects for defining and customizing Plotly figures.</p></div></details>
+<details class="qa" id="q41-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is a trace?</span></summary><div class="ans"><p>An individual graphical data series within a figure.</p></div></details>
+<details class="qa" id="q41-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is layout?</span></summary><div class="ans"><p>Figure-level configuration for titles, axes, legends and styling.</p></div></details>
+<details class="qa" id="q41-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What are frames?</span></summary><div class="ans"><p>Optional animation states within a Plotly figure.</p></div></details>
+<details class="qa" id="q41-8" data-level="Intermediate"><summary><span class="q-num">Q8</span><span class="q-text">Matplotlib vs Plotly?</span></summary><div class="ans"><p>Matplotlib provides extensive general-purpose plotting; Plotly emphasizes browser-based interactivity.</p></div></details>
+<details class="qa" id="q41-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is hover data?</span></summary><div class="ans"><p>Additional information displayed when inspecting chart observations.</p></div></details>
+<details class="qa" id="q41-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is <code>customdata</code>?</span></summary><div class="ans"><p>Additional trace-level information available to hover and interaction events.</p></div></details>
+<details class="qa" id="q41-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is a treemap?</span></summary><div class="ans"><p>Hierarchical data represented through nested rectangles.</p></div></details>
+<details class="qa" id="q41-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is a sunburst chart?</span></summary><div class="ans"><p>Hierarchical information represented through concentric rings.</p></div></details>
+<details class="qa" id="q41-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is a Sankey diagram?</span></summary><div class="ans"><p>A visualization of flows where connection width represents magnitude.</p></div></details>
+<details class="qa" id="q41-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is a waterfall chart?</span></summary><div class="ans"><p>Sequential contributions leading to a cumulative total.</p></div></details>
+<details class="qa" id="q41-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is a candlestick chart?</span></summary><div class="ans"><p>A chart representing open, high, low and close values.</p></div></details>
+<details class="qa" id="q41-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is WebGL?</span></summary><div class="ans"><p>A browser graphics API supporting hardware-accelerated rendering.</p></div></details>
+<details class="qa" id="q41-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is Scattergl?</span></summary><div class="ans"><p>Plotly's WebGL-based scatter trace.</p></div></details>
+<details class="qa" id="q41-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is Kaleido?</span></summary><div class="ans"><p>A utility used for exporting Plotly visualizations to static images.</p></div></details>
+<details class="qa" id="q41-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is Dash?</span></summary><div class="ans"><p>A Python framework for interactive analytical web applications.</p></div></details>
+<details class="qa" id="q41-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is a Dash callback?</span></summary><div class="ans"><p>A function triggered by component input changes that updates output properties.</p></div></details>
+<details class="qa" id="q41-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">Input vs State in Dash?</span></summary><div class="ans"><p>Input triggers callback execution; State supplies additional values without triggering execution.</p></div></details>
+<details class="qa" id="q41-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is cross-filtering?</span></summary><div class="ans"><p>Using selections in one visualization to filter other dashboard components.</p></div></details>
+<details class="qa" id="q41-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is <code>uirevision</code>?</span></summary><div class="ans"><p>A figure property used to help preserve user interaction state across updates.</p></div></details>
+<details class="qa" id="q41-24" data-level="Scenario-based"><summary><span class="q-num">Q24</span><span class="q-text">How do you integrate Plotly with FastAPI?</span></summary><div class="ans"><p>Serialize figure specifications to JSON or return aggregated analytical data.</p></div></details>
+<details class="qa" id="q41-25" data-level="Scenario-based"><summary><span class="q-num">Q25</span><span class="q-text">How do you integrate Plotly with Next.js?</span></summary><div class="ans"><p>Render Plotly figures using a browser-compatible React integration.</p></div></details>
+<details class="qa" id="q41-26" data-level="Scenario-based"><summary><span class="q-num">Q26</span><span class="q-text">How do you optimize large charts?</span></summary><div class="ans"><p>Aggregate, filter, downsample, cache and use suitable rendering technologies.</p></div></details>
+<details class="qa" id="q41-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">Can LLMs generate interactive charts?</span></summary><div class="ans"><p>Yes, through structured chart specifications and approved analytical tools.</p></div></details>
+<details class="qa" id="q41-28" data-level="Scenario-based"><summary><span class="q-num">Q28</span><span class="q-text">How do you secure AI-generated visualizations?</span></summary><div class="ans"><p>Validate chart types, fields, aggregation, permissions and returned data.</p></div></details>
+<div class="ch-part" id="c41-ps"><span class="ch-part-label">Part S</span> Scenario-Based Interview Questions</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q41-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Management wants a dashboard that updates every 30 seconds</span></summary><div class="ans"><p>I would first determine the required data freshness and expected workload.</p><p>For a simple Python dashboard, I could use Dash interval callbacks. For an existing React application, I could use periodic API requests or SSE-based updates.</p><p>I would aggregate data on the server, cache frequently requested metrics and preserve chart interaction state where possible.</p></div></details>
+<details class="qa" id="q41-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your Plotly chart contains one million observations and loads slowly</span></summary><div class="ans"><p>I would identify whether the bottleneck is database execution, JSON serialization, network transfer or browser rendering.</p><p>I would avoid transferring unnecessary raw data, introduce server-side aggregation or representative downsampling and use WebGL for appropriate scatter visualizations.</p></div></details>
+<details class="qa" id="q41-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">How would you develop conversational analytics with interactive charts?</span></summary><div class="ans"><p>I would use an LLM to identify analytical intent and generate a structured analytical request.</p><p>Python or SQL would calculate the requested metrics, after which the LLM could select an approved visualization type.</p><p>A validated Plotly specification would then be rendered in the dashboard, accompanied by an explanation grounded in the actual results.</p></div></details>
+<details class="qa" id="q41-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Users lose their selected zoom whenever new data arrives</span></summary><div class="ans"><p>I would investigate how the frontend updates the figure.</p><p>I would preserve stable trace identities and use an appropriate <code>uirevision</code> configuration. For more complex workflows, I would explicitly maintain selected filters and axis ranges in application state.</p></div></details>
+<details class="qa" id="q41-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">How would you generate PDF reports from an interactive dashboard?</span></summary><div class="ans"><p>I would reuse the same verified analytical dataset and figure specifications.</p><p>Kaleido could generate static PNG, SVG or PDF representations of Plotly figures. These visualizations could then be combined with KPI tables and AI-generated summaries using a report-generation service.</p></div></details>
+<details class="qa" id="q41-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Your AI-generated chart displays unauthorized customer information</span></summary><div class="ans"><p>I would investigate backend authorization and data filtering.</p><p>The application should enforce tenant isolation before generating the chart, because even information hidden from the visible visualization may remain accessible in the figure JSON, hover fields or browser state.</p></div></details>
+<details class="qa" id="q41-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">Should you use Dash or Next.js for a production AI product?</span></summary><div class="ans"><p>Dash is suitable for Python-focused analytical applications and internal business tools.</p><p>Next.js provides more control when developing a customized SaaS application with complex authentication, navigation, workflows and frontend requirements.</p><p>I would choose based on existing infrastructure, product requirements, development resources and expected scale.</p></div></details>
+<div class="ch-part" id="c41-pt"><span class="ch-part-label">Part T</span> Application to Your Professional Experience</div>
+<div class="tbl"><table><thead><tr><th>Your project</th><th>Plotly application</th></tr></thead><tbody><tr><td>LLM usage dashboard</td><td>Interactive hourly and monthly usage trends</td></tr><tr><td>Ask, Interact and Draft</td><td>Module-wise consumption comparisons</td></tr><tr><td>Token quota monitoring</td><td>Progress indicators and usage gauges</td></tr><tr><td>Billing system</td><td>MRR, ARR and revenue dashboards</td></tr><tr><td>Judicial data ingestion</td><td>Sankey processing-flow visualization</td></tr><tr><td>Court master data</td><td>Treemaps and hierarchical exploration</td></tr><tr><td>OCR benchmarks</td><td>Box plots and latency distributions</td></tr><tr><td>Nemotron extraction</td><td>Accuracy, cost and throughput analytics</td></tr><tr><td>Batch processing</td><td>Live operational status visualization</td></tr><tr><td>OpenSearch synchronization</td><td>Indexed and pending document trends</td></tr><tr><td>Contract lifecycle management</td><td>Funnel and approval-performance charts</td></tr><tr><td>Litigation management</td><td>Court-wise and case-status dashboards</td></tr><tr><td>OfflineLM</td><td>Interactive local model benchmarks</td></tr><tr><td>AI Business Analyst</td><td>Conversational chart generation</td></tr></tbody></table></div>
+<h3>Interview-ready explanation</h3>
+<blockquote class="sample"><p>I understand how to build interactive analytical visualizations using Plotly Express and Graph Objects, including time-series charts, statistical distributions, hierarchical charts and business KPI indicators.</p><p>I can integrate interactive visualizations with Python-based analytics and FastAPI services, and render them in Next.js applications.</p><p>For AI-powered dashboards, I would use an LLM to interpret natural-language analytical requirements and generate validated chart specifications while keeping business calculations deterministic.</p><p>I also consider performance optimization, server-side aggregation, cross-filtering, caching, authorization and efficient dashboard state management.</p></blockquote>
+<p>When presenting your experience, distinguish the features you have already implemented from those you have designed or studied.</p>
+<h2 id="s41-rev"><span class="sec-num">★</span> Revision Cheat Sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Requirement</th><th>Plotly function or technique</th></tr></thead><tbody><tr><td>Line chart</td><td><code>px.line()</code></td></tr><tr><td>Bar chart</td><td><code>px.bar()</code></td></tr><tr><td>Scatter plot</td><td><code>px.scatter()</code></td></tr><tr><td>Histogram</td><td><code>px.histogram()</code></td></tr><tr><td>Box plot</td><td><code>px.box()</code></td></tr><tr><td>Violin plot</td><td><code>px.violin()</code></td></tr><tr><td>Donut chart</td><td><code>px.pie(hole=0.5)</code></td></tr><tr><td>Heatmap</td><td><code>px.imshow()</code></td></tr><tr><td>Treemap</td><td><code>px.treemap()</code></td></tr><tr><td>Sunburst</td><td><code>px.sunburst()</code></td></tr><tr><td>Funnel</td><td><code>px.funnel()</code></td></tr><tr><td>Waterfall</td><td><code>go.Waterfall()</code></td></tr><tr><td>Sankey diagram</td><td><code>go.Sankey()</code></td></tr><tr><td>KPI indicator</td><td><code>go.Indicator()</code></td></tr><tr><td>Financial candlestick</td><td><code>go.Candlestick()</code></td></tr><tr><td>Large scatter plot</td><td><code>go.Scattergl()</code></td></tr><tr><td>Multiple charts</td><td><code>make_subplots()</code></td></tr><tr><td>Hover customization</td><td><code>hovertemplate</code></td></tr><tr><td>Dropdown controls</td><td><code>updatemenus</code></td></tr><tr><td>Time-range explorer</td><td><code>rangeslider</code></td></tr><tr><td>Animated chart</td><td><code>animation_frame</code></td></tr><tr><td>Export HTML</td><td><code>fig.write_html()</code></td></tr><tr><td>Export static image</td><td><code>fig.write_image()</code></td></tr><tr><td>API serialization</td><td><code>fig.to_json()</code></td></tr><tr><td>Dashboard framework</td><td>Dash</td></tr><tr><td>Dashboard interaction</td><td>Callbacks</td></tr><tr><td>Preserve interaction state</td><td><code>uirevision</code></td></tr><tr><td>AI chart generation</td><td>Pydantic and approved visualization tools</td></tr></tbody></table></div>
+<p>Official references: <a href="https://plotly.com/python/">Plotly Python documentation</a>, <a href="https://dash.plotly.com/">Dash documentation</a> and <a href="https://plotly.com/python/performance/">Plotly performance optimization</a>.</p>
+<p>All business datasets and visual demonstrations in this lesson are illustrative. The code snippets have not been independently executed here. The proposed integrations require production-specific authentication, validation, dependency configuration and testing.</p>

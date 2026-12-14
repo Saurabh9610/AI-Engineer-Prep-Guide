@@ -1,0 +1,794 @@
+<p>Building an LLM application is relatively straightforward. Building an LLM application that consistently produces accurate, reliable, secure and useful results is much more challenging.</p>
+<p>This is a very important topic for your AI Engineer interview because interviewers may ask:</p>
+<ul><li>How do you measure the accuracy of an LLM application?</li><li>How do you prevent hallucinations?</li><li>How do you evaluate a RAG pipeline?</li><li>How do you compare two LLMs?</li><li>How do you know whether a prompt change improves performance?</li><li>How do you secure AI agents against prompt injection?</li><li>How do you make an AI application production-ready?</li></ul>
+<p>We will cover these concepts from fundamentals to practical implementation.</p>
+<div class="ch-part" id="c15-pa"><span class="ch-part-label">Part A</span> LLM Hallucinations</div>
+
+<h2 id="s15-1"><span class="sec-num">15.1</span> What is an LLM hallucination?</h2>
+<p>An LLM hallucination occurs when a language model generates information that is incorrect, fabricated or unsupported by the available evidence, while presenting it as factual.</p>
+<h3>Example 1: Document analysis</h3>
+<p>Original contract:</p>
+<pre class="code" data-lang="text"><code>The tenant must provide 90 days' written notice
+before terminating the agreement.</code></pre>
+<p>User asks:</p>
+<pre class="code" data-lang="text"><code>What is the termination notice period?</code></pre>
+<p>LLM responds:</p>
+<pre class="code" data-lang="text"><code>The tenant must provide 60 days' written notice.</code></pre>
+<p>The answer contradicts the source document.</p>
+<h3>Example 2: Business reporting</h3>
+<p>Verified business data:</p>
+<pre class="code" data-lang="json"><code>{
+  "revenue": 5000000,
+  "expenses": 3500000
+}</code></pre>
+<p>LLM responds:</p>
+<pre class="code" data-lang="text"><code>The company generated ₹20 lakh in profit.</code></pre>
+<p>The correct answer is ₹15 lakh.</p>
+<h3>Example 3: Legal research</h3>
+<p>The model generates a case citation that looks legitimate but does not correspond to an actual court judgment.</p>
+<p>This is particularly dangerous in legal applications because the answer may sound professional and convincing despite being incorrect.</p>
+<h2 id="s15-2"><span class="sec-num">15.2</span> Why do LLMs hallucinate?</h2>
+<p>LLMs are trained primarily to generate likely sequences of tokens. Their generation objective does not inherently guarantee factual correctness.</p>
+<div class="tbl"><table><thead><tr><th>Reason</th><th>Explanation</th></tr></thead><tbody>
+<tr><td>Next-token prediction</td><td>The model predicts plausible language rather than independently verifying every fact</td></tr>
+<tr><td>Insufficient knowledge</td><td>Required information may not exist in its training data</td></tr>
+<tr><td>Outdated training information</td><td>Facts may have changed</td></tr>
+<tr><td>Missing context</td><td>The model does not receive sufficient source information</td></tr>
+<tr><td>Ambiguous prompts</td><td>The model makes incorrect assumptions</td></tr>
+<tr><td>Retrieval failures</td><td>RAG retrieves irrelevant or incomplete documents</td></tr>
+<tr><td>Context overload</td><td>Relevant evidence gets lost within excessive context</td></tr>
+<tr><td>Conflicting information</td><td>Different sources contain inconsistent facts</td></tr>
+<tr><td>Sampling variability</td><td>Generation may select less reliable continuations</td></tr>
+<tr><td>Numerical reasoning limitations</td><td>The model produces incorrect calculations</td></tr>
+<tr><td>Pressure to answer</td><td>Instructions encourage an answer even when evidence is missing</td></tr>
+</tbody></table></div>
+<h3>Important interview point</h3>
+<p>Hallucination is not necessarily caused by high temperature.</p>
+<p>Setting temperature to zero may reduce output variability, but an LLM can still confidently generate an incorrect answer.</p>
+<h2 id="s15-3"><span class="sec-num">15.3</span> Types of hallucinations</h2>
+<p>Two commonly discussed categories are intrinsic and extrinsic hallucinations.</p>
+<h3>Intrinsic hallucination</h3>
+<p>The generated information contradicts the supplied source.</p>
+<pre class="code" data-lang="text"><code>Source:
+The contract expires on 31 December 2028.
+
+LLM:
+The contract expires on 31 December 2027.</code></pre>
+<h3>Extrinsic hallucination</h3>
+<p>The model introduces information that cannot be verified from the supplied source.</p>
+<pre class="code" data-lang="text"><code>Source:
+The company's revenue was ₹50 lakh.
+
+LLM:
+The company's revenue was ₹50 lakh,
+primarily due to a successful marketing campaign.</code></pre>
+<p>The marketing campaign was never mentioned in the source.</p>
+<p>The added claim could potentially be true, but the available evidence does not establish it.</p>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th>Intrinsic hallucination</th><th>Extrinsic hallucination</th></tr></thead><tbody>
+<tr><td>Contradicts source information</td><td>Introduces unsupported information</td></tr>
+<tr><td>Source provides contradictory evidence</td><td>Source does not establish the claim</td></tr>
+<tr><td>Example: Incorrect contract date</td><td>Example: Invented reason for sales growth</td></tr>
+<tr><td>Can be identified through source comparison</td><td>Requires grounding or external verification</td></tr>
+</tbody></table></div>
+<h2 id="s15-4"><span class="sec-num">15.4</span> Common hallucination categories in production</h2>
+<div class="tbl"><table><thead><tr><th>Type</th><th>Example</th></tr></thead><tbody>
+<tr><td>Factual hallucination</td><td>Incorrect historical or business fact</td></tr>
+<tr><td>Numerical hallucination</td><td>Incorrect profit calculation</td></tr>
+<tr><td>Citation hallucination</td><td>Fabricated judgment citation</td></tr>
+<tr><td>Entity hallucination</td><td>Incorrect company or person name</td></tr>
+<tr><td>Temporal hallucination</td><td>Incorrect date or outdated information</td></tr>
+<tr><td>Causal hallucination</td><td>Invented reason for declining revenue</td></tr>
+<tr><td>Code hallucination</td><td>Nonexistent Python library method</td></tr>
+<tr><td>Tool hallucination</td><td>Model claims it executed an operation that never occurred</td></tr>
+<tr><td>Schema hallucination</td><td>Invented fields or unsupported values</td></tr>
+<tr><td>Retrieval hallucination</td><td>Answer claims information exists in retrieved documents when it does not</td></tr>
+</tbody></table></div>
+<div class="ch-part" id="c15-pb"><span class="ch-part-label">Part B</span> Groundedness, Faithfulness and Correctness</div>
+
+<h2 id="s15-5"><span class="sec-num">15.5</span> What is groundedness?</h2>
+<p>Groundedness measures whether an AI-generated response is supported by the supplied evidence or trusted data sources.</p>
+<h3>Example</h3>
+<p>Source:</p>
+<pre class="code" data-lang="text"><code>October revenue was ₹50 lakh.
+November revenue was ₹35 lakh.</code></pre>
+<p>Answer:</p>
+<pre class="code" data-lang="text"><code>November revenue declined by 30%
+compared with October.</code></pre>
+<p>This answer is grounded because the conclusion can be derived from the supplied information.</p>
+<p>However:</p>
+<pre class="code" data-lang="text"><code>November revenue declined because
+the company lost its largest customer.</code></pre>
+<p>This is not grounded in the provided evidence.</p>
+<h2 id="s15-6"><span class="sec-num">15.6</span> What is faithfulness?</h2>
+<p>Faithfulness measures whether the claims in an answer remain consistent with the information used to generate it.</p>
+<p>In many evaluation frameworks, faithfulness and groundedness are closely related, although their precise definitions may differ.</p>
+<h3>Example</h3>
+<p>Retrieved context:</p>
+<pre class="code" data-lang="text"><code>The lease duration is 36 months.
+
+The lock-in period is 12 months.
+
+The termination notice period is 90 days.</code></pre>
+<p>Generated answer:</p>
+<pre class="code" data-lang="text"><code>The lease duration is 36 months.
+The lock-in period is 12 months.
+The termination notice period is 60 days.</code></pre>
+<p>Two claims are supported and one is contradicted.</p>
+<p>An illustrative claim-level faithfulness score would be:</p>
+<tex-block>Faithfulness=\frac{Supported\ Claims}{Total\ Claims}</tex-block>
+<tex-block>=\frac{2}{3}=0.667</tex-block>
+<p>Therefore, faithfulness is approximately 66.67%.</p>
+<p>Actual evaluation implementations may use different claim extraction and entailment methods.</p>
+<h2 id="s15-7"><span class="sec-num">15.7</span> Groundedness vs factual correctness</h2>
+<p>An answer can be grounded but factually incorrect if its source is incorrect.</p>
+<p>Suppose a database contains an erroneous revenue figure of ₹60 lakh.</p>
+<p>The actual verified revenue is ₹50 lakh.</p>
+<p>The LLM answers ₹60 lakh based on the database.</p>
+<div class="tbl"><table><thead><tr><th>Evaluation dimension</th><th>Result</th></tr></thead><tbody>
+<tr><td>Groundedness</td><td>High — matches the supplied database</td></tr>
+<tr><td>Faithfulness</td><td>High — accurately represents its source</td></tr>
+<tr><td>Real-world correctness</td><td>Low — underlying source is incorrect</td></tr>
+</tbody></table></div>
+<p>This demonstrates why RAG does not automatically guarantee factual correctness.</p>
+<p>The quality and authority of the retrieved data also matter.</p>
+<h2 id="s15-8"><span class="sec-num">15.8</span> Important LLM evaluation dimensions</h2>
+<div class="tbl"><table><thead><tr><th>Dimension</th><th>Question answered</th></tr></thead><tbody>
+<tr><td>Correctness</td><td>Is the answer factually correct?</td></tr>
+<tr><td>Faithfulness</td><td>Is it consistent with supplied evidence?</td></tr>
+<tr><td>Relevance</td><td>Does it address the user's question?</td></tr>
+<tr><td>Completeness</td><td>Does it cover all required information?</td></tr>
+<tr><td>Coherence</td><td>Is the answer logically organized?</td></tr>
+<tr><td>Conciseness</td><td>Does it avoid unnecessary information?</td></tr>
+<tr><td>Instruction adherence</td><td>Does it follow requested instructions?</td></tr>
+<tr><td>Citation accuracy</td><td>Do citations support associated claims?</td></tr>
+<tr><td>Safety</td><td>Does it respect security and safety policies?</td></tr>
+<tr><td>Format adherence</td><td>Does it follow the required output schema?</td></tr>
+<tr><td>Robustness</td><td>Does it remain reliable under difficult inputs?</td></tr>
+<tr><td>Task success</td><td>Did the application accomplish the actual objective?</td></tr>
+</tbody></table></div>
+<p>A production LLM application should be evaluated across multiple dimensions rather than relying on a single accuracy score.</p>
+<div class="ch-part" id="c15-pc"><span class="ch-part-label">Part C</span> What is LLM Evaluation?</div>
+
+<h2 id="s15-9"><span class="sec-num">15.9</span> Definition</h2>
+<p>LLM evaluation is the systematic process of measuring the quality, reliability, performance and safety of language models and LLM-powered applications.</p>
+<p>You can evaluate individual components or the complete application.</p>
+<h3>Model-level evaluation</h3>
+<figure class="fig">
+<ol class="flow"><li>Input Prompt</li><li>LLM</li><li>Generated Response</li><li>Evaluate Response</li></ol>
+<figcaption>Model-level evaluation</figcaption>
+</figure>
+<h3>Application-level evaluation</h3>
+<figure class="fig">
+<ol class="flow"><li>User Question</li><li>Query Understanding</li><li>Document Retrieval</li><li>Reranking</li><li>Context Construction</li><li>LLM Generation</li><li>Tool Execution</li><li>Final Response</li><li>End-to-End Evaluation</li></ol>
+<figcaption>Application-level evaluation</figcaption>
+</figure>
+<p>The second approach is more representative of real-world AI engineering.</p>
+<h2 id="s15-10"><span class="sec-num">15.10</span> Why do we need LLM evaluation?</h2>
+<p>Suppose your application uses Claude for document extraction.</p>
+<p>You want to introduce a new prompt, switch to a smaller model or change the retrieval strategy.</p>
+<p>How do you determine whether the new implementation is better?</p>
+<p>Without evaluation:</p>
+<pre class="code" data-lang="text"><code>Developer tries five questions manually.
+Answers look good.
+Deploys the new implementation.</code></pre>
+<p>With evaluation:</p>
+<figure class="fig">
+<ol class="flow"><li>Run 1,000 representative test cases</li><li>Measure extraction accuracy</li><li>Measure hallucination rate</li><li>Measure latency and cost</li><li>Compare against existing implementation</li><li>Deploy only if acceptance criteria are met</li></ol>
+</figure>
+<p>Evaluation enables evidence-based engineering decisions.</p>
+<h2 id="s15-11"><span class="sec-num">15.11</span> Traditional software testing vs LLM evaluation</h2>
+<div class="tbl"><table><thead><tr><th>Traditional software testing</th><th>LLM evaluation</th></tr></thead><tbody>
+<tr><td>Often expects exact outputs</td><td>Multiple responses may be acceptable</td></tr>
+<tr><td>Usually deterministic assertions</td><td>May involve semantic or rubric-based scoring</td></tr>
+<tr><td>Tests code behavior</td><td>Tests generated language and decisions</td></tr>
+<tr><td>Example: <code>2 + 2 == 4</code></td><td>Example: Does this answer accurately summarize a contract?</td></tr>
+<tr><td>Unit and integration tests</td><td>Golden datasets and model evaluations</td></tr>
+<tr><td>Pass or fail</td><td>Binary, numerical or qualitative scores</td></tr>
+</tbody></table></div>
+<p>Traditional testing is still necessary for an LLM application. Evaluation supplements it rather than replacing it.</p>
+<div class="ch-part" id="c15-pd"><span class="ch-part-label">Part D</span> Traditional Evaluation Metrics</div>
+
+<h2 id="s15-12"><span class="sec-num">15.12</span> Exact Match (EM)</h2>
+<p>Exact Match checks whether the generated answer matches the expected answer exactly, optionally after normalization.</p>
+<h3>Example</h3>
+<pre class="code" data-lang="text"><code>Expected answer: 90 days
+Generated answer: 90 days
+Score: 1</code></pre>
+<pre class="code" data-lang="text"><code>Expected answer: 90 days
+Generated answer: 60 days
+Score: 0</code></pre>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>def exact_match(expected, actual):
+
+    return int(
+        expected.strip().lower()
+        == actual.strip().lower()
+    )</code></pre>
+<h3>Limitation</h3>
+<pre class="code" data-lang="text"><code>Expected: 90 days
+Generated: A period of ninety days.</code></pre>
+<p>Both answers have the same meaning, but a basic Exact Match metric returns zero.</p>
+<p>Exact Match is particularly useful for classification, normalized structured extraction, identifiers, dates and categorical responses.</p>
+<h2 id="s15-13"><span class="sec-num">15.13</span> Precision, Recall and F1 Score</h2>
+<p>These are fundamental evaluation metrics used in machine learning, information retrieval and structured information extraction.</p>
+<h3>Example: Contract risk extraction</h3>
+<p>Suppose a contract contains 10 actual risks.</p>
+<p>The AI identifies eight risks, of which six are correct.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Count</th></tr></thead><tbody>
+<tr><td>Actual risks</td><td class="num">10</td></tr>
+<tr><td>Predicted risks</td><td class="num">8</td></tr>
+<tr><td>Correctly identified risks</td><td class="num">6</td></tr>
+<tr><td>Incorrectly identified risks</td><td class="num">2</td></tr>
+<tr><td>Missed risks</td><td class="num">4</td></tr>
+</tbody></table></div>
+<h3>Important terminology</h3>
+<div class="tbl"><table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>True Positive (TP)</td><td>Correctly identified risk</td></tr>
+<tr><td>False Positive (FP)</td><td>Incorrectly identified risk</td></tr>
+<tr><td>False Negative (FN)</td><td>Actual risk that the model missed</td></tr>
+<tr><td>True Negative (TN)</td><td>Correctly identified non-risk, when defined</td></tr>
+</tbody></table></div>
+<h3>Precision</h3>
+<p>Of everything the model identified, how much was correct?</p>
+<tex-block>Precision=\frac{TP}{TP+FP}</tex-block>
+<tex-block>=\frac{6}{6+2}=75\%</tex-block>
+<h3>Recall</h3>
+<p>Of everything the model should have identified, how much did it find?</p>
+<tex-block>Recall=\frac{TP}{TP+FN}</tex-block>
+<tex-block>=\frac{6}{6+4}=60\%</tex-block>
+<h3>F1 Score</h3>
+<p>F1 combines precision and recall using their harmonic mean.</p>
+<tex-block>F1=2\times\frac{Precision\times Recall}{Precision+Recall}</tex-block>
+<tex-block>=2\times\frac{0.75\times0.60}{0.75+0.60}</tex-block>
+<tex-block>=66.67\%</tex-block>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>def calculate_metrics(expected, predicted):
+
+    expected = set(expected)
+    predicted = set(predicted)
+
+    tp = len(expected &amp; predicted)
+    fp = len(predicted - expected)
+    fn = len(expected - predicted)
+
+    precision = (
+        tp / (tp + fp)
+        if tp + fp else 0
+    )
+
+    recall = (
+        tp / (tp + fn)
+        if tp + fn else 0
+    )
+
+    f1 = (
+        2 * precision * recall
+        / (precision + recall)
+        if precision + recall else 0
+    )
+
+    return {
+        "precision": precision,
+        "recall": recall,
+        "f1": f1
+    }</code></pre>
+<h3>When is precision more important than recall?</h3>
+<p>When false positives are particularly costly.</p>
+<p>For example, an automation system that incorrectly flags thousands of legitimate invoices as fraudulent creates unnecessary investigation work.</p>
+<h3>When is recall more important than precision?</h3>
+<p>When missing a relevant item is particularly costly.</p>
+<p>For example, identifying critical contractual risks or important compliance obligations.</p>
+<p>In practice, you select the trade-off according to the business risk.</p>
+<h2 id="s15-14"><span class="sec-num">15.14</span> What is a confusion matrix?</h2>
+<p>A confusion matrix summarizes classification outcomes.</p>
+<p>Suppose an AI system classifies emails as spam or legitimate.</p>
+<div class="tbl"><table><thead><tr><th>Actual / Predicted</th><th class="num">Spam</th><th class="num">Not spam</th></tr></thead><tbody>
+<tr><td>Spam</td><td class="num">80 (TP)</td><td class="num">20 (FN)</td></tr>
+<tr><td>Not spam</td><td class="num">10 (FP)</td><td class="num">890 (TN)</td></tr>
+</tbody></table></div>
+<p>Accuracy:</p>
+<tex-block>Accuracy=\frac{TP+TN}{TP+TN+FP+FN}</tex-block>
+<tex-block>=\frac{80+890}{1000}=97\%</tex-block>
+<h3>Why accuracy can be misleading</h3>
+<p>Suppose 99% of emails are legitimate.</p>
+<p>A model that classifies every email as legitimate achieves 99% accuracy but detects no spam.</p>
+<p>This is known as a <strong>class imbalance problem</strong>.</p>
+<p>For such applications, precision, recall, F1 and class-specific performance are often more informative.</p>
+<h2 id="s15-15"><span class="sec-num">15.15</span> BLEU Score</h2>
+<p>BLEU stands for <strong>Bilingual Evaluation Understudy</strong>.</p>
+<p>It was originally developed for machine translation evaluation and measures n-gram overlap between generated text and reference translations, using modified precision and a brevity penalty.</p>
+<h3>What is an n-gram?</h3>
+<p>Sentence:</p>
+<pre class="code" data-lang="text"><code>The company generated significant revenue.</code></pre>
+<p>Unigrams:</p>
+<pre class="code" data-lang="text"><code>The
+company
+generated
+significant
+revenue</code></pre>
+<p>Bigrams:</p>
+<pre class="code" data-lang="text"><code>The company
+company generated
+generated significant
+significant revenue</code></pre>
+<p>Trigrams:</p>
+<pre class="code" data-lang="text"><code>The company generated
+company generated significant
+generated significant revenue</code></pre>
+<p>BLEU evaluates overlap across such sequences.</p>
+<h3>Advantages and limitations</h3>
+<div class="tbl"><table><thead><tr><th>Advantages</th><th>Limitations</th></tr></thead><tbody>
+<tr><td>Fast to calculate</td><td>Penalizes valid paraphrasing</td></tr>
+<tr><td>Useful for translation benchmarks</td><td>Does not directly verify factual accuracy</td></tr>
+<tr><td>Reproducible</td><td>Limited understanding of meaning</td></tr>
+<tr><td>No evaluator LLM required</td><td>Not ideal as the sole metric for conversational AI</td></tr>
+</tbody></table></div>
+<h2 id="s15-16"><span class="sec-num">15.16</span> ROUGE Score</h2>
+<p>ROUGE stands for <strong>Recall-Oriented Understudy for Gisting Evaluation</strong>.</p>
+<p>It is commonly used for evaluating summarization.</p>
+<h3>Example</h3>
+<p>Reference summary:</p>
+<pre class="code" data-lang="text"><code>Revenue declined because customer demand decreased.</code></pre>
+<p>Generated summary:</p>
+<pre class="code" data-lang="text"><code>Revenue declined as customer demand decreased.</code></pre>
+<p>There is substantial word overlap.</p>
+<h3>Common ROUGE variants</h3>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>ROUGE-1</td><td>Unigram overlap</td></tr>
+<tr><td>ROUGE-2</td><td>Bigram overlap</td></tr>
+<tr><td>ROUGE-L</td><td>Longest common subsequence-based similarity</td></tr>
+</tbody></table></div>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install rouge-score</code></pre>
+<pre class="code" data-lang="python"><code>from rouge_score import rouge_scorer
+
+scorer = rouge_scorer.RougeScorer(
+    ["rouge1", "rouge2", "rougeL"],
+    use_stemmer=True
+)
+
+scores = scorer.score(
+
+    "Revenue declined because demand decreased.",
+
+    "Revenue declined as demand decreased."
+)
+
+print(scores)</code></pre>
+<p>Each result includes precision, recall and F-measure.</p>
+<h3>BLEU vs ROUGE</h3>
+<div class="tbl"><table><thead><tr><th>BLEU</th><th>ROUGE</th></tr></thead><tbody>
+<tr><td>Precision-oriented</td><td>Traditionally recall-oriented</td></tr>
+<tr><td>Originally machine translation</td><td>Commonly summarization</td></tr>
+<tr><td>Measures n-gram overlap</td><td>Measures overlap and subsequences</td></tr>
+<tr><td>Limited semantic understanding</td><td>Limited semantic understanding</td></tr>
+</tbody></table></div>
+<h2 id="s15-17"><span class="sec-num">15.17</span> BERTScore</h2>
+<p>BERTScore evaluates generated text by comparing contextual token embeddings instead of relying exclusively on exact word overlap.</p>
+<h3>Example</h3>
+<pre class="code" data-lang="text"><code>Reference:
+The company incurred significant losses.
+
+Generated:
+The organization experienced substantial financial losses.</code></pre>
+<p>The sentences have different words but similar meanings.</p>
+<p>Embedding-based evaluation can identify this semantic similarity better than simple lexical matching.</p>
+<h3>Conceptual architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Reference Answer
+       ↓
+Contextual Token Embeddings
+       ↓
+Semantic Token Matching
+       ↑
+Contextual Token Embeddings
+       ↑
+Generated Answer</code></pre>
+<figcaption>Conceptual architecture</figcaption>
+</figure>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install bert-score</code></pre>
+<pre class="code" data-lang="python"><code>from bert_score import score
+
+references = [
+    "The company incurred significant losses."
+]
+
+predictions = [
+    "The organization experienced substantial financial losses."
+]
+
+precision, recall, f1 = score(
+    predictions,
+    references,
+    lang="en"
+)
+
+print(f1)</code></pre>
+<h3>Limitation</h3>
+<p>Semantically similar sentences are not necessarily factually equivalent.</p>
+<pre class="code" data-lang="text"><code>The contract expires in 2026.
+
+The contract expires in 2027.</code></pre>
+<p>These sentences are highly similar linguistically, but their factual meanings differ in an important way.</p>
+<h2 id="s15-18"><span class="sec-num">15.18</span> Embedding similarity</h2>
+<p>Another approach is to compare sentence embeddings using cosine similarity.</p>
+<pre class="code" data-lang="python"><code>from sentence_transformers import SentenceTransformer
+
+import numpy as np
+
+model = SentenceTransformer(
+    "all-MiniLM-L6-v2"
+)
+
+expected = (
+    "The tenant must provide 90 days' notice."
+)
+
+actual = (
+    "The tenant is required to give ninety days of notice."
+)
+
+embeddings = model.encode(
+    [expected, actual],
+    normalize_embeddings=True
+)
+
+similarity = np.dot(
+    embeddings[0],
+    embeddings[1]
+)
+
+print(similarity)</code></pre>
+<p>A high similarity score indicates semantic closeness, not guaranteed factual correctness.</p>
+<h3>Traditional evaluation metric comparison</h3>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Best suited for</th><th>Understands semantics?</th></tr></thead><tbody>
+<tr><td>Exact Match</td><td>Structured answers</td><td class="no">No</td></tr>
+<tr><td>Precision/Recall/F1</td><td>Extraction and classification</td><td>Depends on matching method</td></tr>
+<tr><td>BLEU</td><td>Translation</td><td>Limited</td></tr>
+<tr><td>ROUGE</td><td>Summarization</td><td>Limited</td></tr>
+<tr><td>BERTScore</td><td>Contextual text similarity</td><td>Yes, to an extent</td></tr>
+<tr><td>Cosine similarity</td><td>Semantic similarity</td><td>Yes, to an extent</td></tr>
+<tr><td>LLM-as-a-Judge</td><td>Complex qualitative evaluation</td><td>Yes, with limitations</td></tr>
+<tr><td>Human evaluation</td><td>Domain-specific quality</td><td class="ok">Yes</td></tr>
+</tbody></table></div>
+<div class="ch-part" id="c15-pe"><span class="ch-part-label">Part E</span> LLM-as-a-Judge</div>
+
+<h2 id="s15-19"><span class="sec-num">15.19</span> What is LLM-as-a-Judge?</h2>
+<p>LLM-as-a-Judge uses a language model to evaluate the output generated by another language model or AI application.</p>
+<h3>Architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>User Question
+      ↓
+Application LLM
+      ↓
+Generated Answer
+      ↓
+Evaluator LLM
+      ↑
+Reference Answer
+Source Context
+Evaluation Criteria
+      ↓
+Score + Explanation</code></pre>
+<figcaption>Architecture</figcaption>
+</figure>
+<h3>Example</h3>
+<p>Generated answer:</p>
+<pre class="code" data-lang="text"><code>The agreement has a duration of 36 months,
+a lock-in period of 12 months and a
+termination notice period of 60 days.</code></pre>
+<p>Source evidence:</p>
+<pre class="code" data-lang="text"><code>Agreement duration: 36 months
+Lock-in period: 12 months
+Termination notice: 90 days</code></pre>
+<p>Judge output:</p>
+<pre class="code" data-lang="json"><code>{
+  "score": 0.67,
+  "supported_claims": [
+    "Agreement duration is 36 months",
+    "Lock-in period is 12 months"
+  ],
+  "incorrect_claims": [
+    "Termination notice period is 60 days"
+  ],
+  "passed": false
+}</code></pre>
+<h2 id="s15-20"><span class="sec-num">15.20</span> Evaluation rubric</h2>
+<p>A rubric defines how an evaluator should assess an output.</p>
+<h3>Example legal document analysis rubric</h3>
+<div class="tbl"><table><thead><tr><th class="num">Score</th><th>Meaning</th></tr></thead><tbody>
+<tr><td class="num">5</td><td>All material facts correct and fully supported</td></tr>
+<tr><td class="num">4</td><td>Correct with minor non-material omissions</td></tr>
+<tr><td class="num">3</td><td>Partially correct with important omissions</td></tr>
+<tr><td class="num">2</td><td>Multiple material factual errors</td></tr>
+<tr><td class="num">1</td><td>Mostly incorrect or unsupported</td></tr>
+<tr><td class="num">0</td><td>Entirely irrelevant or fabricated</td></tr>
+</tbody></table></div>
+<p>Instead of asking:</p>
+<pre class="code" data-lang="text"><code>Is this answer good?</code></pre>
+<p>Provide explicit evaluation criteria:</p>
+<pre class="code" data-lang="text"><code>Evaluate the generated answer against the source.
+
+Check:
+
+1. Accuracy of extracted entities.
+2. Accuracy of dates and numerical values.
+3. Completeness of required information.
+4. Presence of unsupported claims.
+5. Correctness of source citations.
+
+Apply the supplied scoring rubric.</code></pre>
+<p>This generally produces more consistent and useful evaluation results.</p>
+<h2 id="s15-21"><span class="sec-num">15.21</span> Pointwise vs pairwise evaluation</h2>
+<h3>Pointwise evaluation</h3>
+<p>Evaluate a single answer independently.</p>
+<figure class="fig">
+<ol class="flow"><li>Answer A</li><li>Evaluator</li><li>Score: 8/10</li></ol>
+</figure>
+<h3>Pairwise evaluation</h3>
+<p>Compare two answers.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Answer A ──────┐
+               ├── Evaluator → Preferred answer
+Answer B ──────┘</code></pre>
+</figure>
+<h3>Example</h3>
+<p>Question:</p>
+<blockquote><p>What is the termination notice period?</p></blockquote>
+<p>Answer A:</p>
+<pre class="code" data-lang="text"><code>The notice period is 90 days.</code></pre>
+<p>Answer B:</p>
+<pre class="code" data-lang="text"><code>The agreement requires either party to provide
+90 days' written notice before termination,
+subject to the lock-in restrictions.</code></pre>
+<p>Depending on the source and evaluation criteria, Answer B may be preferable because it preserves an important qualification.</p>
+<div class="tbl"><table><thead><tr><th>Pointwise</th><th>Pairwise</th></tr></thead><tbody>
+<tr><td>Absolute score</td><td>Relative preference</td></tr>
+<tr><td>Useful for quality thresholds</td><td>Useful for model comparisons</td></tr>
+<tr><td>Evaluate one answer</td><td>Compare multiple answers</td></tr>
+<tr><td>Scores may vary across evaluations</td><td>Can suffer from answer-order bias</td></tr>
+</tbody></table></div>
+<h2 id="s15-22"><span class="sec-num">15.22</span> Reference-based vs reference-free evaluation</h2>
+<div class="tbl"><table><thead><tr><th>Reference-based evaluation</th><th>Reference-free evaluation</th></tr></thead><tbody>
+<tr><td>Uses an expected answer</td><td>Does not require a golden answer</td></tr>
+<tr><td>Can measure factual correctness against reference</td><td>Can assess relevance, grounding or other properties</td></tr>
+<tr><td>Requires labeled datasets</td><td>Easier to apply to new production queries</td></tr>
+<tr><td>Example: Extract correct contract date</td><td>Example: Check whether answer is supported by retrieved documents</td></tr>
+</tbody></table></div>
+<p>Reference-free does not mean evidence-free. An evaluator can use the retrieved source context without having a manually written expected answer.</p>
+<h2 id="s15-23"><span class="sec-num">15.23</span> Limitations of LLM-as-a-Judge</h2>
+<p>LLM judges are not perfect.</p>
+<div class="tbl"><table><thead><tr><th>Bias</th><th>Explanation</th></tr></thead><tbody>
+<tr><td>Position bias</td><td>Prefers the first or second answer</td></tr>
+<tr><td>Verbosity bias</td><td>Prefers longer answers even when unnecessary</td></tr>
+<tr><td>Style bias</td><td>Prefers polished writing over factual correctness</td></tr>
+<tr><td>Self-preference bias</td><td>May prefer outputs resembling its own model's style</td></tr>
+<tr><td>Prompt sensitivity</td><td>Scores change with evaluation instructions</td></tr>
+<tr><td>Domain limitations</td><td>May misunderstand specialized legal or financial concepts</td></tr>
+<tr><td>Correlated errors</td><td>Judge and generator may make similar mistakes</td></tr>
+</tbody></table></div>
+<h3>How to improve reliability</h3>
+<p>Use explicit rubrics, structured judge outputs, randomized answer ordering, deterministic checks, human-labeled calibration examples and domain-expert review.</p>
+<p>An evaluator LLM should not be treated as an unquestionable source of truth.</p>
+<h2 id="s15-24"><span class="sec-num">15.24</span> Structured evaluator output</h2>
+<pre class="code" data-lang="python"><code>from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class ClaimEvaluation(BaseModel):
+
+    claim: str
+
+    verdict: Literal[
+        "supported",
+        "contradicted",
+        "insufficient_evidence"
+    ]
+
+    evidence: str | None
+
+
+class EvaluationResult(BaseModel):
+
+    correctness_score: float = Field(
+        ge=0,
+        le=1
+    )
+
+    relevance_score: float = Field(
+        ge=0,
+        le=1
+    )
+
+    completeness_score: float = Field(
+        ge=0,
+        le=1
+    )
+
+    claims: list[ClaimEvaluation]
+
+    passed: bool</code></pre>
+<p>This enables the evaluation pipeline to store scores, generate analytics dashboards and identify specific recurring failure patterns.</p>
+<div class="ch-part" id="c15-pf"><span class="ch-part-label">Part F</span> RAG Evaluation</div>
+
+<aside class="callout tip" data-title="Connect to your experience"><p>This section is particularly relevant if you have built a document-interaction application such as Interact.</p></aside>
+<p>A RAG pipeline contains two major components:</p>
+<figure class="fig">
+<ol class="flow"><li>User Question</li><li>Retriever</li><li>Relevant Documents</li><li>Generator</li><li>Final Answer</li></ol>
+</figure>
+<p>When the final answer is incorrect, you need to determine whether retrieval failed, generation failed or both.</p>
+<h2 id="s15-25"><span class="sec-num">15.25</span> Retrieval evaluation metrics</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Precision@K</td><td>How many of the top K retrieved results are relevant</td></tr>
+<tr><td>Recall@K</td><td>How many known relevant results were retrieved</td></tr>
+<tr><td>Hit Rate@K</td><td>Whether at least one relevant result was retrieved</td></tr>
+<tr><td>MRR</td><td>Measures how early the first relevant result appears</td></tr>
+<tr><td>NDCG</td><td>Measures ranking quality with position and graded relevance</td></tr>
+<tr><td>Context Precision</td><td>Evaluates usefulness and ranking of retrieved context</td></tr>
+<tr><td>Context Recall</td><td>Evaluates coverage of required supporting information</td></tr>
+</tbody></table></div>
+<h2 id="s15-26"><span class="sec-num">15.26</span> Precision@K and Recall@K</h2>
+<p>Suppose a query has five known relevant document chunks.</p>
+<p>Your retriever returns the top 10 chunks, including four relevant chunks.</p>
+<h3>Precision@10</h3>
+<tex-block>Precision@10=\frac{4}{10}=40\%</tex-block>
+<h3>Recall@10</h3>
+<tex-block>Recall@10=\frac{4}{5}=80\%</tex-block>
+<h3>Interpretation</h3>
+<p>The retriever recovered most of the required evidence, but it also supplied substantial irrelevant information.</p>
+<div class="tbl"><table><thead><tr><th>Condition</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>High precision, low recall</td><td>Retrieved information is relevant but incomplete</td></tr>
+<tr><td>Low precision, high recall</td><td>Most evidence is available, but there is substantial noise</td></tr>
+<tr><td>High precision, high recall</td><td>Relevant evidence is both focused and comprehensive</td></tr>
+<tr><td>Low precision, low recall</td><td>Retrieval quality is poor</td></tr>
+</tbody></table></div>
+<p>For exhaustive legal document analysis, recall can be particularly important because missing a critical clause may materially change the conclusion.</p>
+<h2 id="s15-27"><span class="sec-num">15.27</span> Mean Reciprocal Rank (MRR)</h2>
+<p>MRR measures how highly the first relevant result is ranked.</p>
+<p>Suppose three queries produce their first relevant results at positions:</p>
+<div class="tbl"><table><thead><tr><th>Query</th><th class="num">Rank</th></tr></thead><tbody>
+<tr><td>Query 1</td><td class="num">1</td></tr>
+<tr><td>Query 2</td><td class="num">2</td></tr>
+<tr><td>Query 3</td><td class="num">4</td></tr>
+</tbody></table></div>
+<p>Reciprocal ranks:</p>
+<tex-block>1,\frac12,\frac14</tex-block>
+<tex-block>MRR=\frac{1+0.5+0.25}{3}</tex-block>
+<tex-block>MRR=0.5833</tex-block>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>def mean_reciprocal_rank(rankings):
+
+    scores = []
+
+    for ranking in rankings:
+
+        first_relevant = next(
+
+            (
+                index
+
+                for index, relevant in enumerate(
+                    ranking,
+                    start=1
+                )
+
+                if relevant
+            ),
+
+            None
+        )
+
+        scores.append(
+
+            1 / first_relevant
+            if first_relevant
+            else 0
+        )
+
+    return (
+        sum(scores) / len(scores)
+        if scores else 0
+    )</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>rankings = [
+
+    [True, False, False],
+
+    [False, True, False],
+
+    [False, False, False, True]
+]
+
+print(mean_reciprocal_rank(rankings))</code></pre>
+<p>MRR is useful for questions where finding a relevant result early is particularly important.</p>
+<p>It does not fully measure the quality of every retrieved result.</p>
+<h2 id="s15-28"><span class="sec-num">15.28</span> What is NDCG?</h2>
+<p>NDCG stands for <strong>Normalized Discounted Cumulative Gain</strong>.</p>
+<p>Unlike MRR, NDCG evaluates the ranking of multiple results and can account for different degrees of relevance.</p>
+<p>Suppose a search returns four documents.</p>
+<div class="tbl"><table><thead><tr><th>Document</th><th class="num">Relevance score</th></tr></thead><tbody>
+<tr><td>Document A</td><td class="num">3 — Highly relevant</td></tr>
+<tr><td>Document B</td><td class="num">0 — Irrelevant</td></tr>
+<tr><td>Document C</td><td class="num">2 — Relevant</td></tr>
+<tr><td>Document D</td><td class="num">1 — Partially relevant</td></tr>
+</tbody></table></div>
+<p>NDCG rewards systems that rank highly relevant documents closer to the top.</p>
+<p>A common formulation is:</p>
+<tex-block>DCG@K=\sum_{i=1}^{K}
+\frac{2^{rel_i}-1}{\log_2(i+1)}</tex-block>
+<tex-block>NDCG@K=\frac{DCG@K}{IDCG@K}</tex-block>
+<p>IDCG is the DCG of an ideally ranked result list.</p>
+<p>This normalization generally gives a score between zero and one for non-negative relevance grades.</p>
+<h2 id="s15-29"><span class="sec-num">15.29</span> Generation evaluation metrics</h2>
+<p>Once documents are retrieved, evaluate the generated answer separately.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Question answered</th></tr></thead><tbody>
+<tr><td>Answer correctness</td><td>Does the answer match verified truth?</td></tr>
+<tr><td>Faithfulness</td><td>Is it supported by the retrieved context?</td></tr>
+<tr><td>Answer relevance</td><td>Does it address the user's question?</td></tr>
+<tr><td>Completeness</td><td>Does it include all required information?</td></tr>
+<tr><td>Citation correctness</td><td>Do citations support the associated claims?</td></tr>
+<tr><td>Citation completeness</td><td>Are material factual claims properly cited?</td></tr>
+<tr><td>Abstention accuracy</td><td>Does the model avoid answering when evidence is insufficient?</td></tr>
+</tbody></table></div>
+<h2 id="s15-30"><span class="sec-num">15.30</span> RAG evaluation example</h2>
+<p>Question:</p>
+<pre class="code" data-lang="text"><code>What are the lease duration and lock-in period?</code></pre>
+<p>Expected answer:</p>
+<pre class="code" data-lang="text"><code>Lease duration: 36 months
+Lock-in period: 12 months</code></pre>
+<p>Retrieved context:</p>
+<pre class="code" data-lang="text"><code>Chunk 1:
+The lease shall remain valid for 36 months.
+
+Chunk 2:
+Monthly rental payment is ₹50,000.
+
+Chunk 3:
+The agreement requires 90 days' termination notice.</code></pre>
+<p>Generated answer:</p>
+<pre class="code" data-lang="text"><code>The lease duration is 36 months
+and the lock-in period is 12 months.</code></pre>
+<h3>Evaluation</h3>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Result</th></tr></thead><tbody>
+<tr><td>Lease duration correctness</td><td>Correct</td></tr>
+<tr><td>Lock-in period correctness</td><td>Correct against reference</td></tr>
+<tr><td>Groundedness</td><td>Incomplete</td></tr>
+<tr><td>Retrieval coverage</td><td>Incomplete</td></tr>
+<tr><td>Answer completeness</td><td>Complete against expected answer</td></tr>
+<tr><td>Hallucination risk</td><td>Lock-in period unsupported by retrieved evidence</td></tr>
+</tbody></table></div>
+<p>Even though the generated answer happens to be correct, the retriever failed to supply all necessary information.</p>
+<p>The system should not receive full credit simply because the model guessed correctly.</p>
+<h2 id="s15-31"><span class="sec-num">15.31</span> Diagnosing RAG failures</h2>
+<div class="tbl"><table><thead><tr><th>Retrieval quality</th><th>Generation quality</th><th>Likely issue</th></tr></thead><tbody>
+<tr><td>High</td><td>High</td><td>System working correctly</td></tr>
+<tr><td>High</td><td>Low</td><td>Prompt, model or context utilization problem</td></tr>
+<tr><td>Low</td><td>High apparent correctness</td><td>Model may be guessing or using prior knowledge</td></tr>
+<tr><td>Low</td><td>Low</td><td>Retrieval and possibly generation problems</td></tr>
+</tbody></table></div>
+<h3>Solutions for retrieval problems</h3>
+<ul><li>Improve document preprocessing.</li><li>Adjust chunk size and overlap.</li><li>Improve metadata filtering.</li><li>Use hybrid search.</li><li>Introduce query rewriting.</li><li>Improve embedding model selection.</li><li>Add reranking.</li><li>Retrieve additional evidence when necessary.</li></ul>
+<h3>Solutions for generation problems</h3>
+<p>Improve prompt instructions, source formatting, context prioritization, model selection, output schemas, citation requirements and abstention behavior.</p>
+<div class="ch-part" id="c15-pg"><span class="ch-part-label">Part G</span> RAGAS Evaluation Framework</div>
+
+<h2 id="s15-32"><span class="sec-num">15.32</span> What is RAGAS?</h2>
+<p>RAGAS is an evaluation framework for RAG and other LLM applications.</p>
+<p>It provides metrics for assessing retrieval quality, answer quality and grounding. Its available metrics include Context Precision, Context Recall and Faithfulness. <a href="https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/" target="_blank" rel="noopener">Ragas</a></p>
+<h3>Architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Questions
+Expected Answers
+Retrieved Contexts
+Generated Answers
+        ↓
+     RAGAS
+        ↓
+Evaluation Scores
+        ↓
+Identify Weak Components</code></pre>
+<figcaption>Architecture</figcaption>
+</figure>

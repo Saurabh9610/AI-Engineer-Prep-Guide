@@ -1,0 +1,227 @@
+[
+ {
+  "term": "AI-assisted coding",
+  "aliases": [],
+  "def": "AI-assisted coding is the use of artificial intelligence to support software development activities throughout the software development lifecycle.",
+  "ref": "s14-1",
+  "cs": false
+ },
+ {
+  "term": "Coding agent",
+  "aliases": [],
+  "def": "Coding agent: AI system that executes development objectives.",
+  "ref": "s14-6",
+  "cs": false
+ },
+ {
+  "term": "Vibe coding",
+  "aliases": [],
+  "def": "Vibe coding generally refers to a development approach in which a person describes desired functionality in natural language and relies heavily on AI to generate and modify the implementation, often without examining every line of code.",
+  "ref": "s14-3",
+  "cs": false
+ },
+ {
+  "term": "FIM",
+  "aliases": [],
+  "def": "FIM: Generate code between existing prefix and suffix.",
+  "ref": "s14-7",
+  "cs": true
+ },
+ {
+  "term": "Codebase indexing",
+  "aliases": [],
+  "def": "Codebase indexing organizes repository information so relevant code can be located efficiently.",
+  "ref": "s14-9",
+  "cs": false
+ },
+ {
+  "term": "Abstract Syntax Tree",
+  "aliases": [
+   "AST"
+  ],
+  "def": "AST stands for Abstract Syntax Tree.",
+  "ref": "s14-10",
+  "cs": false
+ },
+ {
+  "term": "Tree-sitter",
+  "aliases": [],
+  "def": "Tree-sitter is a parsing system that can produce and incrementally update syntax trees for supported programming languages.",
+  "ref": "s14-12",
+  "cs": false
+ },
+ {
+  "term": "Language Server Protocol",
+  "aliases": [
+   "LSP"
+  ],
+  "def": "LSP stands for Language Server Protocol.",
+  "ref": "s14-13",
+  "cs": false
+ },
+ {
+  "term": "Repository map",
+  "aliases": [],
+  "def": "Repository map: Compact representation of repository structure.",
+  "ref": "s14-14",
+  "cs": false
+ },
+ {
+  "term": "Specification-driven development",
+  "aliases": [],
+  "def": "Specification-driven development begins with a clear description of required behavior, technical constraints and acceptance criteria before implementation.",
+  "ref": "s14-15",
+  "cs": false
+ },
+ {
+  "term": "Software Development Life Cycle",
+  "aliases": [
+   "SDLC"
+  ],
+  "def": "Software Development Life Cycle, commonly abbreviated SDLC.",
+  "ref": "s14-16",
+  "cs": false
+ },
+ {
+  "term": "Acceptance criteria",
+  "aliases": [],
+  "def": "Acceptance criteria define the conditions that must be satisfied before a feature is considered complete.",
+  "ref": "s14-17",
+  "cs": false
+ },
+ {
+  "term": "AGENTS.md",
+  "aliases": [],
+  "def": "AGENTS.md is a repository guidance file supported by coding agents such as Codex. It provides persistent project instructions, coding conventions and development procedures.",
+  "ref": "s14-18",
+  "cs": false
+ },
+ {
+  "term": "CLAUDE.md",
+  "aliases": [],
+  "def": "CLAUDE.md: Claude Code project instructions.",
+  "ref": "s14-20",
+  "cs": false
+ },
+ {
+  "term": "Skill",
+  "aliases": [],
+  "def": "Skill: Reusable development procedure.",
+  "ref": "s14-60",
+  "cs": false
+ },
+ {
+  "term": "Hook",
+  "aliases": [],
+  "def": "A hook is a configured action that executes when a particular event occurs.",
+  "ref": "s14-37",
+  "cs": false
+ },
+ {
+  "term": "Debugging",
+  "aliases": [],
+  "def": "Debugging is the systematic process of identifying, understanding and correcting software defects.",
+  "ref": "s14-21",
+  "cs": false
+ },
+ {
+  "term": "Refactoring",
+  "aliases": [],
+  "def": "Refactoring improves the internal structure of code while preserving its intended external behavior.",
+  "ref": "s14-24",
+  "cs": false
+ },
+ {
+  "term": "Optimization",
+  "aliases": [],
+  "def": "Optimization: Improve resource efficiency.",
+  "ref": "s14-25",
+  "cs": false
+ },
+ {
+  "term": "Test-Driven Development",
+  "aliases": [
+   "TDD"
+  ],
+  "def": "TDD involves writing tests before implementing functionality.",
+  "ref": "s14-31",
+  "cs": false
+ },
+ {
+  "term": "Unit test",
+  "aliases": [],
+  "def": "Unit test: Test an individual component.",
+  "ref": "s14-60",
+  "cs": false
+ },
+ {
+  "term": "Integration test",
+  "aliases": [],
+  "def": "Integration test: Test interacting components.",
+  "ref": "s14-60",
+  "cs": false
+ },
+ {
+  "term": "Regression test",
+  "aliases": [],
+  "def": "Regression test: Prevent previously fixed defects.",
+  "ref": "s14-60",
+  "cs": false
+ },
+ {
+  "term": "Mocking",
+  "aliases": [],
+  "def": "Mocking: Substitute external dependencies during testing.",
+  "ref": "s14-32",
+  "cs": false
+ },
+ {
+  "term": "Static analysis",
+  "aliases": [],
+  "def": "Static analysis: Analyze code without executing it.",
+  "ref": "s14-60",
+  "cs": false
+ },
+ {
+  "term": "Linting",
+  "aliases": [],
+  "def": "Linting: Identify code quality problems.",
+  "ref": "s14-60",
+  "cs": false
+ },
+ {
+  "term": "CI/CD",
+  "aliases": [],
+  "def": "CI/CD stands for Continuous Integration and Continuous Delivery or Deployment.",
+  "ref": "s14-44",
+  "cs": false
+ },
+ {
+  "term": "Git worktree",
+  "aliases": [],
+  "def": "Git worktree: Separate working directory for a repository.",
+  "ref": "s14-60",
+  "cs": false
+ },
+ {
+  "term": "Sandbox",
+  "aliases": [],
+  "def": "Sandbox: Restricted execution environment.",
+  "ref": "s14-60",
+  "cs": false
+ },
+ {
+  "term": "Dependency hallucination",
+  "aliases": [],
+  "def": "Dependency hallucination: Model invents or misidentifies a dependency.",
+  "ref": "s14-42",
+  "cs": false
+ },
+ {
+  "term": "DORA metrics",
+  "aliases": [],
+  "def": "DORA metrics are widely used indicators of software delivery performance.",
+  "ref": "s14-56",
+  "cs": false
+ }
+]

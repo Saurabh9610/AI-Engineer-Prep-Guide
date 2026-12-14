@@ -1,0 +1,182 @@
+[
+ {
+  "name": "Apache Kafka",
+  "desc": "Distributed event streaming platform.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "RabbitMQ",
+  "desc": "Message broker implementing AMQP.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "Amazon SQS",
+  "desc": "AWS-managed message queuing service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Redis",
+  "desc": "In-memory data store used for caching, queues and streams.",
+  "cat": "Datastore"
+ },
+ {
+  "name": "Redis Streams",
+  "desc": "Redis append-only log data type with consumer groups.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "Amazon S3",
+  "desc": "AWS object storage service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon ECS",
+  "desc": "AWS container orchestration service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon Textract",
+  "desc": "AWS service for extracting text, tables and forms from documents.",
+  "cat": "OCR / documents"
+ },
+ {
+  "name": "Amazon Bedrock",
+  "desc": "AWS service providing access to foundation models.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Apache Parquet",
+  "desc": "Columnar file format for analytics.",
+  "cat": "File format"
+ },
+ {
+  "name": "OpenSearch",
+  "desc": "Distributed search and analytics engine.",
+  "cat": "Search"
+ },
+ {
+  "name": "PostgreSQL",
+  "desc": "Open-source relational database.",
+  "cat": "Database"
+ },
+ {
+  "name": "pgvector",
+  "desc": "PostgreSQL extension for vector similarity search.",
+  "cat": "Vector search"
+ },
+ {
+  "name": "FAISS",
+  "desc": "Vector similarity search library (Meta).",
+  "cat": "Vector search"
+ },
+ {
+  "name": "pandas",
+  "desc": "Python data analysis library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework for building APIs.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Pydantic",
+  "desc": "Python data validation library based on type hints.",
+  "cat": "Python library"
+ },
+ {
+  "name": "OpenPyXL",
+  "desc": "Python library for reading and writing Excel .xlsx files.",
+  "cat": "Python library"
+ },
+ {
+  "name": "PyMuPDF",
+  "desc": "Python PDF processing library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "pdfplumber",
+  "desc": "Python library for extracting text and tables from PDFs.",
+  "cat": "Python library"
+ },
+ {
+  "name": "pypdf",
+  "desc": "Pure-Python PDF library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Tesseract",
+  "desc": "Open-source OCR engine.",
+  "cat": "OCR / documents"
+ },
+ {
+  "name": "pytesseract",
+  "desc": "Python wrapper for the Tesseract OCR engine.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Docling",
+  "desc": "Document parsing library.",
+  "cat": "OCR / documents"
+ },
+ {
+  "name": "Unstructured",
+  "desc": "Library for parsing and preprocessing documents.",
+  "cat": "OCR / documents"
+ },
+ {
+  "name": "python-docx",
+  "desc": "Python library for Word .docx files.",
+  "cat": "Python library"
+ },
+ {
+  "name": "ReportLab",
+  "desc": "Python library for generating PDF documents.",
+  "cat": "Python library"
+ },
+ {
+  "name": "WeasyPrint",
+  "desc": "HTML-to-PDF rendering library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Jinja2",
+  "desc": "Python templating engine.",
+  "cat": "Python library"
+ },
+ {
+  "name": "PyYAML",
+  "desc": "YAML parser for Python.",
+  "cat": "Python library"
+ },
+ {
+  "name": "boto3",
+  "desc": "AWS SDK for Python.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Celery",
+  "desc": "Distributed task queue for Python.",
+  "cat": "Task queue"
+ },
+ {
+  "name": "APScheduler",
+  "desc": "In-process job scheduling library for Python.",
+  "cat": "Scheduling"
+ },
+ {
+  "name": "Protocol Buffers",
+  "desc": "Binary serialization format used by gRPC.",
+  "cat": "API protocol"
+ },
+ {
+  "name": "Docker",
+  "desc": "Container platform.",
+  "cat": "Infrastructure"
+ },
+ {
+  "name": "Anthropic Claude",
+  "desc": "Large language model family from Anthropic.",
+  "cat": "LLM"
+ }
+]

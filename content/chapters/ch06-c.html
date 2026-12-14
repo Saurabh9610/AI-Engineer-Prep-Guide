@@ -1,0 +1,921 @@
+<div class="ch-part" id="c6-pm"><span class="ch-part-label">Part M</span> AWS Bedrock Knowledge Bases</div>
+
+<h2 id="s6-48"><span class="sec-num">6.48</span> What is AWS Bedrock Knowledge Bases?</h2>
+
+<aside class="callout key">
+<p><strong>Amazon Bedrock Knowledge Bases</strong> provides managed capabilities for connecting data sources to retrieval-augmented generation applications.</p>
+</aside>
+
+<p>AWS offers retrieval operations and combined retrieval-generation operations, along with configuration options for filtering and reranking. <a class="src" href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html" target="_blank" rel="noopener">Source: AWS Documentation</a></p>
+
+<p>A typical architecture is:</p>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>Amazon S3</li>
+    <li>Bedrock Knowledge Base</li>
+    <li>Document Processing</li>
+    <li>Embedding Model</li>
+    <li>Vector Store</li>
+    <li>Retrieval API</li>
+    <li>Application LLM</li>
+  </ol>
+  <figcaption>A typical Amazon Bedrock Knowledge Bases architecture</figcaption>
+</figure>
+
+<h2 id="s6-49"><span class="sec-num">6.49</span> Retrieve vs RetrieveAndGenerate</h2>
+
+<aside class="callout tip" data-title="Connect to your experience">
+<p>These are two operations you should be particularly comfortable explaining, since your document interaction work is built on Bedrock Knowledge Bases.</p>
+</aside>
+
+<div class="tbl"><table>
+<thead><tr><th>Feature</th><th>Retrieve</th><th>RetrieveAndGenerate</th></tr></thead>
+<tbody>
+<tr><td>Retrieves relevant chunks</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Generates final answer</td><td>No</td><td>Yes</td></tr>
+<tr><td>Generation model controlled by your application</td><td>Yes</td><td>Managed through API configuration</td></tr>
+<tr><td>Custom generation workflow</td><td>Flexible</td><td>More integrated</td></tr>
+<tr><td>Supports custom application logic</td><td>Extensive</td><td>Depends on available configuration</td></tr>
+<tr><td>Citation handling</td><td>Application maps retrieved sources</td><td>Can return generated citation information</td></tr>
+</tbody>
+</table></div>
+
+<p>The separate <code>Retrieve</code> operation allows applications to customize the generation stage instead of relying entirely on the combined RAG operation. <a class="src" href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html" target="_blank" rel="noopener">Source: AWS Documentation</a></p>
+
+<h2 id="s6-50"><span class="sec-num">6.50</span> Python implementation: Retrieve</h2>
+
+<pre class="code" data-lang="python" data-file="bedrock_retrieve.py"><code>import boto3
+import os
+
+client = boto3.client(
+    "bedrock-agent-runtime",
+    region_name="ap-south-1"
+)
+
+response = client.retrieve(
+    knowledgeBaseId=os.environ["INTERACT_KB_ID"],
+    retrievalQuery={
+        "text": (
+            "What is the termination notice period?"
+        )
+    },
+    retrievalConfiguration={
+        "vectorSearchConfiguration": {
+            "numberOfResults": 10
+        }
+    }
+)
+
+results = response.get(
+    "retrievalResults",
+    []
+)
+
+for result in results:
+
+    print({
+        "text": result.get(
+            "content", {}
+        ).get("text"),
+
+        "score": result.get("score"),
+
+        "location": result.get("location"),
+
+        "metadata": result.get("metadata")
+    })</code></pre>
+
+<aside class="callout warn">
+<p>The example assumes a compatible vector-store-based knowledge base, appropriate IAM permissions, and resources configured in the selected AWS region.</p>
+</aside>
+
+<h2 id="s6-51"><span class="sec-num">6.51</span> Metadata filtering in Bedrock</h2>
+
+<p>Suppose the user selects two contracts for comparison.</p>
+
+<p>Instead of retrieving information from the entire knowledge base, restrict retrieval to the selected documents.</p>
+
+<pre class="code" data-lang="python" data-file="bedrock_retrieve_filtered.py"><code>response = client.retrieve(
+    knowledgeBaseId=os.environ["INTERACT_KB_ID"],
+    retrievalQuery={
+        "text": "What is the lock-in period?"
+    },
+    retrievalConfiguration={
+        "vectorSearchConfiguration": {
+            "numberOfResults": 10,
+            "filter": {
+                "in": {
+                    "key": "document_id",
+                    "value": [
+                        "doc_101",
+                        "doc_102"
+                    ]
+                }
+            }
+        }
+    }
+)</code></pre>
+
+<p>This assumes the documents were indexed with a corresponding <code>document_id</code> metadata attribute and that the configured knowledge base supports the filter operation.</p>
+
+<p>Metadata filtering and supported hybrid search options depend on the knowledge base configuration and vector-store capabilities. <a class="src" href="https://docs.aws.amazon.com/bedrock/latest/APIReference/API_KnowledgeBaseVectorSearchConfiguration.html" target="_blank" rel="noopener">Source: AWS API Reference</a></p>
+
+<h3>Why choose Retrieve instead of RetrieveAndGenerate?</h3>
+
+<p>A strong interview answer, based on your existing project, would be:</p>
+
+<blockquote class="sample">
+<p>I use the retrieval operation when I need greater control over prompt construction, model selection, structured output, document filtering, streaming, citation formatting and batch processing.</p>
+<p>Retrieving the context independently allows me to implement application-specific logic for narrative analysis, tabular extraction and cross-document comparison.</p>
+<p>For simpler knowledge-base question-answering applications, the combined retrieval-generation operation can reduce implementation complexity.</p>
+</blockquote>
+
+<div class="ch-part" id="c6-pn"><span class="ch-part-label">Part N</span> RAG Evaluation</div>
+
+<h2 id="s6-52"><span class="sec-num">6.52</span> Why is RAG evaluation different from ordinary LLM evaluation?</h2>
+
+<p>A RAG application has two major components that can fail independently:</p>
+
+<figure class="fig">
+  <ul class="chips"><li>Retrieval</li><li>+</li><li>Generation</li></ul>
+  <figcaption>The two independently failing components of a RAG application</figcaption>
+</figure>
+
+<p>Suppose a user asks:</p>
+
+<blockquote><p>What is the termination notice period?</p></blockquote>
+
+<p>The correct answer is 90 days.</p>
+
+<div class="compare">
+  <div class="card bad">
+    <h4>Retrieval failure</h4>
+    <p>The system retrieves an employment agreement instead of the rental agreement.</p>
+    <p>The LLM answers 30 days based on the incorrect document.</p>
+  </div>
+  <div class="card bad">
+    <h4>Generation failure</h4>
+    <p>The system retrieves the correct passage containing 90 days.</p>
+    <p>The LLM incorrectly answers 60 days.</p>
+  </div>
+</div>
+
+<p>The final answer is wrong in both cases, but the root causes are different.</p>
+
+<aside class="callout remember">
+<p>Retrieval and generation must be evaluated separately.</p>
+</aside>
+
+<h2 id="s6-53"><span class="sec-num">6.53</span> Retrieval evaluation metrics</h2>
+
+<div class="tbl"><table>
+<thead><tr><th>Metric</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Precision@K</td><td>How many retrieved results are relevant</td></tr>
+<tr><td>Recall@K</td><td>How much relevant information was successfully retrieved</td></tr>
+<tr><td>Hit Rate@K</td><td>Whether at least one relevant result appears</td></tr>
+<tr><td>MRR</td><td>Measures the rank of the first relevant result</td></tr>
+<tr><td>NDCG@K</td><td>Evaluates ranking quality using relevance grades</td></tr>
+</tbody>
+</table></div>
+
+<h3>Precision@K</h3>
+
+<p>Suppose your application retrieves five documents. Three are relevant.</p>
+
+<tex-block>\text{Precision@5}=\frac{3}{5}=0.6</tex-block>
+
+<p>Precision is 60%.</p>
+
+<h3>Recall@K</h3>
+
+<p>Suppose seven relevant documents exist, but the application retrieves three.</p>
+
+<tex-block>\text{Recall@5}=\frac{3}{7}\approx 0.4286</tex-block>
+
+<p>Recall is approximately 42.86%.</p>
+
+<h3>Mean Reciprocal Rank (MRR)</h3>
+
+<p>Suppose the first relevant document appears at rank 3.</p>
+
+<tex-block>\text{RR}=\frac{1}{3}\approx 0.3333</tex-block>
+
+<p>For multiple queries:</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Query</th><th class="num">First relevant rank</th><th class="num">Reciprocal rank</th></tr></thead>
+<tbody>
+<tr><td>Query 1</td><td class="num">1</td><td class="num">1</td></tr>
+<tr><td>Query 2</td><td class="num">2</td><td class="num">0.5</td></tr>
+<tr><td>Query 3</td><td class="num">4</td><td class="num">0.25</td></tr>
+</tbody>
+</table></div>
+
+<tex-block>\text{MRR}=\frac{1+0.5+0.25}{3}\approx 0.5833</tex-block>
+
+<p>MRR is useful when finding the first correct answer quickly is important.</p>
+
+<h3>NDCG</h3>
+
+<p>Normalized Discounted Cumulative Gain evaluates ranking quality by rewarding highly relevant results appearing near the top.</p>
+
+<p>Unlike basic binary relevance metrics, NDCG can use graded relevance scores.</p>
+
+<h2 id="s6-54"><span class="sec-num">6.54</span> Generation evaluation metrics</h2>
+
+<div class="tbl"><table>
+<thead><tr><th>Metric</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Answer correctness</td><td>Whether the answer is factually correct</td></tr>
+<tr><td>Faithfulness</td><td>Whether claims are supported by retrieved context</td></tr>
+<tr><td>Answer relevance</td><td>Whether the answer addresses the question</td></tr>
+<tr><td>Completeness</td><td>Whether all required information is included</td></tr>
+<tr><td>Citation correctness</td><td>Whether cited sources support associated claims</td></tr>
+<tr><td>Citation coverage</td><td>Whether important claims have citations</td></tr>
+<tr><td>Hallucination rate</td><td>Frequency of unsupported claims</td></tr>
+<tr><td>Abstention accuracy</td><td>Whether the system appropriately declines unsupported answers</td></tr>
+<tr><td>Structured output validity</td><td>Whether the response satisfies its schema</td></tr>
+</tbody>
+</table></div>
+
+<h3>Faithfulness vs correctness</h3>
+
+<p>Suppose an outdated company policy states:</p>
+
+<pre class="code" data-lang="text"><code>Employees receive 20 paid leaves.</code></pre>
+
+<p>The updated policy states:</p>
+
+<pre class="code" data-lang="text"><code>Employees receive 24 paid leaves.</code></pre>
+
+<p>The RAG system retrieves the outdated policy and answers 20.</p>
+
+<p>The response may be faithful to its retrieved context but incorrect according to the current policy.</p>
+
+<aside class="callout tip">
+<p>Faithfulness and factual correctness are different evaluation dimensions. An answer can be perfectly faithful to the retrieved context and still be wrong.</p>
+</aside>
+
+<h2 id="s6-55"><span class="sec-num">6.55</span> Practical retrieval evaluation in Python</h2>
+
+<pre class="code" data-lang="python" data-file="retrieval_metrics.py"><code>def precision_at_k(
+    retrieved_ids,
+    relevant_ids,
+    k
+):
+
+    top_k = list(
+        dict.fromkeys(retrieved_ids)
+    )[:k]
+
+    if not top_k:
+        return 0.0
+
+    relevant = set(relevant_ids)
+
+    correct = sum(
+        doc_id in relevant
+        for doc_id in top_k
+    )
+
+    return correct / k
+
+
+def recall_at_k(
+    retrieved_ids,
+    relevant_ids,
+    k
+):
+
+    relevant = set(relevant_ids)
+
+    if not relevant:
+        return 0.0
+
+    top_k = set(
+        list(dict.fromkeys(retrieved_ids))[:k]
+    )
+
+    return len(
+        top_k &amp; relevant
+    ) / len(relevant)
+
+
+def reciprocal_rank(
+    retrieved_ids,
+    relevant_ids
+):
+
+    relevant = set(relevant_ids)
+
+    for rank, doc_id in enumerate(
+        retrieved_ids,
+        start=1
+    ):
+
+        if doc_id in relevant:
+            return 1 / rank
+
+    return 0.0</code></pre>
+
+<p>Example:</p>
+
+<pre class="code" data-lang="python" data-file="evaluate.py"><code>retrieved = ["D1", "D2", "D3", "D4", "D5"]
+
+relevant = ["D2", "D3", "D6"]
+
+print(
+    precision_at_k(retrieved, relevant, 5)
+)
+
+print(
+    recall_at_k(retrieved, relevant, 5)
+)
+
+print(
+    reciprocal_rank(retrieved, relevant)
+)</code></pre>
+
+<p>Output:</p>
+
+<pre class="code" data-lang="output"><code>0.4
+0.6666666666666666
+0.5</code></pre>
+
+<aside class="callout note">
+<p>These functions use binary relevance and assume a positive K. A production evaluation suite would explicitly handle invalid parameters and queries without labelled relevant documents.</p>
+</aside>
+
+<h2 id="s6-56"><span class="sec-num">6.56</span> What is RAGAS?</h2>
+
+<p>RAGAS is a framework for evaluating retrieval-augmented generation applications.</p>
+
+<p>Common evaluation dimensions include:</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Metric</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Faithfulness</td><td>Whether generated claims are supported</td></tr>
+<tr><td>Answer relevancy</td><td>Whether the answer addresses the question</td></tr>
+<tr><td>Context precision</td><td>Whether retrieved context is appropriately relevant</td></tr>
+<tr><td>Context recall</td><td>Whether required information is present in context</td></tr>
+</tbody>
+</table></div>
+
+<p>The exact metrics, input requirements and APIs depend on the framework version.</p>
+
+<aside class="callout pro">
+<p>A production evaluation pipeline can combine RAGAS-style metrics, labelled test cases, deterministic validation and human review.</p>
+</aside>
+
+<h2 id="s6-57"><span class="sec-num">6.57</span> How do you evaluate different RAG configurations?</h2>
+
+<p>Prepare an evaluation dataset:</p>
+
+<pre class="code" data-lang="json" data-file="eval_case.json"><code>{
+  "question": "What is the termination notice period?",
+  "expected_answer": "90 days",
+  "relevant_document_ids": [
+    "doc_101"
+  ],
+  "relevant_chunk_ids": [
+    "chunk_101_12"
+  ]
+}</code></pre>
+
+<p>Compare different configurations. The following results are hypothetical:</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Configuration</th><th class="num">Recall@10</th><th class="num">Answer accuracy</th><th class="num">Latency</th></tr></thead>
+<tbody>
+<tr><td>Vector search</td><td class="num">75%</td><td class="num">70%</td><td class="num">1.5 sec</td></tr>
+<tr><td>Hybrid search</td><td class="num">86%</td><td class="num">80%</td><td class="num">1.8 sec</td></tr>
+<tr><td>Hybrid + Reranker</td><td class="num">91%</td><td class="num">88%</td><td class="num">2.4 sec</td></tr>
+<tr><td>Agentic RAG</td><td class="num">95%</td><td class="num">92%</td><td class="num">6.5 sec</td></tr>
+</tbody>
+</table></div>
+
+<p>The optimal configuration depends on business requirements.</p>
+
+<p>A customer support assistant may prioritize latency, while a legal analysis application may prioritize evidence accuracy and completeness.</p>
+
+<div class="ch-part" id="c6-po"><span class="ch-part-label">Part O</span> Scaling RAG to Millions of Documents</div>
+
+<h2 id="s6-58"><span class="sec-num">6.58</span> Vector storage estimation</h2>
+
+<p>Suppose your company has:</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Parameter</th><th class="num">Value</th></tr></thead>
+<tbody>
+<tr><td>Documents</td><td class="num">2 million</td></tr>
+<tr><td>Average chunks per document</td><td class="num">20</td></tr>
+<tr><td>Embedding dimensions</td><td class="num">1,536</td></tr>
+<tr><td>Bytes per dimension</td><td class="num">4</td></tr>
+</tbody>
+</table></div>
+
+<p>Total chunks:</p>
+
+<tex-block>2{,}000{,}000\times 20=40{,}000{,}000</tex-block>
+
+<p>Raw vector storage:</p>
+
+<tex-block>40{,}000{,}000\times 1536\times 4=245{,}760{,}000{,}000\ \text{bytes}</tex-block>
+
+<p>Approximately <strong>245.76 GB</strong> of raw vector data.</p>
+
+<p>This excludes:</p>
+
+<ul>
+<li>Text content.</li>
+<li>Metadata.</li>
+<li>Vector index structures.</li>
+<li>Replication.</li>
+<li>Backups.</li>
+<li>Database overhead.</li>
+</ul>
+
+<h3>Python calculator</h3>
+
+<pre class="code" data-lang="python" data-file="vector_storage.py"><code>def estimate_vector_storage(
+    documents,
+    chunks_per_document,
+    dimensions,
+    bytes_per_dimension=4
+):
+
+    total_chunks = (
+        documents * chunks_per_document
+    )
+
+    storage_bytes = (
+        total_chunks
+        * dimensions
+        * bytes_per_dimension
+    )
+
+    return {
+        "total_chunks": total_chunks,
+        "raw_storage_gb": (
+            storage_bytes / 10**9
+        ),
+        "raw_storage_gib": (
+            storage_bytes / 1024**3
+        )
+    }</code></pre>
+
+<h2 id="s6-59"><span class="sec-num">6.59</span> How to design a large-scale ingestion pipeline</h2>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>Source Data</li>
+    <li>Raw Object Storage</li>
+    <li>Metadata Normalization</li>
+    <li>Deduplication</li>
+    <li>Canonical Document Store</li>
+    <li>Distributed Queue</li>
+    <li class="group"><span class="group-title">Parallel workers (Worker 1 · Worker 2 · Worker 3), each running</span>
+      <ol class="flow"><li>Extraction</li><li>Chunking</li><li>Embedding</li></ol></li>
+    <li>Bulk Indexing</li>
+    <li>Searchable Index</li>
+  </ol>
+  <figcaption>A large-scale ingestion pipeline. A distributed queue fans work out to parallel workers, whose results are bulk-indexed</figcaption>
+</figure>
+
+<h3>Optimization strategies</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Strategy</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Document hashing</td><td>Identify exact duplicates</td></tr>
+<tr><td>Metadata deduplication</td><td>Identify duplicate records</td></tr>
+<tr><td>Canonical document mapping</td><td>Avoid indexing duplicate source copies</td></tr>
+<tr><td>Incremental ingestion</td><td>Process only new or modified documents</td></tr>
+<tr><td>Batch embedding</td><td>Improve throughput</td></tr>
+<tr><td>Distributed workers</td><td>Scale document processing</td></tr>
+<tr><td>Bulk index operations</td><td>Reduce indexing overhead</td></tr>
+<tr><td>ANN indexing</td><td>Improve large-scale retrieval</td></tr>
+<tr><td>Metadata filtering</td><td>Narrow search space</td></tr>
+<tr><td>Index partitioning</td><td>Organize large collections</td></tr>
+<tr><td>Embedding compression</td><td>Reduce storage requirements</td></tr>
+<tr><td>Dead-letter queues</td><td>Retain failed ingestion tasks</td></tr>
+<tr><td>Checkpointing</td><td>Resume interrupted workloads</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout tip" data-title="Connect to your experience">
+<p>This architecture closely relates to your judicial ingestion work involving raw S3 data, metadata normalization, canonical documents, OCR and OpenSearch indexing.</p>
+</aside>
+
+<h2 id="s6-60"><span class="sec-num">6.60</span> Handling document updates and deletions</h2>
+
+<p>Suppose a company updates its HR policy.</p>
+
+<p>Without version management, the system may retrieve both the old and new policies.</p>
+
+<h3>Recommended metadata</h3>
+
+<pre class="code" data-lang="json" data-file="document_version.json"><code>{
+  "document_id": "HR-POLICY-101",
+  "version": 3,
+  "content_hash": "sha256-hash",
+  "is_active": true,
+  "effective_from": "2026-12-01",
+  "effective_to": null
+}</code></pre>
+
+<h3>Update workflow</h3>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>Detect Document Update</li>
+    <li>Calculate Content Hash</li>
+    <li>Has Content Changed? <em>No → Skip</em> · <em>Yes → continue</em></li>
+    <li>Process Changed Content</li>
+    <li>Index New Version</li>
+    <li>Validate New Index</li>
+    <li>Activate New Version</li>
+    <li>Retire Old Version</li>
+  </ol>
+  <figcaption>Document update workflow. Unchanged content (same hash) is skipped, and changed content is re-indexed and validated before the old version is retired</figcaption>
+</figure>
+
+<p>Historical versions may need to remain searchable for historical questions, but ordinary current-policy retrieval should exclude inactive versions.</p>
+
+<aside class="callout warn">
+<p>When deleting a document, its embeddings, metadata, cached results and other derived representations must also be handled according to the application's retention policy.</p>
+</aside>
+
+<h2 id="s6-61"><span class="sec-num">6.61</span> RAG caching strategies</h2>
+
+<div class="tbl"><table>
+<thead><tr><th>Cache type</th><th>Stores</th></tr></thead>
+<tbody>
+<tr><td>Embedding cache</td><td>Previously generated text embeddings</td></tr>
+<tr><td>Query cache</td><td>Results of repeated searches</td></tr>
+<tr><td>Retrieval cache</td><td>Retrieved document IDs and passages</td></tr>
+<tr><td>Prompt cache</td><td>Reusable model prefix computation</td></tr>
+<tr><td>Response cache</td><td>Previously generated answers</td></tr>
+<tr><td>Semantic cache</td><td>Responses to similar questions</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout prod">
+<p>Cache keys should account for the organization, permissions, document version, retrieval configuration and other relevant context. Otherwise, cached results may expose unauthorized or outdated information.</p>
+</aside>
+
+<div class="ch-part" id="c6-pp"><span class="ch-part-label">Part P</span> Common RAG Failures and Solutions</div>
+
+<h2 id="s6-62"><span class="sec-num">6.62</span> Why do RAG applications fail?</h2>
+
+<div class="tbl"><table>
+<thead><tr><th>Problem</th><th>Possible solution</th></tr></thead>
+<tbody>
+<tr><td>Relevant document not indexed</td><td>Validate ingestion coverage</td></tr>
+<tr><td>Poor PDF extraction</td><td>Improve parsing and OCR</td></tr>
+<tr><td>Tables lose structure</td><td>Use layout-aware parsing</td></tr>
+<tr><td>Chunks are too small</td><td>Increase context or use parent-child retrieval</td></tr>
+<tr><td>Chunks are too large</td><td>Improve segmentation</td></tr>
+<tr><td>Exact identifiers are missed</td><td>Introduce hybrid search</td></tr>
+<tr><td>Query is ambiguous</td><td>Rewrite or clarify the query</td></tr>
+<tr><td>Incorrect document version</td><td>Apply version and date filters</td></tr>
+<tr><td>Relevant chunk ranked too low</td><td>Introduce reranking</td></tr>
+<tr><td>Too much irrelevant context</td><td>Apply filtering and compression</td></tr>
+<tr><td>Model ignores retrieved evidence</td><td>Improve prompting and evaluation</td></tr>
+<tr><td>Incorrect citations</td><td>Validate claim-source relationships</td></tr>
+<tr><td>Incomplete document analysis</td><td>Use exhaustive processing instead of top-K RAG</td></tr>
+<tr><td>Confidential data leakage</td><td>Enforce permissions before retrieval</td></tr>
+<tr><td>High latency</td><td>Optimize retrieval, reranking and generation</td></tr>
+<tr><td>Excessive indexing cost</td><td>Deduplicate and use incremental ingestion</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s6-63"><span class="sec-num">6.63</span> Lost in the middle problem</h2>
+
+<p>LLMs may not use information uniformly across long contexts.</p>
+
+<p>For example:</p>
+
+<pre class="code" data-lang="text"><code>Beginning of context:
+Relevant Fact A
+
+Middle of context:
+Critical Fact B
+
+End of context:
+Relevant Fact C</code></pre>
+
+<p>The model may fail to use Fact B even though it is present in the context window.</p>
+
+<h3>Possible solutions</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Technique</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Reranking</td><td>Prioritize the strongest evidence</td></tr>
+<tr><td>Context compression</td><td>Remove irrelevant content</td></tr>
+<tr><td>Smaller context</td><td>Reduce competition between passages</td></tr>
+<tr><td>Query decomposition</td><td>Focus on specific subquestions</td></tr>
+<tr><td>Context ordering</td><td>Place evidence strategically</td></tr>
+<tr><td>Hierarchical summaries</td><td>Reduce long-context requirements</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout remember">
+<p>A larger context window does not automatically guarantee better answer quality.</p>
+</aside>
+
+<div class="ch-part" id="c6-pq"><span class="ch-part-label">Part Q</span> RAG Security</div>
+
+<h2 id="s6-64"><span class="sec-num">6.64</span> Multi-tenant RAG architecture</h2>
+
+<p>Suppose your SaaS application serves 500 organizations. Every organization uploads confidential documents.</p>
+
+<p>A user from Organization A must never retrieve Organization B's documents.</p>
+
+<div class="compare">
+  <div class="card bad">
+    <h4>Insecure implementation</h4>
+    <ol class="flow">
+      <li>User Query</li>
+      <li>Search All Documents</li>
+      <li>Provide Results to LLM</li>
+    </ol>
+  </div>
+  <div class="card good">
+    <h4>Secure implementation</h4>
+    <ol class="flow">
+      <li>Authenticated User</li>
+      <li>Resolve Organization and Permissions</li>
+      <li>Construct Authorized Retrieval Scope</li>
+      <li>Search Only Permitted Documents</li>
+      <li>Verify Returned Results</li>
+      <li>Provide Authorized Context to LLM</li>
+    </ol>
+  </div>
+</div>
+
+<h3>Example retrieval filter</h3>
+
+<pre class="code" data-lang="json" data-file="retrieval_filter.json"><code>{
+  "organization_id": "org_101",
+  "is_active": true
+}</code></pre>
+
+<aside class="callout warn">
+<p>The organization ID must come from authenticated backend state, not from arbitrary user input or an LLM-generated argument.</p>
+</aside>
+
+<p>Document-level and workspace-level permissions should also be enforced when applicable.</p>
+
+<h2 id="s6-65"><span class="sec-num">6.65</span> Additional RAG security considerations</h2>
+
+<div class="tbl"><table>
+<thead><tr><th>Risk</th><th>Protection</th></tr></thead>
+<tbody>
+<tr><td>Cross-tenant retrieval</td><td>Tenant isolation and authorization</td></tr>
+<tr><td>Prompt injection inside documents</td><td>Treat retrieved text as untrusted</td></tr>
+<tr><td>Malicious document ingestion</td><td>Validation and controlled ingestion</td></tr>
+<tr><td>Confidential information disclosure</td><td>Output filtering and access checks</td></tr>
+<tr><td>Unauthorized source links</td><td>Authorized, expiring document links</td></tr>
+<tr><td>Stale permissions</td><td>Permission-aware cache invalidation</td></tr>
+<tr><td>Embedding data exposure</td><td>Protect vector storage and metadata</td></tr>
+<tr><td>Knowledge-base poisoning</td><td>Source verification and ingestion monitoring</td></tr>
+</tbody>
+</table></div>
+
+<div class="ch-part" id="c6-pr"><span class="ch-part-label">Part R</span> Interview Questions and Answers</div>
+
+<h2 id="s6-66"><span class="sec-num">6.66</span> Interview questions and answers</h2>
+
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q6-1" data-level="Beginner">
+  <summary><span class="q-num">Q1</span><span class="q-text">What is RAG?</span></summary>
+  <div class="ans"><p>RAG is a technique that retrieves relevant external information and provides it to an LLM as context before generation. It enables the model to answer questions using private, updated or domain-specific information without retraining.</p></div>
+</details>
+
+<details class="qa" id="q6-2" data-level="Beginner">
+  <summary><span class="q-num">Q2</span><span class="q-text">Why not simply provide all documents to the LLM?</span></summary>
+  <div class="ans"><p>Providing all documents increases context consumption, latency and cost. It may also introduce irrelevant information and exceed context limits. RAG selects relevant information according to the user's question.</p></div>
+</details>
+
+<details class="qa" id="q6-3" data-level="Beginner">
+  <summary><span class="q-num">Q3</span><span class="q-text">Does RAG eliminate hallucinations?</span></summary>
+  <div class="ans"><p>No. RAG provides grounding information, but incorrect retrieval, outdated documents, poor extraction or incorrect model interpretation can still produce inaccurate answers.</p></div>
+</details>
+
+<details class="qa" id="q6-4" data-level="Beginner">
+  <summary><span class="q-num">Q4</span><span class="q-text">What is the difference between RAG and semantic search?</span></summary>
+  <div class="ans"><p>Semantic search retrieves relevant information. RAG retrieves information and uses an LLM to generate an answer based on that information.</p></div>
+</details>
+
+<details class="qa" id="q6-5" data-level="Intermediate">
+  <summary><span class="q-num">Q5</span><span class="q-text">What is the ideal chunk size?</span></summary>
+  <div class="ans"><p>There is no universal ideal chunk size. I would select a strategy based on document structure, embedding model limitations, query patterns and evaluation results.</p></div>
+</details>
+
+<details class="qa" id="q6-6" data-level="Intermediate">
+  <summary><span class="q-num">Q6</span><span class="q-text">Why do we use chunk overlap?</span></summary>
+  <div class="ans"><p>Overlap preserves information across chunk boundaries. This can improve retrieval when relevant sentences or concepts span multiple chunks, although it increases storage and processing requirements.</p></div>
+</details>
+
+<details class="qa" id="q6-7" data-level="Beginner">
+  <summary><span class="q-num">Q7</span><span class="q-text">What is hybrid search?</span></summary>
+  <div class="ans"><p>Hybrid search combines semantic retrieval and lexical retrieval to capture both conceptual relevance and exact keyword matches.</p></div>
+</details>
+
+<details class="qa" id="q6-8" data-level="Intermediate">
+  <summary><span class="q-num">Q8</span><span class="q-text">What is reranking?</span></summary>
+  <div class="ans"><p>Reranking re-evaluates initially retrieved candidates using a more detailed relevance mechanism and returns the strongest evidence to the LLM.</p></div>
+</details>
+
+<details class="qa" id="q6-9" data-level="Intermediate">
+  <summary><span class="q-num">Q9</span><span class="q-text">What is the difference between Top-K retrieval and a similarity threshold?</span></summary>
+  <div class="ans"><p>Top-K returns a specified number of highest-ranked candidates. A similarity threshold rejects candidates that do not meet a minimum relevance score. Both can be combined.</p></div>
+</details>
+
+<details class="qa" id="q6-10" data-level="Scenario-based">
+  <summary><span class="q-num">Q10</span><span class="q-text">What happens if the knowledge base contains no relevant answer?</span></summary>
+  <div class="ans"><p>The application should detect insufficient evidence where possible, attempt appropriate alternative retrieval if permitted, and explicitly state that the information is unavailable rather than fabricate an answer.</p></div>
+</details>
+
+<details class="qa" id="q6-11" data-level="Intermediate">
+  <summary><span class="q-num">Q11</span><span class="q-text">What is the difference between Agentic RAG and traditional RAG?</span></summary>
+  <div class="ans"><p>Traditional RAG follows a predefined retrieval-generation pipeline. Agentic RAG introduces model-guided decisions about retrieval strategy, data sources, repeated searches and task completion.</p></div>
+</details>
+
+<details class="qa" id="q6-12" data-level="Advanced">
+  <summary><span class="q-num">Q12</span><span class="q-text">What is GraphRAG?</span></summary>
+  <div class="ans"><p>GraphRAG uses graph-based representations of entities and relationships to support retrieval and reasoning, particularly for relationship-oriented, multi-hop and broader thematic questions.</p></div>
+</details>
+
+<details class="qa" id="q6-13" data-level="Advanced">
+  <summary><span class="q-num">Q13</span><span class="q-text">What is RAPTOR?</span></summary>
+  <div class="ans"><p>RAPTOR is a hierarchical retrieval approach that recursively clusters and summarizes text chunks to support retrieval at multiple abstraction levels.</p></div>
+</details>
+
+<details class="qa" id="q6-14" data-level="Advanced">
+  <summary><span class="q-num">Q14</span><span class="q-text">What is Corrective RAG?</span></summary>
+  <div class="ans"><p>Corrective RAG evaluates retrieved information and initiates corrective actions when the evidence is inadequate or irrelevant.</p></div>
+</details>
+
+<details class="qa" id="q6-15" data-level="Intermediate">
+  <summary><span class="q-num">Q15</span><span class="q-text">What is the difference between query rewriting and query decomposition?</span></summary>
+  <div class="ans"><p>Query rewriting improves the formulation of a question, while query decomposition divides a complex question into multiple smaller retrieval tasks.</p></div>
+</details>
+
+<details class="qa" id="q6-16" data-level="System design">
+  <summary><span class="q-num">Q16</span><span class="q-text">How would you handle a million-document knowledge base?</span></summary>
+  <div class="ans"><p>I would implement distributed ingestion, document deduplication, incremental updates, batch embedding, efficient vector indexes, metadata filtering, hybrid retrieval, reranking, monitoring and evaluation.</p></div>
+</details>
+
+<details class="qa" id="q6-17" data-level="Scenario-based">
+  <summary><span class="q-num">Q17</span><span class="q-text">How would you handle numerical questions in RAG?</span></summary>
+  <div class="ans"><p>I would retrieve the necessary structured data through SQL or controlled data tools and perform calculations using Python or SQL. The LLM would explain verified results.</p></div>
+</details>
+
+<details class="qa" id="q6-18" data-level="Intermediate">
+  <summary><span class="q-num">Q18</span><span class="q-text">How would you implement citations?</span></summary>
+  <div class="ans"><p>I would assign stable IDs to retrieved passages, provide those IDs with the context, require the model to reference supporting sources, and validate the references before mapping them to authorized document links.</p></div>
+</details>
+
+<details class="qa" id="q6-19" data-level="Production">
+  <summary><span class="q-num">Q19</span><span class="q-text">How would you evaluate RAG?</span></summary>
+  <div class="ans"><p>I would separately evaluate retrieval using metrics such as Recall@K, Precision@K, MRR and NDCG, and generation using correctness, faithfulness, relevance, completeness and citation accuracy.</p></div>
+</details>
+
+<details class="qa" id="q6-20" data-level="Production">
+  <summary><span class="q-num">Q20</span><span class="q-text">How do you improve RAG performance?</span></summary>
+  <div class="ans"><p>I would profile ingestion, embedding, retrieval, reranking and generation latency independently. Depending on the bottleneck, I would optimize indexes, filters, caching, context size, parallel retrieval and model selection.</p></div>
+</details>
+
+<details class="qa" id="q6-21" data-level="Intermediate">
+  <summary><span class="q-num">Q21</span><span class="q-text">What is the difference between Retrieve and RetrieveAndGenerate in AWS Bedrock?</span></summary>
+  <div class="ans"><p>Retrieve returns relevant source information without generating the final answer. RetrieveAndGenerate combines retrieval and answer generation through an integrated operation.</p></div>
+</details>
+
+<details class="qa" id="q6-22" data-level="Scenario-based">
+  <summary><span class="q-num">Q22</span><span class="q-text">How do you handle documents larger than the context window?</span></summary>
+  <div class="ans"><p>For targeted questions, I use retrieval and relevant context selection. For comprehensive analysis, I use partitioned extraction, hierarchical summarization or Map-Reduce processing with appropriate validation.</p></div>
+</details>
+
+<details class="qa" id="q6-23" data-level="Production">
+  <summary><span class="q-num">Q23</span><span class="q-text">How do you prevent prompt injection in RAG?</span></summary>
+  <div class="ans"><p>I treat retrieved documents as untrusted data, restrict tool access, enforce backend authorization, validate outputs and prevent document instructions from independently triggering unauthorized actions.</p></div>
+</details>
+
+<details class="qa" id="q6-24" data-level="System design">
+  <summary><span class="q-num">Q24</span><span class="q-text">How would you implement access control in RAG?</span></summary>
+  <div class="ans"><p>I would derive the authorized retrieval scope from authenticated user information, apply tenant and document-level permissions during retrieval, verify results before generation and ensure citations respect the same permissions.</p></div>
+</details>
+
+<details class="qa" id="q6-25" data-level="Intermediate">
+  <summary><span class="q-num">Q25</span><span class="q-text">Can RAG retrieve information from SQL databases?</span></summary>
+  <div class="ans"><p>Yes. RAG is not limited to vector databases. Relevant structured information can be retrieved through SQL queries, APIs, graph databases or predefined business functions and supplied to the model as context.</p></div>
+</details>
+
+<div class="ch-part" id="c6-ps"><span class="ch-part-label">Part S</span> Explaining Your RAG Experience</div>
+
+<h2 id="s6-67"><span class="sec-num">6.67</span> How to explain your RAG experience</h2>
+
+<p>Based on your existing professional experience, you can frame your answer like this:</p>
+
+<blockquote class="sample">
+<p>In my current role, I have worked on an AI-powered document interaction system using AWS Bedrock Knowledge Bases and Anthropic Claude.</p>
+<p>The system supports both narrative and tabular document analysis, including individual document extraction and cross-document comparison.</p>
+<p>I use retrieval operations to obtain relevant document passages, apply document-specific filtering and construct prompts based on the required analysis mode. I have also implemented citation extraction and source mapping to make generated answers traceable.</p>
+<p>For larger document workloads, I use chunking, overlapping context and batch processing strategies instead of relying exclusively on top-K retrieval.</p>
+<p>The backend is developed using Python, FastAPI and Django, with asynchronous execution and streaming responses. My approach is to balance retrieval accuracy, context limitations, execution cost, latency and reliability according to the business requirement.</p>
+</blockquote>
+
+<aside class="callout tip" data-title="Connect to your experience">
+<p>This answer is particularly valuable because it demonstrates that you understand both RAG theory and the challenges involved in implementing document analysis at the application level.</p>
+<p>Only include implementation details that you have personally worked on and can explain confidently.</p>
+</aside>
+
+<h2 id="s6-68"><span class="sec-num">6.68</span> Revision cheat sheet</h2>
+
+<div class="tbl revision-block"><table>
+<thead><tr><th>Term</th><th>One-line explanation</th></tr></thead>
+<tbody>
+<tr><td>RAG</td><td>Retrieve external information before generation</td></tr>
+<tr><td>Ingestion</td><td>Convert raw information into searchable data</td></tr>
+<tr><td>Chunking</td><td>Divide documents into retrievable segments</td></tr>
+<tr><td>Overlap</td><td>Preserve context across chunk boundaries</td></tr>
+<tr><td>Semantic chunking</td><td>Split text according to topic changes</td></tr>
+<tr><td>Late chunking</td><td>Contextualize tokens before pooling chunk embeddings</td></tr>
+<tr><td>Parent-child retrieval</td><td>Search small chunks and retrieve broader context</td></tr>
+<tr><td>Dense retrieval</td><td>Embedding-based semantic search</td></tr>
+<tr><td>Sparse retrieval</td><td>Typically term-based lexical search</td></tr>
+<tr><td>BM25</td><td>Keyword relevance ranking algorithm</td></tr>
+<tr><td>Hybrid search</td><td>Combine semantic and lexical retrieval</td></tr>
+<tr><td>RRF</td><td>Combine search rankings</td></tr>
+<tr><td>Reranking</td><td>Reorder retrieved candidates by relevance</td></tr>
+<tr><td>Query rewriting</td><td>Reformulate ambiguous questions</td></tr>
+<tr><td>Multi-query</td><td>Search using alternative query formulations</td></tr>
+<tr><td>Query decomposition</td><td>Divide complex questions into subquestions</td></tr>
+<tr><td>HyDE</td><td>Generate hypothetical text to assist retrieval</td></tr>
+<tr><td>Context compression</td><td>Reduce irrelevant retrieved information</td></tr>
+<tr><td>Naive RAG</td><td>Basic retrieval-generation pipeline</td></tr>
+<tr><td>Advanced RAG</td><td>RAG with retrieval and generation optimizations</td></tr>
+<tr><td>Modular RAG</td><td>Interchangeable retrieval components</td></tr>
+<tr><td>Agentic RAG</td><td>Model-guided retrieval decisions</td></tr>
+<tr><td>Self-RAG</td><td>Reflective retrieval and generation</td></tr>
+<tr><td>CRAG</td><td>Correct inadequate retrieval</td></tr>
+<tr><td>Adaptive RAG</td><td>Select retrieval strategy based on the task</td></tr>
+<tr><td>GraphRAG</td><td>Graph-based retrieval and generation</td></tr>
+<tr><td>Knowledge graph</td><td>Entities connected through relationships</td></tr>
+<tr><td>Multi-hop retrieval</td><td>Retrieve across multiple relationships or sources</td></tr>
+<tr><td>RAPTOR</td><td>Recursive tree-organized retrieval</td></tr>
+<tr><td>Map-Reduce</td><td>Process partitions and consolidate results</td></tr>
+<tr><td>Metadata filtering</td><td>Restrict retrieval by document attributes</td></tr>
+<tr><td>Text-to-SQL</td><td>Convert natural language into database queries</td></tr>
+<tr><td>Groundedness</td><td>Whether claims are supported by evidence</td></tr>
+<tr><td>Faithfulness</td><td>Consistency with supplied context</td></tr>
+<tr><td>Precision@K</td><td>Proportion of relevant retrieved candidates</td></tr>
+<tr><td>Recall@K</td><td>Proportion of relevant information retrieved</td></tr>
+<tr><td>MRR</td><td>Average reciprocal rank of first relevant result</td></tr>
+<tr><td>NDCG</td><td>Graded relevance ranking quality</td></tr>
+<tr><td>RAGAS</td><td>RAG evaluation framework</td></tr>
+<tr><td>Lost in the middle</td><td>Difficulty using information within long contexts</td></tr>
+<tr><td>Knowledge-base poisoning</td><td>Introduction of misleading knowledge-source content</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s6-69"><span class="sec-num">6.69</span> Interview preparation priorities</h2>
+
+<div class="tbl"><table>
+<thead><tr><th>Concept</th><th>Priority</th></tr></thead>
+<tbody>
+<tr><td>Complete RAG architecture</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Embeddings and vector databases</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Chunking and overlap</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Metadata filtering</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Hybrid search</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Reranking</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Query rewriting</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Citation handling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>RAG vs Fine-tuning</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>RAG vs Map-Reduce</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>RAG with SQL and business data</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Agentic RAG</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>AWS Bedrock Knowledge Bases</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>RAG evaluation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>RAG security</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>GraphRAG</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Hierarchical RAG</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Self-RAG and CRAG</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>RAPTOR</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>HyDE</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>Late chunking</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>RRF mathematics</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout tip" data-title="Focus for the target role">
+<p><strong>Concentrate on multi-source retrieval, SQL-based analytics, automated reporting, agentic RAG and reliable information extraction.</strong> These concepts directly connect AI development with business operations.</p>
+</aside>

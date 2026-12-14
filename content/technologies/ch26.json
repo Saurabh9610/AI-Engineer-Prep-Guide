@@ -1,0 +1,142 @@
+[
+ {
+  "name": "Amazon SQS",
+  "desc": "AWS-managed message queuing service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Redis",
+  "desc": "In-memory data store used for caching, queues and streams.",
+  "cat": "Datastore"
+ },
+ {
+  "name": "Redis Streams",
+  "desc": "Redis append-only log data type with consumer groups.",
+  "cat": "Messaging"
+ },
+ {
+  "name": "Amazon S3",
+  "desc": "AWS object storage service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon ECS",
+  "desc": "AWS container orchestration service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon RDS",
+  "desc": "AWS managed relational database service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon EventBridge",
+  "desc": "AWS event bus and scheduler service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon CloudWatch",
+  "desc": "AWS monitoring and logging service.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "Amazon Bedrock",
+  "desc": "AWS service providing access to foundation models.",
+  "cat": "AWS service"
+ },
+ {
+  "name": "OpenSearch",
+  "desc": "Distributed search and analytics engine.",
+  "cat": "Search"
+ },
+ {
+  "name": "PostgreSQL",
+  "desc": "Open-source relational database.",
+  "cat": "Database"
+ },
+ {
+  "name": "pandas",
+  "desc": "Python data analysis library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Requests",
+  "desc": "Synchronous HTTP client library for Python.",
+  "cat": "Python library"
+ },
+ {
+  "name": "HTTPX",
+  "desc": "HTTP client for Python with sync and async support.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Beautiful Soup",
+  "desc": "HTML and XML parsing library for Python.",
+  "cat": "Python library"
+ },
+ {
+  "name": "lxml",
+  "desc": "XML and HTML processing library for Python.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Selenium",
+  "desc": "Browser automation framework.",
+  "cat": "Browser automation"
+ },
+ {
+  "name": "Playwright",
+  "desc": "Browser automation framework.",
+  "cat": "Browser automation"
+ },
+ {
+  "name": "Scrapy",
+  "desc": "Python framework for crawling and scraping.",
+  "cat": "Python library"
+ },
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework for building APIs.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Django",
+  "desc": "Python web framework.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Django REST Framework",
+  "desc": "Toolkit for building REST APIs with Django.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Pydantic",
+  "desc": "Python data validation library based on type hints.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Swagger / OpenAPI",
+  "desc": "Specification and tooling for describing REST APIs.",
+  "cat": "API tooling"
+ },
+ {
+  "name": "Postman",
+  "desc": "API testing and development tool.",
+  "cat": "API tooling"
+ },
+ {
+  "name": "pytest",
+  "desc": "Python testing framework.",
+  "cat": "Testing"
+ },
+ {
+  "name": "gRPC",
+  "desc": "Remote procedure call framework using Protocol Buffers and HTTP/2.",
+  "cat": "API protocol"
+ },
+ {
+  "name": "Anthropic Claude",
+  "desc": "Large language model family from Anthropic.",
+  "cat": "LLM"
+ }
+]

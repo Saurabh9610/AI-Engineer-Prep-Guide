@@ -1,0 +1,184 @@
+[
+ {
+  "term": "Business Intelligence",
+  "aliases": [],
+  "def": "Technologies and processes that convert business data into meaningful analytical information.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Descriptive analytics",
+  "aliases": [],
+  "def": "Analysis of historical outcomes.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Diagnostic analytics",
+  "aliases": [],
+  "def": "Investigation of contributing factors and potential causes.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Predictive analytics",
+  "aliases": [],
+  "def": "Estimating future outcomes using data and models.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Prescriptive analytics",
+  "aliases": [],
+  "def": "Recommending actions based on objectives, predictions and constraints.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "OLTP",
+  "aliases": [],
+  "def": "Systems optimized for ordinary transactional workloads.",
+  "ref": "s36-1",
+  "cs": true
+ },
+ {
+  "term": "OLAP",
+  "aliases": [],
+  "def": "Systems optimized for analytical queries.",
+  "ref": "s36-1",
+  "cs": true
+ },
+ {
+  "term": "Data warehouse",
+  "aliases": [],
+  "def": "Centralized integrated storage designed for business analytics.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Data mart",
+  "aliases": [],
+  "def": "A subject-specific or department-specific analytical dataset.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Fact table",
+  "aliases": [],
+  "def": "A table storing measurable business events or observations.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Dimension table",
+  "aliases": [],
+  "def": "A table providing descriptive context for analytical facts.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Star schema",
+  "aliases": [],
+  "def": "A central fact table connected to dimension tables.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Snowflake schema",
+  "aliases": [],
+  "def": "A dimensional schema with further normalized dimensions.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Grain",
+  "aliases": [],
+  "def": "The business meaning of one fact-table row.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Additive measure",
+  "aliases": [],
+  "def": "A measure that can be summed across applicable dimensions.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Semi-additive measure",
+  "aliases": [],
+  "def": "A measure that can be summed across some dimensions but not others.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Non-additive measure",
+  "aliases": [],
+  "def": "A measure that cannot meaningfully be summed directly.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Semantic layer",
+  "aliases": [],
+  "def": "A governed abstraction exposing business metrics, dimensions and relationships.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "DAX",
+  "aliases": [],
+  "def": "An analytical expression language used in compatible Microsoft data models.",
+  "ref": "s36-1",
+  "cs": true
+ },
+ {
+  "term": "OLAP cube",
+  "aliases": [],
+  "def": "A multidimensional representation of analytical measures.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Slicing",
+  "aliases": [],
+  "def": "Selecting a particular dimensional value.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Dicing",
+  "aliases": [],
+  "def": "Selecting subsets across multiple dimensions.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Drill-through",
+  "aliases": [],
+  "def": "Navigating from aggregated information to underlying records.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "Materialized view",
+  "aliases": [],
+  "def": "A stored query result that can be refreshed.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "self-service BI",
+  "aliases": [],
+  "def": "Allowing users to independently explore governed analytical data.",
+  "ref": "s36-1",
+  "cs": false
+ },
+ {
+  "term": "conversational BI",
+  "aliases": [],
+  "def": "Natural-language interaction with analytical systems.",
+  "ref": "s36-1",
+  "cs": false
+ }
+]

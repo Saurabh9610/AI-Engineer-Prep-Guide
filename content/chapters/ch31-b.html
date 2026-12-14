@@ -1,0 +1,887 @@
+<h2 id="s31-42"><span class="sec-num">31.42</span> Publish LLM streaming events</h2>
+<pre class="code" data-lang="python"><code>import json
+
+from redis.asyncio import Redis
+
+redis = Redis(
+    host="localhost",
+    port=6379,
+    decode_responses=True
+)
+
+
+async def publish_event(session_id, event):
+
+    return await redis.xadd(
+
+        f"interact:{session_id}",
+
+        {
+            "payload": json.dumps(event)
+        }
+    )</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>await publish_event(
+
+    "SESSION101",
+
+    {
+        "type": "text_delta",
+        "text": "The agreement expires..."
+    }
+)</code></pre>
+<p>A subsequent event:</p>
+<pre class="code" data-lang="python"><code>await publish_event(
+
+    "SESSION101",
+
+    {
+        "type": "completed",
+        "input_tokens": 15000,
+        "output_tokens": 2000
+    }
+)</code></pre>
+<p>The Redis client should be appropriately managed and closed during the application's lifecycle.</p>
+<h2 id="s31-43"><span class="sec-num">31.43</span> Read Redis events and stream them through SSE</h2>
+<pre class="code" data-lang="python"><code>async def read_session_events(
+    session_id,
+    last_id="0-0"
+):
+
+    stream = f"interact:{session_id}"
+
+    while True:
+
+        batches = await redis.xread(
+
+            {stream: last_id},
+
+            count=100,
+
+            block=5000
+        )
+
+        if not batches:
+
+            yield ": heartbeat\n\n"
+
+            continue
+
+        for _, messages in batches:
+
+            for message_id, fields in messages:
+
+                last_id = message_id
+
+                payload = fields["payload"]
+
+                yield (
+                    f"id: {message_id}\n"
+                    f"data: {payload}\n\n"
+                )
+
+                event = json.loads(payload)
+
+                if event["type"] in {
+                    "completed",
+                    "failed",
+                    "cancelled"
+                }:
+
+                    return</code></pre>
+<p>A FastAPI endpoint can return this generator through <code>StreamingResponse</code>.</p>
+<h3>Advantages</h3>
+<p>The frontend can reconnect using its last received stream ID, retrieve remaining events and reconstruct the response.</p>
+<p>For production, add session authorization, cancellation handling, event retention, persistent final responses and recovery when the requested event history has already been trimmed.</p>
+<h2 id="s31-44"><span class="sec-num">31.44</span> Consumer groups vs independent readers</h2>
+<p>This distinction is extremely important.</p>
+<h3>Consumer groups</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Task Stream
+     ↓
+Consumer Group
+     │
+     ├── Worker A gets Job 1
+     ├── Worker B gets Job 2
+     └── Worker C gets Job 3</code></pre>
+</figure>
+<p>Workers cooperate to distribute tasks.</p>
+<h3>Independent readers</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Session Event Stream
+       │
+       ├── Browser A reads all events
+       └── Browser B reads all events</code></pre>
+</figure>
+<p>Both browsers can receive the entire event history.</p>
+<p>For a document-analysis streaming responses, using one shared consumer group for all browser connections could incorrectly distribute events rather than allowing every authorized client to read the complete stream.</p>
+<p>Use consumer groups for work distribution and independent stream readers when each subscriber requires the full retained event history.</p>
+<h2 id="s31-45"><span class="sec-num">31.45</span> What is the Pending Entries List?</h2>
+<p>When a message is delivered through a consumer group, it can remain pending until acknowledged.</p>
+<figure class="fig">
+<ol class="flow"><li>Message Delivered</li><li>Worker Processes Message</li><li>XACK</li><li>Pending Entry Removed</li></ol>
+</figure>
+<p>If a worker crashes before acknowledgement, the entry remains pending.</p>
+<p>Another consumer may reclaim it using appropriate claim operations.</p>
+<p><strong><code>XACK</code> does not delete the original stream entry.</strong> It acknowledges that entry for the consumer group.</p>
+<p>Stream retention must be managed separately.</p>
+
+<div class="ch-part" id="c31-pj"><span class="ch-part-label">Part J</span> Delivery Guarantees and Idempotency</div>
+
+<h2 id="s31-46"><span class="sec-num">31.46</span> What is at-most-once delivery?</h2>
+<p>A message is delivered zero or one time.</p>
+<figure class="fig">
+<ol class="flow"><li>Message Received</li><li>Message Removed</li><li>Worker Crashes Before Processing</li><li>Work Lost</li></ol>
+</figure>
+<p>It avoids duplicate delivery but can lose work.</p>
+<p>This may be acceptable for some noncritical telemetry events.</p>
+<h2 id="s31-47"><span class="sec-num">31.47</span> What is at-least-once delivery?</h2>
+<p>Messages may be delivered multiple times until successful handling is acknowledged according to the system's delivery semantics.</p>
+<figure class="fig">
+<ol class="flow"><li>Worker Receives Job</li><li>Worker Processes Job</li><li>Worker Crashes Before ACK</li><li>Message Delivered Again</li></ol>
+</figure>
+<p>The operation may execute more than once.</p>
+<p>Therefore, consumers should tolerate duplicate delivery.</p>
+<h2 id="s31-48"><span class="sec-num">31.48</span> What is exactly-once processing?</h2>
+<p>Exactly-once terminology requires care.</p>
+<p>Some systems provide exactly-once guarantees within specific transactional boundaries. However, guaranteeing that an arbitrary external LLM request, database write and notification all happen exactly once across independent systems is significantly more difficult.</p>
+<p>A common production objective is:</p>
+<p><strong>At-least-once delivery with idempotent processing, producing effectively-once business results.</strong></p>
+<div class="tbl"><table><thead><tr><th>Delivery model</th><th>Can lose messages?</th><th>Can duplicate delivery?</th></tr></thead>
+<tbody>
+<tr><td>At-most-once</td><td class="ok">Yes</td><td>Normally no</td></tr>
+<tr><td>At-least-once</td><td>Not under its stated reliability assumptions</td><td class="ok">Yes</td></tr>
+<tr><td>Exactly-once</td><td>Depends on guarantee scope</td><td>Not within the guaranteed scope</td></tr>
+</tbody></table></div>
+<h2 id="s31-49"><span class="sec-num">31.49</span> Why idempotency is important for LLM jobs</h2>
+<p>Suppose a worker executes a document extraction request.</p>
+<figure class="fig">
+<ol class="flow"><li>Claude Request Completed</li><li>Result Stored in PostgreSQL</li><li>Worker Crashes Before Acknowledgement</li><li>Task Delivered Again</li></ol>
+</figure>
+<p>A naive worker calls Claude again, increasing cost.</p>
+<p>A better worker checks the persistent processing identity.</p>
+<pre class="code" data-lang="python"><code>def process_job(job_id, repository):
+
+    job = repository.get(job_id)
+
+    if job.status == "completed":
+
+        return job.result_reference
+
+    result = analyze_document(job.document_id)
+
+    repository.save_result(
+
+        job_id=job_id,
+
+        result=result
+    )
+
+    return result</code></pre>
+<p>This demonstrates completed-job reuse.</p>
+<p>However, the check alone is not sufficient when two workers execute concurrently. You also need atomic job claiming or equivalent coordination.</p>
+<h2 id="s31-50"><span class="sec-num">31.50</span> Atomic job claiming</h2>
+<pre class="code" data-lang="sql"><code>UPDATE processing_jobs
+
+SET
+    status = 'running',
+    worker_id = :worker_id,
+    started_at = CURRENT_TIMESTAMP
+
+WHERE id = :job_id
+AND status IN ('queued', 'retry_pending')
+
+RETURNING id;</code></pre>
+<p>If no row is returned, the worker did not acquire the job.</p>
+<p>This helps prevent two workers from simultaneously claiming the same logical task.</p>
+<p>A complete solution also requires lease expiration or recovery for jobs whose workers crash after claiming them.</p>
+<h2 id="s31-51"><span class="sec-num">31.51</span> The unavoidable external API failure window</h2>
+<p>Consider:</p>
+<figure class="fig">
+<ol class="flow"><li>LLM Successfully Generates Result</li><li>Worker Crashes Before Saving Result</li><li>No Result Available in Database</li></ol>
+</figure>
+<p>A retry may require another provider call.</p>
+<p>Even with database idempotency, you cannot always prevent duplicate external inference costs.</p>
+<p>Possible mitigations include provider-supported idempotency, persistent provider batch IDs, reconciliation and durable intermediate-result storage.</p>
+<p>This is a strong advanced interview point because it demonstrates the limitations of distributed transactions.</p>
+
+<div class="ch-part" id="c31-pk"><span class="ch-part-label">Part K</span> Acknowledgements, Visibility Timeout and DLQ</div>
+
+<h2 id="s31-52"><span class="sec-num">31.52</span> What is an acknowledgement?</h2>
+<p>An acknowledgement tells the messaging system that a delivery has been handled according to the application protocol.</p>
+<p>For important tasks, the normal sequence is:</p>
+<figure class="fig">
+<ol class="flow"><li>Receive Message</li><li>Validate Job</li><li>Execute Processing</li><li>Persist Result Successfully</li><li>Acknowledge Message</li></ol>
+</figure>
+<p>Acknowledging before durable persistence can result in lost work when the worker crashes.</p>
+<p>Acknowledging afterward improves recovery but creates the possibility of duplicate delivery.</p>
+<h2 id="s31-53"><span class="sec-num">31.53</span> What is SQS visibility timeout?</h2>
+<p>When a worker receives an SQS message, the message becomes temporarily invisible to other consumers.</p>
+<p>Suppose the visibility timeout is 60 seconds.</p>
+<pre class="code" data-lang="text"><code>Worker receives message at 10:00:00
+
+Message temporarily hidden
+
+Visibility timeout expires at 10:01:00</code></pre>
+<p>If processing has not completed, another worker may receive the message.</p>
+<p>For a large OCR job requiring several minutes, an appropriate visibility timeout or periodic visibility extension is needed.</p>
+<p>Visibility timeout is not a permanent exclusive lock.</p>
+<h2 id="s31-54"><span class="sec-num">31.54</span> What is a Dead Letter Queue?</h2>
+<p>A Dead Letter Queue, or DLQ, stores messages that cannot be processed successfully within the configured delivery or retry policy.</p>
+<figure class="fig">
+<ol class="flow"><li>Main Queue</li><li>Worker</li><li>Processing Failed</li><li>Retry</li><li>Failure Threshold Reached</li><li>Dead Letter Queue</li></ol>
+</figure>
+<p>Example DLQ message:</p>
+<pre class="code" data-lang="json"><code>{
+  "job_id": "JOB101",
+  "document_id": "DOC501",
+  "stage": "ocr",
+  "error_code": "PDF_PARSING_FAILED",
+  "attempts": 3
+}</code></pre>
+<p>A DLQ allows failed tasks to be investigated without indefinitely consuming normal worker capacity.</p>
+<p>Celery task failures and DLQ routing are not automatically identical. Explicit dead-letter or failed-job handling must be configured for the selected broker and execution architecture.</p>
+<h2 id="s31-55"><span class="sec-num">31.55</span> What is redrive?</h2>
+<p>Redrive means moving eligible failed messages back into the processing workflow after the underlying issue has been addressed.</p>
+<figure class="fig">
+<ol class="flow"><li>DLQ</li><li>Investigate Failure</li><li>Fix Parser / Configuration</li><li>Redrive Eligible Messages</li><li>Main Queue</li></ol>
+</figure>
+<p>This is particularly useful when an improved PDF parser or JSON extraction schema resolves previously failed judicial documents.</p>
+
+<div class="ch-part" id="c31-pl"><span class="ch-part-label">Part L</span> Distributed Locks, Leases and Heartbeats</div>
+
+<h2 id="s31-56"><span class="sec-num">31.56</span> What is a distributed lock?</h2>
+<p>A distributed lock coordinates access to a shared resource across multiple processes or machines.</p>
+<p>Suppose three application instances run the same scheduled report.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Instance A → Generate November Report
+
+Instance B → Generate November Report
+
+Instance C → Generate November Report</code></pre>
+</figure>
+<p>Without coordination, the same report might be generated and emailed three times.</p>
+<p>A distributed lock can help ensure that only one cooperating execution holds the applicable lock at a time.</p>
+<h2 id="s31-57"><span class="sec-num">31.57</span> Redis-based lock acquisition</h2>
+<pre class="code" data-lang="python"><code>from uuid import uuid4
+
+owner_token = str(uuid4())
+
+acquired = await redis.set(
+
+    "lock:monthly-report:2026-11",
+
+    owner_token,
+
+    nx=True,
+
+    ex=300
+)</code></pre>
+<div class="tbl"><table><thead><tr><th>Option</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>NX</code></td><td>Set the key only if it does not exist</td></tr>
+<tr><td><code>EX</code></td><td>Set expiration in seconds</td></tr>
+<tr><td>Owner token</td><td>Identifies the current lock owner</td></tr>
+</tbody></table></div>
+<p>If <code>acquired</code> is false, the lock was not obtained.</p>
+<h3>Why use expiration?</h3>
+<p>Suppose a process acquires a lock and immediately crashes.</p>
+<p>Without expiration or another recovery mechanism, the lock could remain indefinitely.</p>
+<h2 id="s31-58"><span class="sec-num">31.58</span> Safe lock release</h2>
+<p>This is unsafe:</p>
+<pre class="code" data-lang="python"><code>await redis.delete(lock_key)</code></pre>
+<p>The original lock may have expired, and another worker may now own a new lock under the same key.</p>
+<p>Instead, release the lock only if its current owner token matches the original token.</p>
+<pre class="code" data-lang="python"><code>RELEASE_LOCK_SCRIPT = """
+if redis.call("GET", KEYS[1]) == ARGV[1] then
+    return redis.call("DEL", KEYS[1])
+else
+    return 0
+end
+"""
+
+await redis.eval(
+
+    RELEASE_LOCK_SCRIPT,
+
+    1,
+
+    lock_key,
+
+    owner_token
+)</code></pre>
+<p>This performs the comparison and deletion atomically within the Redis script.</p>
+<h3>Important limitation</h3>
+<p>A Redis lock with an expiration is not an absolute guarantee against simultaneous execution.</p>
+<p>If a worker pauses longer than the lease duration, another worker may acquire the lock while the old worker is still processing.</p>
+<p>For consequential operations, combine appropriate coordination with database constraints, conditional writes or fencing tokens.</p>
+<h2 id="s31-59"><span class="sec-num">31.59</span> What is a lease?</h2>
+<p>A lease provides temporary ownership of a job or resource.</p>
+<pre class="code" data-lang="json"><code>{
+  "job_id": "JOB101",
+  "worker_id": "WORKER03",
+  "lease_expires_at": "2026-12-12T10:05:00Z"
+}</code></pre>
+<p>The worker must renew the lease when necessary.</p>
+<p>If the worker fails, the lease expires and another worker may recover the job.</p>
+<h2 id="s31-60"><span class="sec-num">31.60</span> What is a heartbeat?</h2>
+<p>A heartbeat is a periodic signal indicating that a worker or job is still active.</p>
+<figure class="fig">
+<ol class="flow"><li>Worker Starts Job</li><li>Heartbeat at 10:00:00</li><li>Heartbeat at 10:00:30</li><li>Heartbeat at 10:01:00</li><li>No Further Heartbeats</li><li>Worker May Be Unhealthy</li></ol>
+</figure>
+<p>A job table could contain:</p>
+<pre class="code" data-lang="sql"><code>last_heartbeat_at TIMESTAMPTZ</code></pre>
+<p>A monitoring or recovery process can identify jobs with stale leases or heartbeats.</p>
+<p>A missing heartbeat is evidence of possible failure, not definitive proof that the original worker has stopped.</p>
+<h2 id="s31-61"><span class="sec-num">31.61</span> What is a fencing token?</h2>
+<p>A fencing token is a monotonically increasing ownership version.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Worker A acquires lease → Token 41
+
+Worker A becomes unresponsive
+
+Worker B acquires lease → Token 42
+
+Worker A resumes and attempts to write</code></pre>
+</figure>
+<p>The destination can reject writes from token 41 because token 42 represents newer ownership.</p>
+<p>This protects against stale workers attempting to overwrite results produced by their successors.</p>
+
+<div class="ch-part" id="c31-pm"><span class="ch-part-label">Part M</span> Backpressure, Prefetching and Worker Scaling</div>
+
+<h2 id="s31-62"><span class="sec-num">31.62</span> What is backpressure?</h2>
+<p>Backpressure is a mechanism for preventing producers from overwhelming downstream processing capacity.</p>
+<p>Suppose a judicial scraper discovers 100 documents per second.</p>
+<p>Your OCR workers can process only 20 documents per second.</p>
+<pre class="code" data-lang="text"><code>Incoming Rate:   100 documents/sec
+
+Processing Rate:  20 documents/sec
+
+Queue Growth:     80 documents/sec</code></pre>
+<p>After one hour:</p>
+<tex-block>80 \times 3600 = 288000</tex-block>
+<p>The queue grows by 288,000 documents, assuming steady rates and no other changes.</p>
+<p>Increasing the number of scraping workers would make this problem worse.</p>
+<h3>Backpressure techniques</h3>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Bounded queues</td><td>Limit outstanding work</td></tr>
+<tr><td>Producer throttling</td><td>Reduce incoming task rate</td></tr>
+<tr><td>Consumer concurrency limits</td><td>Protect processing resources</td></tr>
+<tr><td>Queue prefetch limits</td><td>Avoid reserving excessive work</td></tr>
+<tr><td>Rate limiting</td><td>Respect external provider quotas</td></tr>
+<tr><td>Autoscaling</td><td>Increase capacity where appropriate</td></tr>
+<tr><td>Admission control</td><td>Reject or defer excessive workloads</td></tr>
+<tr><td>Priority separation</td><td>Protect interactive workloads</td></tr>
+</tbody></table></div>
+<h2 id="s31-63"><span class="sec-num">31.63</span> Bounded asyncio queue</h2>
+<pre class="code" data-lang="python"><code>import asyncio
+
+queue = asyncio.Queue(maxsize=100)
+
+
+async def producer():
+
+    for number in range(1000):
+
+        await queue.put(number)
+
+
+async def worker():
+
+    while True:
+
+        item = await queue.get()
+
+        try:
+
+            await process(item)
+
+        finally:
+
+            queue.task_done()</code></pre>
+<p>When the queue reaches its maximum capacity, <code>queue.put()</code> waits until space becomes available.</p>
+<p>This creates backpressure.</p>
+<p>The example demonstrates the producer-consumer mechanism. A complete application needs worker startup, exception handling and graceful shutdown.</p>
+<p>An asyncio queue is in-memory and does not provide distributed durability.</p>
+<h2 id="s31-64"><span class="sec-num">31.64</span> What is prefetching?</h2>
+<p>Prefetching allows a worker to reserve or retrieve work before it is ready to execute every message.</p>
+<p>Suppose a worker has four execution slots but reserves 100 long-running jobs.</p>
+<p>Other workers may remain idle while the reserved jobs wait.</p>
+<p>For uneven, long-running tasks, limiting prefetch can improve work distribution.</p>
+<p>A commonly considered Celery configuration is:</p>
+<pre class="code" data-lang="python"><code>app.conf.worker_prefetch_multiplier = 1</code></pre>
+<p>This must be interpreted together with acknowledgement behaviour, worker concurrency and broker configuration.</p>
+<p>It is not a universal guarantee that each worker holds exactly one task.</p>
+<h2 id="s31-65"><span class="sec-num">31.65</span> Horizontal vs vertical scaling</h2>
+<div class="tbl"><table><thead><tr><th>Vertical scaling</th><th>Horizontal scaling</th></tr></thead>
+<tbody>
+<tr><td>Increase resources on existing server</td><td>Add servers or worker instances</td></tr>
+<tr><td>More CPU, RAM or GPU</td><td>More ECS tasks or worker processes</td></tr>
+<tr><td>Simpler initial architecture</td><td>Greater distributed coordination</td></tr>
+<tr><td>Limited by machine capacity</td><td>Can distribute independent workloads</td></tr>
+</tbody></table></div>
+<p>For a judicial ingestion architecture:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Initial Deployment:
+
+SQS → 2 ECS Workers
+
+
+Increased Workload:
+
+SQS → 10 ECS Workers</code></pre>
+</figure>
+<p>This is horizontal scaling.</p>
+<h2 id="s31-66"><span class="sec-num">31.66</span> Worker throughput calculation</h2>
+<p>Suppose each worker processes one document in an average of five seconds.</p>
+<p>One worker's ideal capacity:</p>
+<tex-block>1/5=0.2\text{ documents/sec}</tex-block>
+<p>For 20 workers:</p>
+<tex-block>20 \times 0.2=4\text{ documents/sec}</tex-block>
+<p>For one million documents:</p>
+<tex-block>1000000/4=250000\text{ seconds}</tex-block>
+<p>Approximately <strong>69.44 hours</strong> under ideal assumptions.</p>
+<p>Actual processing time depends on task variability, retries, network overhead, model quotas and shared infrastructure.</p>
+<h2 id="s31-67"><span class="sec-num">31.67</span> Little's Law</h2>
+<p>Little's Law connects average work in the system, average arrival rate and average time in the system.</p>
+<tex-block>L=\lambda W</tex-block>
+<p>Where:</p>
+<div class="tbl"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>L</td><td>Average number of jobs in the system</td></tr>
+<tr><td>λ</td><td>Average arrival rate</td></tr>
+<tr><td>W</td><td>Average time spent in the system</td></tr>
+</tbody></table></div>
+<p>Suppose a stable pipeline receives an average of 10 jobs per second, and jobs spend an average of 20 seconds in the system.</p>
+<tex-block>L=10\times20=200</tex-block>
+<p>Approximately 200 jobs are present in the system on average.</p>
+<p>This includes waiting and processing time, depending on how the system boundary is defined.</p>
+<p>Little's Law is useful for understanding queueing behaviour and estimating resource requirements.</p>
+
+<div class="ch-part" id="c31-pn"><span class="ch-part-label">Part N</span> LLM Rate Limits and Distributed Processing</div>
+
+<h2 id="s31-68"><span class="sec-num">31.68</span> Concurrency limits vs provider rate limits</h2>
+<p>Suppose your system launches 100 Claude requests concurrently.</p>
+<p>Even if your infrastructure can support the requests, the model provider may enforce request and token quotas.</p>
+<div class="tbl"><table><thead><tr><th>Limit</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>RPM</td><td>Requests per minute</td></tr>
+<tr><td>TPM</td><td>Tokens per minute</td></tr>
+<tr><td>Input TPM</td><td>Input-token throughput limit</td></tr>
+<tr><td>Output TPM</td><td>Output-token throughput limit</td></tr>
+<tr><td>Concurrency limit</td><td>Maximum simultaneous operations</td></tr>
+<tr><td>Budget limit</td><td>Maximum permitted expenditure</td></tr>
+</tbody></table></div>
+<p>Exact quota definitions differ across providers and model configurations.</p>
+<h2 id="s31-69"><span class="sec-num">31.69</span> Token-aware task scheduling</h2>
+<p>Suppose a provider allows a hypothetical input-token throughput of 100,000 tokens per minute.</p>
+<p>Each document requires an average of 20,000 input tokens.</p>
+<tex-block>100000/20000=5</tex-block>
+<p>The token budget permits approximately five such requests per minute, even if 50 workers are available.</p>
+<p>Therefore, simply increasing worker concurrency may not increase processing throughput.</p>
+<p>A suitable architecture is:</p>
+<figure class="fig">
+<ol class="flow"><li>Document Jobs</li><li>Estimate Input Tokens</li><li>Distributed Rate Limiter</li><li>Check Available Request / Token Budget</li><li>LLM Worker</li><li>Record Actual Usage</li></ol>
+</figure>
+<p>These quota values are illustrative, not actual Anthropic or Bedrock limits.</p>
+<h2 id="s31-70"><span class="sec-num">31.70</span> Local vs distributed rate limiter</h2>
+<p>A local semaphore:</p>
+<pre class="code" data-lang="python"><code>semaphore = asyncio.Semaphore(5)</code></pre>
+<p>limits concurrency inside the relevant process.</p>
+<p>If you deploy ten separate processes, each with its own semaphore:</p>
+<tex-block>10\times5=50</tex-block>
+<p>potential concurrent operations may be permitted across the deployment.</p>
+<p>A provider-wide rate limit requires shared coordination.</p>
+<p>Redis-backed token buckets, centralized admission services or other distributed quota mechanisms may be suitable.</p>
+
+<div class="ch-part" id="c31-po"><span class="ch-part-label">Part O</span> Task Prioritization and Workload Isolation</div>
+
+<h2 id="s31-71"><span class="sec-num">31.71</span> Why should AI workloads have different queues?</h2>
+<p>Consider a typical AI application.</p>
+<div class="tbl"><table><thead><tr><th>Workload</th><th>Expected behaviour</th></tr></thead>
+<tbody>
+<tr><td>Interactive Ask request</td><td>Low user-facing latency</td></tr>
+<tr><td>document-analysis streaming</td><td>Responsive generation</td></tr>
+<tr><td>Large document batch</td><td>High throughput</td></tr>
+<tr><td>Historical judicial analysis</td><td>Cost-efficient background execution</td></tr>
+<tr><td>MIS generation</td><td>Complete before scheduled reporting deadline</td></tr>
+<tr><td>Email notifications</td><td>Reliable delivery</td></tr>
+</tbody></table></div>
+<p>If all tasks share a single queue, a million historical document jobs could delay a user's interactive analysis.</p>
+<h2 id="s31-72"><span class="sec-num">31.72</span> Separate workload queues</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                    AI PLATFORM
+                         │
+        ┌────────────────┼────────────────┐
+        ↓                ↓                ↓
+ Interactive Queue    Batch Queue     OCR Queue
+        ↓                ↓                ↓
+ Dedicated Workers   Batch Workers    CPU Workers</code></pre>
+</figure>
+<p>Celery task routing example:</p>
+<pre class="code" data-lang="python"><code>app.conf.task_routes = {
+
+    "tasks.analyze_interactive": {
+        "queue": "interactive"
+    },
+
+    "tasks.analyze_batch": {
+        "queue": "batch"
+    },
+
+    "tasks.run_ocr": {
+        "queue": "ocr"
+    }
+}</code></pre>
+<p>Start dedicated workers:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>celery -A tasks worker -Q interactive --concurrency=8</code></pre>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>celery -A tasks worker -Q batch --concurrency=4</code></pre>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>celery -A tasks worker -Q ocr --concurrency=4</code></pre>
+<p>These are illustrative configurations. Actual concurrency should be benchmarked against CPU, RAM, database capacity and provider quotas.</p>
+<h2 id="s31-73"><span class="sec-num">31.73</span> What is starvation?</h2>
+<p>Starvation occurs when certain tasks continuously wait because other tasks receive preferential execution.</p>
+<p>For example, if interactive tasks always have absolute priority, historical batch jobs might never execute during heavy demand.</p>
+<p>Possible solutions include reserved worker capacity, weighted scheduling, separate quotas and age-based priority adjustments.</p>
+
+<div class="ch-part" id="c31-pp"><span class="ch-part-label">Part P</span> Job Cancellation</div>
+
+<p>This section is particularly relevant to a document-analysis session cancellation functionality.</p>
+<h2 id="s31-74"><span class="sec-num">31.74</span> What does cancelling a job actually mean?</h2>
+<p>A user clicking Stop does not automatically guarantee that every underlying operation has stopped.</p>
+<p>Different components may still be active.</p>
+<figure class="fig">
+<ol class="flow"><li>Frontend</li><li>Backend Streaming Generator</li><li>LLM Provider Request</li><li>Background Worker</li><li>Database Persistence</li></ol>
+</figure>
+<p>Cancellation must be coordinated across the applicable stages.</p>
+<h2 id="s31-75"><span class="sec-num">31.75</span> Cancellation states</h2>
+<div class="tbl"><table><thead><tr><th>State</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>queued</code></td><td>Job is waiting for execution</td></tr>
+<tr><td><code>running</code></td><td>Processing is active</td></tr>
+<tr><td><code>cancel_requested</code></td><td>User has requested cancellation</td></tr>
+<tr><td><code>cancelled</code></td><td>Execution has stopped according to the job policy</td></tr>
+<tr><td><code>completed</code></td><td>Job completed</td></tr>
+<tr><td><code>failed</code></td><td>Job failed</td></tr>
+</tbody></table></div>
+<p>Separating <code>cancel_requested</code> from <code>cancelled</code> prevents the UI from claiming that processing stopped before the worker has actually handled the request.</p>
+<h2 id="s31-76"><span class="sec-num">31.76</span> Cooperative cancellation using asyncio</h2>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+async def process_documents(
+    documents,
+    cancel_event
+):
+
+    for document in documents:
+
+        if cancel_event.is_set():
+
+            return "cancelled"
+
+        await analyze_document(document)
+
+    return "completed"</code></pre>
+<p>A cancellation event is checked between operations.</p>
+<pre class="code" data-lang="python"><code>cancel_event = asyncio.Event()
+
+cancel_event.set()</code></pre>
+<p>This is cooperative cancellation.</p>
+<p>If <code>analyze_document()</code> is currently waiting for a provider response, the check does not necessarily interrupt that operation immediately.</p>
+<h2 id="s31-77"><span class="sec-num">31.77</span> Cancelling an asyncio task</h2>
+<pre class="code" data-lang="python"><code>task.cancel()</code></pre>
+<p>The task receives a cancellation request, normally expressed through <code>asyncio.CancelledError</code> when it reaches an appropriate execution point.</p>
+<pre class="code" data-lang="python"><code>async def process():
+
+    try:
+
+        await call_llm()
+
+    except asyncio.CancelledError:
+
+        await record_cancellation()
+
+        raise
+
+    finally:
+
+        await release_resources()</code></pre>
+<p>Do not unintentionally suppress cancellation.</p>
+<p>Also, cancelling a local request does not guarantee that a remote provider stops inference or stops charging for work already performed.</p>
+<h2 id="s31-78"><span class="sec-num">31.78</span> Problem with in-memory cancellation registries</h2>
+<p>A typical implementation uses a structure conceptually similar to:</p>
+<pre class="code" data-lang="python"><code>RUNNING_INTERACT_TASKS = {}</code></pre>
+<pre class="code" data-lang="python"><code>RUNNING_INTERACT_TASKS[session_id] = cancel_event</code></pre>
+<p>This can work within a single application process.</p>
+<p>However:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Worker A
+    └── Running Session 101
+
+Worker B
+    └── Receives Stop Request</code></pre>
+</figure>
+<p>Worker B cannot directly access Worker A's ordinary Python dictionary.</p>
+<p>The cancellation request may therefore fail to reach the active task.</p>
+<h3>Distributed cancellation architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>User Clicks Stop</li><li>Cancellation API</li><li>Validate Session Ownership</li><li>Persist cancel_requested State</li><li>Publish Cancellation Event</li><li>Active Worker Receives / Checks Request</li><li>Stop Local Execution</li><li>Request Provider Cancellation if Supported</li><li>Persist Final Status</li><li>Notify Frontend</li></ol>
+</figure>
+<p>Redis can provide a fast cancellation signal, while PostgreSQL retains authoritative cancellation state.</p>
+<p>The worker should also check the durable state periodically so that a missed notification does not permanently prevent cancellation.</p>
+<h2 id="s31-79"><span class="sec-num">31.79</span> Celery revoke vs termination</h2>
+<p>Celery supports revoking tasks through its control mechanisms.</p>
+<p>Conceptually:</p>
+<pre class="code" data-lang="python"><code>app.control.revoke(task_id)</code></pre>
+<p>Revoking a queued task can prevent its normal execution when the worker observes the revocation.</p>
+<p>Forcefully terminating an already executing worker operation is different and can interrupt unrelated cleanup or leave partial effects.</p>
+<p>For ordinary user-driven cancellation, prefer cooperative cancellation and persistent state management.</p>
+<h2 id="s31-80"><span class="sec-num">31.80</span> What happens if completion and cancellation occur simultaneously?</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Worker finishes processing
+          │
+          ├── User clicks Cancel
+          │
+          └── Worker tries to mark Completed</code></pre>
+</figure>
+<p>This is a race condition.</p>
+<p>Define an explicit state-transition policy.</p>
+<p>For example:</p>
+<pre class="code" data-lang="sql"><code>UPDATE processing_jobs
+
+SET
+    status = 'completed',
+    completed_at = CURRENT_TIMESTAMP
+
+WHERE id = :job_id
+AND status = 'running'
+AND cancel_requested = FALSE;</code></pre>
+<p>If no row is updated, the worker must inspect the current job state and apply the appropriate completion or cancellation policy.</p>
+<p>Avoid deleting the only job record when cancellation occurs if you need auditability, usage reconciliation or protection against stale workers.</p>
+
+<div class="ch-part" id="c31-pq"><span class="ch-part-label">Part Q</span> Durable Job Processing Using PostgreSQL</div>
+
+<h2 id="s31-81"><span class="sec-num">31.81</span> Design a processing job table</h2>
+<p>A production AI processing system should maintain explicit execution state.</p>
+<pre class="code" data-lang="sql"><code>CREATE TABLE processing_jobs (
+
+    id UUID PRIMARY KEY,
+
+    organization_id UUID NOT NULL,
+
+    document_id UUID NOT NULL,
+
+    task_type TEXT NOT NULL,
+
+    status TEXT NOT NULL,
+
+    priority INTEGER DEFAULT 0,
+
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+
+    max_attempts INTEGER NOT NULL DEFAULT 3,
+
+    worker_id TEXT,
+
+    lease_expires_at TIMESTAMPTZ,
+
+    last_heartbeat_at TIMESTAMPTZ,
+
+    cancel_requested BOOLEAN DEFAULT FALSE,
+
+    progress NUMERIC(5, 2) DEFAULT 0,
+
+    result_reference TEXT,
+
+    error_message TEXT,
+
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+
+    started_at TIMESTAMPTZ,
+
+    completed_at TIMESTAMPTZ
+
+);</code></pre>
+<h3>Why maintain these fields?</h3>
+<div class="tbl"><table><thead><tr><th>Field</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>status</code></td><td>Current execution state</td></tr>
+<tr><td><code>priority</code></td><td>Scheduling preference</td></tr>
+<tr><td><code>attempt_count</code></td><td>Track execution attempts</td></tr>
+<tr><td><code>worker_id</code></td><td>Identify active worker</td></tr>
+<tr><td><code>lease_expires_at</code></td><td>Recover abandoned jobs</td></tr>
+<tr><td><code>last_heartbeat_at</code></td><td>Monitor processing activity</td></tr>
+<tr><td><code>cancel_requested</code></td><td>Support cooperative cancellation</td></tr>
+<tr><td><code>progress</code></td><td>Update frontend progress</td></tr>
+<tr><td><code>result_reference</code></td><td>Locate persisted output</td></tr>
+<tr><td><code>error_message</code></td><td>Investigate failures</td></tr>
+</tbody></table></div>
+<h2 id="s31-82"><span class="sec-num">31.82</span> Can PostgreSQL act as a task queue?</h2>
+<p>Yes. PostgreSQL can support database-backed task queues for suitable workloads.</p>
+<p>An important technique is:</p>
+<pre class="code" data-lang="sql"><code>SELECT FOR UPDATE SKIP LOCKED</code></pre>
+<p>Suppose three workers attempt to retrieve available jobs.</p>
+<pre class="code" data-lang="text"><code>Worker A locks Job 101
+
+Worker B skips Job 101 and locks Job 102
+
+Worker C skips both and locks Job 103</code></pre>
+<p>This allows workers to claim different jobs without waiting for every previously locked row.</p>
+<h2 id="s31-83"><span class="sec-num">31.83</span> Atomic job retrieval</h2>
+<pre class="code" data-lang="sql"><code>WITH selected_job AS (
+
+    SELECT id
+
+    FROM processing_jobs
+
+    WHERE status = 'queued'
+
+    ORDER BY
+        priority DESC,
+        created_at ASC,
+        id ASC
+
+    FOR UPDATE SKIP LOCKED
+
+    LIMIT 1
+
+)
+
+UPDATE processing_jobs AS job
+
+SET
+
+    status = 'running',
+
+    worker_id = :worker_id,
+
+    started_at = CURRENT_TIMESTAMP,
+
+    last_heartbeat_at = CURRENT_TIMESTAMP,
+
+    attempt_count = attempt_count + 1,
+
+    lease_expires_at =
+        CURRENT_TIMESTAMP + INTERVAL '5 minutes'
+
+FROM selected_job
+
+WHERE job.id = selected_job.id
+
+RETURNING job.*;</code></pre>
+<p>The worker claims a job inside a short database transaction.</p>
+<p>After committing the claim, it can execute the long-running document-processing operation outside that transaction.</p>
+<h3>Why not hold the transaction open during OCR or LLM execution?</h3>
+<p>Because it can retain database connections, locks and transaction snapshots for unnecessarily long periods.</p>
+<h2 id="s31-84"><span class="sec-num">31.84</span> PostgreSQL queue vs external message broker</h2>
+<div class="tbl"><table><thead><tr><th>PostgreSQL queue</th><th>External message broker</th></tr></thead>
+<tbody>
+<tr><td>Fewer infrastructure components</td><td>Dedicated message-processing infrastructure</td></tr>
+<tr><td>Can coordinate job creation and business data transactionally</td><td>Requires coordination with database writes</td></tr>
+<tr><td>Easy querying of job state</td><td>Specialized delivery mechanisms</td></tr>
+<tr><td>Polling can create database load</td><td>Often more suitable for high-throughput messaging</td></tr>
+<tr><td>Useful for moderate workloads</td><td>Useful for large distributed systems</td></tr>
+</tbody></table></div>
+<p>PostgreSQL-based queues are not inherently inferior. The appropriate choice depends on throughput, latency, operational complexity and reliability requirements.</p>
+<h2 id="s31-85"><span class="sec-num">31.85</span> Recover abandoned jobs</h2>
+<p>A recovery process might identify jobs whose leases have expired.</p>
+<pre class="code" data-lang="sql"><code>SELECT id
+
+FROM processing_jobs
+
+WHERE status = 'running'
+
+AND lease_expires_at &lt; CURRENT_TIMESTAMP;</code></pre>
+<p>Eligible jobs can be reclaimed or returned to a retryable state through atomic state transitions.</p>
+<p>However, recovery must account for the possibility that an old worker resumes execution later.</p>
+<p>Use ownership checks or fencing mechanisms to reject stale result writes.</p>
+
+<div class="ch-part" id="c31-pr"><span class="ch-part-label">Part R</span> Transactional Outbox and Distributed Consistency</div>
+
+<h2 id="s31-86"><span class="sec-num">31.86</span> The dual-write problem</h2>
+<p>Suppose your API performs two independent operations:</p>
+<pre class="code" data-lang="python"><code>save_job_to_database()
+
+publish_message_to_sqs()</code></pre>
+<p>Possible failure:</p>
+<figure class="fig">
+<ol class="flow"><li>Database Job Created Successfully</li><li>SQS Publication Failed</li><li>Job Exists But Is Never Processed</li></ol>
+</figure>
+<p>Reversing the order creates another problem:</p>
+<figure class="fig">
+<ol class="flow"><li>SQS Message Published</li><li>Database Insert Failed</li><li>Worker Receives Job Without Database Record</li></ol>
+</figure>
+<p>This is called the <strong>dual-write problem</strong>.</p>
+<h2 id="s31-87"><span class="sec-num">31.87</span> Transactional outbox pattern</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Database Transaction
+         │
+         ├── Create Processing Job
+         ├── Create Outbox Event
+         └── Commit
+                  ↓
+            Outbox Publisher
+                  ↓
+                 SQS
+                  ↓
+                Worker</code></pre>
+</figure>
+<p>Both the job record and outgoing event are persisted within the same database transaction.</p>
+<p>A publisher independently retrieves unpublished events and submits them to the queue.</p>
+<h3>Outbox table</h3>
+<pre class="code" data-lang="sql"><code>CREATE TABLE outbox_events (
+
+    event_id UUID PRIMARY KEY,
+
+    event_type TEXT NOT NULL,
+
+    payload JSONB NOT NULL,
+
+    created_at TIMESTAMPTZ
+        DEFAULT CURRENT_TIMESTAMP,
+
+    published_at TIMESTAMPTZ
+
+);</code></pre>
+<p>If queue publication fails, the event remains available for another publication attempt.</p>
+<p>Because publication itself may be retried, downstream consumers must still be idempotent.</p>
+
+<div class="ch-part" id="c31-ps"><span class="ch-part-label">Part S</span> Monitoring and Observability</div>
+
+<h2 id="s31-88"><span class="sec-num">31.88</span> What should you monitor in a distributed task system?</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Queue depth</td><td>Number of waiting jobs</td></tr>
+<tr><td>Queue age</td><td>Time the oldest jobs have been waiting</td></tr>
+<tr><td>Arrival rate</td><td>Incoming jobs per second</td></tr>
+<tr><td>Completion rate</td><td>Completed jobs per second</td></tr>
+<tr><td>Worker utilization</td><td>Proportion of execution capacity in use</td></tr>
+<tr><td>Active workers</td><td>Number of available workers</td></tr>
+<tr><td>Retry rate</td><td>Frequency of retried tasks</td></tr>
+<tr><td>Failure rate</td><td>Proportion of failed jobs</td></tr>
+<tr><td>DLQ size</td><td>Messages requiring investigation</td></tr>
+<tr><td>Job duration</td><td>Execution time</td></tr>
+<tr><td>End-to-end latency</td><td>Time from submission to completion</td></tr>
+<tr><td>P95/P99 latency</td><td>Slow-job performance</td></tr>
+<tr><td>Cancellation rate</td><td>Frequency of cancelled operations</td></tr>
+<tr><td>Token consumption</td><td>LLM usage</td></tr>
+<tr><td>Cost per successful job</td><td>Processing efficiency</td></tr>
+<tr><td>Data freshness</td><td>How current processed information is</td></tr>
+</tbody></table></div>
+<h2 id="s31-89"><span class="sec-num">31.89</span> Queue waiting time vs processing time</h2>
+<p>Suppose:</p>
+<div class="tbl"><table><thead><tr><th>Event</th><th>Time</th></tr></thead>
+<tbody>
+<tr><td>Job submitted</td><td>10:00 AM</td></tr>
+<tr><td>Worker starts</td><td>10:05 AM</td></tr>
+<tr><td>Processing completes</td><td>10:07 AM</td></tr>
+</tbody></table></div>
+<p>Then:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Value</th></tr></thead>
+<tbody>
+<tr><td>Queue waiting time</td><td class="num">5 minutes</td></tr>
+<tr><td>Processing time</td><td class="num">2 minutes</td></tr>
+<tr><td>End-to-end latency</td><td class="num">7 minutes</td></tr>
+</tbody></table></div>
+<p>This distinction helps identify whether performance problems are caused by insufficient worker capacity or slow individual operations.</p>

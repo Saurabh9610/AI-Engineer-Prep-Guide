@@ -1,0 +1,399 @@
+<h2 id="s47-49"><span class="sec-num">47.49</span> Cyclical feature encoding</h2>
+<p>December and January are adjacent in a yearly cycle, even though their numerical month values are 12 and 1.</p>
+<p>Sine and cosine encoding can represent this relationship.</p>
+<pre class="code" data-lang="python"><code>import numpy as np
+df["month_sin"] = np.sin(
+    2 * np.pi * df.index.month / 12)
+df["month_cos"] = np.cos(
+    2 * np.pi * df.index.month / 12)</code></pre>
+<p>Cyclical encoding preserves the proximity of December and January.</p>
+<h2 id="s47-50"><span class="sec-num">47.50</span> Regression models used for forecasting</h2>
+<div class="tbl"><table><thead><tr><th>Model</th><th>Strength</th></tr></thead><tbody><tr><td>Linear Regression</td><td>Simple and interpretable relationships</td></tr><tr><td>Ridge Regression</td><td>Regularized linear forecasting</td></tr><tr><td>Random Forest</td><td>Nonlinear relationships</td></tr><tr><td>XGBoost</td><td>Gradient-boosted decision trees</td></tr><tr><td>LightGBM</td><td>Efficient gradient boosting</td></tr><tr><td>CatBoost</td><td>Useful categorical-feature support</td></tr><tr><td>Support Vector Regression</td><td>Nonlinear regression for suitable datasets</td></tr></tbody></table></div>
+<p>Tree-based models can model nonlinear relationships and interactions, but they may struggle to extrapolate trends beyond the patterns observed during training.</p>
+<h2 id="s47-51"><span class="sec-num">47.51</span> XGBoost forecasting example</h2>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install xgboost scikit-learn</code></pre>
+<pre class="code" data-lang="python"><code>from xgboost import XGBRegressor
+from sklearn.metrics import mean_absolute_error# Assume daily_df contains sufficient historical# daily observations indexed by date.data = daily_df.copy()
+data["lag_1"] = data["requests"].shift(1)
+data["lag_7"] = data["requests"].shift(7)
+data["rolling_mean_7"] = (
+    data["requests"]
+    .shift(1)
+    .rolling(7)
+    .mean())
+data["day_of_week"] = data.index.dayofweekdata = data.dropna()
+features = [
+    "lag_1",
+    "lag_7",
+    "rolling_mean_7",
+    "day_of_week"]
+split = int(len(data) * 0.8)
+train = data.iloc[:split]
+test = data.iloc[split:]
+m
+o
+d
+e
+l = X
+G
+B
+R
+e
+g
+r
+e
+ssor(</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>This example evaluates sequential one-step forecasts using historical observations available before each prediction.</p>
+<p>It does not represent a fixed-origin multi-day forecast where future actual observations remain unavailable.</p>
+<div class="ch-part" id="c47-pj"><span class="ch-part-label">Part J</span> Multi-Step Forecasting Strategies</div>
+<h2 id="s47-52"><span class="sec-num">47.52</span> Recursive forecasting</h2>
+<p>A recursive model predicts one future observation and then uses its own prediction to forecast the next observation.</p>
+<figure class="fig"><ol class="flow"><li><strong>Historical values</strong><br>Actual observations through November</li><li><strong>December prediction</strong><br>Model predicts ₹40L</li><li><strong>January prediction</strong><br>December's predicted value becomes an input</li><li><strong>February prediction</strong><br>Previous predictions become inputs</li></ol></figure>
+<p>The main disadvantage is error accumulation. Incorrect earlier predictions can influence subsequent predictions.</p>
+<h2 id="s47-53"><span class="sec-num">47.53</span> Direct forecasting</h2>
+<p>Train separate models for different forecast horizons.</p>
+<pre class="code" data-lang="text"><code>Model 1 → Tomorrow
+Model 2 → Two days from now
+Model 3 → Three days from now</code></pre>
+<p>Direct forecasting avoids feeding previous predictions back into subsequent models but may require more training and maintenance.</p>
+<h2 id="s47-54"><span class="sec-num">47.54</span> Multi-output forecasting</h2>
+<p>A single model predicts multiple future observations simultaneously.</p>
+<pre class="code" data-lang="text"><code>Historical sequence
+        ↓
+Forecasting model
+        ↓
+[Day 1, Day 2, Day 3, ..., Day 30]</code></pre>
+<h2 id="s47-55"><span class="sec-num">47.55</span> Comparison</h2>
+<div class="tbl"><table><thead><tr><th>Strategy</th><th>Advantage</th><th>Limitation</th></tr></thead><tbody><tr><td>Recursive</td><td>One reusable model</td><td>Error accumulation</td></tr><tr><td>Direct</td><td>Horizon-specific optimization</td><td>Multiple models</td></tr><tr><td>Multi-output</td><td>Predicts entire horizon together</td><td>More complex training</td></tr></tbody></table></div>
+<p>Select the strategy according to business requirements, available data and observed forecasting accuracy.</p>
+<div class="ch-part" id="c47-pk"><span class="ch-part-label">Part K</span> Deep Learning for Time-Series Forecasting</div>
+<h2 id="s47-56"><span class="sec-num">47.56</span> Why use deep learning?</h2>
+<p>Deep learning models can learn complex nonlinear temporal patterns across long sequences and multiple related time series.</p>
+<p>They can be useful when sufficient historical data is available and simpler approaches have measurable limitations.</p>
+<h2 id="s47-57"><span class="sec-num">47.57</span> RNN — Recurrent Neural Network</h2>
+<p>An RNN processes sequential information while maintaining a hidden state.</p>
+<tex-block>h_t=f(W_xx_t+W_hh_{t-1}+b)</tex-block>
+<p>The hidden state carries information between sequential observations.</p>
+<p>Ordinary RNNs can struggle with learning long-term dependencies because of vanishing and exploding gradients.</p>
+<h2 id="s47-58"><span class="sec-num">47.58</span> LSTM — Long Short-Term Memory</h2>
+<p>LSTM is a recurrent neural network architecture designed to improve learning across longer sequences.</p>
+<p>It uses a cell state and gates.</p>
+<div class="tbl"><table><thead><tr><th>Gate</th><th>Responsibility</th></tr></thead><tbody><tr><td>Forget gate</td><td>Controls retained previous information</td></tr><tr><td>Input gate</td><td>Controls new information written to memory</td></tr><tr><td>Output gate</td><td>Controls exposed hidden-state information</td></tr></tbody></table></div>
+<p>An LSTM forecasting model may use the previous 30 days of request volume to predict the next day.</p>
+<p>Input shape:</p>
+<pre class="code" data-lang="text"><code>(batch_size, sequence_length, features)
+
+Example:
+(32, 30, 5)</code></pre>
+<p>This represents 32 training samples, each containing 30 historical time steps and five features.</p>
+<h2 id="s47-59"><span class="sec-num">47.59</span> Create sliding-window training sequences</h2>
+<pre class="code" data-lang="python"><code>import numpy as np
+def create_sequences(values, lookback):
+    X = []
+    y = []
+    for i in range(lookback, len(values)):
+        X.append(
+            values[i - lookback:i]
+        )
+        y.append(values[i])
+    return np.array(X), np.array(y)</code></pre>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>values = np.array([
+    10, 12, 14, 16, 18, 20])
+X, y = create_sequences(
+    values,
+    lookback=3)</code></pre>
+<p>Expected result:</p>
+<pre class="code" data-lang="text"><code>X:
+[[10, 12, 14],
+ [12, 14, 16],
+ [14, 16, 18]]
+
+y:
+[16, 18, 20]</code></pre>
+<h2 id="s47-60"><span class="sec-num">47.60</span> Build an LSTM forecasting model</h2>
+<pre class="code" data-lang="python"><code>from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import (
+    Input,
+    LSTM,
+    Dense)
+model = Sequential([
+    Input(shape=(30, 1)),
+    LSTM(64),
+    Dense(32, activation="relu"),
+    Dense(1)])
+model.compile(
+    optimizer="adam",
+    loss="mse",
+    metrics=["mae"])</code></pre>
+<p>Training:</p>
+<pre class="code" data-lang="text"><code>model.fit(    X_train,    y_train,    validation_data=(        X_validation,        y_validation    ),    epochs=50,    batch_size=32,    shuffle=False)</code></pre>
+<p>The dataset must be split chronologically, and scaling parameters must be fitted using training data only.</p>
+<p>A deep learning model is not justified for our eleven-month illustrative dataset.</p>
+<h2 id="s47-61"><span class="sec-num">47.61</span> GRU vs LSTM</h2>
+<div class="tbl"><table><thead><tr><th>GRU</th><th>LSTM</th></tr></thead><tbody><tr><td>Gated Recurrent Unit</td><td>Long Short-Term Memory</td></tr><tr><td>Update and reset gates</td><td>Input, forget and output gates</td></tr><tr><td>Generally fewer parameters</td><td>Separate cell and hidden states</td></tr><tr><td>Often simpler to train</td><td>Flexible memory control</td></tr></tbody></table></div>
+<p>Neither model is universally superior. Compare their actual performance.</p>
+<h2 id="s47-62"><span class="sec-num">47.62</span> Transformer-based forecasting</h2>
+<p>Transformers use attention mechanisms to learn relationships across different time steps.</p>
+<p>This connects directly to the transformer architecture and attention concepts we covered in the GenAI phase.</p>
+<p>Forecasting architectures include:</p>
+<div class="tbl"><table><thead><tr><th>Architecture</th><th>General approach</th></tr></thead><tbody><tr><td>Temporal Fusion Transformer</td><td>Multi-horizon forecasting with variable selection</td></tr><tr><td>PatchTST</td><td>Processes patches of time-series observations</td></tr><tr><td>Informer</td><td>Efficient attention for long sequences</td></tr><tr><td>iTransformer</td><td>Attention across variables</td></tr><tr><td>N-BEATS</td><td>Deep forecasting using residual blocks</td></tr><tr><td>N-HiTS</td><td>Hierarchical interpolation for forecasting</td></tr></tbody></table></div>
+<p>N-BEATS and N-HiTS are neural forecasting architectures rather than transformer architectures.</p>
+<div class="ch-part" id="c47-pl"><span class="ch-part-label">Part L</span> Time-Series Foundation Models</div>
+<h2 id="s47-63"><span class="sec-num">47.63</span> What is a time-series foundation model?</h2>
+<p>A time-series foundation model is pretrained on large collections of time-series datasets and can be applied to new forecasting problems, often without training a separate model from scratch.</p>
+<p>This is conceptually similar to pretrained language models.</p>
+<div class="tbl"><table><thead><tr><th>Language foundation model</th><th>Time-series foundation model</th></tr></thead><tbody><tr><td>Learns patterns from text</td><td>Learns patterns from numerical sequences</td></tr><tr><td>Predicts text tokens</td><td>Predicts future time-series observations</td></tr><tr><td>Can answer unseen questions</td><td>Can forecast unseen time series</td></tr><tr><td>Supports prompting and fine-tuning</td><td>May support zero-shot forecasting and adaptation</td></tr></tbody></table></div>
+<h2 id="s47-64"><span class="sec-num">47.64</span> Examples of foundation forecasting models</h2>
+<div class="tbl"><table><thead><tr><th>Model family</th><th>Developer</th></tr></thead><tbody><tr><td>Chronos</td><td>Amazon</td></tr><tr><td>TimesFM</td><td>Google Research</td></tr><tr><td>Moirai</td><td>Salesforce</td></tr><tr><td>TimeGPT</td><td>Nixtla</td></tr></tbody></table></div>
+<p>Google's TimesFM is a pretrained foundation model specifically designed for time-series forecasting. </p>
+<p>GitHub</p>
+<p> Other model families include Chronos and Moirai, with varying architectures, licenses and forecasting capabilities. </p>
+<p>Time Series Foundation Models</p>
+<h2 id="s47-65"><span class="sec-num">47.65</span> What is zero-shot forecasting?</h2>
+<p>Zero-shot forecasting means applying a pretrained forecasting model to a new time series without fitting a new model specifically on that series.</p>
+<pre class="code" data-lang="text"><code>Historical business data
+          ↓
+Pretrained forecasting model
+          ↓
+Future predictions</code></pre>
+<p>For your AI Business Analyst project, this could reduce the need to train an individual forecasting model for every newly uploaded business dataset.</p>
+<p>However, zero-shot performance must still be evaluated against appropriate baselines.</p>
+<h2 id="s47-66"><span class="sec-num">47.66</span> Point forecasts vs probabilistic forecasts</h2>
+<p>A point forecast produces one expected or central value.</p>
+<pre class="code" data-lang="text"><code>December revenue: ₹42 lakh</code></pre>
+<p>A probabilistic forecast describes uncertainty about future values.</p>
+<pre class="code" data-lang="text"><code>P10 forecast: ₹32 lakh
+P50 forecast: ₹42 lakh
+P90 forecast: ₹52 lakh</code></pre>
+<p>This means the model estimates a distribution of potential future outcomes rather than a single exact value.</p>
+<p>Probabilistic forecasting is particularly useful for infrastructure capacity planning, inventory management and business risk analysis.</p>
+<div class="ch-part" id="c47-pm"><span class="ch-part-label">Part M</span> Data Leakage and Time-Series Validation</div>
+<h2 id="s47-67"><span class="sec-num">47.67</span> What is data leakage?</h2>
+<p>Data leakage occurs when information that would not be available at prediction time is used to train or evaluate a model.</p>
+<p>It can make a forecasting model appear highly accurate during testing but perform poorly in production.</p>
+<p>Incorrect implementation:</p>
+<pre class="code" data-lang="text"><code>df["rolling_mean"] = (    df["revenue"].rolling(3).mean())</code></pre>
+<p>If the model predicts the current row's revenue, this feature includes the target value.</p>
+<p>Correct implementation:</p>
+<pre class="code" data-lang="text"><code>df["rolling_mean"] = (    df["revenue"]    .shift(1)    .rolling(3)    .mean())</code></pre>
+<h2 id="s47-68"><span class="sec-num">47.68</span> Why random train-test splitting is problematic</h2>
+<p>A random split can place future observations in the training dataset while evaluating earlier observations.</p>
+<div class="compare"><div class="card bad"><h4>Incorrect: random split</h4><p>The model may learn from future observations.</p></div><div class="card good"><h4>Correct: chronological split</h4><p>Earlier observations (training) come before later observations (testing).</p></div></div><p>Time-series validation should preserve the chronological order of information.</p>
+<h2 id="s47-69"><span class="sec-num">47.69</span> Walk-forward validation</h2>
+<p>Walk-forward validation repeatedly trains on historical observations and evaluates predictions on subsequent observations.</p>
+<div class="tbl plain"><table><thead><tr><th>Fold</th><th>Training</th><th>Validation</th><th>Future</th></tr></thead><tbody><tr><td>Fold 1</td><td>Earliest observations</td><td>Next block</td><td>Not yet used</td></tr><tr><td>Fold 2</td><td>Earlier + previous validation block</td><td>Next block</td><td>Not yet used</td></tr><tr><td>Fold 3</td><td>All earlier observations</td><td>Next block</td><td>Not yet used</td></tr></tbody></table></div><p>This more closely simulates actual forecasting behavior.</p>
+<h2 id="s47-70"><span class="sec-num">47.70</span> TimeSeriesSplit in scikit-learn</h2>
+<pre class="code" data-lang="python"><code>from sklearn.model_selection import (
+    TimeSeriesSplit)
+tscv = TimeSeriesSplit(
+    n_splits=5,
+    test_size=7)
+for train_idx, test_idx in tscv.split(X):
+    X_train = X.iloc[train_idx]
+    X_test = X.iloc[test_idx]
+    y_train = y.iloc[train_idx]
+    y_test = y.iloc[test_idx]
+    model.fit(
+        X_train,
+        y_train
+    )
+    predictions = model.predict(
+        X_test
+    )</code></pre>
+<p><code>TimeSeriesSplit</code> is specifically designed to preserve temporal ordering in cross-validation. </p>
+<p>scikit-learn 1.9.1 documentation</p>
+<p>Depending on the forecast horizon and feature construction, you may also need an appropriate gap between training and validation observations.</p>
+<h2 id="s47-71"><span class="sec-num">47.71</span> Common sources of forecasting leakage</h2>
+<div class="tbl"><table><thead><tr><th>Leakage source</th><th>Prevention</th></tr></thead><tbody><tr><td>Random temporal split</td><td>Chronological validation</td></tr><tr><td>Current target included in rolling features</td><td>Shift historical features</td></tr><tr><td>Scaling entire dataset before splitting</td><td>Fit scaler on training data</td></tr><tr><td>Future actual marketing expenditure</td><td>Use known future plans or separate forecasts</td></tr><tr><td>Future customer activity</td><td>Restrict features to information available at forecast time</td></tr><tr><td>Interpolation using future values</td><td>Use forecast-time-compatible imputation</td></tr><tr><td>Hyperparameter tuning on final test set</td><td>Separate validation and final testing</td></tr><tr><td>Revised historical data unavailable at forecast time</td><td>Maintain point-in-time snapshots</td></tr></tbody></table></div>
+<div class="ch-part" id="c47-pn"><span class="ch-part-label">Part N</span> Forecasting Evaluation Metrics</div>
+<h2 id="s47-72"><span class="sec-num">47.72</span> Forecast error</h2>
+<tex-block>e_t=Y_t-\hat{Y}_t</tex-block>
+<p>The error represents the difference between the actual observation and the predicted observation.</p>
+<p>Consider the following example:</p>
+<div class="tbl"><table><thead><tr><th>Period</th><th class="num">Actual</th><th class="num">Predicted</th><th class="num">Error</th></tr></thead><tbody><tr><td>January</td><td class="num">100</td><td class="num">95</td><td class="num">5</td></tr><tr><td>February</td><td class="num">120</td><td class="num">130</td><td class="num">-10</td></tr><tr><td>March</td><td class="num">90</td><td class="num">100</td><td class="num">-10</td></tr><tr><td>April</td><td class="num">150</td><td class="num">140</td><td class="num">10</td></tr></tbody></table></div>
+<h2 id="s47-73"><span class="sec-num">47.73</span> MAE — Mean Absolute Error</h2>
+<tex-block>MAE=\frac{1}{n}\sum_{i=1}^{n}|Y_i-\hat{Y}_i|</tex-block>
+<p>For our example:</p>
+<tex-block>MAE=\frac{5+10+10+10}{4}=8.75</tex-block>
+<p>MAE is expressed in the same units as the predicted variable.</p>
+<h2 id="s47-74"><span class="sec-num">47.74</span> MSE — Mean Squared Error</h2>
+<tex-block>MSE=\frac{1}{n}\sum_{i=1}^{n}(Y_i-\hat{Y}_i)^2</tex-block>
+<tex-block>MSE=\frac{25+100+100+100}{4}=81.25</tex-block>
+<p>MSE penalizes larger errors more strongly than MAE.</p>
+<h2 id="s47-75"><span class="sec-num">47.75</span> RMSE — Root Mean Squared Error</h2>
+<tex-block>RMSE=\sqrt{MSE}</tex-block>
+<tex-block>RMSE=\sqrt{81.25}=9.01</tex-block>
+<p>RMSE returns the error to the original measurement units.</p>
+<h2 id="s47-76"><span class="sec-num">47.76</span> MAPE — Mean Absolute Percentage Error</h2>
+<tex-block>MAPE=\frac{100}{n}\sum_{i=1}^{n} \left|\frac{Y_i-\hat{Y}_i}{Y_i}\right|</tex-block>
+<p>MAPE expresses prediction error as a percentage.</p>
+<p>For the example dataset, MAPE is approximately 7.78%.</p>
+<p>Its major limitation is instability when actual values are zero or close to zero.</p>
+<h2 id="s47-77"><span class="sec-num">47.77</span> WAPE — Weighted Absolute Percentage Error</h2>
+<tex-block>WAPE= \frac{\sum|Y_i-\hat{Y}_i|} {\sum|Y_i|}\times100</tex-block>
+<tex-block>WAPE=\frac{35}{460}\times100 =7.61\%</tex-block>
+<p>WAPE is useful for aggregated business forecast evaluation, although it remains undefined when all actual values are zero.</p>
+<h2 id="s47-78"><span class="sec-num">47.78</span> Other important forecasting metrics</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Purpose</th></tr></thead><tbody><tr><td>MASE</td><td>Error scaled relative to a naive forecasting baseline</td></tr><tr><td>RMSSE</td><td>Squared-error metric scaled against a baseline</td></tr><tr><td>sMAPE</td><td>Symmetric percentage-error variant</td></tr><tr><td>Forecast bias</td><td>Identify systematic overprediction or underprediction</td></tr><tr><td>Pinball loss</td><td>Evaluate quantile forecasts</td></tr><tr><td>Prediction interval coverage</td><td>Measure uncertainty calibration</td></tr><tr><td>CRPS</td><td>Evaluate predictive distributions</td></tr></tbody></table></div>
+<p>MASE is particularly useful when comparing forecasting performance across time series with different scales.</p>
+<h2 id="s47-79"><span class="sec-num">47.79</span> Interactive forecasting metrics calculator</h2>
+<h3>Forecast error calculator</h3><div class="tbl plain"><table><thead><tr><th>Period</th><th class="num">Actual</th><th class="num">Prediction</th></tr></thead><tbody><tr><td>January</td><td class="num">100</td><td class="num">95</td></tr><tr><td>February</td><td class="num">120</td><td class="num">130</td></tr><tr><td>March</td><td class="num">90</td><td class="num">100</td></tr><tr><td>April</td><td class="num">150</td><td class="num">140</td></tr></tbody></table></div><div class="tbl plain"><table><thead><tr><th>Metric</th><th class="num">Result</th></tr></thead><tbody><tr><td>MAE</td><td class="num">8.75</td></tr><tr><td>RMSE</td><td class="num">9.01</td></tr><tr><td>MAPE</td><td class="num">7.78%</td></tr><tr><td>WAPE</td><td class="num">7.61%</td></tr><tr><td>MSE</td><td class="num">81.25</td></tr><tr><td>Mean error (actual − predicted)</td><td class="num">-1.25</td></tr></tbody></table></div><h2 id="s47-80"><span class="sec-num">47.80</span> Implement forecasting metrics using Python</h2>
+<pre class="code" data-lang="python"><code>import numpy as np
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_squared_error)
+def evaluate_forecast(actual, predicted):
+    actual = np.asarray(
+        actual,
+        dtype=float
+    )
+    predicted = np.asarray(
+        predicted,
+        dtype=float
+    )
+    errors = actual - predicted
+    nonzero = actual != 0
+    denominator = np.abs(actual).sum()
+    r
+e
+t
+u
+r
+n {
+        "mae": mean_absolute_error(
+            actual, predicted
+        ),
+        "rmse": np.sqrt(
+            mean_squared_error(
+                actual, predicted
+            )
+        ),</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>The MAPE implementation explicitly excludes zero actual values and labels the resulting metric accordingly.</p>
+<div class="ch-part" id="c47-po"><span class="ch-part-label">Part O</span> Forecast Uncertainty</div>
+<h2 id="s47-81"><span class="sec-num">47.81</span> Why prediction intervals matter</h2>
+<p>Suppose a forecasting model predicts next month's revenue to be ₹42 lakh.</p>
+<p>Management should also understand how uncertain that prediction is.</p>
+<h3>Illustrative revenue forecast</h3>
+<p>The illustration shows a central forecast line surrounded by a shaded uncertainty range.</p><p>Conceptual illustration using synthetic values. The shaded range is not estimated from an actual fitted model.</p>
+<p>Forecast uncertainty often increases over longer horizons.</p>
+<h2 id="s47-82"><span class="sec-num">47.82</span> Confidence interval vs prediction interval</h2>
+<div class="tbl"><table><thead><tr><th>Confidence interval</th><th>Prediction interval</th></tr></thead><tbody><tr><td>Uncertainty about an estimated parameter or expected mean</td><td>Uncertainty about a future observation</td></tr><tr><td>Typically narrower</td><td>Typically wider</td></tr><tr><td>Addresses estimation uncertainty</td><td>Includes relevant future observation variability</td></tr></tbody></table></div>
+<p>These terms should not be used interchangeably.</p>
+<h2 id="s47-83"><span class="sec-num">47.83</span> Generate forecast intervals using ARIMA</h2>
+<pre class="code" data-lang="python"><code>prediction = fitted.get_forecast(
+    steps=3)
+forecast_mean = (
+    prediction.predicted_mean)
+interval = prediction.conf_int(
+    alpha=0.05)
+print(forecast_mean)
+print(interval)</code></pre>
+<p>The resulting forecast intervals depend on the model assumptions and estimation procedure.</p>
+<p>Statsmodels' time-series model results support forecasting and uncertainty-related functionality. </p>
+<p>GitHub</p>
+<h2 id="s47-84"><span class="sec-num">47.84</span> Quantile forecasting</h2>
+<p>A model can forecast different quantiles of the future distribution.</p>
+<div class="tbl"><table><thead><tr><th>Quantile</th><th class="num">Forecast</th></tr></thead><tbody><tr><td>P10</td><td class="num">₹32L</td></tr><tr><td>P50</td><td class="num">₹42L</td></tr><tr><td>P90</td><td class="num">₹52L</td></tr></tbody></table></div>
+<p>The P10-to-P90 interval represents a nominal central 80% prediction interval if the forecast is appropriately calibrated.</p>
+<h2 id="s47-85"><span class="sec-num">47.85</span> Pinball loss</h2>
+<p>Quantile forecasting can be evaluated using pinball loss:</p>
+<tex-block>L_\tau(y,\hat y)= \max\left(\tau(y-\hat y),(\tau-1)(y-\hat y)\right)</tex-block>
+<p>This allows different quantiles to penalize overprediction and underprediction asymmetrically.</p>
+<h2 id="s47-86"><span class="sec-num">47.86</span> Prediction interval coverage</h2>
+<p>Suppose a model produces nominal 90% prediction intervals for 100 future observations.</p>
+<p>If 88 actual observations fall inside their predicted intervals:</p>
+<tex-block>Coverage=\frac{88}{100}\times100=88\%</tex-block>
+<p>Coverage should be assessed along with interval width. A model can achieve high coverage simply by producing excessively wide and unhelpful intervals.</p>
+<div class="ch-part" id="c47-pp"><span class="ch-part-label">Part P</span> Anomaly Detection Fundamentals</div>
+<h2 id="s47-87"><span class="sec-num">47.87</span> What is anomaly detection?</h2>
+<p>Anomaly detection identifies observations or patterns that differ significantly from expected behavior.</p>
+<p>Examples:</p>
+<div class="tbl"><table><thead><tr><th>Business domain</th><th>Anomaly</th></tr></thead><tbody><tr><td>Financial analytics</td><td>Unexpected expenditure increase</td></tr><tr><td>Sales</td><td>Sudden revenue decline</td></tr><tr><td>LLM usage</td><td>Extremely high token consumption</td></tr><tr><td>Infrastructure</td><td>Unexpected memory spike</td></tr><tr><td>Document processing</td><td>Increased extraction failures</td></tr><tr><td>Billing</td><td>Unexpected subscription transactions</td></tr><tr><td>Customer analytics</td><td>Sudden decrease in usage</td></tr></tbody></table></div>
+<p>An anomaly is a signal requiring interpretation. It is not automatically an error, fraud or operational failure.</p>
+<h2 id="s47-88"><span class="sec-num">47.88</span> Types of anomalies</h2>
+<figure class="fig"><ol class="flow"><li><strong>Point anomaly</strong><br>A single observation is significantly unusual.</li><li><strong>Contextual anomaly</strong><br>A value may be normal globally but unusual at its particular time or context.</li><li><strong>Collective anomaly</strong><br>A sequence of observations is unusual as a group.</li></ol></figure>
+<p>For your LLM analytics dashboard, high request volume during a weekday may be normal, while the same volume during a typically inactive period might require investigation.</p>
+<h2 id="s47-89"><span class="sec-num">47.89</span> Supervised vs unsupervised anomaly detection</h2>
+<div class="tbl"><table><thead><tr><th>Supervised</th><th>Unsupervised</th><th>Semi-supervised/novelty detection</th></tr></thead><tbody><tr><td>Uses labeled normal and abnormal records</td><td>Detects unusual observations without labels</td><td>Typically learns normal behavior</td></tr><tr><td>Classification models</td><td>Isolation Forest, LOF</td><td>One-Class SVM, autoencoders</td></tr><tr><td>Requires labeled incidents</td><td>Useful for initial exploration</td><td>Useful for monitoring new observations</td></tr></tbody></table></div>
+<p>The appropriate technique depends on incident labels, historical data quality and the characteristics of abnormal behavior.</p>
+<div class="ch-part" id="c47-pq"><span class="ch-part-label">Part Q</span> Statistical Anomaly Detection</div>
+<h2 id="s47-90"><span class="sec-num">47.90</span> Threshold-based detection</h2>
+<pre class="code" data-lang="python"><code>def detect_anomaly(failure_rate):
+    return failure_rate &gt; 5</code></pre>
+<p>This method is simple, interpretable and suitable for explicit business policies.</p>
+<p>However, fixed thresholds may generate unnecessary alerts when normal workload patterns change.</p>
+<h2 id="s47-91"><span class="sec-num">47.91</span> Z-score anomaly detection</h2>
+<tex-block>Z=\frac{x-\mu}{\sigma}</tex-block>
+<p>Suppose historical daily inference costs have:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Value</th></tr></thead><tbody><tr><td>Historical mean</td><td class="num">₹10,000</td></tr><tr><td>Standard deviation</td><td class="num">₹2,000</td></tr><tr><td>Today's expenditure</td><td class="num">₹18,000</td></tr></tbody></table></div>
+<tex-block>Z=\frac{18000-10000}{2000}=4</tex-block>
+<p>A Z-score of four indicates that the observation is four standard deviations above the historical mean.</p>
+<h2 id="s47-92"><span class="sec-num">47.92</span> Interactive anomaly detector</h2>
+<h3>Z-score anomaly detection</h3><div class="tbl plain"><table><thead><tr><th>Item</th><th class="num">Value</th></tr></thead><tbody><tr><td>Historical mean</td><td class="num">₹10,000</td></tr><tr><td>Historical standard deviation</td><td class="num">₹2,000</td></tr><tr><td>Current expenditure</td><td class="num">₹18,000</td></tr><tr><td>Anomaly threshold</td><td class="num">±3.0σ</td></tr><tr><td>Calculated Z-score</td><td class="num">4.00</td></tr><tr><td>Outcome</td><td class="num">Potential anomaly detected</td></tr></tbody></table></div><p>Normal-distribution illustration. Observations beyond the visible ±4.5σ range are shown at the plot boundary. The threshold is a heuristic, not proof of an incident.</p>
+<h2 id="s47-93"><span class="sec-num">47.93</span> IQR anomaly detection</h2>
+<p>IQR stands for Interquartile Range.</p>
+<tex-block>IQR=Q_3-Q_1</tex-block>
+<p>Common potential outlier boundaries:</p>
+<tex-block>Lower=Q_1-1.5IQR</tex-block>
+<tex-block>Upper=Q_3+1.5IQR</tex-block>
+<p>Python:</p>
+<pre class="code" data-lang="python"><code>q1 = df["revenue"].quantile(0.25)
+q3 = df["revenue"].quantile(0.75)
+iqr = q3 - q1
+l
+o
+w
+e
+r = q1 - 1.5 * i
+qrupper = q3 + 1.5 * i
+qroutliers = df[
+    (df["revenue"] &lt; lower)
+    | (df["revenue"] &gt; upper)]</code></pre>
+<p>IQR is less sensitive to extreme observations than methods based exclusively on mean and standard deviation.</p>
+<h2 id="s47-94"><span class="sec-num">47.94</span> Median Absolute Deviation (MAD)</h2>
+<p>MAD is a robust measure of dispersion.</p>
+<tex-block>MAD=Median(|x_i-Median(x)|)</tex-block>
+<p>Modified Z-score:</p>
+<tex-block>M_i=\frac{0.6745(x_i-Median(x))}{MAD}</tex-block>
+<pre class="code" data-lang="python"><code>import numpy as np
+values = np.array([
+    100, 105, 98, 110,
+    102, 108, 250])
+median = np.median(values)
+mad = np.median(
+    np.abs(values - median))
+if mad &gt; 0:
+    modified_z = (
+        0.6745
+        * (values - median)
+        / mad
+    )
+    anomalies = (
+        np.abs(modified_z) &gt; 3.5
+    )</code></pre>
+<p>The zero-MAD case requires a separate fallback policy.</p>
+<h2 id="s47-95"><span class="sec-num">47.95</span> Rolling anomaly detection</h2>
+<p>For real-time monitoring, estimate the expected level from preceding observations.</p>
+<pre class="code" data-lang="python"><code>baseline = (
+    daily_cost.shift(1)
+    .rolling(30, min_periods=30)
+    .mean())
+std = (
+    daily_cost.shift(1)
+    .rolling(30, min_periods=30)
+    .std())
+z_score = (
+    daily_cost - baseline) / std.replace(0, np.nan)
+anomalies = z_score.abs() &gt; 3</code></pre>
+<p>Using a rolling baseline helps the detector adapt to changes in normal behavior.</p>
+<p>For seasonal datasets, compare against an appropriate seasonal baseline rather than treating all days identically.</p>
+<div class="ch-part" id="c47-pr"><span class="ch-part-label">Part R</span> Machine Learning-Based Anomaly Detection</div>
+<h2 id="s47-96"><span class="sec-num">47.96</span> Isolation Forest</h2>
+<p>Isolation Forest detects unusual observations by measuring how easily they can be isolated through random partitioning.</p>
+<p>Normal observations often require more splits to isolate because they exist in dense regions.</p>
+<p>Unusual observations may require fewer splits.</p>
+<p>Simplified isolation process. Actual Isolation Forest predictions combine many randomized trees.</p>
+

@@ -1,0 +1,780 @@
+<p>This chapter is directly aligned with the <strong>Dashboard and MIS Development</strong> responsibilities mentioned in the target role.</p>
+<p>In <a class="xref" href="#ch12">Chapter 12</a>, we learned how to analyze business data. Now we will learn how to convert that analysis into professional reports, automatically generate management insights, distribute reports and build recurring reporting systems.</p>
+<p>The difference is:</p>
+<div class="tbl"><table><thead><tr><th>Data Analysis</th><th>Automated Reporting</th></tr></thead><tbody>
+<tr><td>Understand the data</td><td>Communicate findings</td></tr>
+<tr><td>Calculate business metrics</td><td>Present metrics systematically</td></tr>
+<tr><td>Investigate anomalies</td><td>Highlight exceptions</td></tr>
+<tr><td>Identify patterns</td><td>Generate management insights</td></tr>
+<tr><td>Answer analytical questions</td><td>Deliver recurring business information</td></tr>
+<tr><td>Python, Pandas, SQL</td><td>Excel, PDF, dashboards, LLMs</td></tr>
+</tbody></table></div>
+<div class="ch-part" id="c13-pa"><span class="ch-part-label">Part A</span> MIS Reporting Fundamentals</div>
+
+<h2 id="s13-1"><span class="sec-num">13.1</span> What is MIS?</h2>
+<p>MIS stands for <strong>Management Information System</strong>.</p>
+<p>It is a system that collects, processes, organizes and presents business information to help management monitor performance and make decisions.</p>
+<h3>Layman's example</h3>
+<p>Imagine a company has five departments:</p>
+<ul><li>Sales</li><li>Finance</li><li>Human Resources</li><li>Operations</li><li>Customer Support</li></ul>
+<p>Every department maintains separate data. The CEO cannot manually inspect thousands of transactions, employee records and customer complaints every morning.</p>
+<p>Instead, an MIS system collects the relevant information and presents a consolidated report.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Sales Data ─────────┐
+Finance Data ───────┤
+HR Data ────────────┼── MIS System
+Operations Data ────┤       ↓
+Support Data ───────┘   Management Report
+                            ↓
+                       Decision-Making</code></pre>
+</figure>
+<h3>Example management report</h3>
+<div class="tbl"><table><thead><tr><th>Business metric</th><th class="num">Actual</th><th class="num">Target</th><th>Status</th></tr></thead><tbody>
+<tr><td>Monthly revenue</td><td class="num">₹50 lakh</td><td class="num">₹60 lakh</td><td>Below target</td></tr>
+<tr><td>Profit margin</td><td class="num">22%</td><td class="num">25%</td><td>Below target</td></tr>
+<tr><td>Employee productivity</td><td class="num">92%</td><td class="num">90%</td><td>Achieved</td></tr>
+<tr><td>Customer satisfaction</td><td class="num">88%</td><td class="num">95%</td><td>Below target</td></tr>
+<tr><td>Order fulfilment</td><td class="num">97%</td><td class="num">95%</td><td>Achieved</td></tr>
+</tbody></table></div>
+<p>Management can quickly understand which areas require attention.</p>
+<h2 id="s13-2"><span class="sec-num">13.2</span> What is an MIS report?</h2>
+<p>An MIS report is a structured presentation of business information prepared for monitoring, analysis and decision-making.</p>
+<p>It generally contains:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Reporting period</td><td>Defines the time range</td></tr>
+<tr><td>Executive summary</td><td>Highlights the most important findings</td></tr>
+<tr><td>KPI summary</td><td>Presents key business metrics</td></tr>
+<tr><td>Performance comparison</td><td>Compares actual performance against targets or historical periods</td></tr>
+<tr><td>Visualizations</td><td>Communicates trends and patterns</td></tr>
+<tr><td>Exception summary</td><td>Highlights problems</td></tr>
+<tr><td>Departmental analysis</td><td>Presents individual department performance</td></tr>
+<tr><td>Recommendations</td><td>Suggests investigation areas or actions</td></tr>
+<tr><td>Data limitations</td><td>Identifies unavailable or incomplete information</td></tr>
+</tbody></table></div>
+<p>An MIS report is not simply a collection of numbers. It should help its intended audience understand business performance.</p>
+<h2 id="s13-3"><span class="sec-num">13.3</span> MIS vs Business Intelligence vs ERP vs CRM</h2>
+<p>These terms are commonly used in companies.</p>
+<div class="tbl"><table><thead><tr><th>Technology</th><th>Full form</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>MIS</td><td>Management Information System</td><td>Provide management reports and information</td></tr>
+<tr><td>BI</td><td>Business Intelligence</td><td>Analyze and visualize business data</td></tr>
+<tr><td>ERP</td><td>Enterprise Resource Planning</td><td>Manage core business operations</td></tr>
+<tr><td>CRM</td><td>Customer Relationship Management</td><td>Manage customer relationships and sales</td></tr>
+<tr><td>HRMS</td><td>Human Resource Management System</td><td>Manage employee-related processes</td></tr>
+<tr><td>Data warehouse</td><td>—</td><td>Consolidate data for analytical workloads</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<p>A company receives an order for 100 laptops.</p>
+<figure class="fig">
+<ol class="flow"><li>CRM — Records the customer and sales opportunity</li><li>ERP — Processes the order, inventory and invoice</li><li>Data Warehouse — Consolidates business transaction records</li><li>BI System — Analyzes sales performance and trends</li><li>MIS — Provides management with periodic performance reports</li></ol>
+</figure>
+<p>These systems can overlap in functionality. MIS is a broad management-information concept, while BI emphasizes analytical and visualization capabilities.</p>
+<div class="ch-part" id="c13-pb"><span class="ch-part-label">Part B</span> Types of Business Reports</div>
+
+<h2 id="s13-4"><span class="sec-num">13.4</span> Different types of MIS reports</h2>
+<div class="tbl"><table><thead><tr><th>Report</th><th>Purpose</th><th>Typical frequency</th></tr></thead><tbody>
+<tr><td>Daily sales report</td><td>Monitor daily revenue and transactions</td><td>Daily</td></tr>
+<tr><td>Weekly performance report</td><td>Review operational progress</td><td>Weekly</td></tr>
+<tr><td>Monthly MIS report</td><td>Consolidate departmental performance</td><td>Monthly</td></tr>
+<tr><td>Financial report</td><td>Analyze financial results</td><td>Monthly or quarterly</td></tr>
+<tr><td>Inventory report</td><td>Monitor stock and shortages</td><td>Daily or weekly</td></tr>
+<tr><td>HR productivity report</td><td>Track workforce performance</td><td>Weekly or monthly</td></tr>
+<tr><td>Customer support report</td><td>Monitor tickets and service levels</td><td>Daily or weekly</td></tr>
+<tr><td>Compliance report</td><td>Monitor compliance obligations</td><td>Periodic</td></tr>
+<tr><td>Exception report</td><td>Highlight unusual or problematic activity</td><td>Event-driven</td></tr>
+<tr><td>Executive report</td><td>Summarize strategic business performance</td><td>Monthly or quarterly</td></tr>
+</tbody></table></div>
+<h2 id="s13-5"><span class="sec-num">13.5</span> Operational vs Tactical vs Strategic reporting</h2>
+<p>Different levels of management require different information.</p>
+<h3>Operational reporting</h3>
+<p>Used by employees and operational managers for day-to-day decisions.</p>
+<p>Examples include pending orders, today's customer complaints, failed document processing jobs and current inventory levels.</p>
+<h3>Tactical reporting</h3>
+<p>Used by middle management to monitor departmental performance and improve operations.</p>
+<p>Examples include monthly regional sales comparisons, employee productivity trends and department expense analysis.</p>
+<h3>Strategic reporting</h3>
+<p>Used by senior management for long-term decisions.</p>
+<p>Examples include annual revenue growth, profitability trends, business expansion opportunities and organization-wide risk assessment.</p>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Operational</th><th>Tactical</th><th>Strategic</th></tr></thead><tbody>
+<tr><td>Audience</td><td>Operational teams</td><td>Department managers</td><td>Senior management</td></tr>
+<tr><td>Frequency</td><td>Daily or real-time</td><td>Weekly or monthly</td><td>Quarterly or annually</td></tr>
+<tr><td>Detail</td><td>High</td><td>Moderate</td><td>Consolidated</td></tr>
+<tr><td>Objective</td><td>Execute operations</td><td>Improve performance</td><td>Guide business strategy</td></tr>
+</tbody></table></div>
+<h2 id="s13-6"><span class="sec-num">13.6</span> Scheduled vs Ad-hoc vs Exception reporting</h2>
+<h3>Scheduled reporting</h3>
+<p>Reports are automatically generated at predetermined intervals.</p>
+<figure class="fig">
+<ol class="flow"><li>Every Monday at 9 AM</li><li>Generate Weekly Sales Report</li><li>Deliver to Management</li></ol>
+</figure>
+<h3>Ad-hoc reporting</h3>
+<p>Reports are generated on demand.</p>
+<figure class="fig">
+<ol class="flow"><li>CEO: — Compare the profitability of the western and — southern regions for the previous six months.</li><li>AI Reporting Assistant</li><li>Custom Report</li></ol>
+</figure>
+<h3>Exception reporting</h3>
+<p>Reports are generated when a particular condition occurs.</p>
+<figure class="fig">
+<ol class="flow"><li>Monitor Daily Revenue</li><li>Revenue Falls Below Threshold</li><li>Generate Exception Report</li><li>Notify Responsible Manager</li></ol>
+</figure>
+<div class="tbl"><table><thead><tr><th>Scheduled</th><th>Ad-hoc</th><th>Exception</th></tr></thead><tbody>
+<tr><td>Time-triggered</td><td>User-triggered</td><td>Condition-triggered</td></tr>
+<tr><td>Predictable format</td><td>Dynamic format</td><td>Focused on problems</td></tr>
+<tr><td>Suitable for recurring MIS</td><td>Suitable for investigations</td><td>Suitable for monitoring</td></tr>
+<tr><td>Example: Monthly report</td><td>Example: Custom sales comparison</td><td>Example: Inventory shortage alert</td></tr>
+</tbody></table></div>
+<p>A good reporting platform should support all three.</p>
+<div class="ch-part" id="c13-pc"><span class="ch-part-label">Part C</span> Traditional Reporting vs AI-Powered Reporting</div>
+
+<h2 id="s13-7"><span class="sec-num">13.7</span> Traditional reporting</h2>
+<p>A traditional reporting system retrieves information and generates predefined tables and charts.</p>
+<figure class="fig">
+<ol class="flow"><li>Database</li><li>SQL Queries</li><li>KPI Calculations</li><li>Excel / PDF / Dashboard</li></ol>
+</figure>
+<p>Example:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Revenue</th><th class="num">Growth</th></tr></thead><tbody>
+<tr><td>West</td><td class="num">₹20 lakh</td><td class="num">-15%</td></tr>
+<tr><td>South</td><td class="num">₹18 lakh</td><td class="num">+10%</td></tr>
+<tr><td>North</td><td class="num">₹12 lakh</td><td class="num">+5%</td></tr>
+</tbody></table></div>
+<p>The manager must interpret the results manually.</p>
+<h2 id="s13-8"><span class="sec-num">13.8</span> AI-powered reporting</h2>
+<p>An AI-powered reporting system can additionally interpret the verified metrics and produce useful business narratives.</p>
+<figure class="fig">
+<ol class="flow"><li>Database</li><li>SQL / Python Analysis</li><li>Verified Business Metrics</li><li>LLM Insight Generation</li><li>Executive Summary + Recommendations</li><li>Excel / PDF / Dashboard</li></ol>
+</figure>
+<p>The AI might generate:</p>
+<blockquote><p>The West region remains the largest contributor to revenue but experienced a 15% decline compared with the previous period. South recorded the strongest growth at 10%. Management should investigate the factors affecting western regional performance.</p></blockquote>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Traditional reporting</th><th>AI-powered reporting</th></tr></thead><tbody>
+<tr><td>Tables and charts</td><td class="ok">Yes</td><td class="ok">Yes</td></tr>
+<tr><td>KPI calculations</td><td class="ok">Yes</td><td class="ok">Yes</td></tr>
+<tr><td>Natural-language summaries</td><td>Usually predefined</td><td>Dynamically generated</td></tr>
+<tr><td>Anomaly interpretation</td><td>Rule-based</td><td>AI-assisted</td></tr>
+<tr><td>Personalized reports</td><td>Requires custom logic</td><td>More flexible</td></tr>
+<tr><td>Natural-language requests</td><td>Limited</td><td>Supported</td></tr>
+<tr><td>Root cause investigation</td><td>Mostly manual</td><td>Can be agent-assisted</td></tr>
+<tr><td>Recommendations</td><td>Predefined or manual</td><td>Evidence-based AI suggestions</td></tr>
+</tbody></table></div>
+<aside class="callout key" data-title="Important"><p>The LLM should explain verified calculations, not replace the calculation engine.</p></aside>
+<h2 id="s13-9"><span class="sec-num">13.9</span> Where should AI be used in a reporting pipeline?</h2>
+<div class="tbl"><table><thead><tr><th>Reporting stage</th><th>Recommended technology</th></tr></thead><tbody>
+<tr><td>Data extraction</td><td>Python, APIs, SQL</td></tr>
+<tr><td>Data cleaning</td><td>Pandas, validation rules</td></tr>
+<tr><td>KPI calculations</td><td>Python or SQL</td></tr>
+<tr><td>Data aggregation</td><td>SQL, Pandas</td></tr>
+<tr><td>Anomaly detection</td><td>Rules, statistical models, ML</td></tr>
+<tr><td>Business interpretation</td><td>LLM</td></tr>
+<tr><td>Executive summary</td><td>LLM</td></tr>
+<tr><td>Report customization</td><td>LLM and templates</td></tr>
+<tr><td>Chart selection</td><td>LLM or predefined rules</td></tr>
+<tr><td>Chart generation</td><td>Plotly, Matplotlib</td></tr>
+<tr><td>Excel generation</td><td>openpyxl, XlsxWriter</td></tr>
+<tr><td>PDF generation</td><td>ReportLab, WeasyPrint</td></tr>
+<tr><td>Scheduling</td><td>Cron, Celery Beat, orchestration services</td></tr>
+<tr><td>Distribution</td><td>Email APIs or notification services</td></tr>
+<tr><td>Numerical validation</td><td>Deterministic Python logic</td></tr>
+</tbody></table></div>
+<p>The strongest architecture combines traditional engineering with AI rather than allowing the LLM to control every reporting operation.</p>
+<div class="ch-part" id="c13-pd"><span class="ch-part-label">Part D</span> Important Reporting Concepts</div>
+
+<h2 id="s13-10"><span class="sec-num">13.10</span> Actual vs Target</h2>
+<p>Suppose management sets a monthly revenue target of ₹60 lakh.</p>
+<p>Actual revenue is ₹50 lakh.</p>
+<tex-block>Target\ Achievement=\frac{50}{60}\times100</tex-block>
+<tex-block>=83.33\%</tex-block>
+<p>The company achieved 83.33% of its target.</p>
+<h3>Variance</h3>
+<tex-block>Variance=Actual-Target</tex-block>
+<tex-block>=50-60=-₹10\text{ lakh}</tex-block>
+<h3>Variance percentage</h3>
+<tex-block>Variance\ Percentage=\frac{Actual-Target}{Target}\times100</tex-block>
+<tex-block>=-16.67\%</tex-block>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Value</th></tr></thead><tbody>
+<tr><td>Target revenue</td><td class="num">₹60 lakh</td></tr>
+<tr><td>Actual revenue</td><td class="num">₹50 lakh</td></tr>
+<tr><td>Target achievement</td><td class="num">83.33%</td></tr>
+<tr><td>Variance</td><td class="num">-₹10 lakh</td></tr>
+<tr><td>Variance percentage</td><td class="num">-16.67%</td></tr>
+</tbody></table></div>
+<h2 id="s13-11"><span class="sec-num">13.11</span> What is variance analysis?</h2>
+<p>Variance analysis compares actual performance against an expected value, budget, forecast or previous period.</p>
+<h3>Example</h3>
+<div class="tbl"><table><thead><tr><th>Expense category</th><th class="num">Budget</th><th class="num">Actual</th><th class="num">Variance</th></tr></thead><tbody>
+<tr><td>Salaries</td><td class="num">₹10 lakh</td><td class="num">₹10 lakh</td><td class="num">₹0</td></tr>
+<tr><td>Marketing</td><td class="num">₹3 lakh</td><td class="num">₹4 lakh</td><td class="num">+₹1 lakh</td></tr>
+<tr><td>Infrastructure</td><td class="num">₹2 lakh</td><td class="num">₹2.5 lakh</td><td class="num">+₹50,000</td></tr>
+<tr><td>Operations</td><td class="num">₹5 lakh</td><td class="num">₹4 lakh</td><td class="num">-₹1 lakh</td></tr>
+<tr><td><strong>Total</strong></td><td class="num"><strong>₹20 lakh</strong></td><td class="num"><strong>₹20.5 lakh</strong></td><td class="num"><strong>+₹50,000</strong></td></tr>
+</tbody></table></div>
+<p>Management can identify which categories exceeded their budgets.</p>
+<h3>Favorable vs Unfavorable variance</h3>
+<p>A positive variance is not always favorable.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Actual greater than target</th></tr></thead><tbody>
+<tr><td>Revenue</td><td>Generally favorable</td></tr>
+<tr><td>Profit</td><td>Generally favorable</td></tr>
+<tr><td>Expenses</td><td>Generally unfavorable</td></tr>
+<tr><td>Customer complaints</td><td>Generally unfavorable</td></tr>
+<tr><td>Order fulfilment rate</td><td>Generally favorable</td></tr>
+</tbody></table></div>
+<p>Therefore, your reporting engine should maintain KPI-specific direction rules.</p>
+<h2 id="s13-12"><span class="sec-num">13.12</span> What is RAG status?</h2>
+<p>In business reporting, RAG can also mean <strong>Red, Amber and Green status</strong>.</p>
+<p>This is different from Retrieval-Augmented Generation.</p>
+<div class="tbl"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>🟢 Green</td><td>Performance meets expectations</td></tr>
+<tr><td>🟠 Amber</td><td>Performance requires attention</td></tr>
+<tr><td>🔴 Red</td><td>Performance significantly below expectations</td></tr>
+</tbody></table></div>
+<p>Example business rules:</p>
+<pre class="code" data-lang="python"><code>def revenue_status(achievement):
+
+    if achievement &gt;= 100:
+        return "green"
+
+    if achievement &gt;= 80:
+        return "amber"
+
+    return "red"</code></pre>
+<p>These thresholds are illustrative. The actual thresholds should be configurable by the business.</p>
+<h2 id="s13-13"><span class="sec-num">13.13</span> MTD, QTD and YTD</h2>
+<p>These terms frequently appear in business dashboards.</p>
+<div class="tbl"><table><thead><tr><th>Term</th><th>Full form</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>MTD</td><td>Month-to-Date</td><td>Performance from the beginning of the current month</td></tr>
+<tr><td>QTD</td><td>Quarter-to-Date</td><td>Performance from the beginning of the current quarter</td></tr>
+<tr><td>YTD</td><td>Year-to-Date</td><td>Performance from the beginning of the current year</td></tr>
+<tr><td>FYTD</td><td>Financial Year-to-Date</td><td>Performance from the beginning of the current financial year</td></tr>
+<tr><td>MoM</td><td>Month-over-Month</td><td>Comparison with previous month</td></tr>
+<tr><td>QoQ</td><td>Quarter-over-Quarter</td><td>Comparison with previous quarter</td></tr>
+<tr><td>YoY</td><td>Year-over-Year</td><td>Comparison with equivalent previous-year period</td></tr>
+</tbody></table></div>
+<h3>Python example</h3>
+<pre class="code" data-lang="python"><code>from datetime import date
+
+report_date = date(2026, 12, 11)
+
+month_start = report_date.replace(day=1)
+
+year_start = report_date.replace(
+    month=1,
+    day=1
+)
+
+financial_year_start = date(
+    report_date.year
+    if report_date.month &gt;= 4
+    else report_date.year - 1,
+    4,
+    1
+)</code></pre>
+<p>For organizations following an April–March financial year, FYTD differs from calendar YTD.</p>
+<p>When comparing incomplete periods, compare equivalent durations. For example, December 1–11 should generally be compared with November 1–11 rather than the entire previous month.</p>
+<h2 id="s13-14"><span class="sec-num">13.14</span> Drill-down vs Drill-through vs Roll-up</h2>
+<p>These are important dashboard and MIS terminology.</p>
+<h3>Drill-down</h3>
+<p>Move from summarized information to increasingly detailed information.</p>
+<figure class="fig">
+<ol class="flow"><li>Company Revenue: ₹1 crore</li><li>Regional Revenue</li><li>City Revenue</li><li>Store Revenue</li><li>Individual Transactions</li></ol>
+</figure>
+<h3>Drill-through</h3>
+<p>Navigate from a summarized metric to a related detailed report.</p>
+<p>For example, clicking overdue invoices opens a separate report containing invoice numbers, amounts, suppliers and due dates.</p>
+<h3>Roll-up</h3>
+<p>Aggregate detailed data into a higher-level summary.</p>
+<figure class="fig">
+<ol class="flow"><li>Daily Sales</li><li>Monthly Sales</li><li>Quarterly Sales</li><li>Annual Sales</li></ol>
+</figure>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Drill-down</td><td>Explore additional detail within a hierarchy</td></tr>
+<tr><td>Drill-through</td><td>Navigate to a related detailed report</td></tr>
+<tr><td>Roll-up</td><td>Aggregate information into higher-level summaries</td></tr>
+</tbody></table></div>
+<div class="ch-part" id="c13-pe"><span class="ch-part-label">Part E</span> Complete Automated Reporting Architecture</div>
+
+<h2 id="s13-15"><span class="sec-num">13.15</span> Production architecture</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                 Business Data Sources
+                           │
+        ┌──────────────────┼──────────────────┐
+        ↓                  ↓                  ↓
+      Excel             PostgreSQL          ERP API
+        └──────────────────┼──────────────────┘
+                           ↓
+                       ETL Pipeline
+                           ↓
+                     Data Validation
+                           ↓
+                     KPI Calculation
+                           ↓
+                  Historical Comparison
+                           ↓
+                   Anomaly Detection
+                           ↓
+                   AI Insight Generator
+                           ↓
+                    Report Composer
+                           ↓
+                   Validation Engine
+                           ↓
+        ┌──────────────────┼──────────────────┐
+        ↓                  ↓                  ↓
+      Excel               PDF              Dashboard
+        └──────────────────┼──────────────────┘
+                           ↓
+                  Approval / Distribution
+                           ↓
+                   Execution Monitoring</code></pre>
+</figure>
+<h3>Main components</h3>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Data connectors</td><td>Retrieve data from multiple sources</td></tr>
+<tr><td>ETL service</td><td>Clean and transform records</td></tr>
+<tr><td>Metric engine</td><td>Calculate approved KPIs</td></tr>
+<tr><td>Comparison engine</td><td>Calculate historical changes</td></tr>
+<tr><td>Insight engine</td><td>Generate AI-powered narratives</td></tr>
+<tr><td>Chart engine</td><td>Create visualizations</td></tr>
+<tr><td>Template engine</td><td>Apply report layouts</td></tr>
+<tr><td>Report composer</td><td>Assemble the final artifact</td></tr>
+<tr><td>Validator</td><td>Verify calculations and content</td></tr>
+<tr><td>Scheduler</td><td>Trigger recurring reports</td></tr>
+<tr><td>Notification service</td><td>Deliver approved reports</td></tr>
+<tr><td>Audit service</td><td>Track executions and sources</td></tr>
+</tbody></table></div>
+<p>A modular architecture allows you to reuse the same metric engine for Excel reports, PDF reports, dashboards and conversational data analysis.</p>
+<div class="ch-part" id="c13-pf"><span class="ch-part-label">Part F</span> Report Templates and Dynamic Report Generation</div>
+
+<h2 id="s13-16"><span class="sec-num">13.16</span> What is a report template?</h2>
+<p>A report template defines the structure, layout and formatting of a report independently of its actual data.</p>
+<p>Suppose a company generates a financial report every month.</p>
+<p>Instead of manually designing it each time, you define a reusable template.</p>
+<pre class="code" data-lang="text"><code>MONTHLY BUSINESS PERFORMANCE REPORT
+
+Company: {{ company_name }}
+Reporting Period: {{ reporting_period }}
+
+1. Executive Summary
+   {{ executive_summary }}
+
+2. Key Performance Indicators
+   {{ kpi_table }}
+
+3. Regional Performance
+   {{ regional_chart }}
+
+4. Financial Analysis
+   {{ financial_analysis }}
+
+5. Risks and Exceptions
+   {{ exceptions }}
+
+6. Recommended Actions
+   {{ recommendations }}</code></pre>
+<p>The system automatically replaces placeholders with verified business information.</p>
+<h3>Advantages</h3>
+<div class="tbl"><table><thead><tr><th>Advantage</th><th>Explanation</th></tr></thead><tbody>
+<tr><td>Consistency</td><td>Every report follows the same structure</td></tr>
+<tr><td>Maintainability</td><td>Update the template without rewriting calculation logic</td></tr>
+<tr><td>Reusability</td><td>Generate reports for different departments</td></tr>
+<tr><td>Customization</td><td>Support different organizations and audiences</td></tr>
+<tr><td>Branding</td><td>Apply company logos, colors and formatting</td></tr>
+<tr><td>Automation</td><td>Populate reports programmatically</td></tr>
+</tbody></table></div>
+<h2 id="s13-17"><span class="sec-num">13.17</span> Static vs dynamic reports</h2>
+<div class="tbl"><table><thead><tr><th>Static report</th><th>Dynamic report</th></tr></thead><tbody>
+<tr><td>Fixed structure and content</td><td>Content changes according to inputs</td></tr>
+<tr><td>Usually generated manually or through predefined logic</td><td>Automatically generated</td></tr>
+<tr><td>Limited customization</td><td>Supports department, date and user filters</td></tr>
+<tr><td>Example: Fixed annual PDF</td><td>Example: Automatically generated regional report</td></tr>
+</tbody></table></div>
+<p>A dynamic report may still be exported as a static PDF after generation.</p>
+<h2 id="s13-18"><span class="sec-num">13.18</span> Jinja2 for dynamic reports</h2>
+<p>Jinja2 is a Python template engine that generates text or HTML by combining templates with data.</p>
+<p>Install:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install jinja2</code></pre>
+<h3>Create an HTML template</h3>
+<p>Create <code>report_template.html</code>:</p>
+<pre class="code" data-lang="text"><code>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+    &lt;title&gt;{{ report_title }}&lt;/title&gt;
+&lt;/head&gt;
+
+&lt;body&gt;
+
+    &lt;h1&gt;{{ report_title }}&lt;/h1&gt;
+
+    &lt;p&gt;Reporting Period: {{ period }}&lt;/p&gt;
+
+    &lt;h2&gt;Executive Summary&lt;/h2&gt;
+
+    &lt;p&gt;{{ executive_summary }}&lt;/p&gt;
+
+    &lt;h2&gt;Key Performance Indicators&lt;/h2&gt;
+
+    &lt;table border="1"&gt;
+
+        &lt;tr&gt;
+            &lt;th&gt;Metric&lt;/th&gt;
+            &lt;th&gt;Value&lt;/th&gt;
+        &lt;/tr&gt;
+
+        {% for metric in metrics %}
+
+        &lt;tr&gt;
+            &lt;td&gt;{{ metric.name }}&lt;/td&gt;
+            &lt;td&gt;{{ metric.value }}&lt;/td&gt;
+        &lt;/tr&gt;
+
+        {% endfor %}
+
+    &lt;/table&gt;
+
+    &lt;h2&gt;Recommendations&lt;/h2&gt;
+
+    &lt;ul&gt;
+
+        {% for recommendation in recommendations %}
+
+        &lt;li&gt;{{ recommendation }}&lt;/li&gt;
+
+        {% endfor %}
+
+    &lt;/ul&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<h3>Populate the template</h3>
+<pre class="code" data-lang="python"><code>from jinja2 import (
+    Environment,
+    FileSystemLoader,
+    select_autoescape
+)
+
+env = Environment(
+
+    loader=FileSystemLoader("templates"),
+
+    autoescape=select_autoescape(["html"])
+)
+
+template = env.get_template(
+    "report_template.html"
+)
+
+html = template.render(
+
+    report_title="Monthly MIS Report",
+
+    period="November 2026",
+
+    executive_summary=(
+        "Revenue declined by 30% compared "
+        "with the previous month."
+    ),
+
+    metrics=[
+        {
+            "name": "Revenue",
+            "value": "₹35,00,000"
+        },
+        {
+            "name": "Profit",
+            "value": "₹4,00,000"
+        }
+    ],
+
+    recommendations=[
+        "Investigate western regional sales.",
+        "Review operating expense categories."
+    ]
+)
+
+with open(
+    "report.html",
+    "w",
+    encoding="utf-8"
+) as file:
+
+    file.write(html)</code></pre>
+<p>This example assumes the template is stored in a <code>templates</code> directory.</p>
+<h3>Why is Jinja2 useful?</h3>
+<p>The same reporting data can generate HTML pages, email bodies, PDF-ready HTML and customized departmental reports.</p>
+<p>HTML escaping is also important when incorporating user-provided or AI-generated content into templates.</p>
+<div class="ch-part" id="c13-pg"><span class="ch-part-label">Part G</span> Automated Excel Report Generation</div>
+
+<h2 id="s13-19"><span class="sec-num">13.19</span> Python libraries for Excel reporting</h2>
+<div class="tbl"><table><thead><tr><th>Library</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Pandas</td><td>Data manipulation and Excel import/export</td></tr>
+<tr><td>openpyxl</td><td>Read, create and modify <code>.xlsx</code> workbooks</td></tr>
+<tr><td>XlsxWriter</td><td>Create formatted Excel workbooks and charts</td></tr>
+<tr><td>xlwings</td><td>Interact with installed Excel applications</td></tr>
+<tr><td>Polars</td><td>Efficient analytical data processing</td></tr>
+</tbody></table></div>
+<h3>openpyxl vs XlsxWriter</h3>
+<div class="tbl"><table><thead><tr><th>openpyxl</th><th>XlsxWriter</th></tr></thead><tbody>
+<tr><td>Reads existing Excel workbooks</td><td>Primarily creates new workbooks</td></tr>
+<tr><td>Modifies existing workbooks</td><td>Cannot modify existing workbooks</td></tr>
+<tr><td>Supports formulas and formatting</td><td>Supports rich formatting and charts</td></tr>
+<tr><td>Suitable for existing report templates</td><td>Suitable for generating new reports</td></tr>
+</tbody></table></div>
+<p>For automated MIS reporting, both are useful.</p>
+<h2 id="s13-20"><span class="sec-num">13.20</span> Example Excel report architecture</h2>
+<p>A professional MIS workbook could contain the following worksheets.</p>
+<div class="tbl"><table><thead><tr><th>Worksheet</th><th>Content</th></tr></thead><tbody>
+<tr><td>Executive Summary</td><td>Important findings and overall performance</td></tr>
+<tr><td>KPI Dashboard</td><td>Revenue, expenses, profit and targets</td></tr>
+<tr><td>Regional Analysis</td><td>Region-wise performance</td></tr>
+<tr><td>Product Analysis</td><td>Category-wise performance</td></tr>
+<tr><td>Monthly Trends</td><td>Historical metrics</td></tr>
+<tr><td>Exceptions</td><td>Significant deviations</td></tr>
+<tr><td>AI Insights</td><td>Generated observations and recommendations</td></tr>
+<tr><td>Raw Data</td><td>Source transactions</td></tr>
+<tr><td>Report Metadata</td><td>Source details, generation timestamp and validation status</td></tr>
+</tbody></table></div>
+<h2 id="s13-21"><span class="sec-num">13.21</span> Create a formatted Excel report using Python</h2>
+<p>Install:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install openpyxl</code></pre>
+<h3>Implementation</h3>
+<pre class="code" data-lang="python"><code>from openpyxl import Workbook
+
+from openpyxl.styles import (
+    Font,
+    PatternFill,
+    Alignment
+)
+
+from openpyxl.chart import (
+    BarChart,
+    Reference
+)
+
+
+wb = Workbook()
+
+ws = wb.active
+ws.title = "KPI Summary"
+
+ws.append([
+    "Metric",
+    "Actual",
+    "Target",
+    "Achievement"
+])
+
+rows = [
+
+    ["Revenue", 3500000, 5000000],
+
+    ["Profit", 400000, 1000000],
+
+    ["Orders", 1750, 2500]
+]
+
+for row_index, row in enumerate(
+    rows,
+    start=2
+):
+
+    ws.append(row)
+
+    ws[f"D{row_index}"] = (
+        f'=IFERROR(B{row_index}/C{row_index},"")'
+    )
+
+    ws[f"D{row_index}"].number_format = "0.00%"
+
+    if row_index in (2, 3):
+
+        ws[f"B{row_index}"].number_format = '#,##0'
+
+        ws[f"C{row_index}"].number_format = '#,##0'
+
+
+for cell in ws[1]:
+
+    cell.font = Font(
+        bold=True,
+        color="FFFFFF"
+    )
+
+    cell.fill = PatternFill(
+        fill_type="solid",
+        fgColor="17365D"
+    )
+
+    cell.alignment = Alignment(
+        horizontal="center"
+    )
+
+
+ws.column_dimensions["A"].width = 25
+ws.column_dimensions["B"].width = 18
+ws.column_dimensions["C"].width = 18
+ws.column_dimensions["D"].width = 18
+
+ws.freeze_panes = "B2"
+
+wb.save("monthly_mis.xlsx")</code></pre>
+<h3>Expected worksheet</h3>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Achievement</th></tr></thead><tbody>
+<tr><td>Revenue</td><td class="num">35,00,000</td><td class="num">50,00,000</td><td class="num">70%</td></tr>
+<tr><td>Profit</td><td class="num">4,00,000</td><td class="num">10,00,000</td><td class="num">40%</td></tr>
+<tr><td>Orders</td><td class="num">1,750</td><td class="num">2,500</td><td class="num">70%</td></tr>
+</tbody></table></div>
+<p>The workbook contains Excel formulas for achievement percentages.</p>
+<aside class="callout tip" data-title="Important interview point"><p>openpyxl writes formulas but does not provide a general-purpose Excel formula calculation engine. Formula values are typically recalculated by Excel or another compatible spreadsheet engine.</p></aside>
+<h2 id="s13-22"><span class="sec-num">13.22</span> Conditional formatting</h2>
+<p>Conditional formatting automatically highlights cells according to their values.</p>
+<pre class="code" data-lang="python"><code>from openpyxl.formatting.rule import CellIsRule
+
+red_fill = PatternFill(
+    fill_type="solid",
+    fgColor="FFC7CE"
+)
+
+amber_fill = PatternFill(
+    fill_type="solid",
+    fgColor="FFEB9C"
+)
+
+green_fill = PatternFill(
+    fill_type="solid",
+    fgColor="C6EFCE"
+)
+
+
+ws.conditional_formatting.add(
+
+    "D2:D4",
+
+    CellIsRule(
+        operator="lessThan",
+        formula=["0.8"],
+        fill=red_fill
+    )
+)
+
+
+ws.conditional_formatting.add(
+
+    "D2:D4",
+
+    CellIsRule(
+        operator="between",
+        formula=["0.8", "0.999999"],
+        fill=amber_fill
+    )
+)
+
+
+ws.conditional_formatting.add(
+
+    "D2:D4",
+
+    CellIsRule(
+        operator="greaterThanOrEqual",
+        formula=["1"],
+        fill=green_fill
+    )
+)
+
+wb.save("monthly_mis.xlsx")</code></pre>
+<p>This automatically highlights underperformance.</p>
+<p>For production reporting, thresholds should come from business configuration rather than being hardcoded.</p>
+<h2 id="s13-23"><span class="sec-num">13.23</span> Generate Excel charts</h2>
+<pre class="code" data-lang="python"><code>regional = wb.create_sheet(
+    "Regional Performance"
+)
+
+regional.append([
+    "Region",
+    "Revenue",
+    "Profit"
+])
+
+regional.append([
+    "West", 1000000, 0
+])
+
+regional.append([
+    "South", 1500000, 300000
+])
+
+regional.append([
+    "North", 1000000, 100000
+])
+
+chart = BarChart()
+
+chart.title = "Revenue by Region"
+
+chart.y_axis.title = "Revenue (INR)"
+
+chart.x_axis.title = "Region"
+
+values = Reference(
+    regional,
+    min_col=2,
+    min_row=1,
+    max_row=4
+)
+
+categories = Reference(
+    regional,
+    min_col=1,
+    min_row=2,
+    max_row=4
+)
+
+chart.add_data(
+    values,
+    titles_from_data=True
+)
+
+chart.set_categories(categories)
+
+regional.add_chart(
+    chart,
+    "E2"
+)
+
+wb.save("monthly_mis.xlsx")</code></pre>
+<p>This creates an Excel-native chart that users can subsequently inspect and modify.</p>
+<h2 id="s13-24"><span class="sec-num">13.24</span> Pivot tables and aggregation</h2>
+<p>A pivot table summarizes data across different dimensions.</p>
+<p>Suppose the raw data contains:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th>Product</th><th class="num">Revenue</th></tr></thead><tbody>
+<tr><td>West</td><td>Laptop</td><td class="num">₹50,000</td></tr>
+<tr><td>West</td><td>Mobile</td><td class="num">₹40,000</td></tr>
+<tr><td>South</td><td>Laptop</td><td class="num">₹60,000</td></tr>
+<tr><td>South</td><td>Mobile</td><td class="num">₹30,000</td></tr>
+</tbody></table></div>
+<p>Using Pandas:</p>
+<pre class="code" data-lang="python"><code>import pandas as pd
+
+pivot = pd.pivot_table(
+
+    df,
+
+    values="revenue",
+
+    index="region",
+
+    columns="product",
+
+    aggfunc="sum",
+
+    fill_value=0,
+
+    margins=True
+)</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Laptop</th><th class="num">Mobile</th><th class="num">Total</th></tr></thead><tbody>
+<tr><td>West</td><td class="num">₹50,000</td><td class="num">₹40,000</td><td class="num">₹90,000</td></tr>
+<tr><td>South</td><td class="num">₹60,000</td><td class="num">₹30,000</td><td class="num">₹90,000</td></tr>
+<tr><td>Total</td><td class="num">₹1,10,000</td><td class="num">₹70,000</td><td class="num">₹1,80,000</td></tr>
+</tbody></table></div>
+<p>Export:</p>
+<pre class="code" data-lang="python"><code>pivot.to_excel(
+    "regional_sales_summary.xlsx"
+)</code></pre>
+<p>Note that a Pandas pivot table exported this way is a summarized worksheet, not necessarily an interactive Excel PivotTable object.</p>

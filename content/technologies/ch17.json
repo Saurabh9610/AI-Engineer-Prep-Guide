@@ -1,0 +1,172 @@
+[
+ {
+  "name": "SQLite",
+  "desc": "Embedded file-based SQL database.",
+  "cat": "Database"
+ },
+ {
+  "name": "NumPy",
+  "desc": "Python library for numerical array computing.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Chromium",
+  "desc": "Open-source browser engine used for headless rendering.",
+  "cat": "Browser"
+ },
+ {
+  "name": "Sentence Transformers",
+  "desc": "Library for computing text embeddings.",
+  "cat": "Python library"
+ },
+ {
+  "name": "OpenAI",
+  "desc": "AI company providing GPT models and APIs.",
+  "cat": "LLM provider"
+ },
+ {
+  "name": "vLLM",
+  "desc": "High-throughput LLM inference and serving engine using PagedAttention.",
+  "cat": "Inference engine"
+ },
+ {
+  "name": "TensorRT-LLM",
+  "desc": "NVIDIA library for optimized LLM inference.",
+  "cat": "Inference engine"
+ },
+ {
+  "name": "llama.cpp",
+  "desc": "C/C++ runtime for efficient local LLM inference.",
+  "cat": "Inference engine"
+ },
+ {
+  "name": "Ollama",
+  "desc": "Tool that simplifies downloading and running local LLMs.",
+  "cat": "Inference engine"
+ },
+ {
+  "name": "GPT4All",
+  "desc": "Desktop ecosystem for running local language models.",
+  "cat": "Inference engine"
+ },
+ {
+  "name": "llama-cpp-python",
+  "desc": "Python bindings for llama.cpp.",
+  "cat": "Python library"
+ },
+ {
+  "name": "GGUF",
+  "desc": "Model file format containing tensors and metadata, used by llama.cpp.",
+  "cat": "Model format"
+ },
+ {
+  "name": "GGML",
+  "desc": "Tensor library underlying llama.cpp; predecessor of the GGUF format.",
+  "cat": "Model format"
+ },
+ {
+  "name": "Safetensors",
+  "desc": "Safe and fast tensor serialization format.",
+  "cat": "Model format"
+ },
+ {
+  "name": "ONNX",
+  "desc": "Open format for representing machine-learning models.",
+  "cat": "Model format"
+ },
+ {
+  "name": "Hugging Face",
+  "desc": "Hub and libraries for sharing and running machine-learning models.",
+  "cat": "Platform"
+ },
+ {
+  "name": "Transformers",
+  "desc": "Hugging Face library for pretrained transformer models.",
+  "cat": "Python library"
+ },
+ {
+  "name": "bitsandbytes",
+  "desc": "Library providing low-precision operations and quantization for PyTorch.",
+  "cat": "Python library"
+ },
+ {
+  "name": "GPTQ",
+  "desc": "Post-training quantization method using approximate second-order information.",
+  "cat": "Quantization"
+ },
+ {
+  "name": "AWQ",
+  "desc": "Activation-aware weight quantization method.",
+  "cat": "Quantization"
+ },
+ {
+  "name": "QLoRA",
+  "desc": "Fine-tuning with LoRA adapters on a quantized base model.",
+  "cat": "Quantization"
+ },
+ {
+  "name": "CUDA",
+  "desc": "NVIDIA parallel computing platform and programming model.",
+  "cat": "GPU"
+ },
+ {
+  "name": "Metal",
+  "desc": "Apple graphics and compute API for GPU acceleration.",
+  "cat": "GPU"
+ },
+ {
+  "name": "Vulkan",
+  "desc": "Cross-platform graphics and compute API.",
+  "cat": "GPU"
+ },
+ {
+  "name": "ROCm",
+  "desc": "AMD GPU computing platform.",
+  "cat": "GPU"
+ },
+ {
+  "name": "Tauri",
+  "desc": "Framework for building desktop applications with a Rust backend and web frontend.",
+  "cat": "Desktop framework"
+ },
+ {
+  "name": "Electron",
+  "desc": "Framework for building desktop applications with web technologies.",
+  "cat": "Desktop framework"
+ },
+ {
+  "name": "Rust",
+  "desc": "Systems programming language.",
+  "cat": "Language"
+ },
+ {
+  "name": "FAISS",
+  "desc": "Vector similarity search library from Meta.",
+  "cat": "Vector search"
+ },
+ {
+  "name": "Chroma",
+  "desc": "Open-source embedding database.",
+  "cat": "Vector search"
+ },
+ {
+  "name": "PyMuPDF",
+  "desc": "Python library for reading PDF documents.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Tesseract",
+  "desc": "Open-source OCR engine.",
+  "cat": "OCR"
+ },
+ {
+  "name": "WebSocket",
+  "desc": "Full-duplex communication protocol over a single TCP connection.",
+  "cat": "Protocol"
+ },
+ {
+  "name": "Model Context Protocol",
+  "desc": "Open protocol for connecting AI applications to tools, resources and prompts.",
+  "cat": "Protocol"
+ }
+]

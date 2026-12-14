@@ -1,0 +1,873 @@
+<h2 id="s28-37"><span class="sec-num">28.37</span> CROSS JOIN</h2>
+<p>Generates every possible combination between two tables.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    r.region,
+    m.month
+FROM regions r
+CROSS JOIN months m;</code></pre>
+<p>If there are five regions and twelve months:</p>
+<tex-block>5 \times 12 = 60\text{ rows}</tex-block>
+<p>This is useful for generating complete reporting calendars, including periods without transactions.</p>
+<h2 id="s28-38"><span class="sec-num">28.38</span> SELF JOIN</h2>
+<p>A self join joins a table with itself.</p>
+<p>Suppose an employee table contains:</p>
+<div class="tbl"><table><thead><tr><th class="num">Employee ID</th><th>Employee</th><th class="num">Manager ID</th></tr></thead>
+<tbody>
+<tr><td class="num">101</td><td>Amit</td><td class="num">103</td></tr>
+<tr><td class="num">102</td><td>Neha</td><td class="num">103</td></tr>
+<tr><td class="num">103</td><td>Priya</td><td class="num">NULL</td></tr>
+</tbody></table></div>
+<pre class="code" data-lang="sql"><code>SELECT
+    e.name AS employee,
+    m.name AS manager
+FROM employees e
+LEFT JOIN employees m
+    ON e.manager_id = m.employee_id;</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th>Manager</th></tr></thead>
+<tbody>
+<tr><td>Amit</td><td>Priya</td></tr>
+<tr><td>Neha</td><td>Priya</td></tr>
+<tr><td>Priya</td><td>NULL</td></tr>
+</tbody></table></div>
+<p>This is useful for hierarchical organizations, approval chains and team management.</p>
+<h2 id="s28-39"><span class="sec-num">28.39</span> Join summary</h2>
+<div class="tbl"><table><thead><tr><th>Join</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>INNER JOIN</td><td>Matching records</td></tr>
+<tr><td>LEFT JOIN</td><td>All left records plus matches</td></tr>
+<tr><td>RIGHT JOIN</td><td>All right records plus matches</td></tr>
+<tr><td>FULL OUTER JOIN</td><td>All records from both sides</td></tr>
+<tr><td>CROSS JOIN</td><td>Every possible combination</td></tr>
+<tr><td>SELF JOIN</td><td>A table joined with itself</td></tr>
+</tbody></table></div>
+<h2 id="s28-40"><span class="sec-num">28.40</span> Common join mistakes</h2>
+<h3>Mistake 1: Many-to-many row multiplication</h3>
+<p>Suppose a customer has three transactions and four support tickets.</p>
+<p>Joining transactions and support tickets directly using customer ID could produce:</p>
+<tex-block>3 \times 4 = 12\text{ rows}</tex-block>
+<p>If you calculate revenue after this join, revenue may be counted four times.</p>
+<p><strong>Solution:</strong> Aggregate each dataset to the required grain before joining.</p>
+<h3>Mistake 2: Accidentally converting LEFT JOIN into INNER JOIN</h3>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM customers c
+LEFT JOIN orders o
+    ON c.id = o.customer_id
+WHERE o.status = 'completed';</code></pre>
+<p>Customers without matching orders are removed by the WHERE condition.</p>
+<p>If you intend to retain all customers:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM customers c
+LEFT JOIN orders o
+    ON c.id = o.customer_id
+    AND o.status = 'completed';</code></pre>
+<p>This is an extremely common business reporting bug.</p>
+
+<div class="ch-part" id="c28-ph"><span class="ch-part-label">Part H</span> Subqueries, CTEs and Set Operations</div>
+
+<h2 id="s28-41"><span class="sec-num">28.41</span> What is a subquery?</h2>
+<p>A subquery is a query nested inside another query.</p>
+<p>Find employees earning more than the company average:</p>
+<pre class="code" data-lang="sql"><code>SELECT name, salary
+FROM employees
+WHERE salary &gt; (
+    SELECT AVG(salary)
+    FROM employees
+);</code></pre>
+<p>Using our original employee dataset:</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th class="num">Salary</th></tr></thead>
+<tbody>
+<tr><td>Neha</td><td class="num">80,000</td></tr>
+<tr><td>Rahul</td><td class="num">70,000</td></tr>
+<tr><td>Sneha</td><td class="num">80,000</td></tr>
+</tbody></table></div>
+<h2 id="s28-42"><span class="sec-num">28.42</span> What is a correlated subquery?</h2>
+<p>A correlated subquery references the outer query.</p>
+<p>Find employees earning more than their department average:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    e.name,
+    e.department,
+    e.salary
+FROM employees e
+WHERE e.salary &gt; (
+
+    SELECT AVG(e2.salary)
+    FROM employees e2
+    WHERE e2.department = e.department
+
+);</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th>Department</th><th class="num">Salary</th></tr></thead>
+<tbody>
+<tr><td>Neha</td><td>IT</td><td class="num">80,000</td></tr>
+<tr><td>Sneha</td><td>IT</td><td class="num">80,000</td></tr>
+<tr><td>Priya</td><td>HR</td><td class="num">60,000</td></tr>
+</tbody></table></div>
+<p>Correlated subqueries can be expensive for certain workloads, although database optimizers may rewrite or optimize them.</p>
+<p>Window functions or joins can provide alternative implementations.</p>
+<h2 id="s28-43"><span class="sec-num">28.43</span> EXISTS vs IN</h2>
+<p>Find customers who have placed at least one order.</p>
+<h3>Using IN</h3>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM customers
+WHERE customer_id IN (
+    SELECT customer_id
+    FROM orders
+);</code></pre>
+<h3>Using EXISTS</h3>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM customers c
+WHERE EXISTS (
+    SELECT 1
+    FROM orders o
+    WHERE o.customer_id = c.customer_id
+);</code></pre>
+<div class="tbl"><table><thead><tr><th>IN</th><th>EXISTS</th></tr></thead>
+<tbody>
+<tr><td>Tests membership</td><td>Tests whether matching rows exist</td></tr>
+<tr><td>Convenient for value collections</td><td>Convenient for relationship checks</td></tr>
+<tr><td>NULL behavior requires attention</td><td>Often clearer for existence conditions</td></tr>
+</tbody></table></div>
+<p>Neither is universally faster. Examine the actual query execution plan.</p>
+<h3>Important: NOT IN vs NOT EXISTS</h3>
+<p>If a <code>NOT IN</code> subquery returns NULL, the result may be unexpected because of SQL's three-valued logic.</p>
+<p>For finding customers without orders:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM customers c
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM orders o
+    WHERE o.customer_id = c.customer_id
+);</code></pre>
+<h2 id="s28-44"><span class="sec-num">28.44</span> What is a CTE?</h2>
+<p>CTE stands for <strong>Common Table Expression</strong>.</p>
+<p>A CTE defines a named intermediate query that can be referenced within a SQL statement.</p>
+<pre class="code" data-lang="sql"><code>WITH department_summary AS (
+
+    SELECT
+        department,
+        AVG(salary) AS average_salary
+    FROM employees
+    GROUP BY department
+
+)
+
+SELECT *
+FROM department_summary
+WHERE average_salary &gt; 60000;</code></pre>
+<h3>Advantages</h3>
+<p>CTEs make complex SQL queries easier to read, organize and maintain.</p>
+<p>They are particularly helpful for multi-stage business analytics.</p>
+<pre class="code" data-lang="sql"><code>WITH monthly_sales AS (...),
+
+monthly_profit AS (...),
+
+performance_metrics AS (...)
+
+SELECT *
+FROM performance_metrics;</code></pre>
+<p>A CTE is not necessarily materialized as a temporary dataset. PostgreSQL may inline suitable CTEs or materialize them depending on their properties and configuration.</p>
+<h2 id="s28-45"><span class="sec-num">28.45</span> Recursive CTE</h2>
+<p>Recursive CTEs are useful for hierarchical information.</p>
+<p>Examples include organization trees, team and sub-team relationships, folder structures and related contract records.</p>
+<pre class="code" data-lang="sql"><code>WITH RECURSIVE team_tree AS (
+
+    SELECT
+        id,
+        name,
+        parent_id,
+        0 AS depth
+    FROM teams
+    WHERE parent_id IS NULL
+
+    UNION ALL
+
+    SELECT
+        t.id,
+        t.name,
+        t.parent_id,
+        tt.depth + 1
+    FROM teams t
+    JOIN team_tree tt
+        ON t.parent_id = tt.id
+
+)
+
+SELECT *
+FROM team_tree;</code></pre>
+<p>This assumes the hierarchy is acyclic. Production implementations should protect against malformed cyclic relationships.</p>
+<h2 id="s28-46"><span class="sec-num">28.46</span> UNION vs UNION ALL</h2>
+<pre class="code" data-lang="sql"><code>SELECT document_id
+FROM supreme_court_documents
+
+UNION
+
+SELECT document_id
+FROM high_court_documents;</code></pre>
+<p><code>UNION</code> removes duplicate output rows.</p>
+<pre class="code" data-lang="sql"><code>SELECT document_id
+FROM supreme_court_documents
+
+UNION ALL
+
+SELECT document_id
+FROM high_court_documents;</code></pre>
+<p><code>UNION ALL</code> retains every row.</p>
+<div class="tbl"><table><thead><tr><th>UNION</th><th>UNION ALL</th></tr></thead>
+<tbody>
+<tr><td>Removes duplicate rows</td><td>Preserves duplicate rows</td></tr>
+<tr><td>Additional duplicate-elimination work</td><td>Generally less processing overhead</td></tr>
+<tr><td>Useful for distinct combined results</td><td>Useful for combining complete datasets</td></tr>
+</tbody></table></div>
+<p>Other set operations:</p>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>INTERSECT</code></td><td>Records present in both result sets</td></tr>
+<tr><td><code>EXCEPT</code></td><td>Records present in the first result but not the second</td></tr>
+</tbody></table></div>
+
+<div class="ch-part" id="c28-pi"><span class="ch-part-label">Part I</span> Window Functions — Extremely Important</div>
+
+<p>Window functions are among the highest-priority SQL concepts for business analytics and MIS development.</p>
+<h2 id="s28-47"><span class="sec-num">28.47</span> What is a window function?</h2>
+<p>A window function performs calculations over related rows while preserving the original individual rows.</p>
+<p>Compare:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    department,
+    AVG(salary)
+FROM employees
+GROUP BY department;</code></pre>
+<p>This produces one row per department.</p>
+<p>A window function:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    name,
+    department,
+    salary,
+
+    AVG(salary) OVER (
+        PARTITION BY department
+    ) AS department_average
+
+FROM employees;</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th>Department</th><th class="num">Salary</th><th class="num">Department average</th></tr></thead>
+<tbody>
+<tr><td>Amit</td><td>IT</td><td class="num">50,000</td><td class="num">70,000</td></tr>
+<tr><td>Neha</td><td>IT</td><td class="num">80,000</td><td class="num">70,000</td></tr>
+<tr><td>Sneha</td><td>IT</td><td class="num">80,000</td><td class="num">70,000</td></tr>
+<tr><td>Priya</td><td>HR</td><td class="num">60,000</td><td class="num">50,000</td></tr>
+<tr><td>Karan</td><td>HR</td><td class="num">40,000</td><td class="num">50,000</td></tr>
+<tr><td>Rahul</td><td>Finance</td><td class="num">70,000</td><td class="num">70,000</td></tr>
+</tbody></table></div>
+<p>All six employee rows are preserved.</p>
+<p>This is similar to Pandas:</p>
+<pre class="code" data-lang="python"><code>df.groupby("department")["salary"].transform("mean")</code></pre>
+<h2 id="s28-48"><span class="sec-num">28.48</span> Window function syntax</h2>
+<pre class="code" data-lang="sql"><code>FUNCTION() OVER (
+    PARTITION BY column
+    ORDER BY column
+    ROWS BETWEEN ...
+)</code></pre>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>OVER()</code></td><td>Defines the window calculation</td></tr>
+<tr><td><code>PARTITION BY</code></td><td>Divides rows into groups</td></tr>
+<tr><td><code>ORDER BY</code></td><td>Defines ordering within groups</td></tr>
+<tr><td><code>ROWS BETWEEN</code></td><td>Defines the window frame</td></tr>
+</tbody></table></div>
+<h2 id="s28-49"><span class="sec-num">28.49</span> ROW_NUMBER vs RANK vs DENSE_RANK</h2>
+<p>This is a classic SQL interview question.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    name,
+    salary,
+
+    ROW_NUMBER() OVER (
+        ORDER BY salary DESC, employee_id
+    ) AS row_number,
+
+    RANK() OVER (
+        ORDER BY salary DESC
+    ) AS rank,
+
+    DENSE_RANK() OVER (
+        ORDER BY salary DESC
+    ) AS dense_rank
+
+FROM employees;</code></pre>
+<p>Result:</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th class="num">Salary</th><th class="num">ROW_NUMBER</th><th class="num">RANK</th><th class="num">DENSE_RANK</th></tr></thead>
+<tbody>
+<tr><td>Neha</td><td class="num">80,000</td><td class="num">1</td><td class="num">1</td><td class="num">1</td></tr>
+<tr><td>Sneha</td><td class="num">80,000</td><td class="num">2</td><td class="num">1</td><td class="num">1</td></tr>
+<tr><td>Rahul</td><td class="num">70,000</td><td class="num">3</td><td class="num">3</td><td class="num">2</td></tr>
+<tr><td>Priya</td><td class="num">60,000</td><td class="num">4</td><td class="num">4</td><td class="num">3</td></tr>
+<tr><td>Amit</td><td class="num">50,000</td><td class="num">5</td><td class="num">5</td><td class="num">4</td></tr>
+<tr><td>Karan</td><td class="num">40,000</td><td class="num">6</td><td class="num">6</td><td class="num">5</td></tr>
+</tbody></table></div>
+<h3>Remember</h3>
+<pre class="code" data-lang="text"><code>ROW_NUMBER: 1, 2, 3, 4, 5
+
+RANK:       1, 1, 3, 4, 5
+
+DENSE_RANK: 1, 1, 2, 3, 4</code></pre>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Best use</th></tr></thead>
+<tbody>
+<tr><td>ROW_NUMBER</td><td>Select exactly one record per group</td></tr>
+<tr><td>RANK</td><td>Competition rankings with gaps</td></tr>
+<tr><td>DENSE_RANK</td><td>Distinct rankings without gaps</td></tr>
+</tbody></table></div>
+<h2 id="s28-50"><span class="sec-num">28.50</span> Find the second-highest salary</h2>
+<h3>Method 1: Subquery</h3>
+<pre class="code" data-lang="sql"><code>SELECT MAX(salary)
+FROM employees
+WHERE salary &lt; (
+    SELECT MAX(salary)
+    FROM employees
+);</code></pre>
+<p>Result:</p>
+<pre class="code" data-lang="output"><code>70000</code></pre>
+<h3>Method 2: DISTINCT with OFFSET</h3>
+<pre class="code" data-lang="sql"><code>SELECT DISTINCT salary
+FROM employees
+WHERE salary IS NOT NULL
+ORDER BY salary DESC
+LIMIT 1 OFFSET 1;</code></pre>
+<h3>Method 3: DENSE_RANK</h3>
+<pre class="code" data-lang="sql"><code>WITH ranked AS (
+
+    SELECT
+        name,
+        salary,
+
+        DENSE_RANK() OVER (
+            ORDER BY salary DESC NULLS LAST
+        ) AS salary_rank
+
+    FROM employees
+    WHERE salary IS NOT NULL
+)
+
+SELECT name, salary
+FROM ranked
+WHERE salary_rank = 2;</code></pre>
+<p>Result:</p>
+<pre class="code" data-lang="output"><code>Rahul | 70000</code></pre>
+<h2 id="s28-51"><span class="sec-num">28.51</span> Find the top three employees in each department</h2>
+<pre class="code" data-lang="sql"><code>WITH ranked AS (
+
+    SELECT
+        name,
+        department,
+        salary,
+
+        ROW_NUMBER() OVER (
+
+            PARTITION BY department
+
+            ORDER BY salary DESC NULLS LAST,
+                     employee_id
+
+        ) AS position
+
+    FROM employees
+    WHERE salary IS NOT NULL
+
+)
+
+SELECT *
+FROM ranked
+WHERE position &lt;= 3;</code></pre>
+<p>Use <code>DENSE_RANK()</code> instead if the requirement is to include everyone belonging to the top three distinct salary levels.</p>
+<h2 id="s28-52"><span class="sec-num">28.52</span> LAG and LEAD</h2>
+<p><code>LAG()</code> retrieves a previous row's value within an ordered window.</p>
+<p><code>LEAD()</code> retrieves a subsequent row's value.</p>
+<p>Suppose monthly revenue is:</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th class="num">Revenue</th></tr></thead>
+<tbody>
+<tr><td>August</td><td class="num">₹40 lakh</td></tr>
+<tr><td>September</td><td class="num">₹45 lakh</td></tr>
+<tr><td>October</td><td class="num">₹50 lakh</td></tr>
+<tr><td>November</td><td class="num">₹35 lakh</td></tr>
+</tbody></table></div>
+<pre class="code" data-lang="sql"><code>SELECT
+    month,
+    revenue,
+
+    LAG(revenue) OVER (
+        ORDER BY month
+    ) AS previous_revenue,
+
+    LEAD(revenue) OVER (
+        ORDER BY month
+    ) AS next_revenue
+
+FROM monthly_sales;</code></pre>
+<p>Assume <code>month</code> is a date column rather than an alphabetically sorted month name.</p>
+<p>Result, in lakhs:</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th class="num">Revenue</th><th class="num">Previous revenue</th><th class="num">Next revenue</th></tr></thead>
+<tbody>
+<tr><td>August</td><td class="num">40</td><td class="num">NULL</td><td class="num">45</td></tr>
+<tr><td>September</td><td class="num">45</td><td class="num">40</td><td class="num">50</td></tr>
+<tr><td>October</td><td class="num">50</td><td class="num">45</td><td class="num">35</td></tr>
+<tr><td>November</td><td class="num">35</td><td class="num">50</td><td class="num">NULL</td></tr>
+</tbody></table></div>
+<p>These functions are fundamental to time-series analysis.</p>
+<h2 id="s28-53"><span class="sec-num">28.53</span> Calculate month-over-month growth</h2>
+<pre class="code" data-lang="sql"><code>WITH comparison AS (
+
+    SELECT
+        month,
+        revenue,
+
+        LAG(revenue) OVER (
+            ORDER BY month
+        ) AS previous_revenue
+
+    FROM monthly_sales
+
+)
+
+SELECT
+    month,
+    revenue,
+
+    ROUND(
+
+        100.0
+        * (revenue - previous_revenue)
+        / NULLIF(previous_revenue, 0),
+
+        2
+
+    ) AS growth_pct
+
+FROM comparison
+ORDER BY month;</code></pre>
+<div class="tbl"><table><thead><tr><th>Month</th><th class="num">Revenue</th><th class="num">Growth</th></tr></thead>
+<tbody>
+<tr><td>August</td><td class="num">₹40L</td><td class="num">N/A</td></tr>
+<tr><td>September</td><td class="num">₹45L</td><td class="num">12.50%</td></tr>
+<tr><td>October</td><td class="num">₹50L</td><td class="num">11.11%</td></tr>
+<tr><td>November</td><td class="num">₹35L</td><td class="num">-30.00%</td></tr>
+</tbody></table></div>
+<p>This assumes one row exists for each calendar month. Otherwise, LAG compares against the previous available observation, which may not be the previous month.</p>
+<h2 id="s28-54"><span class="sec-num">28.54</span> Running totals</h2>
+<pre class="code" data-lang="sql"><code>SELECT
+    month,
+    revenue,
+
+    SUM(revenue) OVER (
+
+        ORDER BY month
+
+        ROWS BETWEEN
+            UNBOUNDED PRECEDING
+            AND CURRENT ROW
+
+    ) AS cumulative_revenue
+
+FROM monthly_sales;</code></pre>
+<div class="tbl"><table><thead><tr><th>Month</th><th class="num">Revenue</th><th class="num">Cumulative revenue</th></tr></thead>
+<tbody>
+<tr><td>August</td><td class="num">₹40L</td><td class="num">₹40L</td></tr>
+<tr><td>September</td><td class="num">₹45L</td><td class="num">₹85L</td></tr>
+<tr><td>October</td><td class="num">₹50L</td><td class="num">₹135L</td></tr>
+<tr><td>November</td><td class="num">₹35L</td><td class="num">₹170L</td></tr>
+</tbody></table></div>
+<p>Applications include cumulative sales, year-to-date expenditure, token quota usage and document-processing progress.</p>
+<h2 id="s28-55"><span class="sec-num">28.55</span> Rolling averages</h2>
+<pre class="code" data-lang="sql"><code>SELECT
+    date,
+    revenue,
+
+    AVG(revenue) OVER (
+
+        ORDER BY date
+
+        ROWS BETWEEN
+            6 PRECEDING
+            AND CURRENT ROW
+
+    ) AS moving_average
+
+FROM daily_sales;</code></pre>
+<p>This calculates the average of up to seven observations.</p>
+<p>If the dataset has exactly one record per day, it represents a seven-day moving average.</p>
+<p>Otherwise, seven observations and seven calendar days are not necessarily equivalent.</p>
+<h2 id="s28-56"><span class="sec-num">28.56</span> Percentage contribution</h2>
+<p>Calculate each region's contribution to total revenue:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    region,
+    revenue,
+
+    ROUND(
+
+        revenue * 100.0
+        / NULLIF(
+            SUM(revenue) OVER (),
+            0
+        ),
+
+        2
+
+    ) AS contribution_pct
+
+FROM regional_sales;</code></pre>
+<p>This is useful for business dashboard visualizations and AI-generated performance summaries.</p>
+<h2 id="s28-57"><span class="sec-num">28.57</span> Retrieve the latest status of every case</h2>
+<p>This is directly applicable to a case-tracking project.</p>
+<pre class="code" data-lang="sql"><code>WITH latest_updates AS (
+
+    SELECT
+        case_id,
+        status,
+        updated_at,
+
+        ROW_NUMBER() OVER (
+
+            PARTITION BY case_id
+
+            ORDER BY updated_at DESC,
+                     update_id DESC
+
+        ) AS row_num
+
+    FROM case_history
+
+)
+
+SELECT
+    case_id,
+    status,
+    updated_at
+
+FROM latest_updates
+WHERE row_num = 1;</code></pre>
+<p>Every case receives its most recent recorded status.</p>
+<p>The secondary ordering field provides deterministic tie-breaking.</p>
+<h3>PostgreSQL-specific alternative</h3>
+<pre class="code" data-lang="sql"><code>SELECT DISTINCT ON (case_id)
+    case_id,
+    status,
+    updated_at
+FROM case_history
+ORDER BY
+    case_id,
+    updated_at DESC,
+    update_id DESC;</code></pre>
+
+<div class="ch-part" id="c28-pj"><span class="ch-part-label">Part J</span> PostgreSQL Internal Working</div>
+
+<h2 id="s28-58"><span class="sec-num">28.58</span> What happens when you execute a SQL query?</h2>
+<p>Consider:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM documents
+WHERE document_id = 'DOC101';</code></pre>
+<p>PostgreSQL broadly follows this process:</p>
+<figure class="fig">
+<ol class="flow"><li>SQL Query</li><li>Parser</li><li>Parse Analysis</li><li>Query Rewrite</li><li>Query Planner / Optimizer</li><li>Execution Plan</li><li>Executor</li><li>Storage / Buffer Access</li><li>Query Result</li></ol>
+</figure>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Responsibility</th></tr></thead>
+<tbody>
+<tr><td>Parser</td><td>Understand SQL syntax</td></tr>
+<tr><td>Parse analysis</td><td>Resolve relations, columns and types</td></tr>
+<tr><td>Rewriter</td><td>Apply relevant rewrite rules</td></tr>
+<tr><td>Planner</td><td>Evaluate possible execution strategies</td></tr>
+<tr><td>Executor</td><td>Execute the selected plan</td></tr>
+<tr><td>Buffer manager</td><td>Manage cached database pages</td></tr>
+<tr><td>Storage manager</td><td>Read and write stored information</td></tr>
+</tbody></table></div>
+<h2 id="s28-59"><span class="sec-num">28.59</span> PostgreSQL storage architecture</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>PostgreSQL Instance
+│
+├── Shared Buffers
+├── WAL Buffers
+├── Client Backend Processes
+├── Checkpointer
+├── Background Writer
+├── WAL Writer
+├── Autovacuum
+└── Persistent Storage
+      ├── Tables
+      ├── Indexes
+      └── WAL</code></pre>
+</figure>
+<p>Important concepts:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Shared buffers</td><td>Cache database pages in memory</td></tr>
+<tr><td>WAL</td><td>Write-Ahead Log</td></tr>
+<tr><td>Work memory</td><td>Memory available to suitable query operations</td></tr>
+<tr><td>Checkpointer</td><td>Coordinates checkpoint-related writes</td></tr>
+<tr><td>Autovacuum</td><td>Performs automatic vacuuming and statistics maintenance</td></tr>
+<tr><td>Background writer</td><td>Helps manage dirty shared-buffer writes</td></tr>
+</tbody></table></div>
+<p>PostgreSQL also benefits from operating-system filesystem caching.</p>
+<h2 id="s28-60"><span class="sec-num">28.60</span> What is WAL?</h2>
+<p>WAL stands for <strong>Write-Ahead Log</strong>.</p>
+<p>Changes are logged before their corresponding modified data pages need to be persisted.</p>
+<figure class="fig">
+<ol class="flow"><li>Database Modification</li><li>WAL Record</li><li>Required WAL Persistence</li><li>Modified Data Pages</li><li>Recovery Possible After Crash</li></ol>
+</figure>
+<p>WAL supports durability, crash recovery, replication and point-in-time recovery.</p>
+<p>This is also related to Change Data Capture, which is covered in <a class="xref" href="#ch25">Chapter 25</a>.</p>
+
+<div class="ch-part" id="c28-pk"><span class="ch-part-label">Part K</span> Database Indexes</div>
+
+<h2 id="s28-61"><span class="sec-num">28.61</span> What is an index?</h2>
+<p>An index is an additional data structure that helps the database locate relevant records efficiently.</p>
+<h3>Layman's example</h3>
+<p>Imagine a 1,000-page textbook.</p>
+<p>Without an index, you may need to examine many pages to locate a topic.</p>
+<p>With an index:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Database normalization → Page 250
+Transactions → Page 310
+Indexes → Page 420</code></pre>
+</figure>
+<p>You can locate the relevant page more directly.</p>
+<p>A database index serves a similar purpose.</p>
+<h2 id="s28-62"><span class="sec-num">28.62</span> Create an index</h2>
+<pre class="code" data-lang="sql"><code>CREATE INDEX idx_documents_case_number
+ON documents (case_number);</code></pre>
+<p>Query:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM documents
+WHERE case_number = 'CA 123/2025';</code></pre>
+<p>PostgreSQL may use the index when the planner determines it is beneficial.</p>
+<p>Creating an index does not guarantee that every relevant query will use it.</p>
+<h2 id="s28-63"><span class="sec-num">28.63</span> Important PostgreSQL index types</h2>
+<div class="tbl"><table><thead><tr><th>Index type</th><th>Suitable application</th></tr></thead>
+<tbody>
+<tr><td>B-tree</td><td>Equality, ranges and ordered access</td></tr>
+<tr><td>Hash</td><td>Equality searches</td></tr>
+<tr><td>GIN</td><td>JSONB, arrays and full-text search</td></tr>
+<tr><td>GiST</td><td>Geospatial data, ranges and specialized search</td></tr>
+<tr><td>SP-GiST</td><td>Suitable partitioned search structures</td></tr>
+<tr><td>BRIN</td><td>Very large tables with physically correlated values</td></tr>
+<tr><td>HNSW</td><td>Approximate vector similarity through pgvector</td></tr>
+<tr><td>IVFFlat</td><td>Approximate vector similarity through pgvector</td></tr>
+</tbody></table></div>
+<h2 id="s28-64"><span class="sec-num">28.64</span> B-tree index</h2>
+<p>B-tree is PostgreSQL's default general-purpose index type.</p>
+<pre class="code" data-lang="sql"><code>CREATE INDEX idx_employee_salary
+ON employees (salary);</code></pre>
+<p>Suitable queries:</p>
+<pre class="code" data-lang="sql"><code>WHERE salary = 50000</code></pre>
+<pre class="code" data-lang="sql"><code>WHERE salary &gt; 50000</code></pre>
+<pre class="code" data-lang="sql"><code>WHERE salary BETWEEN 50000 AND 80000</code></pre>
+<pre class="code" data-lang="sql"><code>ORDER BY salary</code></pre>
+<p>Conceptually, a balanced tree helps narrow the search space rather than requiring inspection of every table row.</p>
+<h2 id="s28-65"><span class="sec-num">28.65</span> Composite index</h2>
+<p>An index can contain multiple columns.</p>
+<pre class="code" data-lang="sql"><code>CREATE INDEX idx_documents_court_year
+ON documents (court_id, year);</code></pre>
+<p>Useful query:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM documents
+WHERE court_id = 'COURT001'
+AND year = 2025;</code></pre>
+<p>It may also efficiently support:</p>
+<pre class="code" data-lang="sql"><code>WHERE court_id = 'COURT001'</code></pre>
+<p>A query filtering only on year may receive less benefit, depending on the PostgreSQL version, data distribution and chosen execution strategy.</p>
+<h3>Important interview concept</h3>
+<p>Composite index column ordering matters.</p>
+<p>Choose index columns according to common filtering, sorting and range-query patterns rather than indexing every possible column combination.</p>
+<h2 id="s28-66"><span class="sec-num">28.66</span> Partial index</h2>
+<p>A partial index indexes only records satisfying a specified condition.</p>
+<p>Suppose your job table contains millions of completed jobs but relatively few pending jobs.</p>
+<pre class="code" data-lang="sql"><code>CREATE INDEX idx_pending_jobs
+ON document_jobs (created_at)
+WHERE status = 'pending';</code></pre>
+<p>Worker query:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM document_jobs
+WHERE status = 'pending'
+ORDER BY created_at
+LIMIT 100;</code></pre>
+<p>This is particularly useful for processing queues, active contracts and pending notifications.</p>
+<h2 id="s28-67"><span class="sec-num">28.67</span> Expression index</h2>
+<p>An expression index indexes the result of an expression.</p>
+<pre class="code" data-lang="sql"><code>CREATE INDEX idx_users_lower_email
+ON users (LOWER(email));</code></pre>
+<p>Query:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM users
+WHERE LOWER(email) = 'user@example.com';</code></pre>
+<p>This can support efficient case-insensitive lookup.</p>
+<p>For substring matching such as:</p>
+<pre class="code" data-lang="sql"><code>WHERE name ILIKE '%sharma%'</code></pre>
+<p>A trigram index using PostgreSQL's <code>pg_trgm</code> extension may be more suitable than an ordinary B-tree index.</p>
+<h2 id="s28-68"><span class="sec-num">28.68</span> Covering index</h2>
+<p>A covering index can contain additional columns needed by a query.</p>
+<pre class="code" data-lang="sql"><code>CREATE INDEX idx_usage_org_date
+ON llm_usage (organization_id, created_at)
+INCLUDE (input_tokens, output_tokens);</code></pre>
+<p>This can make index-only scans possible for suitable queries, subject to visibility and planner considerations.</p>
+<h2 id="s28-69"><span class="sec-num">28.69</span> Advantages and disadvantages of indexes</h2>
+<div class="tbl"><table><thead><tr><th>Advantages</th><th>Disadvantages</th></tr></thead>
+<tbody>
+<tr><td>Faster suitable queries</td><td>Additional storage</td></tr>
+<tr><td>Efficient lookup</td><td>Additional work during writes</td></tr>
+<tr><td>Support sorting and joins</td><td>Index maintenance overhead</td></tr>
+<tr><td>Support uniqueness enforcement</td><td>Too many indexes can hurt write performance</td></tr>
+</tbody></table></div>
+<h3>Interview question</h3>
+<p>Should you create an index on every column?</p>
+<p>No. Indexes should be selected based on actual query workloads, data distribution and performance measurements.</p>
+
+<div class="ch-part" id="c28-pl"><span class="ch-part-label">Part L</span> Query Optimization and EXPLAIN ANALYZE</div>
+
+<h2 id="s28-70"><span class="sec-num">28.70</span> What is EXPLAIN?</h2>
+<p><code>EXPLAIN</code> displays the query execution plan chosen by PostgreSQL.</p>
+<pre class="code" data-lang="sql"><code>EXPLAIN
+SELECT *
+FROM documents
+WHERE case_number = 'CA 123/2025';</code></pre>
+<p>A possible plan might include:</p>
+<pre class="code" data-lang="text"><code>Index Scan using idx_documents_case_number
+on documents</code></pre>
+<p>Or:</p>
+<pre class="code" data-lang="text"><code>Seq Scan on documents</code></pre>
+<p>These are illustrative plan fragments, not measured results.</p>
+<h2 id="s28-71"><span class="sec-num">28.71</span> EXPLAIN vs EXPLAIN ANALYZE</h2>
+<div class="tbl"><table><thead><tr><th>EXPLAIN</th><th>EXPLAIN ANALYZE</th></tr></thead>
+<tbody>
+<tr><td>Displays estimated execution plan</td><td>Executes the query and reports actual execution information</td></tr>
+<tr><td>Shows planner estimates</td><td>Shows actual timing and row counts</td></tr>
+<tr><td>Ordinary query execution is not performed</td><td>Query side effects occur if applicable</td></tr>
+</tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="sql"><code>EXPLAIN (ANALYZE, BUFFERS)
+SELECT *
+FROM documents
+WHERE case_number = 'CA 123/2025';</code></pre>
+<p>This can reveal actual execution time, estimated versus actual rows, buffer activity and execution operations.</p>
+<p><strong>Be careful when using EXPLAIN ANALYZE with INSERT, UPDATE or DELETE because the statement really executes.</strong> <a class="src" href="https://www.postgresql.org/docs/current/using-explain.html?utm_source=chatgpt.com" target="_blank" rel="noopener">PostgreSQL</a></p>
+<h2 id="s28-72"><span class="sec-num">28.72</span> Important query execution operations</h2>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Sequential Scan</td><td>Inspect table rows directly</td></tr>
+<tr><td>Index Scan</td><td>Locate rows through an index</td></tr>
+<tr><td>Index Only Scan</td><td>Retrieve suitable information primarily from an index</td></tr>
+<tr><td>Bitmap Heap Scan</td><td>Retrieve table pages identified through bitmap operations</td></tr>
+<tr><td>Nested Loop</td><td>Match rows through repeated inner operations</td></tr>
+<tr><td>Hash Join</td><td>Build and probe a hash table</td></tr>
+<tr><td>Merge Join</td><td>Combine suitably ordered inputs</td></tr>
+<tr><td>Sort</td><td>Order intermediate or final results</td></tr>
+<tr><td>HashAggregate</td><td>Aggregate records using hashing</td></tr>
+</tbody></table></div>
+<p>A sequential scan is not necessarily bad. If a query retrieves most rows from a table, it may be more efficient than repeatedly accessing rows through an index.</p>
+<h2 id="s28-73"><span class="sec-num">28.73</span> How to optimize a slow SQL query</h2>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Possible solution</th></tr></thead>
+<tbody>
+<tr><td>Retrieving unnecessary columns</td><td>Select only required columns</td></tr>
+<tr><td>Missing index</td><td>Create an appropriate index</td></tr>
+<tr><td>Large OFFSET</td><td>Use keyset pagination</td></tr>
+<tr><td>Repeated expensive aggregation</td><td>Summary table or materialized view</td></tr>
+<tr><td>Large unnecessary joins</td><td>Filter or aggregate appropriately</td></tr>
+<tr><td>N+1 queries</td><td>Fetch related records efficiently</td></tr>
+<tr><td>Incorrect row estimates</td><td>Investigate statistics</td></tr>
+<tr><td>Excessive sorting</td><td>Review indexes and query design</td></tr>
+<tr><td>Large unbounded results</td><td>Pagination or streaming</td></tr>
+<tr><td>Long-running transactions</td><td>Reduce transaction scope</td></tr>
+</tbody></table></div>
+<h3>Example: Avoid non-index-friendly filtering</h3>
+<p>Less suitable for an ordinary index on <code>created_at</code>:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM llm_usage
+WHERE DATE(created_at) = '2026-12-01';</code></pre>
+<p>Alternative:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM llm_usage
+WHERE created_at &gt;=
+      TIMESTAMPTZ '2026-12-01 00:00:00+05:30'
+AND created_at &lt;
+      TIMESTAMPTZ '2026-12-02 00:00:00+05:30';</code></pre>
+<p>This explicitly defines the Indian business-day boundaries and can support suitable range-index access.</p>
+
+<div class="ch-part" id="c28-pm"><span class="ch-part-label">Part M</span> Transactions and ACID</div>
+
+<h2 id="s28-74"><span class="sec-num">28.74</span> What is a transaction?</h2>
+<p>A transaction groups database operations into a logical unit of work.</p>
+<p>Suppose a customer transfers ₹1,000 from account A to account B.</p>
+<p>Two updates must occur:</p>
+<pre class="code" data-lang="text"><code>Deduct ₹1,000 from Account A
+
+Add ₹1,000 to Account B</code></pre>
+<p>If only the first operation succeeds, the database becomes inconsistent.</p>
+<p>A transaction ensures that the related operations can succeed or fail together.</p>
+<pre class="code" data-lang="sql"><code>BEGIN;
+
+UPDATE accounts
+SET balance = balance - 1000
+WHERE account_id = 1;
+
+UPDATE accounts
+SET balance = balance + 1000
+WHERE account_id = 2;
+
+COMMIT;</code></pre>
+<p>This is a simplified example. Actual transfer implementations require balance validation, concurrency controls and appropriate accounting records.</p>
+<h2 id="s28-75"><span class="sec-num">28.75</span> What is ACID?</h2>
+<div class="tbl"><table><thead><tr><th>Property</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Atomicity</td><td>Related transaction operations succeed or fail together</td></tr>
+<tr><td>Consistency</td><td>Transactions preserve defined integrity rules</td></tr>
+<tr><td>Isolation</td><td>Concurrent transactions behave according to isolation guarantees</td></tr>
+<tr><td>Durability</td><td>Committed changes survive failures covered by durability guarantees</td></tr>
+</tbody></table></div>
+<h3>Application to a billing system</h3>
+<p>Suppose a successful payment must:</p>
+<figure class="fig">
+<ol class="flow"><li>Create payment record</li><li>Activate subscription</li><li>Allocate purchased token quota</li><li>Create billing audit record</li></ol>
+</figure>
+<p>These related database changes should be coordinated atomically where possible.</p>
+<p>Otherwise, a payment could be recorded without activating the corresponding subscription.</p>
+<h2 id="s28-76"><span class="sec-num">28.76</span> COMMIT vs ROLLBACK vs SAVEPOINT</h2>
+<pre class="code" data-lang="sql"><code>BEGIN;
+
+UPDATE employees
+SET salary = 60000
+WHERE employee_id = 101;
+
+SAVEPOINT salary_updated;
+
+UPDATE employees
+SET salary = 70000
+WHERE employee_id = 102;
+
+ROLLBACK TO SAVEPOINT salary_updated;
+
+COMMIT;</code></pre>
+<p>The first update is committed, while the second update is rolled back.</p>
+<div class="tbl"><table><thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>BEGIN</td><td>Start transaction</td></tr>
+<tr><td>COMMIT</td><td>Commit transaction</td></tr>
+<tr><td>ROLLBACK</td><td>Undo uncommitted transaction changes</td></tr>
+<tr><td>SAVEPOINT</td><td>Establish intermediate recovery point</td></tr>
+<tr><td>ROLLBACK TO SAVEPOINT</td><td>Undo changes after a specific savepoint</td></tr>
+</tbody></table></div>
+
+<div class="ch-part" id="c28-pn"><span class="ch-part-label">Part N</span> Transaction Isolation Levels</div>
+
+<h2 id="s28-77"><span class="sec-num">28.77</span> Why is transaction isolation necessary?</h2>
+<p>Suppose two users access the same token quota simultaneously.</p>
+<p>Available tokens:</p>
+<pre class="code" data-lang="text"><code>1,000</code></pre>
+<p>User A requests 700 tokens.</p>
+<p>User B requests 600 tokens.</p>
+<p>Both requests independently read the available balance as 1,000.</p>
+<p>Both operations appear valid individually, but together they require 1,300 tokens.</p>
+<p>Without suitable concurrency controls, the system may allocate more tokens than are available.</p>
+<h2 id="s28-78"><span class="sec-num">28.78</span> Common concurrency anomalies</h2>
+<div class="tbl"><table><thead><tr><th>Anomaly</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Dirty read</td><td>Read another transaction's uncommitted changes</td></tr>
+<tr><td>Non-repeatable read</td><td>Read the same row twice and observe different committed values</td></tr>
+<tr><td>Phantom read</td><td>Repeat a predicate query and observe a different matching row set</td></tr>
+<tr><td>Lost update</td><td>One update unintentionally overwrites another</td></tr>
+<tr><td>Write skew</td><td>Concurrent updates violate a cross-record business invariant</td></tr>
+</tbody></table></div>

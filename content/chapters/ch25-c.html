@@ -1,0 +1,645 @@
+<h2 id="s25-76"><span class="sec-num">25.76</span> Step 4: Implement idempotent loading</h2>
+<p>Install PostgreSQL's Python driver:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install "psycopg[binary]"</code></pre>
+<pre class="code" data-lang="python"><code>import psycopg
+
+
+UPSERT_SQL = """
+INSERT INTO transactions (
+
+    transaction_id,
+    region,
+    revenue,
+    expenses,
+    updated_at
+
+)
+VALUES (%s, %s, %s, %s, %s)
+
+ON CONFLICT (transaction_id)
+DO UPDATE SET
+
+    region = EXCLUDED.region,
+    revenue = EXCLUDED.revenue,
+    expenses = EXCLUDED.expenses,
+    updated_at = EXCLUDED.updated_at
+
+WHERE
+    EXCLUDED.updated_at &gt;
+    transactions.updated_at;
+"""</code></pre>
+<p>Load a bounded batch:</p>
+<pre class="code" data-lang="python"><code>def load_transactions(connection, transactions):
+
+    values = [
+        (
+            item.transaction_id,
+            item.region,
+            item.revenue,
+            item.expenses,
+            item.updated_at
+        )
+        for item in transactions
+    ]
+
+    with connection.cursor() as cursor:
+
+        cursor.executemany(
+            UPSERT_SQL,
+            values
+        )</code></pre>
+<p>The function accepts a database connection so that loading and checkpoint updates can participate in the same transaction.</p>
+<h2 id="s25-77"><span class="sec-num">25.77</span> Step 5: Update checkpoints safely</h2>
+<pre class="code" data-lang="python"><code>CHECKPOINT_SQL = """
+INSERT INTO pipeline_checkpoints (
+    pipeline_name,
+    last_successful_update,
+    last_processed_id
+)
+VALUES (%s, %s, %s)
+
+ON CONFLICT (pipeline_name)
+DO UPDATE SET
+    last_successful_update =
+        EXCLUDED.last_successful_update,
+    last_processed_id =
+        EXCLUDED.last_processed_id,
+    updated_at = CURRENT_TIMESTAMP
+
+WHERE (
+    pipeline_checkpoints.last_successful_update,
+    pipeline_checkpoints.last_processed_id
+) &lt; (
+    EXCLUDED.last_successful_update,
+    EXCLUDED.last_processed_id
+);
+"""</code></pre>
+<h3>Combine persistence and checkpointing</h3>
+<pre class="code" data-lang="python"><code>import os
+
+
+def persist_batch(transactions):
+
+    if not transactions:
+        return
+
+    last_record = max(
+        transactions,
+        key=lambda item: (
+            item.updated_at,
+            item.transaction_id
+        )
+    )
+
+    with psycopg.connect(
+        os.environ["DATABASE_URL"]
+    ) as connection:
+
+        load_transactions(
+            connection,
+            transactions
+        )
+
+        with connection.cursor() as cursor:
+
+            cursor.execute(
+                CHECKPOINT_SQL,
+                (
+                    "business_transactions",
+                    last_record.updated_at,
+                    last_record.transaction_id
+                )
+            )</code></pre>
+<p>The connection context commits successful operations together or rolls them back when an exception escapes.</p>
+<h3>Why is this important?</h3>
+<figure class="fig">
+<ol class="flow"><li>Write Transactions</li><li>Update Checkpoint</li><li>Commit Both Together</li></ol>
+</figure>
+<p>If a database failure occurs before commit, both operations roll back.</p>
+<p>This avoids advancing the checkpoint while the corresponding transaction data remains unsaved.</p>
+<p>This simplified implementation assumes that the batch represents a complete, ordered section of the source and that rejected records are not silently skipped. Production deployments must also coordinate concurrent runs and handle late arrivals.</p>
+<h2 id="s25-78"><span class="sec-num">25.78</span> Step 6: Generate business KPIs</h2>
+<p>Once transactions are available in PostgreSQL, calculate business metrics using deterministic SQL.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+
+    region,
+
+    SUM(revenue) AS total_revenue,
+
+    SUM(expenses) AS total_expenses,
+
+    SUM(revenue - expenses) AS total_profit,
+
+    ROUND(
+
+        SUM(revenue - expenses)
+        / NULLIF(SUM(revenue), 0)
+        * 100,
+
+        2
+
+    ) AS profit_margin
+
+FROM transactions
+
+GROUP BY region;</code></pre>
+<p>Expected output for the example dataset:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Profit</th><th class="num">Margin</th></tr></thead>
+<tbody>
+<tr><td>West</td><td class="num">₹25 lakh</td><td class="num">₹15 lakh</td><td class="num">₹10 lakh</td><td class="num">40%</td></tr>
+<tr><td>South</td><td class="num">₹15 lakh</td><td class="num">₹9 lakh</td><td class="num">₹6 lakh</td><td class="num">40%</td></tr>
+</tbody></table></div>
+<p>The verified data can now be consumed by the reporting application.</p>
+<p>For monthly reporting, add an actual transaction or accounting date field. The source modification timestamp should not automatically be treated as the transaction date.</p>
+<h2 id="s25-79"><span class="sec-num">25.79</span> Step 7: Integrate an LLM reporting service</h2>
+<pre class="code" data-lang="python"><code>import json
+
+
+def build_report_prompt(metrics):
+
+    return f"""
+    You are a business performance analyst.
+
+    Analyze the supplied verified metrics.
+
+    Rules:
+    - Do not invent numerical values.
+    - Distinguish facts from hypotheses.
+    - Highlight meaningful observations.
+    - Recommend further investigation
+      when evidence is incomplete.
+
+    Metrics:
+
+    {json.dumps(metrics, default=str)}
+    """</code></pre>
+<h3>Example structured metrics</h3>
+<pre class="code" data-lang="json"><code>{
+  "total_revenue": 4000000,
+  "total_expenses": 2400000,
+  "total_profit": 1600000,
+  "profit_margin": 40
+}</code></pre>
+<p>The LLM's responsibility is to explain the verified performance, not recalculate the authoritative accounting figures.</p>
+<h2 id="s25-80"><span class="sec-num">25.80</span> Step 8: Schedule the ETL pipeline</h2>
+<p>A simple Linux Cron example:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>crontab -e</code></pre>
+<pre class="code" data-lang="text"><code>0 1 * * * /opt/etl/venv/bin/python /opt/etl/main.py &gt;&gt; /var/log/business_etl.log 2&gt;&amp;1</code></pre>
+<p>This schedules the command at 1 AM according to the applicable Cron timezone configuration.</p>
+<p>To prevent overlapping executions on a single Linux server:</p>
+<pre class="code" data-lang="text"><code>0 1 * * * flock -n /tmp/business_etl.lock /opt/etl/venv/bin/python /opt/etl/main.py &gt;&gt; /var/log/business_etl.log 2&gt;&amp;1</code></pre>
+<p><code>flock</code> can prevent two cooperating executions on the same host from holding the same local lock simultaneously.</p>
+<p>For distributed execution, use an appropriate shared coordination mechanism.</p>
+
+<div class="ch-part" id="c25-po"><span class="ch-part-label">Part O</span> Advanced Pipeline Reliability</div>
+
+<h2 id="s25-81"><span class="sec-num">25.81</span> What is the transactional outbox pattern?</h2>
+<p>Suppose your backend needs to:</p>
+<ol><li>Save a newly discovered document in PostgreSQL.</li><li>Publish a processing message to SQS.</li></ol>
+<p>What happens if PostgreSQL succeeds but publishing the SQS message fails?</p>
+<p>The document exists in the database but never gets processed.</p>
+<h3>Transactional outbox solution</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Database Transaction
+         │
+         ├── Insert Document
+         ├── Insert Outbox Event
+         └── Commit
+                  ↓
+            Outbox Publisher
+                  ↓
+                 SQS
+                  ↓
+             Processing Worker</code></pre>
+</figure>
+<p>The document record and outgoing event are saved in the same database transaction.</p>
+<p>A separate publisher reliably reads unpublished outbox events and delivers them to the queue.</p>
+<p>The consumer must still support idempotency because the same event may be published more than once.</p>
+<h2 id="s25-82"><span class="sec-num">25.82</span> What is a data contract?</h2>
+<p>A data contract defines the expected interface between a data producer and its consumers.</p>
+<p>Example:</p>
+<pre class="code" data-lang="yaml"><code>dataset: judicial_metadata
+
+version: 1
+
+required_fields:
+  - document_id
+  - source_url
+  - court_id
+  - case_number
+
+freshness_requirement:
+  maximum_delay_hours: 24
+
+uniqueness:
+  - document_id</code></pre>
+<p>A data contract can specify schema, business meaning, required fields, ownership, freshness and compatibility expectations.</p>
+<h3>Application to a scraper and the main application</h3>
+<p>The scraper service produces normalized case data.</p>
+<p>The web application consumes it through an agreed API or dataset schema.</p>
+<p>If the scraper changes a field from:</p>
+<pre class="code" data-lang="text"><code>case_number</code></pre>
+<p>to:</p>
+<pre class="code" data-lang="text"><code>registration_number</code></pre>
+<p>without maintaining compatibility, the consuming application may break.</p>
+<p>Versioned data contracts help prevent such integration failures.</p>
+<h2 id="s25-83"><span class="sec-num">25.83</span> What is schema evolution?</h2>
+<p>Schema evolution means changing a dataset's structure over time while managing compatibility.</p>
+<p>Suppose the existing schema is:</p>
+<pre class="code" data-lang="json"><code>{
+  "document_id": "DOC101",
+  "court_id": "COURT001"
+}</code></pre>
+<p>A newer version introduces:</p>
+<pre class="code" data-lang="json"><code>{
+  "document_id": "DOC101",
+  "court_id": "COURT001",
+  "source_url": "..."
+}</code></pre>
+<p>Adding a nullable field may be relatively easy to accommodate.</p>
+<p>Removing or renaming a required field, changing its meaning or introducing an incompatible dtype may break downstream applications.</p>
+<h3>Schema evolution strategies</h3>
+<div class="tbl"><table><thead><tr><th>Change</th><th>Typical approach</th></tr></thead>
+<tbody>
+<tr><td>Add optional field</td><td>Maintain compatibility</td></tr>
+<tr><td>Rename field</td><td>Introduce new field and deprecate old one</td></tr>
+<tr><td>Change data type</td><td>Version and migrate</td></tr>
+<tr><td>Add mandatory field</td><td>Backfill and update consumers</td></tr>
+<tr><td>Remove field</td><td>Deprecate before removal</td></tr>
+</tbody></table></div>
+<h2 id="s25-84"><span class="sec-num">25.84</span> What is the difference between event time and processing time?</h2>
+<p>Suppose a court hearing occurred on December 10.</p>
+<p>Your scraper discovers it on December 11.</p>
+<p>The processing pipeline saves it on December 12.</p>
+<div class="tbl"><table><thead><tr><th>Timestamp</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Event time</td><td>December 10</td></tr>
+<tr><td>Ingestion time</td><td>December 11</td></tr>
+<tr><td>Processing time</td><td>December 12</td></tr>
+</tbody></table></div>
+<p>All three timestamps represent different concepts.</p>
+<p>A hearing dashboard should normally group hearings according to the actual hearing date, while an ingestion monitoring dashboard may group records according to their processing time.</p>
+<p>Confusing these timestamps can produce incorrect business reports.</p>
+
+<div class="ch-part" id="c25-pp"><span class="ch-part-label">Part P</span> Data Pipeline Monitoring and Observability</div>
+
+<h2 id="s25-85"><span class="sec-num">25.85</span> What should you monitor?</h2>
+<p>A production ETL system needs both infrastructure monitoring and business-level data monitoring.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Throughput</td><td>Records processed per unit of time</td></tr>
+<tr><td>Success rate</td><td>Proportion of successful records</td></tr>
+<tr><td>Failure rate</td><td>Proportion of failed records</td></tr>
+<tr><td>Queue depth</td><td>Number of waiting jobs</td></tr>
+<tr><td>Queue age</td><td>How long jobs have been waiting</td></tr>
+<tr><td>Pipeline duration</td><td>Time required to complete execution</td></tr>
+<tr><td>Data freshness</td><td>How current the destination data is</td></tr>
+<tr><td>Processing lag</td><td>Delay between source event and processing</td></tr>
+<tr><td>Duplicate rate</td><td>Proportion of redundant records</td></tr>
+<tr><td>Schema failure rate</td><td>Records failing validation</td></tr>
+<tr><td>Cost per record</td><td>Average processing expenditure</td></tr>
+<tr><td>CPU and memory</td><td>Infrastructure utilization</td></tr>
+</tbody></table></div>
+<h2 id="s25-86"><span class="sec-num">25.86</span> SLA vs SLO vs SLI</h2>
+<div class="tbl"><table><thead><tr><th>Term</th><th>Full form</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>SLI</td><td>Service Level Indicator</td><td>Measured service performance</td></tr>
+<tr><td>SLO</td><td>Service Level Objective</td><td>Desired performance target</td></tr>
+<tr><td>SLA</td><td>Service Level Agreement</td><td>Agreed service commitment</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<p>For a case-tracking synchronization system:</p>
+<pre class="code" data-lang="text"><code>SLI:
+Percentage of eligible case updates synchronized
+within 24 hours.
+
+SLO:
+99% of eligible updates synchronized
+within 24 hours.
+
+SLA:
+Contractually agreed synchronization commitment,
+if applicable.</code></pre>
+<p>The SLI is what you measure. The SLO is the target. The SLA is the agreed commitment.</p>
+<h2 id="s25-87"><span class="sec-num">25.87</span> Practical monitoring dashboard</h2>
+<p>Suppose your daily ingestion pipeline produces these results.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Value</th></tr></thead>
+<tbody>
+<tr><td>Documents discovered</td><td class="num">10,000</td></tr>
+<tr><td>Confirmed redundant records</td><td class="num">1,000</td></tr>
+<tr><td>Unique documents to process</td><td class="num">9,000</td></tr>
+<tr><td>Successfully processed</td><td class="num">8,700</td></tr>
+<tr><td>Failed documents</td><td class="num">300</td></tr>
+<tr><td>Total processing cost</td><td class="num">₹4,350</td></tr>
+</tbody></table></div>
+<p>Processing success rate:</p>
+<tex-block>\frac{8700}{9000}\times100=96.67\%</tex-block>
+<p>Failure rate:</p>
+<tex-block>\frac{300}{9000}\times100=3.33\%</tex-block>
+<p>Redundant record rate:</p>
+<tex-block>\frac{1000}{10000}\times100=10\%</tex-block>
+<p>Cost per successful document:</p>
+<tex-block>\frac{4350}{8700}=\text{₹}0.50</tex-block>
+<p>These verified metrics could be passed to an LLM to generate an operational summary identifying processing failures, unusual costs and areas requiring investigation.</p>
+
+<div class="ch-part" id="c25-pq"><span class="ch-part-label">Part Q</span> Scenario-Based Interview Questions</div>
+
+<h2 id="s25-88"><span class="sec-num">25.88</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q25-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Process five million judicial documents efficiently</span></summary><div class="ans"><p><strong>Interviewer:</strong> How would you build an automated data pipeline for five million PDFs?</p>
+<p>I would separate source discovery, downloading, metadata normalization, deduplication, OCR, LLM extraction and persistence into independent processing stages.</p>
+<p>Raw documents would be preserved in object storage. After normalization and canonical selection, unique documents would enter a durable processing queue.</p>
+<p>Scalable workers would perform extraction with controlled concurrency and provider rate limits.</p>
+<p>I would implement persistent job states, idempotent writes, checkpoints, retries, data lineage and monitoring to ensure the pipeline is recoverable and auditable.</p></div></details>
+
+<details class="qa" id="q25-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Synchronize a public website every day</span></summary><div class="ans"><p>I would perform an initial historical load followed by scheduled incremental synchronization.</p>
+<p>Where the source provides stable document identifiers or modification timestamps, I would use them to identify new and changed records.</p>
+<p>Where reliable change indicators are unavailable, I would use source manifests, pagination, checksums, lookback windows and periodic reconciliation.</p>
+<p>The pipeline would update the datahouse using idempotent operations rather than repeatedly inserting duplicate records.</p></div></details>
+
+<details class="qa" id="q25-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Your ETL pipeline crashed after processing 70% of the dataset</span></summary><div class="ans"><p>I would resume from durable checkpoints or recover unfinished job states rather than restarting the entire workload.</p>
+<p>Successful records would be identified through persistent processing identities and uniqueness constraints.</p>
+<p>I would retry only unfinished or appropriately classified failed jobs.</p></div></details>
+
+<details class="qa" id="q25-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Your scraper produces the same documents every day</span></summary><div class="ans"><p>I would maintain stable source identifiers and content hashes to distinguish newly discovered documents from previously processed records.</p>
+<p>If an existing document has not changed, unnecessary OCR and LLM processing can be skipped.</p>
+<p>If its content changes, I would create or update the appropriate document version and trigger selective reprocessing.</p></div></details>
+
+<details class="qa" id="q25-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Your source API sends updates out of order</span></summary><div class="ans"><p>I would maintain an authoritative source version or modification timestamp and apply conditional upserts.</p>
+<p>An older event should not overwrite a newer state.</p>
+<p>I would separately preserve historical events when required and monitor late-arriving updates.</p></div></details>
+
+<details class="qa" id="q25-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Airflow or Cron starts the same pipeline twice</span></summary><div class="ans"><p>I would prevent unnecessary overlap using scheduler-level concurrency controls or appropriate locking.</p>
+<p>However, I would also design persistence operations to be idempotent because preventing every duplicate execution cannot always be guaranteed.</p></div></details>
+
+<details class="qa" id="q25-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">PostgreSQL is updated but OpenSearch is not</span></summary><div class="ans"><p>I would treat PostgreSQL or the selected authoritative data store as the source of truth.</p>
+<p>Search indexing would be handled through a recoverable synchronization mechanism, such as an outbox-driven event or persistent indexing job.</p>
+<p>Failed indexing operations would be retried independently, with periodic reconciliation between the database and search index.</p></div></details>
+
+<details class="qa" id="q25-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">Management wants historical monthly reports</span></summary><div class="ans"><p>I would build a pipeline that processes explicit reporting intervals rather than always using the current date.</p>
+<p>This would support historical backfills, reproducible report generation and corrections to earlier datasets.</p>
+<p>I would version the underlying transformations and report definitions to maintain traceability.</p></div></details>
+
+<details class="qa" id="q25-s9" data-level="Scenario-based"><summary><span class="q-num">S9</span><span class="q-text">Would you choose ETL or ELT?</span></summary><div class="ans"><p>I would choose based on transformation requirements and infrastructure.</p>
+<p>For structured business data, loading raw information into an analytical platform and transforming it using SQL may be efficient.</p>
+<p>For unstructured legal documents requiring OCR, LLM extraction and validation, separate transformation services may be necessary.</p>
+<p>A hybrid architecture would often be appropriate.</p></div></details>
+
+<details class="qa" id="q25-s10" data-level="Scenario-based"><summary><span class="q-num">S10</span><span class="q-text">Your LLM extraction pipeline is too expensive</span></summary><div class="ans"><p>I would investigate duplicate processing, unnecessary document content, repeated retries and inappropriate model selection.</p>
+<p>I would introduce preprocessing deduplication, content-based processing identities, selective reprocessing and batch inference where suitable.</p>
+<p>I would measure cost per successful extraction while ensuring that optimization does not compromise extraction accuracy.</p></div></details>
+
+
+<div class="ch-part" id="c25-pr"><span class="ch-part-label">Part R</span> Important Interview Questions and Answers</div>
+
+<h2 id="s25-89"><span class="sec-num">25.89</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q25-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is ETL?</span></summary><div class="ans"><p>Extract, Transform and Load: transform data before loading it into the target system.</p></div></details>
+
+<details class="qa" id="q25-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is ELT?</span></summary><div class="ans"><p>Extract, Load and Transform: load raw data first and transform it within the target analytical environment.</p></div></details>
+
+<details class="qa" id="q25-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is a data pipeline?</span></summary><div class="ans"><p>A sequence of operations that moves and processes information between systems.</p></div></details>
+
+<details class="qa" id="q25-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is batch processing?</span></summary><div class="ans"><p>Processing grouped records as a workload.</p></div></details>
+
+<details class="qa" id="q25-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is stream processing?</span></summary><div class="ans"><p>Processing continuously arriving events.</p></div></details>
+
+<details class="qa" id="q25-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is micro-batch processing?</span></summary><div class="ans"><p>Processing small batches at frequent intervals.</p></div></details>
+
+<details class="qa" id="q25-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is full loading?</span></summary><div class="ans"><p>Loading the complete dataset during execution.</p></div></details>
+
+<details class="qa" id="q25-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is incremental loading?</span></summary><div class="ans"><p>Loading only new or modified records.</p></div></details>
+
+<details class="qa" id="q25-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is a watermark?</span></summary><div class="ans"><p>A value tracking processing progress or, in stream processing, event-time progress.</p></div></details>
+
+<details class="qa" id="q25-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is CDC?</span></summary><div class="ans"><p>Change Data Capture, a mechanism for identifying and delivering source data changes.</p></div></details>
+
+<details class="qa" id="q25-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is WAL?</span></summary><div class="ans"><p>PostgreSQL's Write-Ahead Log used for recording database changes and supporting recovery and replication.</p></div></details>
+
+<details class="qa" id="q25-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is LSN?</span></summary><div class="ans"><p>A Log Sequence Number representing a position in WAL.</p></div></details>
+
+<details class="qa" id="q25-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is upsert?</span></summary><div class="ans"><p>Insert a new record or update an existing matching record.</p></div></details>
+
+<details class="qa" id="q25-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is OLTP?</span></summary><div class="ans"><p>Systems optimized for operational transactions.</p></div></details>
+
+<details class="qa" id="q25-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is OLAP?</span></summary><div class="ans"><p>Systems optimized for analytical workloads.</p></div></details>
+
+<details class="qa" id="q25-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is a data warehouse?</span></summary><div class="ans"><p>A centralized analytical data store for reporting and historical analysis.</p></div></details>
+
+<details class="qa" id="q25-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is a data lake?</span></summary><div class="ans"><p>Flexible storage for large volumes of raw and processed information.</p></div></details>
+
+<details class="qa" id="q25-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is a lakehouse?</span></summary><div class="ans"><p>An architecture combining lake storage with warehouse-like management and analytics.</p></div></details>
+
+<details class="qa" id="q25-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is a data mart?</span></summary><div class="ans"><p>A focused analytical dataset for a specific business area.</p></div></details>
+
+<details class="qa" id="q25-20" data-level="Advanced"><summary><span class="q-num">Q20</span><span class="q-text">What is medallion architecture?</span></summary><div class="ans"><p>Organizing data into Bronze, Silver and Gold quality layers.</p></div></details>
+
+<details class="qa" id="q25-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">What is a fact table?</span></summary><div class="ans"><p>A table storing business events or measurements at a defined grain.</p></div></details>
+
+<details class="qa" id="q25-22" data-level="Intermediate"><summary><span class="q-num">Q22</span><span class="q-text">What is a dimension table?</span></summary><div class="ans"><p>A table storing descriptive attributes used in analysis.</p></div></details>
+
+<details class="qa" id="q25-23" data-level="Intermediate"><summary><span class="q-num">Q23</span><span class="q-text">What is a star schema?</span></summary><div class="ans"><p>A central fact table connected to descriptive dimension tables.</p></div></details>
+
+<details class="qa" id="q25-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">What is a snowflake schema?</span></summary><div class="ans"><p>A dimensional model with more normalized dimension relationships.</p></div></details>
+
+<details class="qa" id="q25-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">What is data grain?</span></summary><div class="ans"><p>The definition of what one dataset row represents.</p></div></details>
+
+<details class="qa" id="q25-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">What is SCD Type 1?</span></summary><div class="ans"><p>Overwrite an existing dimension value.</p></div></details>
+
+<details class="qa" id="q25-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">What is SCD Type 2?</span></summary><div class="ans"><p>Maintain historical dimension versions using additional rows.</p></div></details>
+
+<details class="qa" id="q25-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">What is partitioning?</span></summary><div class="ans"><p>Dividing datasets into smaller logical or physical sections.</p></div></details>
+
+<details class="qa" id="q25-29" data-level="Intermediate"><summary><span class="q-num">Q29</span><span class="q-text">What is partition pruning?</span></summary><div class="ans"><p>Avoiding partitions irrelevant to a query.</p></div></details>
+
+<details class="qa" id="q25-30" data-level="Intermediate"><summary><span class="q-num">Q30</span><span class="q-text">What is compaction?</span></summary><div class="ans"><p>Consolidating small files or storage fragments into more efficient representations.</p></div></details>
+
+<details class="qa" id="q25-31" data-level="Intermediate"><summary><span class="q-num">Q31</span><span class="q-text">What is Airflow?</span></summary><div class="ans"><p>A platform for defining, scheduling and monitoring workflows.</p></div></details>
+
+<details class="qa" id="q25-32" data-level="Intermediate"><summary><span class="q-num">Q32</span><span class="q-text">What is a DAG?</span></summary><div class="ans"><p>A Directed Acyclic Graph representing task dependencies.</p></div></details>
+
+<details class="qa" id="q25-33" data-level="Intermediate"><summary><span class="q-num">Q33</span><span class="q-text">What is backfilling?</span></summary><div class="ans"><p>Processing historical data intervals.</p></div></details>
+
+<details class="qa" id="q25-34" data-level="Intermediate"><summary><span class="q-num">Q34</span><span class="q-text">What is checkpointing?</span></summary><div class="ans"><p>Persisting processing progress for recovery.</p></div></details>
+
+<details class="qa" id="q25-35" data-level="Intermediate"><summary><span class="q-num">Q35</span><span class="q-text">What is idempotency?</span></summary><div class="ans"><p>Repeating logical operations without unintended duplicate effects.</p></div></details>
+
+<details class="qa" id="q25-36" data-level="Intermediate"><summary><span class="q-num">Q36</span><span class="q-text">What is a DLQ?</span></summary><div class="ans"><p>A queue containing messages that could not be successfully processed under the configured policy.</p></div></details>
+
+<details class="qa" id="q25-37" data-level="Intermediate"><summary><span class="q-num">Q37</span><span class="q-text">What is a poison message?</span></summary><div class="ans"><p>A message that repeatedly fails because of a persistent problem.</p></div></details>
+
+<details class="qa" id="q25-38" data-level="Intermediate"><summary><span class="q-num">Q38</span><span class="q-text">What is visibility timeout?</span></summary><div class="ans"><p>The period during which a received queue message is temporarily hidden from competing consumers.</p></div></details>
+
+<details class="qa" id="q25-39" data-level="Intermediate"><summary><span class="q-num">Q39</span><span class="q-text">What is ECS?</span></summary><div class="ans"><p>AWS container orchestration infrastructure.</p></div></details>
+
+<details class="qa" id="q25-40" data-level="Intermediate"><summary><span class="q-num">Q40</span><span class="q-text">What is SQS?</span></summary><div class="ans"><p>AWS-managed message queuing service.</p></div></details>
+
+<details class="qa" id="q25-41" data-level="Advanced"><summary><span class="q-num">Q41</span><span class="q-text">What is data lineage?</span></summary><div class="ans"><p>Tracking where data originates and how it changes.</p></div></details>
+
+<details class="qa" id="q25-42" data-level="Advanced"><summary><span class="q-num">Q42</span><span class="q-text">What is a data contract?</span></summary><div class="ans"><p>An agreed specification governing data exchanged between systems.</p></div></details>
+
+<details class="qa" id="q25-43" data-level="Advanced"><summary><span class="q-num">Q43</span><span class="q-text">What is schema evolution?</span></summary><div class="ans"><p>Managing changes to dataset structures over time.</p></div></details>
+
+<details class="qa" id="q25-44" data-level="Advanced"><summary><span class="q-num">Q44</span><span class="q-text">What is a transactional outbox?</span></summary><div class="ans"><p>Persisting business changes and outgoing events atomically for reliable event publication.</p></div></details>
+
+<details class="qa" id="q25-45" data-level="Advanced"><summary><span class="q-num">Q45</span><span class="q-text">What is data freshness?</span></summary><div class="ans"><p>How recently the available data reflects its source.</p></div></details>
+
+<details class="qa" id="q25-46" data-level="Advanced"><summary><span class="q-num">Q46</span><span class="q-text">What is data reconciliation?</span></summary><div class="ans"><p>Comparing source and destination information to identify inconsistencies.</p></div></details>
+
+<details class="qa" id="q25-47" data-level="Advanced"><summary><span class="q-num">Q47</span><span class="q-text">What is event time?</span></summary><div class="ans"><p>The time at which the represented event occurred.</p></div></details>
+
+<details class="qa" id="q25-48" data-level="Advanced"><summary><span class="q-num">Q48</span><span class="q-text">What is processing time?</span></summary><div class="ans"><p>The time at which a pipeline processes an event or record.</p></div></details>
+
+<details class="qa" id="q25-49" data-level="Advanced"><summary><span class="q-num">Q49</span><span class="q-text">What is pipeline observability?</span></summary><div class="ans"><p>Understanding pipeline behavior through logs, metrics, traces and execution state.</p></div></details>
+
+<details class="qa" id="q25-50" data-level="Advanced"><summary><span class="q-num">Q50</span><span class="q-text">How can AI be integrated into ETL?</span></summary><div class="ans"><p>Use AI for semantic extraction, classification and interpretation, supported by deterministic validation and reliable persistence.</p></div></details>
+
+
+<div class="ch-part" id="c25-ps"><span class="ch-part-label">Part S</span> Relating this chapter to practical experience</div>
+
+<h2 id="s25-90"><span class="sec-num">25.90</span> Relating this chapter to practical experience</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>Legal technology work and a proposed datahouse architecture cover many important data engineering concepts.</p></aside>
+<div class="tbl"><table><thead><tr><th>Example project or feature</th><th>Relevant engineering concept</th></tr></thead>
+<tbody>
+<tr><td>Supreme Court historical datasets</td><td>Initial full loading</td></tr>
+<tr><td>High Court historical datasets</td><td>Partitioned data ingestion</td></tr>
+<tr><td>Singapore data scraper</td><td>Incremental loading</td></tr>
+<tr><td>Scheduled scraping cron</td><td>Workflow scheduling</td></tr>
+<tr><td>Separate scraper server</td><td>Workload isolation</td></tr>
+<tr><td>Raw S3 bucket</td><td>Bronze layer</td></tr>
+<tr><td>Clean S3 bucket</td><td>Silver layer</td></tr>
+<tr><td>Court and judge master data</td><td>Dimension tables and MDM</td></tr>
+<tr><td>Metadata normalization</td><td>Transformation</td></tr>
+<tr><td>Document UUID assignment</td><td>Stable identity management</td></tr>
+<tr><td>Source-to-canonical mapping</td><td>Data lineage</td></tr>
+<tr><td>Preprocessing deduplication</td><td>Data quality and cost optimization</td></tr>
+<tr><td>OCR pipeline</td><td>Unstructured data transformation</td></tr>
+<tr><td>Nemotron extraction</td><td>AI-powered ETL</td></tr>
+<tr><td>JSON error fixing</td><td>Validation and recovery</td></tr>
+<tr><td>SQS case-processing architecture</td><td>Distributed job delivery</td></tr>
+<tr><td>ECS workers</td><td>Scalable execution</td></tr>
+<tr><td>RDS PostgreSQL</td><td>Structured data persistence</td></tr>
+<tr><td>OpenSearch indexing</td><td>Search-oriented data projection</td></tr>
+<tr><td>Redis Streams</td><td>Event-driven data processing</td></tr>
+<tr><td>LLM usage dashboard</td><td>Analytical data aggregation</td></tr>
+<tr><td>Case status updates</td><td>Incremental synchronization</td></tr>
+<tr><td>Batch processing</td><td>High-throughput execution</td></tr>
+<tr><td>Document-processing monitoring</td><td>Pipeline observability</td></tr>
+</tbody></table></div>
+<h3>How to explain your experience during an interview</h3>
+<blockquote class="sample"><p>I have worked on AI-powered legal technology applications and large-scale judicial data processing requirements involving multiple data sources, structured metadata and unstructured documents.</p>
+<p>My proposed data engineering architecture preserves original source documents in object storage, normalizes metadata, resolves entities using master data, identifies duplicate documents and selects canonical records.</p>
+<p>Unique documents can then undergo OCR and LLM-based structured extraction, followed by schema validation and persistence into appropriate downstream systems such as PostgreSQL and OpenSearch.</p>
+<p>For continuous synchronization, I would implement incremental loading, scheduled execution, durable job tracking, idempotent processing, retries and monitoring.</p>
+<p>I also understand how the resulting datasets can support automated MIS reporting, administrative dashboards and AI-powered business insights.</p></blockquote>
+<p>When presenting this experience, distinguish completed implementations from architectural components that are still planned or under development.</p>
+<h2 id="s25-91"><span class="sec-num">25.91</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Concept</th><th>Remember it as</th></tr></thead>
+<tbody>
+<tr><td>ETL</td><td>Transform before target loading</td></tr>
+<tr><td>ELT</td><td>Load before target transformation</td></tr>
+<tr><td>Batch</td><td>Process records in groups</td></tr>
+<tr><td>Streaming</td><td>Process continuous events</td></tr>
+<tr><td>Full load</td><td>Process everything</td></tr>
+<tr><td>Incremental load</td><td>Process changes</td></tr>
+<tr><td>Watermark</td><td>Track progress</td></tr>
+<tr><td>CDC</td><td>Capture source changes</td></tr>
+<tr><td>WAL</td><td>Database change log</td></tr>
+<tr><td>LSN</td><td>Log position</td></tr>
+<tr><td>Upsert</td><td>Insert or update</td></tr>
+<tr><td>Checkpoint</td><td>Resume interrupted processing</td></tr>
+<tr><td>Idempotency</td><td>Prevent unintended duplicate effects</td></tr>
+<tr><td>OLTP</td><td>Operational transactions</td></tr>
+<tr><td>OLAP</td><td>Analytical queries</td></tr>
+<tr><td>Data lake</td><td>Flexible raw storage</td></tr>
+<tr><td>Data warehouse</td><td>Analytical data storage</td></tr>
+<tr><td>Lakehouse</td><td>Lake and warehouse capabilities</td></tr>
+<tr><td>Bronze</td><td>Raw information</td></tr>
+<tr><td>Silver</td><td>Clean and validated information</td></tr>
+<tr><td>Gold</td><td>Business-ready information</td></tr>
+<tr><td>Fact table</td><td>Measurements and events</td></tr>
+<tr><td>Dimension table</td><td>Descriptive attributes</td></tr>
+<tr><td>Star schema</td><td>Fact surrounded by dimensions</td></tr>
+<tr><td>SCD Type 1</td><td>Overwrite</td></tr>
+<tr><td>SCD Type 2</td><td>Preserve version history</td></tr>
+<tr><td>Partitioning</td><td>Divide datasets</td></tr>
+<tr><td>Compaction</td><td>Consolidate small files</td></tr>
+<tr><td>Airflow</td><td>Workflow orchestration</td></tr>
+<tr><td>DAG</td><td>Task dependency graph</td></tr>
+<tr><td>Backfill</td><td>Process historical periods</td></tr>
+<tr><td>SQS</td><td>Message queue</td></tr>
+<tr><td>DLQ</td><td>Persist failed messages for recovery</td></tr>
+<tr><td>ECS</td><td>Container orchestration</td></tr>
+<tr><td>Outbox</td><td>Reliable event publication</td></tr>
+<tr><td>Data contract</td><td>Agreed data interface</td></tr>
+<tr><td>Schema evolution</td><td>Manage structural changes</td></tr>
+<tr><td>Observability</td><td>Understand pipeline execution</td></tr>
+</tbody></table></div>
+<h2 id="s25-92"><span class="sec-num">25.92</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead>
+<tbody>
+<tr><td>ETL vs ELT</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Full vs incremental loading</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Watermarks and checkpoints</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Batch vs streaming</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>CDC fundamentals</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Idempotency and upserts</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Data warehouse vs data lake</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Medallion architecture</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Airflow and DAGs</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Cron vs orchestration</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Backfilling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>AWS S3, SQS, ECS and RDS</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Retry and DLQ mechanisms</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Large-scale AI processing pipelines</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Pipeline monitoring</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Fact and dimension tables</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Star schema</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>SCD Type 2</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Data partitioning</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Transactional outbox</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Schema evolution</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Data contracts</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>PostgreSQL WAL and LSN</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Advanced lakehouse technologies</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<p>The code examples in this chapter are educational and have not been independently executed. Infrastructure choices, financial costs, schedules and processing configurations are illustrative rather than measured production results.</p>
+<h2 id="s25-93"><span class="sec-num">25.93</span> The most important takeaway</h2>
+<p>For a production AI data engineering pipeline, remember the following architecture:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>EXTRACT
+    → Collect data from original sources
+
+PRESERVE
+    → Retain raw information and provenance
+
+NORMALIZE
+    → Convert information into a common schema
+
+DEDUPLICATE
+    → Prevent redundant processing
+
+TRANSFORM
+    → Prepare structured and analytical data
+
+AI PROCESSING
+    → Extract semantic information
+
+VALIDATE
+    → Verify schemas, rules and evidence
+
+LOAD
+    → Persist reliable results
+
+ORCHESTRATE
+    → Coordinate scheduled and dependent tasks
+
+MONITOR
+    → Track quality, failures, performance and cost
+
+RECOVER
+    → Resume unfinished work safely</code></pre>
+</figure>
+<aside class="callout remember"><p>A strong AI Engineer should be capable of building a complete, reliable data pipeline around an AI model—not merely writing code that calls an LLM API.</p></aside>

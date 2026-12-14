@@ -1,0 +1,670 @@
+<h2 id="s16-71"><span class="sec-num">16.71</span> Autoscaling</h2>
+<p>Autoscaling dynamically changes the number of workers or replicas according to workload.</p>
+<h3>Useful scaling signals</h3>
+<div class="tbl"><table><thead><tr><th>Signal</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Queue depth</td><td>Detect increasing backlog</td></tr>
+<tr><td>Queue waiting time</td><td>Detect insufficient capacity</td></tr>
+<tr><td>GPU utilization</td><td>Measure accelerator activity</td></tr>
+<tr><td>GPU memory utilization</td><td>Detect memory pressure</td></tr>
+<tr><td>Active sequences</td><td>Measure concurrent workload</td></tr>
+<tr><td>Token throughput</td><td>Measure inference capacity</td></tr>
+<tr><td>P95 TTFT</td><td>Detect degraded responsiveness</td></tr>
+<tr><td>Requests per second</td><td>Measure traffic volume</td></tr>
+</tbody></table></div>
+<p>CPU utilization alone is often insufficient for scaling GPU-based inference workloads.</p>
+<h2 id="s16-72"><span class="sec-num">16.72</span> Cold starts</h2>
+<p>A cold start occurs when a newly started service must initialize before it can process requests.</p>
+<p>For LLM inference, this can include:</p>
+<figure class="fig">
+<ol class="flow"><li>Start Server</li><li>Download / Locate Model</li><li>Load Model Weights</li><li>Initialize GPU Runtime</li><li>Allocate KV Cache</li><li>Warm Up Model</li><li>Accept Requests</li></ol>
+</figure>
+<p>Large models can require substantial initialization time.</p>
+<h3>Mitigation</h3>
+<p>Use preloaded model artifacts, minimum warm replicas, readiness probes, appropriate model placement and predictive scaling where justified.</p>
+<div class="ch-part" id="c16-pt"><span class="ch-part-label">Part T</span> Large-Scale Document Processing</div>
+
+<p>This section directly relates to judicial data ingestion and analysis architectures.</p>
+<h2 id="s16-73"><span class="sec-num">16.73</span> Processing one million documents</h2>
+<p>Suppose you need to analyze 1 million judicial documents.</p>
+<p>Assume:</p>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th class="num">Value</th></tr></thead><tbody>
+<tr><td>Documents</td><td class="num">1,000,000</td></tr>
+<tr><td>Average input tokens</td><td class="num">4,000</td></tr>
+<tr><td>Average output tokens</td><td class="num">500</td></tr>
+<tr><td>Input price per million</td><td class="num">$3</td></tr>
+<tr><td>Output price per million</td><td class="num">$15</td></tr>
+</tbody></table></div>
+<p>Total input tokens:</p>
+<tex-block>1{,}000{,}000\times4{,}000=4\ billion</tex-block>
+<p>Total output tokens:</p>
+<tex-block>1{,}000{,}000\times500=500\ million</tex-block>
+<h3>Estimated inference cost</h3>
+<div class="tbl"><table><thead><tr><th>Component</th><th class="num">Cost</th></tr></thead><tbody>
+<tr><td>Input tokens</td><td class="num">$12,000</td></tr>
+<tr><td>Output tokens</td><td class="num">$7,500</td></tr>
+<tr><td><strong>Total</strong></td><td class="num"><strong>$19,500</strong></td></tr>
+</tbody></table></div>
+<p>If the selected model offers a 50% batch discount, under otherwise identical assumptions:</p>
+<tex-block>\$9750</tex-block>
+<p>This excludes OCR, embedding generation, S3 storage, networking, retries, validation and infrastructure costs.</p>
+<h2 id="s16-74"><span class="sec-num">16.74</span> Estimate processing duration</h2>
+<p>Assume your system can sustainably process 1,000 documents per minute.</p>
+<tex-block>\frac{1000000}{1000}=1000\ minutes</tex-block>
+<tex-block>=16.67\ hours</tex-block>
+<p>However, your token quota must also support the workload.</p>
+<p>At 4,500 tokens per document:</p>
+<tex-block>1000\times4500=4{,}500{,}000\ tokens/minute</tex-block>
+<p>If the provider allows only 900,000 combined tokens per minute:</p>
+<tex-block>\frac{900000}{4500}=200\ documents/minute</tex-block>
+<p>Processing duration becomes:</p>
+<tex-block>\frac{1000000}{200}=5000\ minutes</tex-block>
+<p>Approximately 83.33 hours under ideal sustained utilization.</p>
+<p>Actual processing time also depends on failures, quota accounting, document length variability, batch scheduling and infrastructure capacity.</p>
+<h2 id="s16-75"><span class="sec-num">16.75</span> Why deduplication should happen before LLM processing</h2>
+<p>Suppose your dataset contains one million documents, including 200,000 duplicates.</p>
+<p>Average processing cost:</p>
+<pre class="code" data-lang="text"><code>$0.02 per document</code></pre>
+<p>Without deduplication:</p>
+<tex-block>1000000\times0.02=\$20000</tex-block>
+<p>After deduplication:</p>
+<tex-block>800000\times0.02=\$16000</tex-block>
+<p>Savings:</p>
+<tex-block>\$4000</tex-block>
+<p>In addition to cost savings, deduplication improves processing throughput and reduces unnecessary indexing and storage.</p>
+<p>A judicial pipeline that includes canonical document selection and metadata-based deduplication before Nemotron processing reflects a good architectural decision to explain in an interview as a cost and data-quality optimization.</p>
+<h2 id="s16-76"><span class="sec-num">16.76</span> Recommended high-volume processing architecture</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                 Raw S3 Documents
+                         ↓
+                Metadata Validation
+                         ↓
+                    Deduplication
+                         ↓
+                  Canonical Records
+                         ↓
+             Text Extraction / OCR
+                         ↓
+                 Token Estimation
+                         ↓
+                 Workload Routing
+                         ↓
+                   Task Queue
+                         ↓
+          ┌──────────────┼──────────────┐
+          ↓              ↓              ↓
+       Worker 1       Worker 2       Worker 3
+          ↓              ↓              ↓
+                  LLM Processing
+                         ↓
+                  JSON Validation
+                         ↓
+                Retry Failed Records
+                         ↓
+                PostgreSQL / S3
+                         ↓
+                 Search Indexing
+                         ↓
+               Monitoring Dashboard</code></pre>
+</figure>
+<h3>Optimization opportunities</h3>
+<div class="tbl"><table><thead><tr><th>Pipeline stage</th><th>Optimization</th></tr></thead><tbody>
+<tr><td>Document ingestion</td><td>Concurrent authorized downloads</td></tr>
+<tr><td>Deduplication</td><td>Hashes, canonical identifiers and normalized metadata</td></tr>
+<tr><td>OCR</td><td>Process only documents requiring OCR</td></tr>
+<tr><td>Text extraction</td><td>Cache extracted text</td></tr>
+<tr><td>Model selection</td><td>Route tasks by complexity</td></tr>
+<tr><td>LLM inference</td><td>Batch processing</td></tr>
+<tr><td>Prompt construction</td><td>Reuse static prompt prefixes</td></tr>
+<tr><td>Output generation</td><td>Concise structured output</td></tr>
+<tr><td>Validation</td><td>Deterministic schema and business rules</td></tr>
+<tr><td>Retry</td><td>Reprocess failed records only</td></tr>
+<tr><td>Persistence</td><td>Bulk database operations</td></tr>
+<tr><td>Indexing</td><td>Bulk search-engine ingestion</td></tr>
+</tbody></table></div>
+<div class="ch-part" id="c16-pu"><span class="ch-part-label">Part U</span> Performance Monitoring and Cost Dashboards</div>
+
+<h2 id="s16-77"><span class="sec-num">16.77</span> What should you monitor?</h2>
+<p>For a production LLM application, separate metrics into four categories.</p>
+<div class="tbl"><table><thead><tr><th>Category</th><th>Metrics</th></tr></thead><tbody>
+<tr><td>Quality</td><td>Accuracy, faithfulness, schema adherence</td></tr>
+<tr><td>Performance</td><td>TTFT, TPOT, P95 latency, throughput</td></tr>
+<tr><td>Cost</td><td>Input tokens, output tokens, cache cost, total cost</td></tr>
+<tr><td>Reliability</td><td>Error rate, retry rate, timeout rate, task success</td></tr>
+</tbody></table></div>
+<h2 id="s16-78"><span class="sec-num">16.78</span> Suggested LLM usage database model</h2>
+<pre class="code" data-lang="python"><code>from django.db import models
+
+
+class LLMUsageLog(models.Model):
+
+    session_id = models.UUIDField(
+        db_index=True
+    )
+
+    module = models.CharField(
+        max_length=50
+    )
+
+    model_name = models.CharField(
+        max_length=100
+    )
+
+    input_tokens = models.BigIntegerField(
+        default=0
+    )
+
+    output_tokens = models.BigIntegerField(
+        default=0
+    )
+
+    cache_read_tokens = models.BigIntegerField(
+        default=0
+    )
+
+    cache_write_tokens = models.BigIntegerField(
+        default=0
+    )
+
+    cost_usd = models.DecimalField(
+        max_digits=18,
+        decimal_places=8,
+        default=0
+    )
+
+    ttft_ms = models.PositiveIntegerField(
+        null=True
+    )
+
+    duration_ms = models.PositiveIntegerField()
+
+    status = models.CharField(
+        max_length=30
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        db_index=True
+    )</code></pre>
+<p>In production, include organization and user relationships, provider, pricing version, request identifiers, retries and relevant usage metadata.</p>
+<p>The meaning of <code>input_tokens</code> should be explicitly defined so cached tokens are not accidentally counted twice.</p>
+<h2 id="s16-79"><span class="sec-num">16.79</span> Track usage by application module</h2>
+<p>This is particularly relevant to multi-module document applications, for example those with Ask, Interact and Draft modules.</p>
+<p>Illustrative monthly usage:</p>
+<div class="tbl"><table><thead><tr><th>Module</th><th class="num">Requests</th><th class="num">Input tokens</th><th class="num">Output tokens</th><th class="num">Cost</th></tr></thead><tbody>
+<tr><td>Ask</td><td class="num">50,000</td><td class="num">100M</td><td class="num">30M</td><td class="num">$750</td></tr>
+<tr><td>Interact</td><td class="num">20,000</td><td class="num">200M</td><td class="num">40M</td><td class="num">$1,200</td></tr>
+<tr><td>Draft</td><td class="num">10,000</td><td class="num">30M</td><td class="num">20M</td><td class="num">$390</td></tr>
+<tr><td>Mira</td><td class="num">30,000</td><td class="num">20M</td><td class="num">10M</td><td class="num">$210</td></tr>
+<tr><td><strong>Total</strong></td><td class="num"><strong>110,000</strong></td><td class="num"><strong>350M</strong></td><td class="num"><strong>100M</strong></td><td class="num"><strong>$2,550</strong></td></tr>
+</tbody></table></div>
+<p>This assumes the same illustrative $3 input and $15 output prices per million tokens and no caching discounts.</p>
+<p>A monitoring dashboard should identify which application modules consume the most resources and whether their cost per successful task is improving.</p>
+<h2 id="s16-80"><span class="sec-num">16.80</span> PostgreSQL usage aggregation</h2>
+<pre class="code" data-lang="sql"><code>SELECT
+    module,
+    DATE_TRUNC('day', created_at) AS day,
+    COUNT(*) AS requests,
+    SUM(input_tokens) AS input_tokens,
+    SUM(output_tokens) AS output_tokens,
+    SUM(cost_usd) AS total_cost,
+    AVG(duration_ms) AS average_latency
+FROM llm_usage_log
+GROUP BY module, day
+ORDER BY day DESC;</code></pre>
+<h3>Calculate P95 latency</h3>
+<pre class="code" data-lang="sql"><code>SELECT
+    module,
+
+    PERCENTILE_CONT(0.95)
+    WITHIN GROUP (
+        ORDER BY duration_ms
+    ) AS p95_latency
+
+FROM llm_usage_log
+
+GROUP BY module;</code></pre>
+<p>For reporting systems processing large amounts of usage data, consider incremental aggregations or appropriate analytical storage.</p>
+<h2 id="s16-81"><span class="sec-num">16.81</span> Cost dashboard features</h2>
+<div class="tbl"><table><thead><tr><th>Dashboard section</th><th>Information</th></tr></thead><tbody>
+<tr><td>KPI cards</td><td>Total cost, tokens, requests, success rate</td></tr>
+<tr><td>Usage trends</td><td>Hourly, daily, monthly and yearly consumption</td></tr>
+<tr><td>Module analysis</td><td>Ask, Interact, Draft and other modules</td></tr>
+<tr><td>Model analysis</td><td>Cost and performance per model</td></tr>
+<tr><td>Customer analysis</td><td>Usage per authorized organization</td></tr>
+<tr><td>Cache analytics</td><td>Cache hit rate and estimated savings</td></tr>
+<tr><td>Batch analytics</td><td>Batch cost and completion performance</td></tr>
+<tr><td>Performance monitoring</td><td>TTFT, TPOT and P95 latency</td></tr>
+<tr><td>Failure analysis</td><td>Rate limits, retries and timeouts</td></tr>
+<tr><td>Budget monitoring</td><td>Actual spending against configured budget</td></tr>
+<tr><td>Optimization trends</td><td>Before-vs-after performance comparisons</td></tr>
+</tbody></table></div>
+<p>This is an excellent practical example combining LLM engineering, data analytics, dashboards and MIS reporting.</p>
+<div class="ch-part" id="c16-pv"><span class="ch-part-label">Part V</span> Practical Performance Benchmarking</div>
+
+<h2 id="s16-82"><span class="sec-num">16.82</span> Benchmark asynchronous LLM requests</h2>
+<p>A simple benchmark can measure the impact of different concurrency settings.</p>
+<pre class="code" data-lang="python"><code>import asyncio
+import time
+
+import numpy as np
+
+
+async def benchmark(
+    documents,
+    concurrency
+):
+
+    semaphore = asyncio.Semaphore(
+        concurrency
+    )
+
+    async def execute(document):
+
+        async with semaphore:
+
+            started = time.perf_counter()
+
+            try:
+
+                await call_llm_async(
+                    document
+                )
+
+                return {
+
+                    "success": True,
+
+                    "latency": (
+                        time.perf_counter()
+                        - started
+                    )
+                }
+
+            except Exception:
+
+                return {
+
+                    "success": False,
+
+                    "latency": (
+                        time.perf_counter()
+                        - started
+                    )
+                }
+
+    start = time.perf_counter()
+
+    results = await asyncio.gather(
+
+        *[
+            execute(document)
+            for document in documents
+        ]
+    )
+
+    elapsed = (
+        time.perf_counter()
+        - start
+    )
+
+    successful = [
+        item
+        for item in results
+        if item["success"]
+    ]
+
+    latencies = [
+        item["latency"]
+        for item in successful
+    ]
+
+    return {
+
+        "concurrency": concurrency,
+
+        "total_duration": elapsed,
+
+        "success_rate": (
+            len(successful) / len(results)
+            if results else 0
+        ),
+
+        "throughput": (
+            len(successful) / elapsed
+        ),
+
+        "average_latency": (
+            float(np.mean(latencies))
+            if latencies else None
+        ),
+
+        "p95_latency": (
+            float(np.percentile(latencies, 95))
+            if latencies else None
+        )
+    }</code></pre>
+<p>Run experiments at different permitted concurrency levels.</p>
+<pre class="code" data-lang="python"><code>for concurrency in [1, 5, 10, 20]:
+
+    result = await benchmark(
+        documents,
+        concurrency
+    )
+
+    print(result)</code></pre>
+<h3>Hypothetical benchmark results</h3>
+<div class="tbl"><table><thead><tr><th class="num">Concurrency</th><th class="num">Throughput</th><th class="num">P95 latency</th><th class="num">Success rate</th></tr></thead><tbody>
+<tr><td class="num">1</td><td class="num">0.2 req/sec</td><td class="num">5.2 sec</td><td class="num">100%</td></tr>
+<tr><td class="num">5</td><td class="num">0.95 req/sec</td><td class="num">5.8 sec</td><td class="num">100%</td></tr>
+<tr><td class="num">10</td><td class="num">1.8 req/sec</td><td class="num">6.5 sec</td><td class="num">100%</td></tr>
+<tr><td class="num">20</td><td class="num">2.1 req/sec</td><td class="num">12 sec</td><td class="num">94%</td></tr>
+<tr><td class="num">50</td><td class="num">1.7 req/sec</td><td class="num">25 sec</td><td class="num">78%</td></tr>
+</tbody></table></div>
+<p>Concurrency 10 may offer a better operational balance than concurrency 50.</p>
+<p>The benchmark measures execution latency after semaphore admission; measure queue waiting separately to obtain complete request latency.</p>
+<p>It should also incorporate provider rate limits, representative workloads and detailed error classification before being used for production capacity decisions.</p>
+<div class="ch-part" id="c16-pw"><span class="ch-part-label">Part W</span> OfflineLM Performance Optimization</div>
+
+<p>For the OfflineLM example application interview project, you should demonstrate both application-level optimization and local inference-level optimization.</p>
+<h2 id="s16-83"><span class="sec-num">16.83</span> Local inference optimization checklist</h2>
+<div class="tbl"><table><thead><tr><th>Optimization</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Weight quantization</td><td>Reduce model memory requirement</td></tr>
+<tr><td>GPU offloading</td><td>Use available accelerator capacity</td></tr>
+<tr><td>Context budgeting</td><td>Prevent excessive KV memory consumption</td></tr>
+<tr><td>KV cache quantization</td><td>Reduce long-context memory pressure</td></tr>
+<tr><td>Conversation summarization</td><td>Reduce repeated prompt processing</td></tr>
+<tr><td>Local embedding cache</td><td>Avoid repeated embedding computation</td></tr>
+<tr><td>Model unloading</td><td>Release memory when switching models</td></tr>
+<tr><td>Memory monitoring</td><td>Detect resource constraints</td></tr>
+<tr><td>Thread configuration</td><td>Optimize CPU inference</td></tr>
+<tr><td>Batch configuration</td><td>Improve prompt processing</td></tr>
+<tr><td>Streaming</td><td>Improve user responsiveness</td></tr>
+<tr><td>Cancellation</td><td>Stop unnecessary generation</td></tr>
+<tr><td>Model compatibility checks</td><td>Prevent unsuitable model configurations</td></tr>
+<tr><td>Local RAG</td><td>Avoid sending entire documents in every prompt</td></tr>
+</tbody></table></div>
+<h2 id="s16-84"><span class="sec-num">16.84</span> Model memory estimation</h2>
+<p>A simplified estimate of model weight storage is:</p>
+<tex-block>Weight\ Memory=
+\frac{Parameters\times Bits\ per\ parameter}{8}</tex-block>
+<p>For a hypothetical 7-billion-parameter model:</p>
+<div class="tbl"><table><thead><tr><th>Weight precision</th><th class="num">Idealized weight storage</th></tr></thead><tbody>
+<tr><td>FP32</td><td class="num">28 GB</td></tr>
+<tr><td>FP16</td><td class="num">14 GB</td></tr>
+<tr><td>INT8</td><td class="num">7 GB</td></tr>
+<tr><td>4-bit</td><td class="num">3.5 GB</td></tr>
+</tbody></table></div>
+<p>Actual model file size and inference memory requirements can be higher because of quantization metadata, unquantized tensors, runtime buffers and other allocations.</p>
+<h3>Total runtime memory</h3>
+<tex-block>Total\ Memory\approx Weights+KV\ Cache+Runtime\ Overhead</tex-block>
+<p>Example:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th class="num">Memory</th></tr></thead><tbody>
+<tr><td>Quantized model</td><td class="num">4.5 GiB</td></tr>
+<tr><td>KV cache</td><td class="num">1 GiB</td></tr>
+<tr><td>Runtime overhead</td><td class="num">1 GiB</td></tr>
+<tr><td>Total</td><td class="num">6.5 GiB</td></tr>
+</tbody></table></div>
+<p>The model file fitting into RAM does not guarantee that inference will run successfully.</p>
+<h2 id="s16-85"><span class="sec-num">16.85</span> Features you can demonstrate during the OfflineLM interview</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Engineering knowledge demonstrated</th></tr></thead><tbody>
+<tr><td>Live tokens-per-second counter</td><td>Decode performance</td></tr>
+<tr><td>Time-to-first-token display</td><td>Prefill and responsiveness</td></tr>
+<tr><td>RAM usage monitor</td><td>System resource management</td></tr>
+<tr><td>VRAM usage monitor</td><td>Accelerator memory management</td></tr>
+<tr><td>Model size estimation</td><td>Quantization fundamentals</td></tr>
+<tr><td>Configurable context length</td><td>KV cache optimization</td></tr>
+<tr><td>Model loading progress</td><td>Runtime lifecycle management</td></tr>
+<tr><td>Stop generation button</td><td>Cancellation</td></tr>
+<tr><td>Model benchmarking screen</td><td>Performance evaluation</td></tr>
+<tr><td>CPU/GPU configuration</td><td>Hardware-aware inference</td></tr>
+<tr><td>Automatic context trimming</td><td>Context engineering</td></tr>
+</tbody></table></div>
+<p>A performance dashboard inside OfflineLM would make the project much stronger than a basic local chat interface because you can demonstrate measurable engineering characteristics.</p>
+<div class="ch-part" id="c16-px"><span class="ch-part-label">Part X</span> Interview questions and answers</div>
+
+<h2 id="s16-86"><span class="sec-num">16.86</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q16-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is latency?</span></summary><div class="ans"><p>Time required to complete an individual request.</p></div></details>
+
+<details class="qa" id="q16-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is throughput?</span></summary><div class="ans"><p>Amount of work completed per unit of time.</p></div></details>
+
+<details class="qa" id="q16-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is TTFT?</span></summary><div class="ans"><p>Time between submitting a request and receiving the first generated token.</p></div></details>
+
+<details class="qa" id="q16-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is TPOT?</span></summary><div class="ans"><p>Average time required to generate subsequent output tokens.</p></div></details>
+
+<details class="qa" id="q16-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is TPS?</span></summary><div class="ans"><p>Number of tokens processed or generated per second.</p></div></details>
+
+<details class="qa" id="q16-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is RPM?</span></summary><div class="ans"><p>Requests Per Minute, a common API rate-limit dimension.</p></div></details>
+
+<details class="qa" id="q16-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is TPM?</span></summary><div class="ans"><p>Tokens Per Minute, a limit on token processing within a time interval.</p></div></details>
+
+<details class="qa" id="q16-8" data-level="Intermediate"><summary><span class="q-num">Q8</span><span class="q-text">What is the difference between concurrency and rate limiting?</span></summary><div class="ans"><p>Concurrency limits simultaneous active requests; rate limiting controls submissions or token consumption over time.</p></div></details>
+
+<details class="qa" id="q16-9" data-level="Production"><summary><span class="q-num">Q9</span><span class="q-text">How do you handle HTTP 429 errors?</span></summary><div class="ans"><p>Respect retry instructions, use bounded exponential backoff with jitter, coordinate rate limits and adjust request submission.</p></div></details>
+
+<details class="qa" id="q16-10" data-level="Production"><summary><span class="q-num">Q10</span><span class="q-text">How do you reduce LLM costs?</span></summary><div class="ans"><p>Optimize input and output tokens, cache reusable information, route models, use batch processing and eliminate unnecessary inference.</p></div></details>
+
+<details class="qa" id="q16-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is prompt caching?</span></summary><div class="ans"><p>Reusing computation associated with previously processed input prefixes.</p></div></details>
+
+<details class="qa" id="q16-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is semantic caching?</span></summary><div class="ans"><p>Reusing eligible previous answers based on semantic similarity and appropriate metadata constraints.</p></div></details>
+
+<details class="qa" id="q16-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is KV cache?</span></summary><div class="ans"><p>Stored attention key and value representations that avoid repeated historical computation during generation.</p></div></details>
+
+<details class="qa" id="q16-14" data-level="Intermediate"><summary><span class="q-num">Q14</span><span class="q-text">Does streaming reduce total latency?</span></summary><div class="ans"><p>Not necessarily. It primarily improves time to visible output and perceived responsiveness.</p></div></details>
+
+<details class="qa" id="q16-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is batch inference?</span></summary><div class="ans"><p>Asynchronously processing a collection of independent model requests.</p></div></details>
+
+<details class="qa" id="q16-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is continuous batching?</span></summary><div class="ans"><p>Dynamically admitting and removing requests during inference to improve hardware utilization.</p></div></details>
+
+<details class="qa" id="q16-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is PagedAttention?</span></summary><div class="ans"><p>Block-based KV cache management that improves memory allocation efficiency.</p></div></details>
+
+<details class="qa" id="q16-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is FlashAttention?</span></summary><div class="ans"><p>An IO-aware approach for efficiently computing attention while reducing costly memory movement.</p></div></details>
+
+<details class="qa" id="q16-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is speculative decoding?</span></summary><div class="ans"><p>Proposing candidate tokens and verifying them with the target model to reduce sequential generation steps.</p></div></details>
+
+<details class="qa" id="q16-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is model routing?</span></summary><div class="ans"><p>Selecting an appropriate model according to task complexity, quality, cost and latency requirements.</p></div></details>
+
+<details class="qa" id="q16-21" data-level="Beginner"><summary><span class="q-num">Q21</span><span class="q-text">What is model cascading?</span></summary><div class="ans"><p>Starting with a cheaper model and escalating when the result fails quality requirements.</p></div></details>
+
+<details class="qa" id="q16-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is quantization?</span></summary><div class="ans"><p>Representing model values using reduced numerical precision to reduce memory and potentially improve performance.</p></div></details>
+
+<details class="qa" id="q16-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is tensor parallelism?</span></summary><div class="ans"><p>Distributing computation within model layers across multiple devices.</p></div></details>
+
+<details class="qa" id="q16-24" data-level="Beginner"><summary><span class="q-num">Q24</span><span class="q-text">What is pipeline parallelism?</span></summary><div class="ans"><p>Assigning different groups of model layers to different devices.</p></div></details>
+
+<details class="qa" id="q16-25" data-level="Beginner"><summary><span class="q-num">Q25</span><span class="q-text">What is tail latency?</span></summary><div class="ans"><p>Latency experienced by the slowest portion of requests, commonly measured using P95 or P99.</p></div></details>
+
+<details class="qa" id="q16-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">Why is average latency insufficient?</span></summary><div class="ans"><p>It can hide a small but important proportion of very slow requests.</p></div></details>
+
+<details class="qa" id="q16-27" data-level="Production"><summary><span class="q-num">Q27</span><span class="q-text">How do you optimize RAG performance?</span></summary><div class="ans"><p>Metadata filtering, efficient indexes, reranking, deduplication, caching and evaluated context budgeting.</p></div></details>
+
+<details class="qa" id="q16-28" data-level="Production"><summary><span class="q-num">Q28</span><span class="q-text">How do you scale LLM inference?</span></summary><div class="ans"><p>Use appropriate model replicas, batching, distributed execution, parallelism, queues and workload-aware autoscaling.</p></div></details>
+
+<details class="qa" id="q16-29" data-level="Beginner"><summary><span class="q-num">Q29</span><span class="q-text">What is cost per successful task?</span></summary><div class="ans"><p>Total execution cost divided by the number of correctly completed tasks.</p></div></details>
+
+<details class="qa" id="q16-30" data-level="Production"><summary><span class="q-num">Q30</span><span class="q-text">How do you verify that an optimization works?</span></summary><div class="ans"><p>Compare quality, latency, throughput, memory, reliability and cost using representative benchmark workloads.</p></div></details>
+
+<div class="ch-part" id="c16-py"><span class="ch-part-label">Part Y</span> Scenario-based interview questions</div>
+
+<h2 id="s16-87"><span class="sec-num">16.87</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q16-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Your company's monthly LLM cost is too high</span></summary><div class="ans"><p><strong>Interviewer:</strong></p>
+<blockquote><p>Our LLM application costs $10,000 per month. How would you reduce this cost?</p></blockquote>
+<p><strong>Suggested answer:</strong></p>
+<p>I would first break down costs by application module, model, input tokens, output tokens, retries and task type.</p>
+<p>Then I would identify unnecessary inference, repeated prompts, oversized retrieval contexts and verbose outputs.</p>
+<p>I would introduce prompt caching for repeated content, response caching where appropriate, model routing for simpler tasks and batch inference for non-interactive workloads.</p>
+<p>Finally, I would compare the optimized system against a golden evaluation dataset to ensure that cost reductions do not materially affect accuracy or reliability.</p>
+</div></details>
+
+<details class="qa" id="q16-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Process one million documents efficiently</span></summary><div class="ans"><p><strong>Interviewer:</strong></p>
+<blockquote><p>How would you design a system that extracts structured information from one million PDFs?</p></blockquote>
+<p><strong>Suggested answer:</strong></p>
+<p>I would build a distributed ingestion pipeline with object storage, metadata normalization and deduplication before model inference.</p>
+<p>Documents requiring OCR would be identified and processed separately. Extracted text would be stored for reuse.</p>
+<p>I would estimate token consumption, route workloads according to document complexity and use batch inference for independent requests.</p>
+<p>Outputs would undergo schema and business validation, while failed records would be selectively retried.</p>
+<p>The system would monitor throughput, token usage, processing cost, queue depth and extraction accuracy.</p>
+</div></details>
+
+<details class="qa" id="q16-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Your chatbot takes 20 seconds to respond</span></summary><div class="ans"><p>I would first measure the latency of each component rather than immediately switching models.</p>
+<figure class="fig">
+<ol class="flow"><li>Authentication</li><li>Query Processing</li><li>Document Retrieval</li><li>Reranking</li><li>Prompt Construction</li><li>LLM Prefill</li><li>LLM Decode</li><li>Response Streaming</li></ol>
+</figure>
+<p>If retrieval is slow, optimize indexes and filters.</p>
+<p>If TTFT is high, investigate context size, queue waiting and prompt caching.</p>
+<p>If decoding is slow, evaluate output length, model selection and serving infrastructure.</p>
+<p>If the frontend appears slow, investigate buffering and rendering behavior.</p>
+</div></details>
+
+<details class="qa" id="q16-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Increasing concurrency makes the application slower</span></summary><div class="ans"><p>This can happen when provider rate limits, network connections, worker memory or downstream infrastructure become saturated.</p>
+<p>I would benchmark different concurrency levels, introduce bounded queues, coordinate RPM and TPM limits and select an execution capacity that maximizes successful throughput rather than simply maximizing simultaneous requests.</p>
+</div></details>
+
+<details class="qa" id="q16-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Your local LLM crashes on a laptop with limited RAM</span></summary><div class="ans"><p>I would inspect model weight memory, KV cache requirements, runtime overhead and available system memory.</p>
+<p>I would consider a smaller or more heavily quantized model, lower context length, conversation summarization and appropriate CPU/GPU offloading.</p>
+<p>I would also monitor actual memory usage rather than relying exclusively on theoretical model-size calculations.</p>
+</div></details>
+
+<details class="qa" id="q16-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Your application repeatedly processes the same contract</span></summary><div class="ans"><p>I would cache the extracted document text, reuse document embeddings, cache eligible retrieval results and use prompt caching for repeated document prefixes.</p>
+<p>For repeated equivalent questions, I would consider response caching with document versioning and permission-aware cache keys.</p>
+</div></details>
+
+<details class="qa" id="q16-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">A cheaper model generates invalid JSON</span></summary><div class="ans"><p>I would introduce structured output constraints, schema validation and selective retry or fallback to a stronger model.</p>
+<p>I would evaluate the total cost per successful extraction rather than comparing only raw token prices.</p>
+<p>A cheaper model may become more expensive if it frequently fails or requires repeated correction.</p>
+</div></details>
+
+<div class="ch-part" id="c16-pz"><span class="ch-part-label">Part Z</span> Connecting this chapter to your experience</div>
+
+<h2 id="s16-88"><span class="sec-num">16.88</span> Connecting this chapter to your experience</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>Map your own projects and responsibilities onto the concepts below. The wording is illustrative; only claim work and implementation details you can substantiate.</p></aside>
+<p>Practical exposure to the following kinds of work covers several LLM optimization concepts.</p>
+<div class="tbl"><table><thead><tr><th>Example work</th><th>Optimization concept</th></tr></thead><tbody>
+<tr><td>Claude asynchronous streaming</td><td>Concurrent inference and perceived latency</td></tr>
+<tr><td>Claude batch API</td><td>High-volume non-interactive processing</td></tr>
+<tr><td>AWS Bedrock retrieval</td><td>Context reduction through RAG</td></tr>
+<tr><td>Narrative chunking</td><td>Large-context management</td></tr>
+<tr><td>Tabular tool calling</td><td>Structured extraction</td></tr>
+<tr><td><code>minimised_answer</code></td><td>Output token efficiency</td></tr>
+<tr><td><code>batch_audit_log</code></td><td>Batch execution monitoring</td></tr>
+<tr><td>Redis Streams</td><td>Event-driven architecture</td></tr>
+<tr><td>SSE</td><td>Streaming delivery</td></tr>
+<tr><td>Cancellation APIs</td><td>Resource management</td></tr>
+<tr><td>Judicial document deduplication</td><td>Avoid unnecessary inference</td></tr>
+<tr><td>Selective OCR</td><td>Reduce preprocessing cost</td></tr>
+<tr><td>Nemotron processing pipeline</td><td>Large-scale model inference</td></tr>
+<tr><td>JSON parse error fixing</td><td>Failure recovery</td></tr>
+<tr><td>LLM usage dashboards</td><td>Token and cost monitoring</td></tr>
+<tr><td>OfflineLM</td><td>Local inference and hardware optimization</td></tr>
+</tbody></table></div>
+<h3>How to explain your experience in the interview</h3>
+<blockquote class="sample"><p>In my current role, I have worked on LLM-powered document processing using asynchronous Python, Anthropic Claude, AWS Bedrock, Redis and FastAPI.</p><p>My experience includes separating interactive and batch workloads, managing large document contexts, implementing streaming responses, tracking execution sessions and handling cancellation.</p><p>For large-scale document processing, I understand the importance of deduplication before inference, selective OCR, token estimation, structured extraction and selective retries.</p><p>My approach to optimization is to evaluate quality, cost, latency and throughput together. I would use prompt caching, model routing, context optimization, appropriate concurrency control and batch processing where supported.</p><p>For local LLM applications, I also consider model quantization, KV cache memory requirements, hardware utilization and dynamic context budgeting.</p></blockquote>
+<aside class="callout tip" data-title="Interview Trap"><p>Present additional optimizations as proposed improvements unless you have actually implemented and benchmarked them.</p></aside>
+<h2 id="s16-89"><span class="sec-num">16.89</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Term</th><th>One-line explanation</th></tr></thead><tbody>
+<tr><td>Latency</td><td>Time required to complete a request</td></tr>
+<tr><td>Throughput</td><td>Work completed per unit time</td></tr>
+<tr><td>TTFT</td><td>Time to First Token</td></tr>
+<tr><td>TPOT</td><td>Time Per Output Token</td></tr>
+<tr><td>TPS</td><td>Tokens Per Second</td></tr>
+<tr><td>P50</td><td>Median latency</td></tr>
+<tr><td>P95</td><td>95th-percentile latency</td></tr>
+<tr><td>P99</td><td>99th-percentile latency</td></tr>
+<tr><td>Prefill</td><td>Process input context</td></tr>
+<tr><td>Decode</td><td>Generate output tokens</td></tr>
+<tr><td>RPM</td><td>Requests Per Minute</td></tr>
+<tr><td>TPM</td><td>Tokens Per Minute</td></tr>
+<tr><td>Concurrency</td><td>Simultaneously active requests</td></tr>
+<tr><td>Semaphore</td><td>Restricts concurrent execution</td></tr>
+<tr><td>Token bucket</td><td>Rate-limiting mechanism</td></tr>
+<tr><td>Backpressure</td><td>Control excessive incoming workloads</td></tr>
+<tr><td>Batch inference</td><td>Asynchronous collection of inference requests</td></tr>
+<tr><td>Response caching</td><td>Reuse previously generated answers</td></tr>
+<tr><td>Semantic caching</td><td>Reuse answers based on semantic relevance</td></tr>
+<tr><td>Prompt caching</td><td>Reuse repeated input-prefix computation</td></tr>
+<tr><td>KV cache</td><td>Stored attention keys and values</td></tr>
+<tr><td>PagedAttention</td><td>Block-based KV cache management</td></tr>
+<tr><td>FlashAttention</td><td>Efficient attention computation</td></tr>
+<tr><td>Continuous batching</td><td>Dynamic inference request batching</td></tr>
+<tr><td>Chunked prefill</td><td>Schedule large input processing in portions</td></tr>
+<tr><td>Speculative decoding</td><td>Propose and verify multiple candidate tokens</td></tr>
+<tr><td>Quantization</td><td>Reduce numerical precision</td></tr>
+<tr><td>GQA</td><td>Grouped-Query Attention</td></tr>
+<tr><td>MQA</td><td>Multi-Query Attention</td></tr>
+<tr><td>Model routing</td><td>Select model according to task</td></tr>
+<tr><td>Model cascade</td><td>Escalate to stronger model when necessary</td></tr>
+<tr><td>Tensor parallelism</td><td>Split computation within model layers</td></tr>
+<tr><td>Pipeline parallelism</td><td>Split groups of model layers</td></tr>
+<tr><td>Data parallelism</td><td>Distribute independent workloads</td></tr>
+<tr><td>Autoscaling</td><td>Dynamically adjust serving capacity</td></tr>
+<tr><td>Cold start</td><td>Initialization delay before service readiness</td></tr>
+<tr><td>Cache hit rate</td><td>Percentage of lookups served from cache</td></tr>
+<tr><td>Cost per successful task</td><td>Cost normalized by correct task completion</td></tr>
+</tbody></table></div>
+<h2 id="s16-90"><span class="sec-num">16.90</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead><tbody>
+<tr><td>LLM cost calculations</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Input vs output token pricing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>RPM and TPM</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Asyncio and concurrency</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Batch vs real-time inference</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Prompt caching</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Redis response caching</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Model routing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Context optimization</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>TTFT, TPOT and TPS</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Latency vs throughput</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>P95 and P99 latency</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Large-scale document processing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>KV cache</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Quantization</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Streaming and cancellation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Cost monitoring dashboards</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Continuous batching</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>PagedAttention</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>FlashAttention</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Speculative decoding</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>vLLM</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Load balancing</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Autoscaling</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Tensor parallelism</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Pipeline parallelism</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Little's Law</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<p>The pricing examples, performance benchmarks and capacity calculations in this lesson use hypothetical assumptions. The API examples have not been executed against live services here. Actual performance should be verified using your selected models, hardware and workloads.</p>
+<h3>The most important takeaway</h3>
+<p>A production LLM optimization strategy operates at multiple levels.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>APPLICATION LEVEL
+├── Eliminate unnecessary LLM calls
+├── Optimize prompts and retrieval context
+├── Cache eligible responses
+├── Route tasks to appropriate models
+└── Validate structured outputs
+
+WORKLOAD LEVEL
+├── Asynchronous execution
+├── Concurrency control
+├── Rate limiting
+├── Batch processing
+└── Retry management
+
+INFERENCE LEVEL
+├── Quantization
+├── KV cache optimization
+├── Continuous batching
+├── PagedAttention
+├── FlashAttention
+└── Speculative decoding
+
+INFRASTRUCTURE LEVEL
+├── Load balancing
+├── Autoscaling
+├── GPU utilization
+├── Distributed processing
+└── Performance monitoring</code></pre>
+</figure>
+<p><strong>The goal is not the cheapest or fastest LLM application. The goal is the most efficient application that consistently meets business quality and reliability requirements.</strong></p>

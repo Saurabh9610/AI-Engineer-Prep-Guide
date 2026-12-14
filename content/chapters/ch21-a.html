@@ -1,0 +1,965 @@
+<aside class="callout tip" data-title="Target role"><p>This is one of the most important Python topics for an AI Engineer interview. It is directly related to asynchronous Claude API calls, AWS Bedrock retrieval, large-scale data scraping, Redis Streams, FastAPI and large-scale document processing.</p></aside>
+<p>An interviewer may ask you to design a system that processes millions of documents, handles thousands of simultaneous API requests or performs multiple operations without blocking the application.</p>
+<p>To answer these questions effectively, you need to understand not just how to write asynchronous Python, but <strong>why and when to use each concurrency mechanism</strong>.</p>
+<div class="ch-part" id="c21-pa"><span class="ch-part-label">Part A</span> Program, Process and Thread</div>
+<h2 id="s21-1"><span class="sec-num">21.1</span> What is a program?</h2>
+<p>A program is a collection of instructions stored on a computer.</p>
+<p>For example:</p>
+<pre class="code" data-lang="python"><code>print("Hello World")</code></pre>
+<p>When saved as <code>main.py</code>, it is a program.</p>
+<p>When you execute:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>python main.py</code></pre>
+<p>The operating system starts a process to execute the program.</p>
+<h2 id="s21-2"><span class="sec-num">21.2</span> What is a process?</h2>
+<p>A process is a running instance of a program with its own virtual address space and operating-system-managed resources.</p>
+<p>Suppose you execute:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>python scraper.py</code></pre>
+<p>Three times in separate terminals.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Operating System
+    │
+    ├── Process 1: scraper.py
+    ├── Process 2: scraper.py
+    └── Process 3: scraper.py</code></pre>
+</figure>
+<p>Each process generally has its own:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>PID</td><td>Process identification number</td></tr>
+<tr><td>Address space</td><td>Memory accessible to the process</td></tr>
+<tr><td>Heap</td><td>Dynamically allocated objects</td></tr>
+<tr><td>Threads</td><td>Execution units</td></tr>
+<tr><td>File descriptors</td><td>Access to files and connections</td></tr>
+<tr><td>Execution state</td><td>Current program execution information</td></tr>
+</tbody></table></div>
+<h3>Inspect a Python process</h3>
+<pre class="code" data-lang="python"><code>import os
+
+print("Process ID:", os.getpid())
+
+print("Parent Process ID:", os.getppid())</code></pre>
+<p>On Ubuntu, you can inspect running Python processes using:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>ps aux | grep python</code></pre>
+<p>Or:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pgrep -af python</code></pre>
+<h2 id="s21-3"><span class="sec-num">21.3</span> What is a thread?</h2>
+<p>A thread is an execution unit within a process.</p>
+<p>A process can contain multiple threads that share its memory and resources.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Python Process
+│
+├── Shared Heap Memory
+├── Shared Objects
+├── Shared File Descriptors
+│
+├── Thread 1
+├── Thread 2
+└── Thread 3</code></pre>
+</figure>
+<p>Each thread has its own execution stack and execution state, but threads within the same process can access shared Python objects.</p>
+<h3>Layman's example</h3>
+<p>Imagine an office.</p>
+<p>The office represents a process.</p>
+<p>Employees working inside the office represent threads.</p>
+<p>The employees share office resources, documents and equipment, but each employee performs their own activities.</p>
+<h2 id="s21-4"><span class="sec-num">21.4</span> Process vs thread</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Process</th><th>Thread</th></tr></thead><tbody>
+<tr><td>Memory</td><td>Separate virtual address space</td><td>Shares process memory</td></tr>
+<tr><td>Creation overhead</td><td>Generally higher</td><td>Generally lower</td></tr>
+<tr><td>Communication</td><td>IPC, queues, pipes or shared memory</td><td>Shared objects and queues</td></tr>
+<tr><td>Isolation</td><td>Stronger</td><td>Lower</td></tr>
+<tr><td>Failure impact</td><td>Often isolated to process</td><td>Can affect entire process</td></tr>
+<tr><td>CPU parallelism in conventional CPython</td><td class="ok">Yes</td><td>Limited for pure Python bytecode</td></tr>
+<tr><td>Suitable for</td><td>CPU-intensive work</td><td>I/O-intensive work</td></tr>
+<tr><td>Synchronization</td><td>Required for shared resources</td><td>Required for shared mutable state</td></tr>
+</tbody></table></div>
+<div class="ch-part" id="c21-pb"><span class="ch-part-label">Part B</span> Concurrency vs Parallelism</div>
+<h2 id="s21-5"><span class="sec-num">21.5</span> What is concurrency?</h2>
+<p>Concurrency means managing multiple tasks whose execution overlaps in time.</p>
+<p>The tasks do not necessarily execute at the exact same moment.</p>
+<h3>Layman's example</h3>
+<p>Imagine one chef preparing three dishes.</p>
+<figure class="fig">
+<ol class="flow"><li>Start cooking rice</li><li>While rice cooks, chop vegetables</li><li>While vegetables cook, prepare gravy</li><li>Check rice</li></ol>
+</figure>
+<p>The chef makes progress on multiple tasks by switching between them.</p>
+<p>This is concurrency.</p>
+<h2 id="s21-6"><span class="sec-num">21.6</span> What is parallelism?</h2>
+<p>Parallelism means executing multiple operations simultaneously.</p>
+<p>Imagine three chefs.</p>
+<pre class="code" data-lang="text"><code>Chef 1 → Cooking rice
+
+Chef 2 → Chopping vegetables
+
+Chef 3 → Preparing gravy</code></pre>
+<p>All three are working at the same time.</p>
+<p>This is parallelism.</p>
+<h2 id="s21-7"><span class="sec-num">21.7</span> Concurrency vs parallelism</h2>
+<pre class="code" data-lang="text"><code>Sequential Execution
+
+Task A: ████████
+Task B:         ████████
+Task C:                 ████████
+
+
+Concurrent Execution
+
+Task A: ███    ███
+Task B:    ██     ███
+Task C:      ██      ███
+
+
+Parallel Execution
+
+Task A: ████████
+Task B: ████████
+Task C: ████████</code></pre>
+<div class="tbl"><table><thead><tr><th>Concurrency</th><th>Parallelism</th></tr></thead><tbody>
+<tr><td>Multiple tasks make overlapping progress</td><td>Multiple operations execute simultaneously</td></tr>
+<tr><td>Can work on a single CPU core</td><td>Usually requires multiple execution units</td></tr>
+<tr><td>Often improves I/O utilization</td><td>Often improves computational throughput</td></tr>
+<tr><td>Asyncio is a common example</td><td>Multiprocessing is a common example</td></tr>
+</tbody></table></div>
+<p><strong>Concurrency is about managing multiple tasks. Parallelism is about executing multiple tasks simultaneously.</strong></p>
+<p>A system can support both.</p>
+<h2 id="s21-8"><span class="sec-num">21.8</span> What is synchronous execution?</h2>
+<p>Synchronous execution means the caller waits for an operation to complete before proceeding past that operation.</p>
+<pre class="code" data-lang="python"><code>import time
+
+
+def task(name):
+
+    print(f"Starting {name}")
+
+    time.sleep(2)
+
+    print(f"Completed {name}")
+
+
+task("Task A")
+task("Task B")
+task("Task C")</code></pre>
+<p>Approximate execution time:</p>
+<pre class="code" data-lang="text"><code>6 seconds</code></pre>
+<p>Each task finishes before the next starts.</p>
+<h2 id="s21-9"><span class="sec-num">21.9</span> What is asynchronous execution?</h2>
+<p>Asynchronous execution allows a program to make progress on other work while an operation is waiting.</p>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+async def task(name):
+
+    print(f"Starting {name}")
+
+    await asyncio.sleep(2)
+
+    print(f"Completed {name}")
+
+
+async def main():
+
+    await asyncio.gather(
+
+        task("Task A"),
+
+        task("Task B"),
+
+        task("Task C")
+    )
+
+
+asyncio.run(main())</code></pre>
+<p>Approximate execution time:</p>
+<pre class="code" data-lang="text"><code>2 seconds</code></pre>
+<p>The tasks overlap their waiting periods.</p>
+<p>Asynchronous execution does not necessarily mean that three CPU-intensive calculations execute simultaneously.</p>
+<div class="ch-part" id="c21-pc"><span class="ch-part-label">Part C</span> CPU-Bound and I/O-Bound Tasks</div>
+<h2 id="s21-10"><span class="sec-num">21.10</span> What is a CPU-bound task?</h2>
+<p>A CPU-bound task spends most of its time performing computations.</p>
+<pre class="code" data-lang="python"><code>def calculate():
+
+    total = 0
+
+    for number in range(10_000_000):
+
+        total += number ** 2
+
+    return total</code></pre>
+<p>The primary bottleneck is computational capacity.</p>
+<p>Examples include pure-Python mathematical computations, CPU-intensive parsing, image transformations, compression and certain document-processing algorithms.</p>
+<p>Native libraries may implement these operations differently and can sometimes execute in parallel without being restricted by the traditional Python GIL.</p>
+<h2 id="s21-11"><span class="sec-num">21.11</span> What is an I/O-bound task?</h2>
+<p>An I/O-bound task spends much of its time waiting for input or output operations.</p>
+<pre class="code" data-lang="python"><code>import requests
+
+response = requests.get(
+    "https://example.com",
+    timeout=10
+)</code></pre>
+<p>While waiting for the server response, the CPU may perform relatively little work.</p>
+<h3>Examples from AI engineering</h3>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Typical workload</th></tr></thead><tbody>
+<tr><td>Calling Claude API</td><td>Network I/O</td></tr>
+<tr><td>AWS Bedrock retrieval</td><td>Network I/O</td></tr>
+<tr><td>Downloading PDFs from S3</td><td>Network I/O</td></tr>
+<tr><td>Querying PostgreSQL</td><td>Database I/O from the application's perspective</td></tr>
+<tr><td>Reading Redis Streams</td><td>Network I/O</td></tr>
+<tr><td>Web scraping</td><td>Primarily network I/O, plus parsing</td></tr>
+<tr><td>Local LLM inference</td><td>Computation and memory-bandwidth intensive</td></tr>
+<tr><td>OCR</td><td>Often CPU/GPU intensive</td></tr>
+<tr><td>Pure-Python metadata normalization</td><td>Often CPU intensive</td></tr>
+</tbody></table></div>
+<h2 id="s21-12"><span class="sec-num">21.12</span> Which concurrency mechanism should you choose?</h2>
+<div class="tbl"><table><thead><tr><th>Workload</th><th>Recommended starting approach</th></tr></thead><tbody>
+<tr><td>Thousands of asynchronous HTTP requests</td><td>Asyncio</td></tr>
+<tr><td>Existing synchronous HTTP library</td><td>Thread pool</td></tr>
+<tr><td>Pure-Python CPU-intensive processing</td><td>Process pool</td></tr>
+<tr><td>Numerical processing</td><td>NumPy or optimized native libraries</td></tr>
+<tr><td>GPU-based AI inference</td><td>Native inference runtime</td></tr>
+<tr><td>Long-running durable business tasks</td><td>Background workers and task queues</td></tr>
+<tr><td>Millions of independent documents</td><td>Distributed workers with bounded concurrency</td></tr>
+<tr><td>Interactive LLM streaming</td><td>Asyncio and async generators</td></tr>
+</tbody></table></div>
+<p>There is no universal best concurrency mechanism. The appropriate choice depends on the bottleneck, libraries, resource constraints and reliability requirements.</p>
+<div class="ch-part" id="c21-pd"><span class="ch-part-label">Part D</span> Global Interpreter Lock (GIL)</div>
+<h2 id="s21-13"><span class="sec-num">21.13</span> What is the GIL?</h2>
+<p>GIL stands for <strong>Global Interpreter Lock</strong>.</p>
+<p>In conventional GIL-enabled CPython builds, it generally allows only one thread at a time to execute Python bytecode within an interpreter.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Thread 1 ──┐
+Thread 2 ──┼── GIL ── Python Bytecode Execution
+Thread 3 ──┘</code></pre>
+</figure>
+<p>The GIL helps protect various interpreter internals.</p>
+<h3>Does it mean Python cannot use multiple CPU cores?</h3>
+<p>No.</p>
+<p>Python can use multiple CPU cores through:</p>
+<ul><li>Multiprocessing.</li><li>Native extensions that release the GIL.</li><li>GPU computation.</li><li>Compatible free-threaded CPython builds.</li></ul>
+<p>The limitation primarily concerns simultaneous pure-Python bytecode execution by threads in conventional GIL-enabled builds.</p>
+<h2 id="s21-14"><span class="sec-num">21.14</span> Why are threads useful despite the GIL?</h2>
+<p>Suppose three threads call external LLM APIs.</p>
+<pre class="code" data-lang="text"><code>Thread A → Send request → Waiting for Claude
+
+Thread B → Send request → Waiting for Bedrock
+
+Thread C → Send request → Waiting for database</code></pre>
+<p>During many blocking I/O operations, CPython releases the GIL, allowing other threads to execute.</p>
+<p>Therefore, threading can significantly improve performance for I/O-bound applications.</p>
+<p>For pure-Python CPU-bound tasks, multiple threads in conventional CPython may offer little speedup and can even introduce additional overhead.</p>
+<h2 id="s21-15"><span class="sec-num">21.15</span> Modern Python and free-threaded execution</h2>
+<p>Starting with CPython 3.13, an optional free-threaded build was introduced. Python 3.14 made free-threaded execution an officially supported option.</p>
+<p>This allows compatible Python threads to execute Python code in parallel across CPU cores without relying on the traditional GIL.</p>
+<p>However, conventional GIL-enabled builds remain available, and extension compatibility still matters.</p>
+<p>For the interview, avoid saying:</p>
+<blockquote><p>Python can never execute multiple threads in parallel.</p></blockquote>
+<p>Instead, explain that the behaviour depends on the Python implementation, build configuration and whether the operations release the GIL.</p>
+<div class="ch-part" id="c21-pe"><span class="ch-part-label">Part E</span> Multithreading</div>
+<h2 id="s21-16"><span class="sec-num">21.16</span> What is multithreading?</h2>
+<p>Multithreading means executing multiple threads within a single process.</p>
+<p>Python provides the built-in <code>threading</code> module for this purpose.</p>
+<h3>Basic example</h3>
+<pre class="code" data-lang="python"><code>import threading
+import time
+
+
+def download_document(name):
+
+    print(f"Downloading {name}")
+
+    time.sleep(2)
+
+    print(f"Downloaded {name}")
+
+
+thread1 = threading.Thread(
+    target=download_document,
+    args=("Document A",)
+)
+
+thread2 = threading.Thread(
+    target=download_document,
+    args=("Document B",)
+)
+
+thread1.start()
+thread2.start()
+
+thread1.join()
+thread2.join()
+
+print("All downloads completed")</code></pre>
+<p>Approximate execution time: two seconds, rather than four seconds.</p>
+<p>The sleep simulates waiting for a document download.</p>
+<h2 id="s21-17"><span class="sec-num">21.17</span> <code>start()</code> vs <code>run()</code> vs <code>join()</code></h2>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>start()</code></td><td>Starts execution in a new thread</td></tr>
+<tr><td><code>run()</code></td><td>Executes the thread's target directly when called manually</td></tr>
+<tr><td><code>join()</code></td><td>Waits for the thread to terminate</td></tr>
+<tr><td><code>is_alive()</code></td><td>Checks whether the thread is active</td></tr>
+</tbody></table></div>
+<h3>Common interview mistake</h3>
+<pre class="code" data-lang="python"><code>thread1.run()
+thread2.run()</code></pre>
+<p>Calling <code>run()</code> directly does not create two independently executing threads.</p>
+<p>To start threads, use:</p>
+<pre class="code" data-lang="python"><code>thread1.start()
+thread2.start()</code></pre>
+<p>Also consider:</p>
+<pre class="code" data-lang="python"><code>thread1.start()
+thread1.join()
+
+thread2.start()
+thread2.join()</code></pre>
+<p>This waits for the first thread before starting the second, unnecessarily making the operations sequential.</p>
+<h2 id="s21-18"><span class="sec-num">21.18</span> ThreadPoolExecutor</h2>
+<p>Manually creating a separate thread for every document is difficult to manage.</p>
+<p>A thread pool maintains a bounded collection of worker threads that execute submitted tasks.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>100 Download Tasks
+         ↓
+     Task Queue
+         ↓
+ ┌───────┼───────┐
+ ↓       ↓       ↓
+Thread 1 Thread 2 Thread 3</code></pre>
+</figure>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>from concurrent.futures import ThreadPoolExecutor
+
+import time
+
+
+def download_document(document_id):
+
+    time.sleep(2)
+
+    return f"{document_id} downloaded"
+
+
+documents = [
+    "DOC1",
+    "DOC2",
+    "DOC3",
+    "DOC4",
+    "DOC5"
+]
+
+
+with ThreadPoolExecutor(max_workers=3) as executor:
+
+    results = executor.map(
+        download_document,
+        documents
+    )
+
+    for result in results:
+
+        print(result)</code></pre>
+<p>With five tasks, three workers and two-second tasks, the ideal execution time is approximately four seconds.</p>
+<p>The executor automatically manages thread creation, task assignment and shutdown.</p>
+<h2 id="s21-19"><span class="sec-num">21.19</span> What is a Future?</h2>
+<p>A Future represents the eventual result of a submitted operation.</p>
+<pre class="code" data-lang="python"><code>from concurrent.futures import ThreadPoolExecutor
+
+
+def calculate(a, b):
+
+    return a + b
+
+
+with ThreadPoolExecutor(max_workers=2) as executor:
+
+    future = executor.submit(
+        calculate,
+        10,
+        20
+    )
+
+    result = future.result()
+
+    print(result)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>30</code></pre>
+<p>The <code>submit()</code> method returns immediately after scheduling the operation, while <code>future.result()</code> waits for its result if necessary.</p>
+<h3>Important Future methods</h3>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>result()</code></td><td>Retrieve the result</td></tr>
+<tr><td><code>done()</code></td><td>Check whether execution finished</td></tr>
+<tr><td><code>cancel()</code></td><td>Attempt to cancel pending execution</td></tr>
+<tr><td><code>cancelled()</code></td><td>Check whether cancellation succeeded</td></tr>
+<tr><td><code>exception()</code></td><td>Retrieve an execution exception</td></tr>
+<tr><td><code>add_done_callback()</code></td><td>Register completion callback</td></tr>
+</tbody></table></div>
+<p>Calling <code>cancel()</code> generally cannot stop a thread that has already started executing its function.</p>
+<h2 id="s21-20"><span class="sec-num">21.20</span> <code>executor.map()</code> vs <code>submit()</code> vs <code>as_completed()</code></h2>
+<h3><code>executor.map()</code></h3>
+<pre class="code" data-lang="python"><code>with ThreadPoolExecutor(max_workers=5) as executor:
+
+    for result in executor.map(
+        process_document,
+        documents
+    ):
+
+        print(result)</code></pre>
+<p>Results are yielded in input order.</p>
+<h3><code>submit()</code> with <code>as_completed()</code></h3>
+<pre class="code" data-lang="python"><code>from concurrent.futures import (
+    ThreadPoolExecutor,
+    as_completed
+)
+
+
+with ThreadPoolExecutor(max_workers=5) as executor:
+
+    futures = {
+
+        executor.submit(
+            process_document,
+            document
+        ): document
+
+        for document in documents
+    }
+
+    for future in as_completed(futures):
+
+        document = futures[future]
+
+        try:
+
+            result = future.result()
+
+            print(document, result)
+
+        except Exception as exc:
+
+            print(document, str(exc))</code></pre>
+<p>Results are handled as tasks finish.</p>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th><code>map()</code></th><th><code>submit()</code> + <code>as_completed()</code></th></tr></thead><tbody>
+<tr><td>Preserves input order</td><td>Handles completion order</td></tr>
+<tr><td>Simpler interface</td><td>Greater task-level control</td></tr>
+<tr><td>Suitable for uniform workloads</td><td>Suitable for variable-duration workloads</td></tr>
+<tr><td>Exceptions arise during result iteration</td><td>Individual failures can be handled separately</td></tr>
+</tbody></table></div>
+<p>For millions of documents, do not submit all tasks into a single <code>futures</code> dictionary. Use bounded submissions or batches to avoid excessive memory consumption.</p>
+<h2 id="s21-21"><span class="sec-num">21.21</span> Practical example: Concurrent web scraping</h2>
+<p>Suppose you need to fetch 100 web pages.</p>
+<p>Each request takes approximately two seconds.</p>
+<div class="tbl"><table><thead><tr><th>Approach</th><th class="num">Idealized processing time</th></tr></thead><tbody>
+<tr><td>Sequential</td><td class="num">200 seconds</td></tr>
+<tr><td>Five concurrent workers</td><td class="num">40 seconds</td></tr>
+<tr><td>Ten concurrent workers</td><td class="num">20 seconds</td></tr>
+<tr><td>Twenty concurrent workers</td><td class="num">10 seconds</td></tr>
+</tbody></table></div>
+<p>Actual performance depends on network capacity, server response times, permitted request rates and parsing overhead.</p>
+<pre class="code" data-lang="python"><code>import requests
+
+from concurrent.futures import (
+    ThreadPoolExecutor,
+    as_completed
+)
+
+
+def fetch_page(url):
+
+    response = requests.get(
+        url,
+        timeout=(5, 30)
+    )
+
+    response.raise_for_status()
+
+    return {
+
+        "url": url,
+
+        "status": response.status_code,
+
+        "content": response.text
+    }
+
+
+def scrape_batch(urls):
+
+    results = []
+
+    with ThreadPoolExecutor(max_workers=5) as executor:
+
+        futures = {
+
+            executor.submit(
+                fetch_page,
+                url
+            ): url
+
+            for url in urls
+        }
+
+        for future in as_completed(futures):
+
+            try:
+
+                results.append(
+                    future.result()
+                )
+
+            except requests.RequestException as exc:
+
+                print(
+                    futures[future],
+                    str(exc)
+                )
+
+    return results</code></pre>
+<p>For production judicial scraping, also introduce authorized access, appropriate rate limits, persistent checkpoints, selective retries and incremental result storage.</p>
+<h2 id="s21-22"><span class="sec-num">21.22</span> What is a daemon thread?</h2>
+<p>A daemon thread is a thread that does not prevent the Python process from exiting when only daemon threads remain.</p>
+<pre class="code" data-lang="python"><code>thread = threading.Thread(
+
+    target=monitor_system,
+
+    daemon=True
+)
+
+thread.start()</code></pre>
+<p>Typical uses include noncritical monitoring or diagnostic activities.</p>
+<h3>Important limitation</h3>
+<p>Daemon threads may be stopped abruptly during application shutdown.</p>
+<p>Do not rely on daemon threads for critical financial transactions, database persistence or essential document-processing jobs.</p>
+<p>Those require explicit lifecycle and shutdown management.</p>
+<div class="ch-part" id="c21-pf"><span class="ch-part-label">Part F</span> Multiprocessing</div>
+<h2 id="s21-23"><span class="sec-num">21.23</span> What is multiprocessing?</h2>
+<p>Multiprocessing executes tasks using multiple independent processes.</p>
+<p>Each process has its own Python interpreter state and memory space.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Main Python Process
+        │
+        ├── Process 1 → CPU Core 1
+        ├── Process 2 → CPU Core 2
+        ├── Process 3 → CPU Core 3
+        └── Process 4 → CPU Core 4</code></pre>
+</figure>
+<p>The operating system determines actual CPU scheduling.</p>
+<p>Multiprocessing can achieve parallel execution of pure-Python CPU-intensive tasks even when each process uses a conventional GIL-enabled interpreter.</p>
+<h2 id="s21-24"><span class="sec-num">21.24</span> Basic multiprocessing example</h2>
+<pre class="code" data-lang="python"><code>from multiprocessing import Process
+import os
+
+
+def task(number):
+
+    print(
+        f"Processing {number} "
+        f"in process {os.getpid()}"
+    )
+
+
+if __name__ == "__main__":
+
+    processes = []
+
+    for number in range(4):
+
+        process = Process(
+            target=task,
+            args=(number,)
+        )
+
+        processes.append(process)
+
+        process.start()
+
+    for process in processes:
+
+        process.join()</code></pre>
+<p>Each task runs in a separate process.</p>
+<p>The execution order is not guaranteed.</p>
+<h2 id="s21-25"><span class="sec-num">21.25</span> Why is <code>if __name__ == "__main__"</code> important?</h2>
+<p>Some multiprocessing start methods launch a fresh Python interpreter and import the main module.</p>
+<p>Without the main guard, process-creation code may execute again when the module is imported.</p>
+<p>This can cause recursive process creation or startup errors.</p>
+<pre class="code" data-lang="python"><code>if __name__ == "__main__":
+
+    start_workers()</code></pre>
+<p>Always use the appropriate main guard for standalone multiprocessing programs.</p>
+<p>This is particularly important for cross-platform Python applications.</p>
+<h2 id="s21-26"><span class="sec-num">21.26</span> ProcessPoolExecutor</h2>
+<p><code>ProcessPoolExecutor</code> provides a convenient interface for managing a pool of worker processes.</p>
+<pre class="code" data-lang="python"><code>from concurrent.futures import ProcessPoolExecutor
+
+import os
+
+
+def expensive_calculation(number):
+
+    total = 0
+
+    for value in range(5_000_000):
+
+        total += value * number
+
+    return {
+
+        "number": number,
+
+        "result": total,
+
+        "pid": os.getpid()
+    }
+
+
+if __name__ == "__main__":
+
+    with ProcessPoolExecutor(max_workers=4) as executor:
+
+        results = executor.map(
+
+            expensive_calculation,
+
+            [1, 2, 3, 4]
+        )
+
+        for result in results:
+
+            print(result)</code></pre>
+<p>Each process can execute an independent computational workload.</p>
+<h2 id="s21-27"><span class="sec-num">21.27</span> Multiprocessing limitations</h2>
+<div class="tbl"><table><thead><tr><th>Limitation</th><th>Explanation</th></tr></thead><tbody>
+<tr><td>Process creation overhead</td><td>Starting processes generally costs more than starting threads</td></tr>
+<tr><td>Memory consumption</td><td>Processes maintain independent interpreter state</td></tr>
+<tr><td>Serialization</td><td>Task arguments and results may need to be serialized</td></tr>
+<tr><td>Communication overhead</td><td>Transferring information between processes takes time</td></tr>
+<tr><td>Resource ownership</td><td>Database and network connections must be managed carefully</td></tr>
+<tr><td>Shared-state complexity</td><td>Ordinary Python objects are not automatically shared</td></tr>
+</tbody></table></div>
+<h3>Pickling problem</h3>
+<p><code>ProcessPoolExecutor</code> generally requires submitted callables and their arguments to be serializable using pickle.</p>
+<p>For example, locally defined functions and lambda functions are commonly unsuitable for process-pool submission.</p>
+<p>Prefer top-level functions:</p>
+<pre class="code" data-lang="python"><code>def square(number):
+
+    return number ** 2</code></pre>
+<p>Avoid relying on:</p>
+<pre class="code" data-lang="python"><code>executor.submit(
+    lambda x: x ** 2,
+    5
+)</code></pre>
+<p>Do not serialize untrusted pickle data.</p>
+<h2 id="s21-28"><span class="sec-num">21.28</span> Process start methods</h2>
+<p>Python multiprocessing supports different mechanisms for creating child processes, depending on the platform and Python version.</p>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>spawn</code></td><td>Starts a fresh Python interpreter</td></tr>
+<tr><td><code>fork</code></td><td>Creates a child from the existing process state</td></tr>
+<tr><td><code>forkserver</code></td><td>Uses a dedicated server process to create workers</td></tr>
+</tbody></table></div>
+<p>You can explicitly select a supported context:</p>
+<pre class="code" data-lang="python"><code>import multiprocessing
+
+context = multiprocessing.get_context(
+    "spawn"
+)
+
+process = context.Process(
+    target=task,
+    args=(1,)
+)</code></pre>
+<h3>Why does this matter?</h3>
+<p>Forking an application that already contains threads, database connections or GPU runtime state can introduce safety and resource-management problems.</p>
+<p>For AI applications using native inference runtimes, select a process start method compatible with the underlying libraries instead of assuming that every operating system behaves identically.</p>
+<h2 id="s21-29"><span class="sec-num">21.29</span> Can multiprocessing use shared memory?</h2>
+<p>Yes, but ordinary Python variables are not automatically shared between processes.</p>
+<p>Python provides mechanisms including:</p>
+<div class="tbl"><table><thead><tr><th>Mechanism</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>multiprocessing.Queue</code></td><td>Send data between processes</td></tr>
+<tr><td><code>Pipe</code></td><td>Communication between endpoints</td></tr>
+<tr><td><code>Value</code></td><td>Shared scalar value</td></tr>
+<tr><td><code>Array</code></td><td>Shared array</td></tr>
+<tr><td><code>Manager</code></td><td>Proxy-based shared objects</td></tr>
+<tr><td><code>shared_memory</code></td><td>Shared memory buffers</td></tr>
+</tbody></table></div>
+<h3>Example: Shared counter</h3>
+<pre class="code" data-lang="python"><code>from multiprocessing import Process, Value
+
+
+def increment(counter):
+
+    for _ in range(10000):
+
+        with counter.get_lock():
+
+            counter.value += 1
+
+
+if __name__ == "__main__":
+
+    counter = Value("i", 0)
+
+    processes = [
+
+        Process(
+            target=increment,
+            args=(counter,)
+        )
+
+        for _ in range(4)
+    ]
+
+    for process in processes:
+
+        process.start()
+
+    for process in processes:
+
+        process.join()
+
+    print(counter.value)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>40000</code></pre>
+<p>Even shared-memory operations require synchronization when performing compound updates.</p>
+<h2 id="s21-30"><span class="sec-num">21.30</span> ThreadPoolExecutor vs ProcessPoolExecutor</h2>
+<div class="tbl"><table><thead><tr><th>ThreadPoolExecutor</th><th>ProcessPoolExecutor</th></tr></thead><tbody>
+<tr><td>Multiple threads</td><td>Multiple processes</td></tr>
+<tr><td>Shared process memory</td><td>Separate process memory</td></tr>
+<tr><td>Generally lower overhead</td><td>Generally higher overhead</td></tr>
+<tr><td>Suitable for blocking I/O</td><td>Suitable for pure-Python CPU work</td></tr>
+<tr><td>Limited by conventional GIL for Python computation</td><td>Can achieve multicore Python execution</td></tr>
+<tr><td>Ordinary objects accessible across threads</td><td>Arguments generally transferred through serialization</td></tr>
+<tr><td>Useful for synchronous SDK calls</td><td>Useful for heavy independent computations</td></tr>
+</tbody></table></div>
+<h3>Practical application to a judicial pipeline</h3>
+<figure class="fig">
+<ol class="flow"><li>Download PDF from S3</li><li>Asyncio / Thread Pool</li><li>Extract Text / OCR</li><li>Process Pool or Native OCR Workers</li><li>Call LLM API</li><li>Asyncio / Batch Inference</li><li>Save Results</li><li>Async Database Operations</li></ol>
+</figure>
+<p>Different stages can use different execution mechanisms.</p>
+<p>That is generally better than applying multiprocessing or threading indiscriminately to the entire pipeline.</p>
+<div class="ch-part" id="c21-pg"><span class="ch-part-label">Part G</span> Synchronization and Race Conditions</div>
+<h2 id="s21-31"><span class="sec-num">21.31</span> What is a race condition?</h2>
+<p>A race condition occurs when a program's correctness depends on the unpredictable ordering of concurrent operations.</p>
+<h3>Layman's example</h3>
+<p>A bank account contains ₹1,000.</p>
+<p>Two users attempt to withdraw ₹800 simultaneously.</p>
+<pre class="code" data-lang="text"><code>Thread A reads balance: ₹1,000
+
+Thread B reads balance: ₹1,000
+
+Thread A verifies sufficient funds
+
+Thread B verifies sufficient funds
+
+Both operations proceed</code></pre>
+<p>Without appropriate synchronization, the account may process withdrawals that violate its balance rules.</p>
+<h2 id="s21-32"><span class="sec-num">21.32</span> What is a critical section?</h2>
+<p>A critical section is a portion of code that accesses shared resources and must be protected against unsafe concurrent execution.</p>
+<pre class="code" data-lang="python"><code>if balance &gt;= amount:
+
+    balance -= amount</code></pre>
+<p>The balance check and update form one logical operation.</p>
+<p>Protecting only the subtraction is insufficient if the balance check occurs outside the protected section.</p>
+<h2 id="s21-33"><span class="sec-num">21.33</span> What is a Lock?</h2>
+<p>A lock allows only one thread at a time to enter a protected section.</p>
+<pre class="code" data-lang="python"><code>import threading
+
+
+balance = 1000
+
+lock = threading.Lock()
+
+
+def withdraw(amount):
+
+    global balance
+
+    with lock:
+
+        if balance &gt;= amount:
+
+            balance -= amount
+
+            return True
+
+        return False</code></pre>
+<p>Execution:</p>
+<figure class="fig">
+<ol class="flow"><li>Thread A acquires lock</li><li>Checks balance</li><li>Updates balance</li><li>Releases lock</li><li>Thread B acquires lock</li><li>Checks updated balance</li></ol>
+</figure>
+<p>The context manager automatically releases the lock when the block exits.</p>
+<h3>Important distinction</h3>
+<p>This protects shared state within the process. It does not protect a bank account represented by a database row across multiple backend servers.</p>
+<p>Database transactions and appropriate locking mechanisms are needed for that scenario.</p>
+<h2 id="s21-34"><span class="sec-num">21.34</span> What is an RLock?</h2>
+<p>RLock stands for <strong>Reentrant Lock</strong>.</p>
+<p>It allows the same thread to acquire the same lock multiple times, provided it releases it the corresponding number of times.</p>
+<pre class="code" data-lang="python"><code>import threading
+
+
+lock = threading.RLock()
+
+
+def outer():
+
+    with lock:
+
+        inner()
+
+
+def inner():
+
+    with lock:
+
+        print("Operation completed")
+
+
+outer()</code></pre>
+<p>Using an ordinary non-reentrant lock here could cause the thread to wait for a lock it already holds.</p>
+<h3>Lock vs RLock</h3>
+<div class="tbl"><table><thead><tr><th>Lock</th><th>RLock</th></tr></thead><tbody>
+<tr><td>Non-reentrant</td><td>Reentrant</td></tr>
+<tr><td>Nested acquisition can block</td><td>Owning thread can acquire repeatedly</td></tr>
+<tr><td>Simpler</td><td>Tracks ownership and acquisition count</td></tr>
+<tr><td>Suitable for straightforward critical sections</td><td>Useful for legitimate nested locking</td></tr>
+</tbody></table></div>
+<h2 id="s21-35"><span class="sec-num">21.35</span> Mutex vs Semaphore</h2>
+<p>A mutex provides mutual exclusion, allowing one participant to access a protected resource at a time.</p>
+<p>A semaphore maintains a counter representing available capacity.</p>
+<h3>Example</h3>
+<p>An LLM service can handle five simultaneous operations.</p>
+<pre class="code" data-lang="python"><code>import threading
+
+semaphore = threading.Semaphore(5)
+
+
+def call_llm(document):
+
+    with semaphore:
+
+        return process_document(document)</code></pre>
+<p>If 20 threads attempt to execute the function, only five can hold the semaphore simultaneously.</p>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th>Mutex/Lock</th><th>Semaphore</th></tr></thead><tbody>
+<tr><td>Generally one operation at a time</td><td>Configurable number of operations</td></tr>
+<tr><td>Protects critical sections</td><td>Controls resource capacity</td></tr>
+<tr><td>Example: Update shared counter</td><td>Example: Maximum five API connections</td></tr>
+</tbody></table></div>
+<p>A semaphore controls concurrent execution. It does not automatically enforce requests-per-minute limits.</p>
+<h2 id="s21-36"><span class="sec-num">21.36</span> <code>Event</code>, <code>Condition</code> and <code>Barrier</code></h2>
+<p>Python also provides higher-level synchronization primitives.</p>
+<div class="tbl"><table><thead><tr><th>Primitive</th><th>Purpose</th><th>Example</th></tr></thead><tbody>
+<tr><td><code>Event</code></td><td>Signal that something has happened</td><td>Request workers to stop</td></tr>
+<tr><td><code>Condition</code></td><td>Wait until shared state satisfies a condition</td><td>Wait until a resource becomes available</td></tr>
+<tr><td><code>Barrier</code></td><td>Wait for multiple participants to reach a synchronization point</td><td>Start the next processing phase together</td></tr>
+</tbody></table></div>
+<h3>Example: Graceful worker shutdown</h3>
+<pre class="code" data-lang="python"><code>import threading
+
+stop_event = threading.Event()
+
+
+def worker():
+
+    while not stop_event.wait(timeout=1):
+
+        print("Processing task")
+
+
+thread = threading.Thread(
+    target=worker
+)
+
+thread.start()
+
+# When shutdown is requested:
+stop_event.set()
+
+thread.join()</code></pre>
+<p>The event communicates a stop request to the worker.</p>
+<p>This is cooperative cancellation: the worker must check the event and respond to it.</p>
+<div class="ch-part" id="c21-ph"><span class="ch-part-label">Part H</span> Deadlocks, Livelocks and Starvation</div>
+<h2 id="s21-37"><span class="sec-num">21.37</span> What is a deadlock?</h2>
+<p>A deadlock occurs when tasks wait indefinitely for resources held by one another.</p>
+<p>Suppose there are two locks.</p>
+<pre class="code" data-lang="text"><code>Thread A holds Lock 1
+Thread A waits for Lock 2
+
+Thread B holds Lock 2
+Thread B waits for Lock 1</code></pre>
+<p>Neither can proceed.</p>
+<h3>Problematic code</h3>
+<pre class="code" data-lang="python"><code>def task_a():
+
+    with lock1:
+
+        with lock2:
+
+            process_a()
+
+
+def task_b():
+
+    with lock2:
+
+        with lock1:
+
+            process_b()</code></pre>
+<p>If the threads acquire the first locks simultaneously, a deadlock can occur.</p>
+<h3>Solution: Consistent lock ordering</h3>
+<pre class="code" data-lang="python"><code>def task_a():
+
+    with lock1:
+
+        with lock2:
+
+            process_a()
+
+
+def task_b():
+
+    with lock1:
+
+        with lock2:
+
+            process_b()</code></pre>
+<p>Both operations acquire locks in the same order.</p>
+<h2 id="s21-38"><span class="sec-num">21.38</span> Four necessary conditions for deadlock</h2>
+<p>These are commonly called the Coffman conditions.</p>
+<div class="tbl"><table><thead><tr><th>Condition</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Mutual exclusion</td><td>A resource cannot be shared by competing operations</td></tr>
+<tr><td>Hold and wait</td><td>A task holds one resource while waiting for another</td></tr>
+<tr><td>No preemption</td><td>Resources cannot simply be forcibly reclaimed</td></tr>
+<tr><td>Circular wait</td><td>Tasks form a circular dependency chain</td></tr>
+</tbody></table></div>
+<p>Deadlock prevention strategies attempt to eliminate at least one of these conditions.</p>
+<h3>Practical prevention techniques</h3>
+<p>Use consistent lock ordering, avoid unnecessary nested locks, keep critical sections short, introduce appropriate timeouts and avoid holding locks while waiting for slow external APIs.</p>
+<h2 id="s21-39"><span class="sec-num">21.39</span> Deadlock vs livelock vs starvation</h2>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Meaning</th><th>Example</th></tr></thead><tbody>
+<tr><td>Deadlock</td><td>Tasks are blocked waiting for one another</td><td>Two threads each hold a required lock</td></tr>
+<tr><td>Livelock</td><td>Tasks remain active but make no useful progress</td><td>Two workers continually release and reacquire resources</td></tr>
+<tr><td>Starvation</td><td>A task repeatedly fails to obtain resources</td><td>Low-priority jobs never receive worker capacity</td></tr>
+</tbody></table></div>
+<p>For an AI platform, starvation can occur when long-running bulk extraction jobs continuously consume all available inference capacity, delaying interactive user requests.</p>
+<p>Separate queues or fair scheduling can help protect interactive workloads.</p>
+<h2 id="s21-40"><span class="sec-num">21.40</span> What is context switching?</h2>
+<p>Context switching occurs when the operating system or runtime suspends one execution unit and allows another to execute.</p>
+<figure class="fig">
+<ol class="flow"><li>Thread A executing</li><li>Preserve execution state</li><li>Switch to Thread B</li><li>Resume Thread B</li></ol>
+</figure>
+<p>Excessive context switching can introduce overhead.</p>
+<p>This is one reason that creating 10,000 threads does not necessarily produce better performance than creating a carefully sized thread pool.</p>
+<p>Asyncio tasks use cooperative scheduling, which generally has lower scheduling overhead than creating a separate operating-system thread for every network operation.</p>
+<div class="ch-part" id="c21-pi"><span class="ch-part-label">Part I</span> Asyncio Fundamentals</div>
+<h2 id="s21-41"><span class="sec-num">21.41</span> What is asyncio?</h2>
+<p><code>asyncio</code> is Python's standard-library framework for writing concurrent code using asynchronous programming.</p>
+<p>It is particularly suitable for applications that perform many I/O operations.</p>
+<h3>Typical use cases</h3>
+<div class="tbl"><table><thead><tr><th>Application</th><th>Asyncio usage</th></tr></thead><tbody>
+<tr><td>FastAPI</td><td>Concurrent request handling</td></tr>
+<tr><td>LLM applications</td><td>Parallel model API requests</td></tr>
+<tr><td>Web scraping</td><td>Concurrent HTTP requests</td></tr>
+<tr><td>RAG</td><td>Parallel retrieval operations</td></tr>
+<tr><td>Redis</td><td>Asynchronous event consumption</td></tr>
+<tr><td>PostgreSQL</td><td>Asynchronous database queries</td></tr>
+<tr><td>AI agents</td><td>Concurrent tool execution</td></tr>
+<tr><td>Streaming</td><td>Incremental response delivery</td></tr>
+</tbody></table></div>
+<p>Unlike multiprocessing, asyncio does not inherently create separate processes.</p>
+<p>A conventional asyncio event loop can manage many concurrent tasks within one thread.</p>

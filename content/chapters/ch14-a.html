@@ -1,0 +1,629 @@
+<p>This chapter directly addresses the following responsibilities in the target role:</p>
+<ul><li>Leverage AI tools and LLMs to accelerate software development.</li><li>Use AI-assisted coding to improve development productivity.</li><li>Develop Python scripts, applications and automation utilities.</li><li>Set up AI agents to automate routine development processes.</li></ul>
+<p>As a developer, you should know more than how to generate code using ChatGPT. You should understand how AI coding assistants work internally, how they understand repositories, how coding agents execute tasks and how to ensure generated code is secure, efficient and maintainable.</p>
+<div class="ch-part" id="c14-pa"><span class="ch-part-label">Part A</span> AI-Assisted Software Development Fundamentals</div>
+
+<h2 id="s14-1"><span class="sec-num">14.1</span> What is AI-assisted coding?</h2>
+<p>AI-assisted coding is the use of artificial intelligence to support software development activities throughout the software development lifecycle.</p>
+<p>It includes code generation, debugging, refactoring, testing, documentation, architecture design, performance optimization, code review and deployment configuration.</p>
+<h3>Traditional development vs AI-assisted development</h3>
+<div class="tbl"><table><thead><tr><th>Traditional development</th><th>AI-assisted development</th></tr></thead><tbody>
+<tr><td>Manually write boilerplate</td><td>Generate boilerplate using AI</td></tr>
+<tr><td>Search documentation manually</td><td>AI retrieves and explains documentation</td></tr>
+<tr><td>Investigate errors manually</td><td>AI assists with debugging</td></tr>
+<tr><td>Manually write test cases</td><td>AI proposes test cases</td></tr>
+<tr><td>Review code independently</td><td>AI assists with identifying problems</td></tr>
+<tr><td>Manually document APIs</td><td>AI generates initial documentation</td></tr>
+<tr><td>Developer designs architecture</td><td>AI helps evaluate architectural alternatives</td></tr>
+</tbody></table></div>
+<p>The developer remains responsible for correctness, security and architectural decisions.</p>
+<h2 id="s14-2"><span class="sec-num">14.2</span> Different levels of AI-assisted development</h2>
+<div class="tbl"><table><thead><tr><th>Level</th><th>Capability</th><th>Example</th></tr></thead><tbody>
+<tr><td>1</td><td>Code completion</td><td>Complete a Python function</td></tr>
+<tr><td>2</td><td>Code generation</td><td>Generate a FastAPI endpoint</td></tr>
+<tr><td>3</td><td>Code understanding</td><td>Explain an existing repository</td></tr>
+<tr><td>4</td><td>Code editing</td><td>Modify multiple functions</td></tr>
+<tr><td>5</td><td>Tool-enabled coding</td><td>Read files, edit code and execute tests</td></tr>
+<tr><td>6</td><td>Agentic development</td><td>Plan and execute a multi-file implementation</td></tr>
+<tr><td>7</td><td>Development automation</td><td>Automate testing, reviewing and preparing pull requests</td></tr>
+</tbody></table></div>
+<p>This is an illustrative classification rather than an official industry standard.</p>
+<h3>Example</h3>
+<p>Suppose you want to implement an authentication module.</p>
+<p>A basic coding assistant generates a login function.</p>
+<p>A coding agent can potentially:</p>
+<figure class="fig">
+<ol class="flow"><li>Inspect Existing Repository</li><li>Identify Authentication Architecture</li><li>Inspect Database Models</li><li>Create Implementation Plan</li><li>Modify Required Files</li><li>Generate Test Cases</li><li>Execute Tests</li><li>Fix Detected Problems</li><li>Present Code Changes for Review</li></ol>
+</figure>
+<p>The second approach involves agentic software development because the system can dynamically select actions based on intermediate results.</p>
+<h2 id="s14-3"><span class="sec-num">14.3</span> What is vibe coding?</h2>
+<p>Vibe coding generally refers to a development approach in which a person describes desired functionality in natural language and relies heavily on AI to generate and modify the implementation, often without examining every line of code.</p>
+<h3>Example</h3>
+<pre class="code" data-lang="text"><code>User:
+Build a dashboard with sales analytics,
+user authentication, Excel uploads and
+AI-generated insights.
+
+AI:
+Generates application.
+
+User:
+Make the dashboard more modern.
+
+AI:
+Modifies application.</code></pre>
+<h3>Advantages and limitations</h3>
+<div class="tbl"><table><thead><tr><th>Advantages</th><th>Limitations</th></tr></thead><tbody>
+<tr><td>Rapid prototyping</td><td>Hidden implementation problems</td></tr>
+<tr><td>Lower initial development effort</td><td>Security vulnerabilities</td></tr>
+<tr><td>Useful for exploring ideas</td><td>Difficult long-term maintenance</td></tr>
+<tr><td>Accessible to non-developers</td><td>Architectural inconsistencies</td></tr>
+<tr><td>Fast UI development</td><td>Potentially unnecessary dependencies</td></tr>
+</tbody></table></div>
+<h3>Interview perspective</h3>
+<p>For professional software development, I would use AI to accelerate implementation while maintaining ownership of architecture, code quality, security, testing and deployment.</p>
+<p><strong>AI-assisted engineering is not the same as blindly accepting AI-generated code.</strong></p>
+<div class="ch-part" id="c14-pb"><span class="ch-part-label">Part B</span> AI Coding Assistants and Coding Agents</div>
+
+<h2 id="s14-4"><span class="sec-num">14.4</span> What is an AI coding assistant?</h2>
+<p>An AI coding assistant helps developers write, understand, modify and debug code using language models.</p>
+<p>An assistant typically receives some combination of:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Current File
+Selected Code
+Cursor Position
+User Instructions
+Relevant Repository Files
+Compiler Errors
+Conversation History
+         ↓
+        LLM
+         ↓
+Code Suggestion / Explanation / Edit</code></pre>
+</figure>
+<p>The quality of the output depends heavily on the relevance and completeness of the supplied codebase context.</p>
+<h2 id="s14-5"><span class="sec-num">14.5</span> Popular AI coding tools</h2>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Primary purpose</th><th>Suitable for</th></tr></thead><tbody>
+<tr><td>GitHub Copilot</td><td>IDE-assisted coding and coding agents</td><td>Everyday software development</td></tr>
+<tr><td>Cursor</td><td>AI-powered code editor</td><td>Repository-level development</td></tr>
+<tr><td>Claude Code</td><td>Agentic coding through terminal and other interfaces</td><td>Complex backend development</td></tr>
+<tr><td>OpenAI Codex</td><td>Coding agent with local and cloud execution options</td><td>Implementation, debugging and code review</td></tr>
+<tr><td>Windsurf</td><td>AI-powered development environment</td><td>Agent-assisted development</td></tr>
+<tr><td>Cline</td><td>Tool-enabled coding assistant</td><td>File editing and terminal operations</td></tr>
+<tr><td>Aider</td><td>Terminal-based AI pair programming</td><td>Git-based code modifications</td></tr>
+<tr><td>Continue</td><td>Configurable AI coding assistant</td><td>Custom and local model integrations</td></tr>
+<tr><td>ChatGPT</td><td>General-purpose AI development assistance</td><td>Architecture, debugging and implementation guidance</td></tr>
+</tbody></table></div>
+<p>You do not need to master every tool. Understanding the underlying architecture is more important than memorizing product features.</p>
+<h3>GitHub Copilot</h3>
+<p>GitHub Copilot provides coding assistance within development environments. Its agent capabilities can identify files that require modification, propose changes, run commands and iterate based on failures. <a href="https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/use-copilot-agents/use-agent-mode?tool=vscode\&amp;utm_source=chatgpt.com" target="_blank" rel="noopener">GitHub Docs</a></p>
+<h3>Claude Code</h3>
+<p>Claude Code is an agentic coding tool that can inspect repositories, modify files, execute commands and support reusable development procedures through skills, hooks, subagents and MCP integrations. <a href="https://code.claude.com/docs/en/overview?_rsc=1w3nc\&amp;utm_source=chatgpt.com" target="_blank" rel="noopener">Claude</a></p>
+<h3>OpenAI Codex</h3>
+<p>Codex is a coding-agent ecosystem that can perform software engineering tasks using repository context, tool execution and an iterative agent loop. It also supports repository-level guidance through <code>AGENTS.md</code>. <a href="https://openai.com/index/unrolling-the-codex-agent-loop/" target="_blank" rel="noopener">OpenAI</a></p>
+<h2 id="s14-6"><span class="sec-num">14.6</span> Coding assistant vs coding agent</h2>
+<div class="tbl"><table><thead><tr><th>Coding assistant</th><th>Coding agent</th></tr></thead><tbody>
+<tr><td>Suggests code</td><td>Can implement complete tasks</td></tr>
+<tr><td>Usually responds to individual requests</td><td>Can execute multi-step objectives</td></tr>
+<tr><td>Developer selects relevant context</td><td>Can discover relevant files</td></tr>
+<tr><td>Developer manually runs commands</td><td>Can execute authorized commands</td></tr>
+<tr><td>Limited autonomous iteration</td><td>Can iterate based on execution results</td></tr>
+<tr><td>Example: Complete a function</td><td>Example: Implement an API with tests</td></tr>
+</tbody></table></div>
+<h3>Coding agent architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>Developer Objective</li><li>Repository Exploration</li><li>Implementation Planning</li><li>File Reading and Editing</li><li>Execute Tests / Linter</li><li>Observe Errors</li><li>Modify Implementation</li><li>Validate Results</li><li>Present Changes</li></ol>
+<figcaption>Coding agent architecture</figcaption>
+</figure>
+<p>This follows the same agent-loop principles discussed in <a class="xref" href="#ch7">Chapter 7</a>.</p>
+<div class="ch-part" id="c14-pc"><span class="ch-part-label">Part C</span> How AI Coding Tools Work Internally</div>
+
+<h2 id="s14-7"><span class="sec-num">14.7</span> What is Fill-in-the-Middle (FIM)?</h2>
+<p>Traditional autoregressive language models predict the next token using preceding context.</p>
+<p>However, coding assistants frequently need to generate code in the middle of an existing file.</p>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>def calculate_profit(revenue, expenses):
+
+    # Cursor is here
+
+    return profit</code></pre>
+<p>The assistant should understand both the preceding and following code.</p>
+<h3>FIM architecture</h3>
+<pre class="code" data-lang="text"><code>Prefix:
+def calculate_profit(revenue, expenses):
+
+Suffix:
+    return profit
+
+Missing Middle:
+    profit = revenue - expenses</code></pre>
+<p>Fill-in-the-Middle training enables compatible models to generate missing code using both surrounding regions.</p>
+<h3>Next-token prediction vs FIM</h3>
+<div class="tbl"><table><thead><tr><th>Next-token prediction</th><th>Fill-in-the-Middle</th></tr></thead><tbody>
+<tr><td>Uses preceding context</td><td>Uses preceding and following context</td></tr>
+<tr><td>Generates continuation</td><td>Generates missing content</td></tr>
+<tr><td>Suitable for general generation</td><td>Particularly useful for code completion</td></tr>
+</tbody></table></div>
+<p>Not every coding assistant relies exclusively on FIM. Modern systems can also use instruction-following models and explicit editing tools.</p>
+<h2 id="s14-8"><span class="sec-num">14.8</span> How does an AI understand an entire repository?</h2>
+<p>Suppose your project contains 10,000 files.</p>
+<p>Providing the complete repository to the LLM for every request would be expensive and could exceed its context window.</p>
+<p>Instead, coding systems use repository discovery and retrieval techniques.</p>
+<figure class="fig">
+<ol class="flow"><li>Repository</li><li>Identify Relevant Files</li><li>Search Symbols / Keywords / Semantics</li><li>Retrieve Relevant Code</li><li>Construct Model Context</li><li>Generate or Modify Code</li></ol>
+</figure>
+<h3>Techniques used</h3>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Keyword search</td><td>Find exact identifiers</td></tr>
+<tr><td>Regex search</td><td>Find code patterns</td></tr>
+<tr><td>Semantic search</td><td>Find conceptually related code</td></tr>
+<tr><td>AST parsing</td><td>Understand code structure</td></tr>
+<tr><td>Dependency analysis</td><td>Identify related modules</td></tr>
+<tr><td>Symbol indexing</td><td>Locate functions and classes</td></tr>
+<tr><td>Git history</td><td>Understand previous modifications</td></tr>
+<tr><td>Repository maps</td><td>Provide a compact repository overview</td></tr>
+<tr><td>Language Server Protocol</td><td>Retrieve language-aware information</td></tr>
+</tbody></table></div>
+<p>Different coding products combine these techniques differently. Not every coding agent uses a vector database or embedding-based indexing.</p>
+<h2 id="s14-9"><span class="sec-num">14.9</span> What is codebase indexing?</h2>
+<p>Codebase indexing organizes repository information so relevant code can be located efficiently.</p>
+<p>A possible embedding-based architecture is:</p>
+<figure class="fig">
+<ol class="flow"><li>Source Code</li><li>Parse Files</li><li>Extract Functions and Classes</li><li>Chunk Code</li><li>Generate Embeddings</li><li>Store Searchable Index</li><li>Retrieve Relevant Code for Queries</li></ol>
+</figure>
+<p>Suppose you ask:</p>
+<blockquote><p>Find where user authentication tokens are validated.</p></blockquote>
+<p>Semantic search may retrieve authentication middleware even when the file does not contain those exact words.</p>
+<p>Keyword or symbol search may then identify the exact validation function.</p>
+<h3>Code indexing vs document indexing</h3>
+<div class="tbl"><table><thead><tr><th>Document indexing</th><th>Code indexing</th></tr></thead><tbody>
+<tr><td>Paragraph-based chunking</td><td>Function and class-based chunking</td></tr>
+<tr><td>Document metadata</td><td>File paths and symbols</td></tr>
+<tr><td>Semantic relationships</td><td>Imports and dependencies</td></tr>
+<tr><td>Retrieve evidence</td><td>Retrieve implementation context</td></tr>
+<tr><td>Natural-language focus</td><td>Structural and semantic focus</td></tr>
+</tbody></table></div>
+<p>For code, preserving syntax and relationships between functions is particularly important.</p>
+<h2 id="s14-10"><span class="sec-num">14.10</span> What is an AST?</h2>
+<p>AST stands for <strong>Abstract Syntax Tree</strong>.</p>
+<p>An AST represents source code as a structured tree describing its syntax.</p>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>def add(a, b):
+    return a + b</code></pre>
+<p>Conceptual AST:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>FunctionDefinition: add
+       │
+       ├── Argument: a
+       ├── Argument: b
+       └── Return
+             └── BinaryOperation
+                   ├── a
+                   ├── Add
+                   └── b</code></pre>
+</figure>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>import ast
+
+code = """
+def add(a, b):
+    return a + b
+"""
+
+tree = ast.parse(code)
+
+print(ast.dump(tree, indent=4))</code></pre>
+<h3>Why is AST useful for coding agents?</h3>
+<p>An AST can help applications identify functions, classes, imports, expressions and structural relationships.</p>
+<p>It supports:</p>
+<ul><li>Syntax-aware code chunking.</li><li>Static code analysis.</li><li>Dependency identification.</li><li>Symbol extraction.</li><li>Automated refactoring.</li><li>Detection of selected undesirable operations.</li></ul>
+<p>An AST helps understand code structure, but it does not independently guarantee correctness or security.</p>
+<h2 id="s14-11"><span class="sec-num">14.11</span> Extract functions using AST</h2>
+<pre class="code" data-lang="python"><code>import ast
+
+
+def extract_functions(code):
+
+    tree = ast.parse(code)
+
+    functions = []
+
+    for node in ast.walk(tree):
+
+        if isinstance(
+            node,
+            (ast.FunctionDef, ast.AsyncFunctionDef)
+        ):
+
+            functions.append({
+
+                "name": node.name,
+
+                "start_line": node.lineno,
+
+                "end_line": node.end_lineno,
+
+                "code": ast.get_source_segment(
+                    code,
+                    node
+                )
+            })
+
+    return functions</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>code = """
+def calculate_revenue(sales):
+    return sum(sales)
+
+
+def calculate_profit(revenue, expenses):
+    return revenue - expenses
+"""
+
+print(extract_functions(code))</code></pre>
+<p>This is a simple starting point for building a Python-aware repository index.</p>
+<h2 id="s14-12"><span class="sec-num">14.12</span> What is Tree-sitter?</h2>
+<p>Tree-sitter is a parsing system that can produce and incrementally update syntax trees for supported programming languages.</p>
+<p>Unlike Python's built-in AST module, which is specific to Python, Tree-sitter supports multiple languages through language-specific grammars.</p>
+<div class="tbl"><table><thead><tr><th>Python AST</th><th>Tree-sitter</th></tr></thead><tbody>
+<tr><td>Python-specific</td><td>Supports multiple languages</td></tr>
+<tr><td>Abstract syntax representation</td><td>Concrete syntax-oriented representation</td></tr>
+<tr><td>Included in Python</td><td>External library</td></tr>
+<tr><td>Suitable for Python analysis</td><td>Suitable for multilingual repositories</td></tr>
+<tr><td>Generally parses complete input</td><td>Supports incremental parsing</td></tr>
+</tbody></table></div>
+<p>A coding assistant working with Python, JavaScript, TypeScript, Rust and other languages can use language-aware parsing to understand repository structure.</p>
+<h2 id="s14-13"><span class="sec-num">14.13</span> What is LSP?</h2>
+<p>LSP stands for <strong>Language Server Protocol</strong>.</p>
+<p>It standardizes communication between development editors and language servers.</p>
+<figure class="fig">
+<ol class="flow"><li>VS Code / Code Editor</li><li>LSP</li><li>Language Server</li><li>Analyze Source Code</li></ol>
+</figure>
+<p>A language server may provide capabilities such as:</p>
+<div class="tbl"><table><thead><tr><th>Capability</th><th>Example</th></tr></thead><tbody>
+<tr><td>Go to definition</td><td>Find where a function is implemented</td></tr>
+<tr><td>Find references</td><td>Identify callers of a function</td></tr>
+<tr><td>Diagnostics</td><td>Detect syntax or type errors</td></tr>
+<tr><td>Hover information</td><td>Display function documentation</td></tr>
+<tr><td>Autocompletion</td><td>Suggest valid symbols</td></tr>
+<tr><td>Rename</td><td>Rename symbols across files</td></tr>
+</tbody></table></div>
+<p>A coding agent can benefit from these capabilities instead of relying exclusively on text-based search.</p>
+<h2 id="s14-14"><span class="sec-num">14.14</span> Repository maps</h2>
+<p>A repository map is a compact representation of important files, symbols and structural relationships.</p>
+<p>For example:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>backend/
+├── main.py
+│   └── create_app()
+├── api/
+│   └── reports.py
+│       ├── generate_report()
+│       └── get_report_status()
+├── services/
+│   ├── llm_service.py
+│   │   └── call_llm()
+│   └── report_service.py
+│       └── build_report()
+└── models/
+    └── report.py
+        └── ReportExecution</code></pre>
+</figure>
+<p>The agent can first inspect this compact representation and then retrieve the relevant source code.</p>
+<p>This is another example of progressive disclosure and context engineering.</p>
+<div class="ch-part" id="c14-pd"><span class="ch-part-label">Part D</span> Specification-Driven Development</div>
+
+<h2 id="s14-15"><span class="sec-num">14.15</span> What is specification-driven development?</h2>
+<p>Specification-driven development begins with a clear description of required behavior, technical constraints and acceptance criteria before implementation.</p>
+<h3>Poor coding prompt</h3>
+<pre class="code" data-lang="text"><code>Build a reporting application.</code></pre>
+<p>The model must make too many assumptions.</p>
+<h3>Better specification</h3>
+<pre class="code" data-lang="text"><code>Build a Python-based MIS reporting application.
+
+Technology:
+- FastAPI
+- PostgreSQL
+- Pandas
+- Streamlit
+
+Functional requirements:
+- Upload CSV and Excel files.
+- Validate required columns.
+- Calculate revenue, expenses and profitability.
+- Generate AI-powered insights.
+- Export Excel and PDF reports.
+
+Non-functional requirements:
+- Tenant-level data isolation.
+- Background processing for large reports.
+- Structured error responses.
+- Audit logging.
+
+Acceptance criteria:
+- Invalid files return HTTP 422.
+- Duplicate transactions are detected.
+- Financial calculations are deterministic.
+- Report generation has automated tests.</code></pre>
+<p>The second prompt gives the coding agent a much clearer objective.</p>
+<h2 id="s14-16"><span class="sec-num">14.16</span> Recommended AI-assisted development lifecycle</h2>
+<figure class="fig">
+<ol class="flow"><li>Business Requirements</li><li>Technical Specification</li><li>Architecture Design</li><li>Implementation Plan</li><li>Small Development Tasks</li><li>AI-Assisted Implementation</li><li>Automated Testing</li><li>Code Review</li><li>Security Validation</li><li>Deployment</li><li>Monitoring</li></ol>
+</figure>
+<h3>AI across the SDLC</h3>
+<p>SDLC stands for <strong>Software Development Life Cycle</strong>.</p>
+<div class="tbl"><table><thead><tr><th>SDLC stage</th><th>AI application</th></tr></thead><tbody>
+<tr><td>Requirements</td><td>Clarify requirements and identify gaps</td></tr>
+<tr><td>Design</td><td>Compare architectural alternatives</td></tr>
+<tr><td>Development</td><td>Generate and modify code</td></tr>
+<tr><td>Testing</td><td>Generate test cases</td></tr>
+<tr><td>Review</td><td>Identify defects and security concerns</td></tr>
+<tr><td>Deployment</td><td>Assist with Docker and CI/CD configuration</td></tr>
+<tr><td>Maintenance</td><td>Investigate bugs and refactor code</td></tr>
+<tr><td>Documentation</td><td>Generate API and developer documentation</td></tr>
+</tbody></table></div>
+<p>The developer approves important design decisions throughout the process.</p>
+<h2 id="s14-17"><span class="sec-num">14.17</span> What are acceptance criteria?</h2>
+<p>Acceptance criteria define the conditions that must be satisfied before a feature is considered complete.</p>
+<h3>Example: Report generation API</h3>
+<pre class="code" data-lang="text"><code>Feature:
+Generate monthly MIS reports.
+
+Acceptance criteria:
+
+1. Authenticated users can request reports.
+2. Unauthorized users cannot access other tenants' reports.
+3. Invalid reporting periods return HTTP 422.
+4. Large reports execute asynchronously.
+5. The endpoint returns a report execution ID.
+6. Duplicate execution requests reuse the existing job.
+7. Completed reports can be downloaded.
+8. Failed executions record diagnostic information.
+9. Automated tests cover success and failure cases.</code></pre>
+<p>Coding agents perform better when they have measurable completion conditions rather than vague instructions such as "make the application production-ready."</p>
+<div class="ch-part" id="c14-pe"><span class="ch-part-label">Part E</span> Repository-Level AI Instructions</div>
+
+<h2 id="s14-18"><span class="sec-num">14.18</span> What is <code>AGENTS.md</code>?</h2>
+<p><code>AGENTS.md</code> is a repository guidance file supported by coding agents such as Codex. It provides persistent project instructions, coding conventions and development procedures. <a href="https://learn.chatgpt.com/docs/customization/overview" target="_blank" rel="noopener">ChatGPT Learn</a></p>
+<p>Instead of repeatedly telling the AI which frameworks you use and how your application is organized, you maintain repository-level instructions.</p>
+<h3>Example structure</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>my_project/
+├── AGENTS.md
+├── backend/
+│   ├── AGENTS.md
+│   └── app/
+├── frontend/
+│   ├── AGENTS.md
+│   └── src/
+├── tests/
+└── README.md</code></pre>
+<figcaption>Example structure</figcaption>
+</figure>
+<p>Agents that support scoped instructions can apply different guidance to different repository directories.</p>
+<h2 id="s14-19"><span class="sec-num">14.19</span> Example <code>AGENTS.md</code> for Python projects</h2>
+<pre class="code" data-lang="text"><code># Project Instructions
+
+## Technology Stack
+
+- Python
+- Django
+- FastAPI
+- PostgreSQL
+- Redis Streams
+- Next.js
+
+## Python Guidelines
+
+- Use type annotations.
+- Prefer readable and maintainable code.
+- Avoid blocking I/O inside asynchronous functions.
+- Use appropriate exception handling.
+- Avoid unnecessary database queries.
+- Use parameterized SQL.
+- Never hardcode credentials.
+
+## Database Guidelines
+
+- Preserve tenant-level data isolation.
+- Use transactions for related database operations.
+- Avoid N+1 queries.
+- Create migrations for schema changes.
+- Do not modify production data during testing.
+
+## LLM Integration
+
+- Validate structured model outputs.
+- Handle rate limits and transient failures.
+- Track input and output token usage.
+- Support cancellation for long-running tasks.
+- Preserve source citations.
+- Do not invent unsupported information.
+
+## Testing
+
+- Add tests for new functionality.
+- Test success and failure scenarios.
+- Run pytest before completing changes.
+- Do not remove existing tests to hide failures.
+
+## Completion Requirements
+
+- Review the final Git diff.
+- Document significant architectural changes.
+- Report test results accurately.
+- Identify unresolved limitations.</code></pre>
+<p>This would be particularly useful for maintaining consistent AI-assisted development across FastAPI, Django and document-processing projects.</p>
+<h2 id="s14-20"><span class="sec-num">14.20</span> <code>AGENTS.md</code> vs <code>CLAUDE.md</code> vs Skills</h2>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>AGENTS.md</code></td><td>Persistent repository-level coding guidance</td></tr>
+<tr><td><code>CLAUDE.md</code></td><td>Project guidance for Claude Code</td></tr>
+<tr><td><code>SKILL.md</code></td><td>Reusable task-specific instructions</td></tr>
+<tr><td>Hooks</td><td>Automatically execute configured actions</td></tr>
+<tr><td>MCP</td><td>Connect coding agents with external capabilities</td></tr>
+<tr><td>README</td><td>General project documentation</td></tr>
+</tbody></table></div>
+<p>Claude Code distinguishes persistent project guidance, reusable skills, lifecycle hooks and delegated subagents as separate customization mechanisms. <a href="https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more?38d7aa68_sort_date=desc\&amp;fcdaa149_sort_date=desc\&amp;utm_source=chatgpt.com" target="_blank" rel="noopener">Claude</a></p>
+<h3>Example</h3>
+<pre class="code" data-lang="text"><code>AGENTS.md:
+Always use Python type annotations.
+
+SKILL.md:
+Follow this process when optimizing Python code.
+
+Hook:
+Automatically execute Ruff after editing Python files.
+
+MCP:
+Retrieve current API documentation.
+
+Subagent:
+Review database performance independently.</code></pre>
+<div class="ch-part" id="c14-pf"><span class="ch-part-label">Part F</span> AI-Assisted Debugging</div>
+
+<h2 id="s14-21"><span class="sec-num">14.21</span> What is debugging?</h2>
+<p>Debugging is the systematic process of identifying, understanding and correcting software defects.</p>
+<h3>Debugging workflow</h3>
+<figure class="fig">
+<ol class="flow"><li>Error Reported</li><li>Reproduce Error</li><li>Inspect Stack Trace</li><li>Identify Root Cause</li><li>Implement Minimal Fix</li><li>Run Regression Tests</li><li>Verify Resolution</li></ol>
+<figcaption>Debugging workflow</figcaption>
+</figure>
+<p>AI can accelerate each stage, but the developer should verify the actual root cause.</p>
+<h2 id="s14-22"><span class="sec-num">14.22</span> Practical example: Blocking an asynchronous application</h2>
+<p>Consider this FastAPI code:</p>
+<pre class="code" data-lang="python"><code>import requests
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+
+@app.get("/sales")
+async def get_sales():
+
+    response = requests.get(
+        "https://api.example.com/sales"
+    )
+
+    return response.json()</code></pre>
+<h3>Problem</h3>
+<p><code>requests.get()</code> performs blocking network I/O.</p>
+<p>Although the route is declared using <code>async def</code>, the synchronous HTTP request can block the event loop.</p>
+<h3>Improved implementation</h3>
+<pre class="code" data-lang="python"><code>import httpx
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+
+@app.get("/sales")
+async def get_sales():
+
+    async with httpx.AsyncClient(
+        timeout=15
+    ) as client:
+
+        response = await client.get(
+            "https://api.example.com/sales"
+        )
+
+        response.raise_for_status()
+
+        return response.json()</code></pre>
+<p>For production applications, a reusable HTTP client managed through the application lifecycle can improve connection pooling.</p>
+<h3>What should you ask the coding agent?</h3>
+<pre class="code" data-lang="text"><code>Investigate whether this endpoint blocks the
+FastAPI event loop.
+
+Explain the root cause.
+
+Implement the smallest reliable fix.
+
+Preserve the existing response contract.
+
+Add tests covering successful requests,
+timeouts and external API failures.</code></pre>
+<p>This prompt focuses on diagnosis and validation rather than merely requesting a code rewrite.</p>
+<h2 id="s14-23"><span class="sec-num">14.23</span> Debugging prompts: What information should you provide?</h2>
+<div class="tbl"><table><thead><tr><th>Information</th><th>Why it matters</th></tr></thead><tbody>
+<tr><td>Expected behavior</td><td>Defines correct functionality</td></tr>
+<tr><td>Actual behavior</td><td>Identifies the discrepancy</td></tr>
+<tr><td>Stack trace</td><td>Locates the failure</td></tr>
+<tr><td>Relevant source code</td><td>Provides implementation context</td></tr>
+<tr><td>Steps to reproduce</td><td>Enables verification</td></tr>
+<tr><td>Dependency versions</td><td>Identifies compatibility issues</td></tr>
+<tr><td>Runtime environment</td><td>Identifies OS or configuration differences</td></tr>
+<tr><td>Recent code changes</td><td>Helps locate regressions</td></tr>
+<tr><td>Constraints</td><td>Prevents unnecessary modifications</td></tr>
+</tbody></table></div>
+<h3>Avoid</h3>
+<pre class="code" data-lang="text"><code>My code is not working. Fix it.</code></pre>
+<h3>Prefer</h3>
+<pre class="code" data-lang="text"><code>The FastAPI streaming endpoint raises an error
+when the client cancels a request.
+
+Expected behavior:
+- Stop the active LLM operation.
+- Mark the session as stopped.
+- Release allocated resources.
+- Preserve completed response content.
+
+Investigate cancellation handling and async
+generator cleanup.
+
+Do not modify unrelated endpoints.
+
+Add regression tests for client cancellation.</code></pre>
+<aside class="callout tip" data-title="Connect to your experience"><p>This is similar to the type of asynchronous streaming and cancellation behavior you may have worked with in an interactive document-analysis application.</p></aside>
+<div class="ch-part" id="c14-pg"><span class="ch-part-label">Part G</span> AI-Assisted Refactoring</div>
+
+<h2 id="s14-24"><span class="sec-num">14.24</span> What is refactoring?</h2>
+<p>Refactoring improves the internal structure of code while preserving its intended external behavior.</p>
+<h3>Before refactoring</h3>
+<pre class="code" data-lang="python"><code>def process_report(data):
+
+    revenue = 0
+    expenses = 0
+
+    for row in data:
+
+        revenue += row["revenue"]
+        expenses += row["expenses"]
+
+    profit = revenue - expenses
+
+    return {
+        "revenue": revenue,
+        "expenses": expenses,
+        "profit": profit
+    }</code></pre>
+<h3>After refactoring</h3>
+<pre class="code" data-lang="python"><code>def calculate_totals(data):
+
+    revenue = sum(
+        row["revenue"]
+        for row in data
+    )
+
+    expenses = sum(
+        row["expenses"]
+        for row in data
+    )
+
+    return revenue, expenses
+
+
+def process_report(data):
+
+    revenue, expenses = calculate_totals(
+        data
+    )
+
+    return {
+        "revenue": revenue,
+        "expenses": expenses,
+        "profit": revenue - expenses
+    }</code></pre>
+<p>The second version separates calculation responsibilities, although the original implementation may be more efficient for a single-pass workload.</p>
+<p>Refactoring should improve maintainability without introducing unnecessary performance regressions.</p>

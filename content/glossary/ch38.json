@@ -1,0 +1,191 @@
+[
+ {
+  "term": "EDA",
+  "aliases": [],
+  "def": "Exploring data through statistics and visualization to understand patterns, relationships and anomalies.",
+  "ref": "s38-1",
+  "cs": true
+ },
+ {
+  "term": "Univariate analysis",
+  "aliases": [],
+  "def": "Analysis of a single variable.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Bivariate analysis",
+  "aliases": [],
+  "def": "Analysis of relationships between two variables.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Multivariate analysis",
+  "aliases": [],
+  "def": "Analysis involving multiple variables.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Data profiling",
+  "aliases": [],
+  "def": "Systematic examination of dataset structure and quality.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Standard deviation",
+  "aliases": [],
+  "def": "A measure of dispersion around the mean.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Percentile",
+  "aliases": [],
+  "def": "A value corresponding to a relative position in an ordered distribution.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Histogram",
+  "aliases": [],
+  "def": "A chart displaying frequencies within numerical intervals.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Box plot",
+  "aliases": [],
+  "def": "A visualization summarizing quartiles, median, whiskers and potential outliers.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Skewness",
+  "aliases": [],
+  "def": "A measure of distribution asymmetry.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Kurtosis",
+  "aliases": [],
+  "def": "A fourth-moment statistic associated with extreme-value behaviour.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "IQR",
+  "aliases": [],
+  "def": "Difference between the third and first quartiles.",
+  "ref": "s38-1",
+  "cs": true
+ },
+ {
+  "term": "Z-score",
+  "aliases": [],
+  "def": "Distance from the mean expressed in standard deviations.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Outlier",
+  "aliases": [],
+  "def": "An observation that differs substantially from expected patterns.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Isolation Forest",
+  "aliases": [],
+  "def": "An unsupervised anomaly-detection algorithm based on isolation through random partitions.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Pearson correlation",
+  "aliases": [],
+  "def": "A measure of linear association between two numerical variables.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Spearman correlation",
+  "aliases": [],
+  "def": "A rank-based measure of monotonic association.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Confounding variable",
+  "aliases": [],
+  "def": "A variable that can influence both explanatory and outcome variables.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Correlation matrix",
+  "aliases": [],
+  "def": "A matrix containing pairwise correlations between variables.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Cardinality",
+  "aliases": [],
+  "def": "The number of distinct values in a variable.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Cross-tabulation",
+  "aliases": [],
+  "def": "Summarizing combinations of categorical variables.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Segmentation",
+  "aliases": [],
+  "def": "Dividing data into meaningful analytical groups.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Pareto analysis",
+  "aliases": [],
+  "def": "Ranking contributors to identify the categories responsible for a large proportion of an outcome.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Seasonality",
+  "aliases": [],
+  "def": "A repeating time-series pattern at a defined interval.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Moving average",
+  "aliases": [],
+  "def": "An average calculated over successive observation windows.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "Autocorrelation",
+  "aliases": [],
+  "def": "Association between a time series and its lagged values.",
+  "ref": "s38-1",
+  "cs": false
+ },
+ {
+  "term": "automated EDA",
+  "aliases": [],
+  "def": "Programmatically generating dataset profiles, statistics and visualizations.",
+  "ref": "s38-1",
+  "cs": false
+ }
+]

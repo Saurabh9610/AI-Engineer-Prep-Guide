@@ -1,0 +1,775 @@
+<aside class="callout tip" data-title="Target role"><p>This is a particularly important topic for an AI Engineer interview, especially for candidates with experience in judicial data collection, court scraping, press-release collection, PDF downloads, metadata extraction and large-scale data ingestion. The target role also requires Python scripts for data extraction, automation and working with multiple data sources.</p></aside>
+<p>You should be prepared to explain not only how to scrape a website but also <strong>how to build a scalable, reliable and maintainable scraping system</strong>.</p>
+
+<div class="ch-part" id="c26-pa"><span class="ch-part-label">Part A</span> Web Scraping Fundamentals</div>
+
+<h2 id="s26-1"><span class="sec-num">26.1</span> What is web scraping?</h2>
+<p>Web scraping is the automated extraction of information from websites.</p>
+<h3>Layman's example</h3>
+<p>Suppose you want to collect the following information from 10,000 court judgments:</p>
+<ul><li>Case number.</li><li>Petitioner and respondent.</li><li>Judgment date.</li><li>Judge name.</li><li>Court name.</li><li>PDF download link.</li></ul>
+<p>Manually opening every webpage and copying the information into Excel would take considerable time.</p>
+<p>A Python scraper can automate this process.</p>
+<figure class="fig">
+<ol class="flow"><li>Website</li><li>HTTP Request</li><li>HTML / JSON Response</li><li>Extract Required Information</li><li>Clean and Validate</li><li>Save to CSV / Database / S3</li></ol>
+</figure>
+<h2 id="s26-2"><span class="sec-num">26.2</span> Web scraping vs web crawling</h2>
+<p>These terms are related but not identical.</p>
+<div class="tbl"><table><thead><tr><th>Web scraping</th><th>Web crawling</th></tr></thead>
+<tbody>
+<tr><td>Extracts specific information</td><td>Discovers and navigates webpages</td></tr>
+<tr><td>Focuses on data collection</td><td>Focuses on page discovery</td></tr>
+<tr><td>Can work with a known URL</td><td>Follows links to discover additional URLs</td></tr>
+<tr><td>Example: Extract judgment metadata</td><td>Example: Discover all judgment pages</td></tr>
+</tbody></table></div>
+<h3>Practical example</h3>
+<p>A court website contains 1,000 judgment listing pages.</p>
+<p>The crawler discovers the individual judgment URLs.</p>
+<p>The scraper visits those URLs and extracts the required information.</p>
+<figure class="fig">
+<ol class="flow"><li>Court Website</li><li>Crawler Discovers URLs</li><li>URL Queue</li><li>Scraper Extracts Information</li><li>Database</li></ol>
+</figure>
+<p>A production application can combine both capabilities.</p>
+<h2 id="s26-3"><span class="sec-num">26.3</span> Web scraping vs API integration</h2>
+<div class="tbl"><table><thead><tr><th>Web scraping</th><th>API integration</th></tr></thead>
+<tbody>
+<tr><td>Extracts information from website responses</td><td>Uses a defined programmatic interface</td></tr>
+<tr><td>HTML structure may change</td><td>Usually provides a documented data contract</td></tr>
+<tr><td>Often requires parsing</td><td>Frequently returns structured JSON</td></tr>
+<tr><td>More maintenance when layout changes</td><td>Generally easier to maintain</td></tr>
+<tr><td>May require browser automation</td><td>Usually direct HTTP requests</td></tr>
+<tr><td>Suitable when permitted APIs are unavailable</td><td>Preferred when an appropriate API exists</td></tr>
+</tbody></table></div>
+<h3>Interview answer</h3>
+<blockquote class="sample"><p>I would first investigate whether the source provides an authorized API or bulk data download. If neither is available and automated access is permitted, I would implement a scraper using the least resource-intensive extraction method suitable for the website.</p></blockquote>
+
+<div class="ch-part" id="c26-pb"><span class="ch-part-label">Part B</span> HTTP Fundamentals</div>
+
+<h2 id="s26-4"><span class="sec-num">26.4</span> What is HTTP?</h2>
+<p>HTTP stands for <strong>Hypertext Transfer Protocol</strong>.</p>
+<p>It defines how clients and servers exchange requests and responses.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Client / Python Script
+         │
+         │ HTTP Request
+         ▼
+      Web Server
+         │
+         │ HTTP Response
+         ▼
+Client / Python Script</code></pre>
+</figure>
+<p>For example, when Python requests a court judgment listing page, the server may return HTML, JSON, PDF content or an error response.</p>
+<p>HTTPS adds encrypted transport using TLS.</p>
+<h2 id="s26-5"><span class="sec-num">26.5</span> HTTP request components</h2>
+<p>An HTTP request can contain:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Method</td><td>Type of requested operation</td></tr>
+<tr><td>URL</td><td>Resource location</td></tr>
+<tr><td>Headers</td><td>Request metadata</td></tr>
+<tr><td>Query parameters</td><td>URL-based filters</td></tr>
+<tr><td>Body</td><td>Data submitted to the server</td></tr>
+<tr><td>Cookies</td><td>Session-related information</td></tr>
+<tr><td>Authentication</td><td>Credentials or access tokens</td></tr>
+</tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>import requests
+
+response = requests.get(
+    "https://example.com/judgments",
+    params={
+        "year": 2025,
+        "court": "SC",
+        "page": 1
+    },
+    timeout=30
+)</code></pre>
+<p>The resulting request URL would contain query parameters similar to:</p>
+<pre class="code" data-lang="text"><code>/judgments?year=2025&amp;court=SC&amp;page=1</code></pre>
+<p>The judgment endpoint is illustrative, not a real endpoint provided by <code>example.com</code>.</p>
+<h2 id="s26-6"><span class="sec-num">26.6</span> HTTP methods</h2>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Typical purpose</th></tr></thead>
+<tbody>
+<tr><td>GET</td><td>Retrieve information</td></tr>
+<tr><td>POST</td><td>Submit information or initiate an operation</td></tr>
+<tr><td>PUT</td><td>Replace a resource</td></tr>
+<tr><td>PATCH</td><td>Partially update a resource</td></tr>
+<tr><td>DELETE</td><td>Remove a resource</td></tr>
+<tr><td>HEAD</td><td>Retrieve response headers without the usual response body</td></tr>
+<tr><td>OPTIONS</td><td>Discover communication options</td></tr>
+</tbody></table></div>
+<h3>GET request</h3>
+<pre class="code" data-lang="python"><code>response = requests.get(
+    url,
+    params={"year": 2025},
+    timeout=30
+)</code></pre>
+<h3>POST request</h3>
+<pre class="code" data-lang="python"><code>response = requests.post(
+    url,
+    json={
+        "case_number": "123/2025"
+    },
+    timeout=30
+)</code></pre>
+<p>Some court search forms use POST requests even though their business purpose is retrieving information.</p>
+<p>However, POST requests are not inherently safe to retry because some endpoints create or modify resources.</p>
+<h2 id="s26-7"><span class="sec-num">26.7</span> Important HTTP status codes</h2>
+<div class="tbl"><table><thead><tr><th class="num">Status code</th><th>Meaning</th><th>Scraper action</th></tr></thead>
+<tbody>
+<tr><td class="num">200</td><td>Successful response</td><td>Validate and process</td></tr>
+<tr><td class="num">201</td><td>Resource created</td><td>Inspect result</td></tr>
+<tr><td class="num">301</td><td>Permanent redirect</td><td>Validate destination</td></tr>
+<tr><td class="num">302</td><td>Temporary redirect</td><td>Validate destination</td></tr>
+<tr><td class="num">304</td><td>Not modified</td><td>Reuse existing content</td></tr>
+<tr><td class="num">400</td><td>Bad request</td><td>Correct request parameters</td></tr>
+<tr><td class="num">401</td><td>Authentication required</td><td>Check authorized credentials</td></tr>
+<tr><td class="num">403</td><td>Forbidden</td><td>Respect access restrictions</td></tr>
+<tr><td class="num">404</td><td>Resource not found</td><td>Record and investigate if necessary</td></tr>
+<tr><td class="num">408</td><td>Request timeout</td><td>Consider retry</td></tr>
+<tr><td class="num">429</td><td>Too many requests</td><td>Reduce request rate and respect retry instructions</td></tr>
+<tr><td class="num">500</td><td>Internal server error</td><td>Consider bounded retry</td></tr>
+<tr><td class="num">502</td><td>Bad gateway</td><td>Consider bounded retry</td></tr>
+<tr><td class="num">503</td><td>Service unavailable</td><td>Delay and retry where appropriate</td></tr>
+<tr><td class="num">504</td><td>Gateway timeout</td><td>Consider bounded retry</td></tr>
+</tbody></table></div>
+<h3>Important interview question</h3>
+<p><strong>Does HTTP 200 guarantee that scraping succeeded?</strong></p>
+<p>No.</p>
+<p>A website may return HTTP 200 with a login page, an empty result, a CAPTCHA page or an unexpected HTML structure.</p>
+<p>You must validate the actual response content rather than relying exclusively on the status code.</p>
+<h2 id="s26-8"><span class="sec-num">26.8</span> HTTP headers</h2>
+<p>Headers provide additional information about HTTP requests and responses.</p>
+<div class="tbl"><table><thead><tr><th>Header</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>User-Agent</code></td><td>Identifies the client</td></tr>
+<tr><td><code>Accept</code></td><td>Preferred response media types</td></tr>
+<tr><td><code>Content-Type</code></td><td>Media type of the supplied content</td></tr>
+<tr><td><code>Authorization</code></td><td>Authentication credentials</td></tr>
+<tr><td><code>Cookie</code></td><td>Session state</td></tr>
+<tr><td><code>Referer</code></td><td>Referring page information</td></tr>
+<tr><td><code>ETag</code></td><td>Resource version validator</td></tr>
+<tr><td><code>Last-Modified</code></td><td>Resource modification timestamp</td></tr>
+<tr><td><code>Retry-After</code></td><td>When a subsequent request may be attempted</td></tr>
+<tr><td><code>Content-Length</code></td><td>Response or request body size information</td></tr>
+</tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>headers = {
+    "User-Agent": "DocumentCollector/1.0",
+    "Accept": "application/json"
+}
+
+response = requests.get(
+    url,
+    headers=headers,
+    timeout=30
+)</code></pre>
+<p>Use truthful client identification where required by the source.</p>
+
+<div class="ch-part" id="c26-pc"><span class="ch-part-label">Part C</span> HTML and DOM</div>
+
+<h2 id="s26-9"><span class="sec-num">26.9</span> What is HTML?</h2>
+<p>HTML stands for <strong>HyperText Markup Language</strong>.</p>
+<p>It describes the structure and content of a webpage.</p>
+<pre class="code" data-lang="text"><code>&lt;html&gt;
+    &lt;body&gt;
+        &lt;h1&gt;Judgments&lt;/h1&gt;
+
+        &lt;div class="judgment"&gt;
+            &lt;h2&gt;Case 123/2025&lt;/h2&gt;
+
+            &lt;p&gt;Judgment Date: 10/01/2025&lt;/p&gt;
+
+            &lt;a href="/files/judgment.pdf"&gt;
+                Download PDF
+            &lt;/a&gt;
+        &lt;/div&gt;
+    &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<p>A scraper can extract the case number, date and PDF link from these elements.</p>
+<h2 id="s26-10"><span class="sec-num">26.10</span> What is DOM?</h2>
+<p>DOM stands for <strong>Document Object Model</strong>.</p>
+<p>It represents the webpage as a tree of objects.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>html
+ └── body
+      ├── h1
+      └── div
+           ├── h2
+           ├── p
+           └── a</code></pre>
+</figure>
+<p>Web browsers use the DOM to represent and manipulate webpage content.</p>
+<p>JavaScript can dynamically modify the DOM after the initial HTML response has been received.</p>
+<p>This explains why the content visible in a browser may not appear in the original HTML downloaded using <code>requests</code>.</p>
+<h2 id="s26-11"><span class="sec-num">26.11</span> Static vs dynamic websites</h2>
+<div class="tbl"><table><thead><tr><th>Static website</th><th>Dynamic website</th></tr></thead>
+<tbody>
+<tr><td>Required content appears in initial HTML</td><td>Required content may be loaded later</td></tr>
+<tr><td>Direct HTTP extraction often works</td><td>May require additional requests or browser execution</td></tr>
+<tr><td>Faster and simpler to scrape</td><td>More complex extraction</td></tr>
+<tr><td>Requests and BeautifulSoup often sufficient</td><td>Playwright or authorized API integration may be needed</td></tr>
+</tbody></table></div>
+<h3>Static website</h3>
+<figure class="fig">
+<ol class="flow"><li>HTTP Request</li><li>HTML Contains Judgment Data</li><li>BeautifulSoup Extracts Data</li></ol>
+</figure>
+<h3>JavaScript-rendered website</h3>
+<figure class="fig">
+<ol class="flow"><li>HTTP Request</li><li>Initial HTML</li><li>JavaScript Executes</li><li>Additional Data Loaded</li><li>DOM Updated</li></ol>
+</figure>
+<p>Not every dynamic website requires Selenium or Playwright. Sometimes the information is available through a permitted structured data interface.</p>
+
+<div class="ch-part" id="c26-pd"><span class="ch-part-label">Part D</span> Python Requests and BeautifulSoup</div>
+
+<h2 id="s26-12"><span class="sec-num">26.12</span> What is the Requests library?</h2>
+<p>Requests is a Python library for making synchronous HTTP requests.</p>
+<h3>Installation</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install requests beautifulsoup4</code></pre>
+<h3>Basic example</h3>
+<pre class="code" data-lang="python"><code>import requests
+
+response = requests.get(
+    "https://example.com",
+    timeout=30
+)
+
+response.raise_for_status()
+
+print(response.status_code)
+print(response.text)</code></pre>
+<h3>Important response attributes</h3>
+<div class="tbl"><table><thead><tr><th>Attribute or method</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>response.status_code</code></td><td>HTTP status code</td></tr>
+<tr><td><code>response.text</code></td><td>Decoded text content</td></tr>
+<tr><td><code>response.content</code></td><td>Raw response bytes</td></tr>
+<tr><td><code>response.json()</code></td><td>Parse JSON response</td></tr>
+<tr><td><code>response.headers</code></td><td>Response headers</td></tr>
+<tr><td><code>response.url</code></td><td>Final response URL</td></tr>
+<tr><td><code>response.raise_for_status()</code></td><td>Raise an exception for HTTP errors</td></tr>
+<tr><td><code>response.iter_content()</code></td><td>Read response bytes incrementally</td></tr>
+</tbody></table></div>
+<p>Use <code>response.content</code> or streaming byte operations for binary files such as PDFs.</p>
+<h2 id="s26-13"><span class="sec-num">26.13</span> What is BeautifulSoup?</h2>
+<p>BeautifulSoup is a Python library that parses HTML and XML documents and makes their elements easier to navigate.</p>
+<pre class="code" data-lang="python"><code>from bs4 import BeautifulSoup
+
+html = """
+&lt;html&gt;
+    &lt;body&gt;
+        &lt;h1&gt;Judgments&lt;/h1&gt;
+
+        &lt;p class="case-number"&gt;
+            CA 123/2025
+        &lt;/p&gt;
+
+        &lt;a href="/judgment.pdf"&gt;
+            Download
+        &lt;/a&gt;
+    &lt;/body&gt;
+&lt;/html&gt;
+"""
+
+soup = BeautifulSoup(
+    html,
+    "html.parser"
+)
+
+print(soup.find("h1").get_text(strip=True))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Judgments</code></pre>
+<h3>Requests vs BeautifulSoup</h3>
+<div class="tbl"><table><thead><tr><th>Requests</th><th>BeautifulSoup</th></tr></thead>
+<tbody>
+<tr><td>Retrieves webpage content</td><td>Parses webpage content</td></tr>
+<tr><td>Handles HTTP communication</td><td>Navigates HTML structure</td></tr>
+<tr><td>Downloads files</td><td>Extracts elements and attributes</td></tr>
+<tr><td>Does not render JavaScript</td><td>Does not execute JavaScript</td></tr>
+</tbody></table></div>
+<p>They are commonly used together.</p>
+<h2 id="s26-14"><span class="sec-num">26.14</span> <code>find()</code> vs <code>find_all()</code></h2>
+<pre class="code" data-lang="python"><code>html = """
+&lt;div class="judgment"&gt;Case 101&lt;/div&gt;
+&lt;div class="judgment"&gt;Case 102&lt;/div&gt;
+&lt;div class="judgment"&gt;Case 103&lt;/div&gt;
+"""
+
+soup = BeautifulSoup(
+    html,
+    "html.parser"
+)</code></pre>
+<p>Using <code>find()</code>:</p>
+<pre class="code" data-lang="python"><code>result = soup.find(
+    "div",
+    class_="judgment"
+)
+
+print(result.get_text(strip=True))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Case 101</code></pre>
+<p>Using <code>find_all()</code>:</p>
+<pre class="code" data-lang="python"><code>results = soup.find_all(
+    "div",
+    class_="judgment"
+)
+
+for item in results:
+    print(item.get_text(strip=True))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Case 101
+Case 102
+Case 103</code></pre>
+<div class="tbl"><table><thead><tr><th><code>find()</code></th><th><code>find_all()</code></th></tr></thead>
+<tbody>
+<tr><td>Returns first matching element</td><td>Returns matching elements</td></tr>
+<tr><td>Returns <code>None</code> if not found</td><td>Returns an empty result if none found</td></tr>
+<tr><td>Suitable for unique fields</td><td>Suitable for repeated records</td></tr>
+</tbody></table></div>
+<h2 id="s26-15"><span class="sec-num">26.15</span> CSS selectors</h2>
+<p>CSS selectors allow you to identify HTML elements using their names, classes, IDs and relationships.</p>
+<pre class="code" data-lang="text"><code>&lt;div id="judgments"&gt;
+    &lt;article class="case"&gt;
+        &lt;h2 class="title"&gt;Case 101&lt;/h2&gt;
+        &lt;a href="/101.pdf"&gt;Download&lt;/a&gt;
+    &lt;/article&gt;
+&lt;/div&gt;</code></pre>
+<div class="tbl"><table><thead><tr><th>Selector</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>h2</code></td><td>All h2 elements</td></tr>
+<tr><td><code>.case</code></td><td>Elements with class <code>case</code></td></tr>
+<tr><td><code>#judgments</code></td><td>Element with ID <code>judgments</code></td></tr>
+<tr><td><code>article.case</code></td><td>Article elements with class <code>case</code></td></tr>
+<tr><td><code>.case h2</code></td><td>h2 descendants of case elements</td></tr>
+<tr><td><code>.case &gt; h2</code></td><td>Direct h2 children</td></tr>
+<tr><td><code>a[href]</code></td><td>Links containing an href attribute</td></tr>
+<tr><td><code>a[href$=".pdf"]</code></td><td>Links whose href ends with <code>.pdf</code></td></tr>
+</tbody></table></div>
+<h3>BeautifulSoup implementation</h3>
+<pre class="code" data-lang="python"><code>title = soup.select_one(
+    "article.case h2"
+)
+
+links = soup.select(
+    "a[href]"
+)</code></pre>
+<p><code>select_one()</code> returns the first matching element.</p>
+<p><code>select()</code> returns matching elements.</p>
+<p>Note that a PDF download URL may not end with <code>.pdf</code>, particularly when the document is served through an application endpoint.</p>
+<h2 id="s26-16"><span class="sec-num">26.16</span> XPath</h2>
+<p>XPath is a query language used to navigate XML and HTML document trees.</p>
+<p>Example using <code>lxml</code>:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install lxml</code></pre>
+<pre class="code" data-lang="python"><code>from lxml import html
+
+tree = html.fromstring("""
+&lt;div class="case"&gt;
+    &lt;h2&gt;Case 101&lt;/h2&gt;
+    &lt;a href="/101.pdf"&gt;Download&lt;/a&gt;
+&lt;/div&gt;
+""")
+
+titles = tree.xpath("//h2/text()")
+
+links = tree.xpath("//a/@href")
+
+print(titles)
+print(links)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>['Case 101']
+['/101.pdf']</code></pre>
+<h3>CSS selectors vs XPath</h3>
+<div class="tbl"><table><thead><tr><th>CSS selectors</th><th>XPath</th></tr></thead>
+<tbody>
+<tr><td>Familiar web-development syntax</td><td>XML and HTML query language</td></tr>
+<tr><td>Often simpler to read</td><td>Supports complex tree navigation</td></tr>
+<tr><td>Convenient element selection</td><td>Can directly extract attributes and text</td></tr>
+<tr><td>Widely supported</td><td>Useful for complex document structures</td></tr>
+</tbody></table></div>
+<p>Both are valuable for web scraping.</p>
+<p>Avoid brittle selectors such as:</p>
+<pre class="code" data-lang="text"><code>/html/body/div[3]/div[2]/table/tr[5]/td[2]</code></pre>
+<p>A small change in webpage layout could break this selector.</p>
+<p>Prefer stable attributes, meaningful class names, table headers or other semantic identifiers.</p>
+<h2 id="s26-17"><span class="sec-num">26.17</span> Relative URLs vs absolute URLs</h2>
+<p>A website may return this PDF link:</p>
+<pre class="code" data-lang="text"><code>/files/judgment.pdf</code></pre>
+<p>This is a relative URL.</p>
+<p>To download the document, resolve it against the page URL.</p>
+<pre class="code" data-lang="python"><code>from urllib.parse import urljoin
+
+base_url = "https://example.com/judgments"
+
+pdf_url = urljoin(
+    base_url,
+    "/files/judgment.pdf"
+)
+
+print(pdf_url)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>https://example.com/files/judgment.pdf</code></pre>
+<p>In production, validate that the resolved destination belongs to an allowed source. A webpage may contain links to unexpected external domains.</p>
+<h2 id="s26-18"><span class="sec-num">26.18</span> Practical example: Extract judgment information</h2>
+<pre class="code" data-lang="python"><code>from bs4 import BeautifulSoup
+from urllib.parse import urljoin
+
+html = """
+&lt;div class="judgment"&gt;
+    &lt;h2&gt;CA 123/2025&lt;/h2&gt;
+    &lt;span class="date"&gt;10/01/2025&lt;/span&gt;
+    &lt;span class="judge"&gt;Justice A&lt;/span&gt;
+    &lt;a href="/documents/123.pdf"&gt;
+        Download
+    &lt;/a&gt;
+&lt;/div&gt;
+
+&lt;div class="judgment"&gt;
+    &lt;h2&gt;WP 456/2025&lt;/h2&gt;
+    &lt;span class="date"&gt;15/02/2025&lt;/span&gt;
+    &lt;span class="judge"&gt;Justice B&lt;/span&gt;
+    &lt;a href="/documents/456.pdf"&gt;
+        Download
+    &lt;/a&gt;
+&lt;/div&gt;
+"""
+
+soup = BeautifulSoup(
+    html,
+    "html.parser"
+)
+
+records = []
+
+for item in soup.select(".judgment"):
+
+    title = item.select_one("h2")
+    date = item.select_one(".date")
+    judge = item.select_one(".judge")
+    link = item.select_one("a[href]")
+
+    if title is None or link is None:
+        continue
+
+    records.append({
+        "case_number": title.get_text(strip=True),
+
+        "judgment_date": (
+            date.get_text(strip=True)
+            if date else None
+        ),
+
+        "judge": (
+            judge.get_text(strip=True)
+            if judge else None
+        ),
+
+        "pdf_url": urljoin(
+            "https://example.com",
+            link["href"]
+        )
+    })
+
+print(records)</code></pre>
+<p>Expected result:</p>
+<div class="tbl"><table><thead><tr><th>Case number</th><th>Judgment date</th><th>Judge</th><th>PDF path</th></tr></thead>
+<tbody>
+<tr><td>CA 123/2025</td><td>10/01/2025</td><td>Justice A</td><td>/documents/123.pdf</td></tr>
+<tr><td>WP 456/2025</td><td>15/02/2025</td><td>Justice B</td><td>/documents/456.pdf</td></tr>
+</tbody></table></div>
+<p>This is the extraction stage. The date normalization, entity resolution and validation concepts from <a class="xref" href="#ch24">Chapter 24</a> would follow.</p>
+
+<div class="ch-part" id="c26-pe"><span class="ch-part-label">Part E</span> Sessions, Cookies and Network Inspection</div>
+
+<h2 id="s26-19"><span class="sec-num">26.19</span> What is an HTTP session?</h2>
+<p>HTTP requests are generally independent, but websites can maintain session state using cookies or other mechanisms.</p>
+<p>For example:</p>
+<figure class="fig">
+<ol class="flow"><li>Open Court Search Page</li><li>Server Establishes Session</li><li>Submit Search Parameters</li><li>Retrieve Search Results</li><li>Download Judgment</li></ol>
+</figure>
+<p>Subsequent requests may require the same authorized session.</p>
+<h3>Requests Session</h3>
+<pre class="code" data-lang="python"><code>import requests
+
+with requests.Session() as session:
+
+    session.headers.update({
+        "User-Agent": "DocumentCollector/1.0"
+    })
+
+    response1 = session.get(
+        "https://example.com",
+        timeout=30
+    )
+
+    response2 = session.get(
+        "https://example.com",
+        timeout=30
+    )</code></pre>
+<p>A session can maintain cookies and reuse compatible network connections.</p>
+<h3>Requests vs Requests Session</h3>
+<div class="tbl"><table><thead><tr><th>Individual requests</th><th>Session</th></tr></thead>
+<tbody>
+<tr><td>Separate calls</td><td>Shared client configuration</td></tr>
+<tr><td>No automatic cookie persistence between independent calls</td><td>Maintains applicable cookies</td></tr>
+<tr><td>Less convenient for repeated access</td><td>Supports connection reuse</td></tr>
+<tr><td>Suitable for isolated requests</td><td>Suitable for repeated permitted interactions</td></tr>
+</tbody></table></div>
+<h2 id="s26-20"><span class="sec-num">26.20</span> What are cookies?</h2>
+<p>Cookies are small pieces of information exchanged between a browser or HTTP client and a server.</p>
+<p>They may be used for:</p>
+<div class="tbl"><table><thead><tr><th>Cookie purpose</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Session management</td><td>Identify an active session</td></tr>
+<tr><td>Authentication</td><td>Maintain authorized login state</td></tr>
+<tr><td>Preferences</td><td>Language selection</td></tr>
+<tr><td>Application state</td><td>Search configuration</td></tr>
+</tbody></table></div>
+<p>Cookies containing authentication or session identifiers should be treated as credentials.</p>
+<p>Do not expose them in logs, Git repositories or shared configuration files.</p>
+<h2 id="s26-21"><span class="sec-num">26.21</span> What is CSRF?</h2>
+<p>CSRF stands for <strong>Cross-Site Request Forgery</strong>.</p>
+<p>It is a security issue in which a user's authenticated browser is induced to perform an unintended operation.</p>
+<p>Websites may use CSRF tokens, cookie policies and origin validation to protect against it.</p>
+<p>For a legitimate automated integration, follow the documented authentication and form-submission process, including required security tokens.</p>
+<p>A CSRF token is a security control, not an obstacle that a scraper should attempt to disable.</p>
+<h2 id="s26-22"><span class="sec-num">26.22</span> Understanding the browser Network tab</h2>
+<p>As a developer, you should know how to inspect the requests that occur when a webpage loads.</p>
+<p>In Firefox or Chrome:</p>
+<ol><li>Open the website.</li><li>Open Developer Tools using <code>F12</code>.</li><li>Select the Network tab.</li><li>Perform the search or navigation manually.</li><li>Inspect the relevant Fetch/XHR or document requests.</li><li>Examine request methods, parameters, status codes and response formats.</li></ol>
+<p>This helps determine whether the website is returning HTML, JSON or another structured format.</p>
+<p>For example:</p>
+<figure class="fig">
+<ol class="flow"><li>User selects judgment year</li><li>Browser sends a search request</li><li>Server returns JSON or HTML</li><li>Browser renders result table</li></ol>
+</figure>
+<p>If the source provides a permitted programmatic interface, using it can be more efficient than repeatedly rendering pages in a browser.</p>
+<p>The fact that a request is visible in Developer Tools does not, by itself, authorize automated use of that endpoint.</p>
+
+<div class="ch-part" id="c26-pf"><span class="ch-part-label">Part F</span> Pagination and Crawling</div>
+
+<h2 id="s26-23"><span class="sec-num">26.23</span> What is pagination?</h2>
+<p>Pagination divides a large collection of records into smaller pages.</p>
+<p>Suppose a court website contains 100,000 judgments.</p>
+<p>Instead of displaying everything simultaneously, it displays 100 judgments per page.</p>
+<tex-block>100000/100=1000\text{ pages}</tex-block>
+<p>A scraper must navigate the required pages without missing or unnecessarily duplicating records.</p>
+<h2 id="s26-24"><span class="sec-num">26.24</span> Types of pagination</h2>
+<div class="tbl"><table><thead><tr><th>Pagination type</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Page number</td><td><code>?page=2</code></td></tr>
+<tr><td>Offset and limit</td><td><code>?offset=100&amp;limit=50</code></td></tr>
+<tr><td>Cursor</td><td><code>?cursor=abc123</code></td></tr>
+<tr><td>Next-page link</td><td>HTML link to the next page</td></tr>
+<tr><td>Infinite scrolling</td><td>Additional records load during scrolling</td></tr>
+<tr><td>Date-range pagination</td><td>Request records within selected dates</td></tr>
+</tbody></table></div>
+<h3>Page-based pagination</h3>
+<pre class="code" data-lang="python"><code>for page in range(1, 11):
+
+    response = session.get(
+        url,
+        params={"page": page},
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    process_page(response.text)</code></pre>
+<p>This example assumes the number of pages is known.</p>
+<h2 id="s26-25"><span class="sec-num">26.25</span> Cursor-based pagination</h2>
+<p>A structured API may return:</p>
+<pre class="code" data-lang="json"><code>{
+  "records": [
+    {"id": 101},
+    {"id": 102}
+  ],
+  "next_cursor": "cursor_102"
+}</code></pre>
+<p>The next request uses the supplied cursor.</p>
+<pre class="code" data-lang="python"><code>def fetch_records(session, url):
+
+    cursor = None
+    seen_cursors = set()
+
+    while True:
+
+        params = {"limit": 100}
+
+        if cursor is not None:
+            params["cursor"] = cursor
+
+        response = session.get(
+            url,
+            params=params,
+            timeout=30
+        )
+
+        response.raise_for_status()
+
+        payload = response.json()
+
+        yield from payload["records"]
+
+        cursor = payload.get("next_cursor")
+
+        if cursor is None:
+            break
+
+        if cursor in seen_cursors:
+            raise RuntimeError(
+                "Repeated pagination cursor"
+            )
+
+        seen_cursors.add(cursor)</code></pre>
+<p>This generator avoids collecting the complete dataset in memory.</p>
+<p>It also detects a repeated cursor that could otherwise cause an infinite pagination loop.</p>
+<p>The example assumes an API that explicitly supports this pagination contract.</p>
+<h2 id="s26-26"><span class="sec-num">26.26</span> Offset vs cursor pagination</h2>
+<div class="tbl"><table><thead><tr><th>Offset pagination</th><th>Cursor pagination</th></tr></thead>
+<tbody>
+<tr><td>Uses numeric positions</td><td>Uses continuation identifiers</td></tr>
+<tr><td>Easy to implement</td><td>More complex source implementation</td></tr>
+<tr><td>Can become expensive for large offsets</td><td>Often efficient for indexed traversal</td></tr>
+<tr><td>Data changes may shift records between pages</td><td>Can offer more stable traversal</td></tr>
+<tr><td>Example: <code>offset=500</code></td><td>Example: <code>cursor=abc123</code></td></tr>
+</tbody></table></div>
+<p>If records are inserted while offset-based scraping is running, previously observed rows may move to subsequent pages.</p>
+<p>Stable identifiers, deduplication and reconciliation help reduce the risk of missing or duplicating records.</p>
+<h2 id="s26-27"><span class="sec-num">26.27</span> Incremental scraping</h2>
+<p>Incremental scraping is the scraping equivalent of incremental ETL from <a class="xref" href="#ch25">Chapter 25</a>.</p>
+<p>Instead of collecting every judgment every day:</p>
+<figure class="fig">
+<ol class="flow"><li>Historical Full Scrape</li><li>Persist Source Identifiers</li><li>Scheduled Scraping</li><li>Discover New or Updated Records</li><li>Compare Against Existing Data</li><li>Download Only Required Documents</li><li>Update Datahouse</li></ol>
+</figure>
+<p>A scraper may use stable source document IDs, publication dates, modification timestamps, HTTP resource validators or content hashes.</p>
+<p>If a source does not provide reliable modification information, periodic reconciliation is necessary.</p>
+
+<div class="ch-part" id="c26-pg"><span class="ch-part-label">Part G</span> Selenium, Playwright and Scrapy</div>
+
+<h2 id="s26-28"><span class="sec-num">26.28</span> What is Selenium?</h2>
+<p>Selenium is a browser automation framework.</p>
+<p>It allows Python to control a browser and perform operations such as navigation, clicking buttons, filling forms and extracting DOM content.</p>
+<h3>Basic example</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install selenium</code></pre>
+<pre class="code" data-lang="python"><code>from selenium import webdriver
+from selenium.webdriver.common.by import By
+
+driver = webdriver.Chrome()
+
+try:
+
+    driver.get("https://example.com")
+
+    heading = driver.find_element(
+        By.TAG_NAME,
+        "h1"
+    )
+
+    print(heading.text)
+
+finally:
+
+    driver.quit()</code></pre>
+<p>Selenium is useful when required information becomes available only after browser execution or legitimate user-interface interactions.</p>
+<h2 id="s26-29"><span class="sec-num">26.29</span> What is Playwright?</h2>
+<p>Playwright is a browser automation framework supporting synchronous and asynchronous Python APIs.</p>
+<p>It can automate Chromium, Firefox and WebKit browser environments.</p>
+<h3>Installation</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install playwright
+
+playwright install chromium</code></pre>
+<h3>Basic asynchronous example</h3>
+<pre class="code" data-lang="python"><code>import asyncio
+
+from playwright.async_api import (
+    async_playwright
+)
+
+
+async def main():
+
+    async with async_playwright() as p:
+
+        browser = await p.chromium.launch(
+            headless=True
+        )
+
+        try:
+
+            page = await browser.new_page()
+
+            await page.goto(
+                "https://example.com",
+                wait_until="domcontentloaded"
+            )
+
+            heading = await page.locator(
+                "h1"
+            ).inner_text()
+
+            print(heading)
+
+        finally:
+
+            await browser.close()
+
+
+asyncio.run(main())</code></pre>
+<p>Headless execution means the browser operates without displaying an ordinary graphical window.</p>
+<h2 id="s26-30"><span class="sec-num">26.30</span> Selenium vs Playwright</h2>
+<div class="tbl"><table><thead><tr><th>Selenium</th><th>Playwright</th></tr></thead>
+<tbody>
+<tr><td>Browser automation ecosystem</td><td>Browser automation framework</td></tr>
+<tr><td>Uses WebDriver-related mechanisms</td><td>Uses its own browser automation integration</td></tr>
+<tr><td>Python interface commonly synchronous</td><td>Native sync and async Python interfaces</td></tr>
+<tr><td>Supports explicit waits</td><td>Supports locator-based auto-waiting</td></tr>
+<tr><td>Extensive existing automation ecosystem</td><td>Convenient browser-context isolation</td></tr>
+<tr><td>Useful for browser workflows</td><td>Useful for modern dynamic web applications</td></tr>
+</tbody></table></div>
+<p>Both can be suitable depending on the existing infrastructure and website behavior.</p>
+<h2 id="s26-31"><span class="sec-num">26.31</span> Explicit waits vs fixed sleeps</h2>
+<h3>Less reliable approach</h3>
+<pre class="code" data-lang="python"><code>import time
+
+driver.get(url)
+
+time.sleep(10)</code></pre>
+<p>Problems:</p>
+<ul><li>If the page is ready in one second, nine seconds are wasted.</li><li>If the required element takes longer than ten seconds, extraction may fail.</li></ul>
+<h3>Selenium explicit wait</h3>
+<pre class="code" data-lang="python"><code>from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+
+element = WebDriverWait(
+    driver,
+    20
+).until(
+    EC.visibility_of_element_located(
+        (By.CSS_SELECTOR, ".judgment")
+    )
+)</code></pre>
+<h3>Playwright locator</h3>
+<pre class="code" data-lang="python"><code>element = page.locator(
+    ".judgment"
+).first
+
+await element.wait_for(
+    state="visible",
+    timeout=20000
+)</code></pre>
+<p>A condition-based wait is generally more reliable than an arbitrary sleep.</p>
+<p>For scraping search results, also handle the legitimate condition where the page reports that no matching records exist.</p>
+<h2 id="s26-32"><span class="sec-num">26.32</span> Browser context vs browser instance</h2>
+<p>A browser instance represents the running browser.</p>
+<p>A browser context represents an isolated browsing environment with its own applicable cookies and storage.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Browser Instance
+    │
+    ├── Browser Context A
+    │       └── Page A
+    │
+    └── Browser Context B
+            └── Page B</code></pre>
+</figure>
+<p>Reusing a browser while managing isolated contexts can reduce unnecessary browser startup overhead.</p>
+<p>However, every active page and context still consumes resources. Use bounded concurrency.</p>

@@ -1,0 +1,773 @@
+<h2 id="s21-83"><span class="sec-num">21.83</span> What are Redis Streams consumer groups?</h2>
+<p>Redis Streams can store event records and support coordinated consumption by multiple consumers.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                 Redis Stream
+                      ↓
+                Consumer Group
+                      │
+        ┌─────────────┼─────────────┐
+        ↓             ↓             ↓
+    Consumer A    Consumer B    Consumer C</code></pre>
+</figure>
+<p>Within a group, consumers normally divide newly delivered messages among themselves.</p>
+<p>Important operations include:</p>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>XADD</code></td><td>Add a stream record</td></tr>
+<tr><td><code>XREADGROUP</code></td><td>Read records through a consumer group</td></tr>
+<tr><td><code>XACK</code></td><td>Acknowledge a processed record</td></tr>
+<tr><td><code>XPENDING</code></td><td>Inspect pending unacknowledged records</td></tr>
+<tr><td><code>XAUTOCLAIM</code></td><td>Claim eligible idle pending records</td></tr>
+</tbody></table></div>
+<p>If a consumer crashes before acknowledging a message, another consumer can recover the pending work according to the application's recovery policy.</p>
+<p>This makes Redis Streams useful for event-driven and recoverable processing architectures, provided persistence, acknowledgements and retention are properly configured.</p>
+<h2 id="s21-84"><span class="sec-num">21.84</span> What is idempotency?</h2>
+<p>Idempotency means executing the same logical operation multiple times without producing unintended duplicate effects.</p>
+<h3>Example</h3>
+<p>Suppose a worker processes:</p>
+<pre class="code" data-lang="json"><code>{
+  "job_id": "JOB101",
+  "document_id": "DOC101"
+}</code></pre>
+<p>The LLM analysis is saved successfully.</p>
+<p>But the worker crashes before acknowledging the queue message.</p>
+<p>The message is delivered again.</p>
+<p>Without idempotency:</p>
+<figure class="fig">
+<ol class="flow"><li>Analysis record created</li><li>Worker crashes</li><li>Message redelivered</li><li>Duplicate analysis record created</li></ol>
+</figure>
+<p>With idempotency:</p>
+<figure class="fig">
+<ol class="flow"><li>Message redelivered</li><li>Check stable operation identity</li><li>Existing completed result found</li><li>Avoid duplicate persistence</li><li>Acknowledge message</li></ol>
+</figure>
+<h3>PostgreSQL example</h3>
+<pre class="code" data-lang="sql"><code>CREATE UNIQUE INDEX unique_document_analysis
+ON document_analysis (
+    document_id,
+    analysis_version
+);</code></pre>
+<p>Then:</p>
+<pre class="code" data-lang="sql"><code>INSERT INTO document_analysis (
+    document_id,
+    analysis_version,
+    result
+)
+VALUES (
+    'DOC101',
+    'v1',
+    'Analysis result'
+)
+ON CONFLICT (
+    document_id,
+    analysis_version
+)
+DO NOTHING;</code></pre>
+<p>This prevents duplicate result rows for the specified logical operation.</p>
+<p>However, it does not necessarily prevent duplicate LLM API calls before persistence. Preventing unnecessary external costs also requires job-claim coordination, checkpoints or provider-supported idempotency where available.</p>
+<h2 id="s21-85"><span class="sec-num">21.85</span> At-most-once vs at-least-once vs exactly-once</h2>
+<div class="tbl"><table><thead><tr><th>Delivery semantics</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>At-most-once</td><td>A message may be lost but is not intentionally redelivered</td></tr>
+<tr><td>At-least-once</td><td>A message may be delivered more than once</td></tr>
+<tr><td>Exactly-once</td><td>Each logical effect is applied once within a defined guarantee scope</td></tr>
+</tbody></table></div>
+<p>Many distributed job systems rely on at-least-once processing and application-level idempotency.</p>
+<p>True end-to-end exactly-once behaviour across databases, queues and external LLM providers is difficult to guarantee.</p>
+<p><strong>Interview answer:</strong> I would generally design document processing around recoverable message delivery, durable job state and idempotent persistence rather than assuming messages will never be duplicated.</p>
+<div class="ch-part" id="c21-pr"><span class="ch-part-label">Part R</span> Concurrency Across Multiple Servers</div>
+<h2 id="s21-86"><span class="sec-num">21.86</span> Local vs distributed semaphore</h2>
+<p>Suppose your FastAPI application has:</p>
+<pre class="code" data-lang="text"><code>4 worker processes
+
+Semaphore limit: 10 per worker</code></pre>
+<p>What is the maximum application-level concurrency?</p>
+<tex-block>4\times10=40</tex-block>
+<p>Not ten.</p>
+<p>Each process has its own semaphore.</p>
+<p>If there are three application servers, each running four worker processes:</p>
+<tex-block>3\times4\times10=120</tex-block>
+<p>This is particularly important when multiple services share one LLM provider quota.</p>
+<h3>Solution architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Server 1 ──┐
+Server 2 ──┼── Shared Rate-Limit Coordinator
+Server 3 ──┘              ↓
+                      LLM API</code></pre>
+</figure>
+<p>A centralized token-budget mechanism or shared job scheduler can coordinate request submission across workers.</p>
+<p>Redis-backed atomic operations are one possible implementation.</p>
+<h2 id="s21-87"><span class="sec-num">21.87</span> Database concurrency control</h2>
+<p>Suppose two workers attempt to claim the same pending document job.</p>
+<p>A normal read followed by an update can create a race condition.</p>
+<p>PostgreSQL supports row-level locking and conditional updates.</p>
+<h3>Example: Claim a pending job</h3>
+<pre class="code" data-lang="sql"><code>WITH next_job AS (
+    SELECT id
+    FROM document_jobs
+    WHERE status = 'pending'
+    ORDER BY created_at
+    FOR UPDATE SKIP LOCKED
+    LIMIT 1
+)
+UPDATE document_jobs
+SET status = 'processing'
+FROM next_job
+WHERE document_jobs.id = next_job.id
+RETURNING document_jobs.*;</code></pre>
+<p>This allows competing transactions to claim available jobs while skipping rows locked by other transactions.</p>
+<p>The claim transaction should be committed promptly. Do not hold the row lock throughout a long LLM API operation.</p>
+<h3>Production considerations</h3>
+<p>A durable processing system should record job ownership, claim time, lease expiry, retry count and completion status.</p>
+<p>A crashed worker's abandoned jobs should become eligible for recovery.</p>
+<h2 id="s21-88"><span class="sec-num">21.88</span> What is optimistic locking?</h2>
+<p>Optimistic locking assumes conflicts are relatively uncommon and detects them when updating data.</p>
+<p>Suppose a document has:</p>
+<pre class="code" data-lang="json"><code>{
+  "id": 101,
+  "version": 5,
+  "status": "processing"
+}</code></pre>
+<p>Update:</p>
+<pre class="code" data-lang="sql"><code>UPDATE document_jobs
+SET
+    status = 'completed',
+    version = version + 1
+WHERE
+    id = 101
+    AND version = 5;</code></pre>
+<p>If another operation has already changed the version, the update affects zero rows.</p>
+<p>The application can detect the conflict and decide how to proceed.</p>
+<h3>Optimistic vs pessimistic locking</h3>
+<div class="tbl"><table><thead><tr><th>Optimistic locking</th><th>Pessimistic locking</th></tr></thead><tbody>
+<tr><td>Detect conflicts during update</td><td>Lock resources before conflicting updates</td></tr>
+<tr><td>Often uses version numbers</td><td>Often uses database row locks</td></tr>
+<tr><td>Useful when contention is relatively low</td><td>Useful when conflicts need to be prevented during a critical operation</td></tr>
+<tr><td>May require retry or conflict handling</td><td>May cause waiting or deadlocks</td></tr>
+</tbody></table></div>
+<p>This is relevant to coordinating batch polling, session cancellation and workflow status transitions.</p>
+<div class="ch-part" id="c21-ps"><span class="ch-part-label">Part S</span> FastAPI and Concurrency</div>
+<h2 id="s21-89"><span class="sec-num">21.89</span> <code>def</code> vs <code>async def</code> in FastAPI</h2>
+<p>FastAPI supports both synchronous and asynchronous endpoint functions.</p>
+<h3>Synchronous endpoint</h3>
+<pre class="code" data-lang="python"><code>@app.get("/documents")
+def get_documents():
+
+    return fetch_documents_sync()</code></pre>
+<p>FastAPI typically executes synchronous path operation functions in an external thread pool.</p>
+<h3>Asynchronous endpoint</h3>
+<pre class="code" data-lang="python"><code>@app.get("/documents")
+async def get_documents():
+
+    return await fetch_documents_async()</code></pre>
+<p>The asynchronous endpoint executes through the event loop.</p>
+<h3>Common mistake</h3>
+<pre class="code" data-lang="python"><code>@app.get("/documents")
+async def get_documents():
+
+    return fetch_documents_sync()</code></pre>
+<p>Calling an ordinary blocking helper directly from an asynchronous endpoint can block the event loop.</p>
+<p>FastAPI does not automatically offload every synchronous helper called inside an async function.</p>
+<p>Use a suitable async library or explicitly offload the blocking operation.</p>
+<h2 id="s21-90"><span class="sec-num">21.90</span> FastAPI BackgroundTasks vs Celery vs Asyncio</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>FastAPI BackgroundTasks</th><th>Asyncio task</th><th>Celery</th></tr></thead><tbody>
+<tr><td>Execution scope</td><td>Application process</td><td>Event loop</td><td>Distributed worker processes</td></tr>
+<tr><td>Typical purpose</td><td>Small post-response operations</td><td>Concurrent application operations</td><td>Durable background workflows</td></tr>
+<tr><td>Automatic persistence</td><td class="no">No</td><td class="no">No</td><td>Broker/configuration dependent</td></tr>
+<tr><td>Automatic retries</td><td>Custom</td><td>Custom</td><td>Supported mechanisms</td></tr>
+<tr><td>Restart recovery</td><td>Not inherently</td><td>Not inherently</td><td>Configurable</td></tr>
+<tr><td>Suitable for large document processing</td><td>Generally not ideal</td><td>Suitable within controlled execution</td><td>Often suitable for distributed execution</td></tr>
+</tbody></table></div>
+<h3>Practical examples</h3>
+<p>Use asynchronous tasks for parallel retrieval operations needed to complete an API request.</p>
+<p>Use small post-response tasks for noncritical application work.</p>
+<p>Use a durable queue and dedicated workers for business-critical workflows that must survive server restarts.</p>
+<div class="ch-part" id="c21-pt"><span class="ch-part-label">Part T</span> Practical AI Application — Parallel RAG Retrieval</div>
+<p>Suppose an LLM chat application needs to retrieve information from five documents.</p>
+<p>Sequential retrieval takes approximately 800 milliseconds per document.</p>
+<tex-block>5\times800=4000\text{ ms}</tex-block>
+<p>Approximately four seconds before LLM generation begins.</p>
+<h2 id="s21-91"><span class="sec-num">21.91</span> Concurrent retrieval</h2>
+<pre class="code" data-lang="python"><code>async def retrieve_single_document(
+    question,
+    document_id,
+    semaphore
+):
+
+    async with semaphore:
+
+        return await retrieve_from_kb(
+
+            question,
+
+            document_id
+        )</code></pre>
+<pre class="code" data-lang="python"><code>async def retrieve_all_documents(
+    question,
+    document_ids
+):
+
+    semaphore = asyncio.Semaphore(5)
+
+    results = await asyncio.gather(
+
+        *[
+
+            retrieve_single_document(
+
+                question,
+
+                document_id,
+
+                semaphore
+            )
+
+            for document_id in document_ids
+        ],
+
+        return_exceptions=True
+    )
+
+    return results</code></pre>
+<p>Idealized retrieval time:</p>
+<pre class="code" data-lang="text"><code>Approximately 800 milliseconds</code></pre>
+<p>Actual performance depends on provider capacity, network latency, document variability and rate limits.</p>
+<h3>Handling partial retrieval failure</h3>
+<p>If four documents succeed and one fails, the system should not silently generate a comparison claiming that all five documents were analyzed.</p>
+<p>Instead, selectively retry the failed retrieval or explicitly communicate the missing evidence.</p>
+<p>Concurrency optimization must preserve answer completeness and accuracy.</p>
+<div class="ch-part" id="c21-pu"><span class="ch-part-label">Part U</span> Measuring Concurrency Performance</div>
+<h2 id="s21-92"><span class="sec-num">21.92</span> Benchmark sequential vs threaded vs asynchronous execution</h2>
+<p>The following example simulates I/O waiting.</p>
+<pre class="code" data-lang="python"><code>import asyncio
+import time
+
+from concurrent.futures import ThreadPoolExecutor
+
+
+def sync_task(number):
+
+    time.sleep(1)
+
+    return number
+
+
+async def async_task(number):
+
+    await asyncio.sleep(1)
+
+    return number</code></pre>
+<h3>Sequential benchmark</h3>
+<pre class="code" data-lang="python"><code>started = time.perf_counter()
+
+for number in range(10):
+
+    sync_task(number)
+
+print(
+    "Sequential:",
+    time.perf_counter() - started
+)</code></pre>
+<h3>Threaded benchmark</h3>
+<pre class="code" data-lang="python"><code>started = time.perf_counter()
+
+with ThreadPoolExecutor(
+    max_workers=10
+) as executor:
+
+    list(
+        executor.map(
+            sync_task,
+            range(10)
+        )
+    )
+
+print(
+    "Threading:",
+    time.perf_counter() - started
+)</code></pre>
+<h3>Asyncio benchmark</h3>
+<pre class="code" data-lang="python"><code>async def benchmark_async():
+
+    started = time.perf_counter()
+
+    await asyncio.gather(
+
+        *[
+
+            async_task(number)
+
+            for number in range(10)
+        ]
+    )
+
+    print(
+
+        "Asyncio:",
+
+        time.perf_counter() - started
+    )
+
+
+asyncio.run(benchmark_async())</code></pre>
+<h3>Expected approximate results</h3>
+<div class="tbl"><table><thead><tr><th>Approach</th><th class="num">Execution time</th></tr></thead><tbody>
+<tr><td>Sequential</td><td class="num">10 seconds</td></tr>
+<tr><td>Threading</td><td class="num">1 second</td></tr>
+<tr><td>Asyncio</td><td class="num">1 second</td></tr>
+</tbody></table></div>
+<p>These are idealized expectations for simulated waiting operations, not measured production benchmarks.</p>
+<p>For CPU-intensive pure-Python workloads, the results would differ.</p>
+<h2 id="s21-93"><span class="sec-num">21.93</span> How many workers should you use?</h2>
+<p>There is no universal answer.</p>
+<h3>CPU-bound work</h3>
+<p>A reasonable starting point is to consider the number of available CPU cores.</p>
+<pre class="code" data-lang="python"><code>import os
+
+print(os.cpu_count())</code></pre>
+<p>But actual optimal worker counts depend on physical cores, logical cores, CPU quotas, memory bandwidth and whether underlying libraries already use their own threads.</p>
+<h3>I/O-bound work</h3>
+<p>Worker counts depend more heavily on external capacity.</p>
+<div class="tbl"><table><thead><tr><th>Factor</th><th>Impact</th></tr></thead><tbody>
+<tr><td>Provider RPM and TPM</td><td>Maximum permitted workload</td></tr>
+<tr><td>Average request latency</td><td>Required in-flight concurrency</td></tr>
+<tr><td>Available memory</td><td>Number of tasks that fit safely</td></tr>
+<tr><td>Connection pool size</td><td>Concurrent database/HTTP capacity</td></tr>
+<tr><td>CPU parsing cost</td><td>Local computational bottleneck</td></tr>
+<tr><td>External server capacity</td><td>Sustainable request frequency</td></tr>
+</tbody></table></div>
+<h3>Example using Little's Law</h3>
+<p>Suppose your target throughput is 20 requests per second and the average request duration is two seconds.</p>
+<tex-block>Concurrency \approx Throughput \times Latency</tex-block>
+<tex-block>=20\times2=40</tex-block>
+<p>Approximately 40 requests need to be active on average to sustain that throughput, assuming a stable system.</p>
+<p>You would then verify whether provider quotas and application resources can support that concurrency.</p>
+<h2 id="s21-94"><span class="sec-num">21.94</span> Amdahl's Law</h2>
+<p>Amdahl's Law explains why increasing parallelism eventually produces diminishing returns.</p>
+<p>Suppose 80% of an application's execution can be parallelized, while 20% must remain sequential.</p>
+<tex-block>Speedup=\frac{1}{(1-P)+P/N}</tex-block>
+<p>Where:</p>
+<ul><li><tex>P</tex> is the parallelizable proportion.</li><li><tex>N</tex> is the number of processing units.</li></ul>
+<p>With four workers:</p>
+<tex-block>Speedup=\frac{1}{0.2+0.8/4}=2.5</tex-block>
+<p>With infinitely many workers, the theoretical maximum speedup is:</p>
+<tex-block>\frac{1}{0.2}=5</tex-block>
+<p>Even unlimited processing capacity cannot eliminate the sequential portion of the workload.</p>
+<p>This explains why increasing worker count alone does not solve every performance problem.</p>
+<div class="ch-part" id="c21-pv"><span class="ch-part-label">Part V</span> Concurrency Architecture for Judicial Data Processing</div>
+<p>For a judicial data ingestion workload, a suitable architecture could combine multiple concurrency mechanisms.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                    PUBLIC DATA SOURCES
+                             ↓
+                Scheduled Discovery / Scraping
+                             ↓
+                  Async HTTP / Thread Pool
+                             ↓
+                         Raw S3
+                             ↓
+                 Metadata Normalization
+                             ↓
+                 CPU Workers Where Needed
+                             ↓
+                       Deduplication
+                             ↓
+                       Clean S3
+                             ↓
+                     Durable Job Queue
+                             ↓
+             ┌───────────────┼───────────────┐
+             ↓               ↓               ↓
+         OCR Workers    HTML Extraction    PDF Extraction
+             └───────────────┼───────────────┘
+                             ↓
+                     Extracted Text
+                             ↓
+                  Token-Aware Job Routing
+                             ↓
+              Async LLM / Batch Processing
+                             ↓
+                       JSON Validation
+                             ↓
+                  Retry Failed Records Only
+                             ↓
+                   PostgreSQL / Clean S3
+                             ↓
+                       OpenSearch
+                             ↓
+                    Monitoring Dashboard</code></pre>
+</figure>
+<h3>Technology selection by stage</h3>
+<div class="tbl"><table><thead><tr><th>Pipeline stage</th><th>Suggested concurrency mechanism</th></tr></thead><tbody>
+<tr><td>Data scraping</td><td>Asyncio or thread pool</td></tr>
+<tr><td>S3 downloads</td><td>Async SDK or thread pool</td></tr>
+<tr><td>Metadata normalization</td><td>Process pool if profiling confirms CPU bottleneck</td></tr>
+<tr><td>Deduplication</td><td>Hashing, database constraints and partitioned processing</td></tr>
+<tr><td>OCR</td><td>Dedicated CPU/GPU workers</td></tr>
+<tr><td>LLM calls</td><td>Asyncio with rate and concurrency limits</td></tr>
+<tr><td>Bulk LLM extraction</td><td>Provider batch inference</td></tr>
+<tr><td>Database writes</td><td>Connection pooling and bounded bulk operations</td></tr>
+<tr><td>Search indexing</td><td>Bounded bulk requests</td></tr>
+<tr><td>Progress notification</td><td>Redis Streams and SSE</td></tr>
+<tr><td>Task recovery</td><td>Durable queue and persistent job state</td></tr>
+</tbody></table></div>
+<p>This is a proposed execution architecture based on typical project requirements, not a claim that every mechanism is already implemented in a given application.</p>
+<div class="ch-part" id="c21-pw"><span class="ch-part-label">Part W</span> Tricky Python Output-Based Interview Questions</div>
+<h2 id="s21-95"><span class="sec-num">21.95</span> Tricky output-based questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q21-t1" data-level="Coding"><summary><span class="q-num">Q1</span><span class="q-text">Does async automatically provide concurrency?</span></summary><div class="ans"><pre class="code" data-lang="python"><code>async def task():
+
+    await asyncio.sleep(2)
+
+
+async def main():
+
+    await task()
+
+    await task()
+
+    await task()</code></pre>
+<p><strong>Answer:</strong> Approximately six seconds.</p>
+<p>The operations are awaited sequentially.</p></div></details>
+<details class="qa" id="q21-t2" data-level="Coding"><summary><span class="q-num">Q2</span><span class="q-text">What happens with <code>gather()</code>?</span></summary><div class="ans"><pre class="code" data-lang="python"><code>async def main():
+
+    await asyncio.gather(
+
+        task(),
+
+        task(),
+
+        task()
+    )</code></pre>
+<p><strong>Answer:</strong> Approximately two seconds, assuming each task only performs the specified asynchronous sleep.</p></div></details>
+<details class="qa" id="q21-t3" data-level="Coding"><summary><span class="q-num">Q3</span><span class="q-text">What happens when using <code>time.sleep()</code>?</span></summary><div class="ans"><pre class="code" data-lang="python"><code>async def task():
+
+    time.sleep(2)
+
+
+async def main():
+
+    await asyncio.gather(
+
+        task(),
+
+        task(),
+
+        task()
+    )</code></pre>
+<p><strong>Answer:</strong> Approximately six seconds.</p>
+<p>The synchronous sleep blocks the event-loop thread.</p></div></details>
+<details class="qa" id="q21-t4" data-level="Coding"><summary><span class="q-num">Q4</span><span class="q-text">Does a process share global variables?</span></summary><div class="ans"><pre class="code" data-lang="python"><code>from multiprocessing import Process
+
+counter = 0
+
+
+def increment():
+
+    global counter
+
+    counter += 1
+
+
+if __name__ == "__main__":
+
+    process = Process(
+        target=increment
+    )
+
+    process.start()
+    process.join()
+
+    print(counter)</code></pre>
+<p><strong>Output:</strong></p>
+<pre class="code" data-lang="output"><code>0</code></pre>
+<p>The child modifies its own process-local state, not the parent's ordinary global variable.</p></div></details>
+<details class="qa" id="q21-t5" data-level="Coding"><summary><span class="q-num">Q5</span><span class="q-text">Can a coroutine be awaited twice?</span></summary><div class="ans"><pre class="code" data-lang="python"><code>async def calculate():
+
+    return 10
+
+
+async def main():
+
+    coroutine = calculate()
+
+    print(await coroutine)
+
+    print(await coroutine)</code></pre>
+<p><strong>Output:</strong></p>
+<pre class="code" data-lang="output"><code>10
+RuntimeError: cannot reuse already awaited coroutine</code></pre>
+<p>A completed coroutine object cannot be reused like a stored result.</p>
+<p>A completed <code>Task</code> can be awaited again to retrieve its outcome.</p></div></details>
+<details class="qa" id="q21-t6" data-level="Coding"><summary><span class="q-num">Q6</span><span class="q-text">Does a semaphore of five guarantee only five tasks exist?</span></summary><div class="ans"><pre class="code" data-lang="python"><code>semaphore = asyncio.Semaphore(5)
+
+tasks = [
+
+    asyncio.create_task(
+        process_document(i, semaphore)
+    )
+
+    for i in range(1000000)
+]</code></pre>
+<p><strong>Answer:</strong> No.</p>
+<p>One million task objects are created. The semaphore only limits how many tasks can hold its permit simultaneously.</p></div></details>
+<details class="qa" id="q21-t7" data-level="Coding"><summary><span class="q-num">Q7</span><span class="q-text">Does the GIL prevent race conditions?</span></summary><div class="ans"><p><strong>Answer:</strong> No.</p>
+<p>The GIL protects aspects of interpreter execution. It does not guarantee that a multi-step application operation is atomic.</p>
+<p>Use appropriate locks, atomic operations or database transactions.</p></div></details>
+<details class="qa" id="q21-t8" data-level="Coding"><summary><span class="q-num">Q8</span><span class="q-text">Will cancelling <code>to_thread()</code> stop the underlying function?</span></summary><div class="ans"><p><strong>Answer:</strong> Not necessarily.</p>
+<p>The awaiting coroutine can be cancelled while the underlying synchronous thread operation continues executing.</p></div></details>
+<details class="qa" id="q21-t9" data-level="Coding"><summary><span class="q-num">Q9</span><span class="q-text">What happens when you call an async function without awaiting it?</span></summary><div class="ans"><pre class="code" data-lang="python"><code>async def execute():
+
+    print("Executed")
+
+
+execute()</code></pre>
+<p><strong>Answer:</strong> The function body does not execute merely because the coroutine object was created.</p>
+<p>If it is discarded without being awaited or scheduled, Python may emit a warning that the coroutine was never awaited.</p></div></details>
+<details class="qa" id="q21-t10" data-level="Coding"><summary><span class="q-num">Q10</span><span class="q-text">Does <code>asyncio.gather()</code> return results in completion order?</span></summary><div class="ans"><p><strong>Answer:</strong> No.</p>
+<p>It returns results in the order of the supplied awaitables.</p>
+<p>Use <code>asyncio.as_completed()</code> when completion order is required.</p></div></details>
+<div class="ch-part" id="c21-px"><span class="ch-part-label">Part X</span> Important Interview Questions and Answers</div>
+<h2 id="s21-96"><span class="sec-num">21.96</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q21-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is a process?</span></summary><div class="ans"><p>A running program instance with its own virtual address space and resources.</p></div></details>
+<details class="qa" id="q21-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is a thread?</span></summary><div class="ans"><p>An execution unit within a process that shares process resources.</p></div></details>
+<details class="qa" id="q21-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is concurrency?</span></summary><div class="ans"><p>Managing multiple tasks whose execution overlaps in time.</p></div></details>
+<details class="qa" id="q21-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is parallelism?</span></summary><div class="ans"><p>Executing multiple operations simultaneously.</p></div></details>
+<details class="qa" id="q21-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is an I/O-bound task?</span></summary><div class="ans"><p>A task spending much of its time waiting for input or output operations.</p></div></details>
+<details class="qa" id="q21-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is a CPU-bound task?</span></summary><div class="ans"><p>A task primarily limited by computational capacity.</p></div></details>
+<details class="qa" id="q21-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is the GIL?</span></summary><div class="ans"><p>A lock that generally limits simultaneous Python-bytecode execution within conventional CPython interpreters.</p></div></details>
+<details class="qa" id="q21-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">Why use multithreading for I/O?</span></summary><div class="ans"><p>Threads can make progress while other threads wait for blocking operations.</p></div></details>
+<details class="qa" id="q21-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">Why use multiprocessing for CPU work?</span></summary><div class="ans"><p>Independent processes can execute pure-Python computations across multiple CPU cores.</p></div></details>
+<details class="qa" id="q21-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is ThreadPoolExecutor?</span></summary><div class="ans"><p>A managed pool of threads for executing submitted callables.</p></div></details>
+<details class="qa" id="q21-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is ProcessPoolExecutor?</span></summary><div class="ans"><p>A managed pool of processes for executing independent workloads.</p></div></details>
+<details class="qa" id="q21-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is a Future?</span></summary><div class="ans"><p>An object representing the eventual outcome of an operation.</p></div></details>
+<details class="qa" id="q21-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is a race condition?</span></summary><div class="ans"><p>Incorrect or unpredictable behaviour caused by concurrent execution ordering.</p></div></details>
+<details class="qa" id="q21-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is a critical section?</span></summary><div class="ans"><p>Code accessing shared resources that requires appropriate synchronization.</p></div></details>
+<details class="qa" id="q21-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is a lock?</span></summary><div class="ans"><p>A mechanism restricting concurrent access to protected resources.</p></div></details>
+<details class="qa" id="q21-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is RLock?</span></summary><div class="ans"><p>A reentrant lock that its owning thread can acquire repeatedly.</p></div></details>
+<details class="qa" id="q21-17" data-level="Intermediate"><summary><span class="q-num">Q17</span><span class="q-text">What is a semaphore?</span></summary><div class="ans"><p>A synchronization mechanism limiting simultaneous resource access.</p></div></details>
+<details class="qa" id="q21-18" data-level="Intermediate"><summary><span class="q-num">Q18</span><span class="q-text">What is deadlock?</span></summary><div class="ans"><p>Tasks becoming indefinitely blocked while waiting for one another's resources.</p></div></details>
+<details class="qa" id="q21-19" data-level="Intermediate"><summary><span class="q-num">Q19</span><span class="q-text">What is livelock?</span></summary><div class="ans"><p>Tasks remain active but fail to make useful progress.</p></div></details>
+<details class="qa" id="q21-20" data-level="Intermediate"><summary><span class="q-num">Q20</span><span class="q-text">What is starvation?</span></summary><div class="ans"><p>A task repeatedly fails to obtain sufficient execution resources.</p></div></details>
+<details class="qa" id="q21-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">What is context switching?</span></summary><div class="ans"><p>Suspending one execution unit and resuming another.</p></div></details>
+<details class="qa" id="q21-22" data-level="Intermediate"><summary><span class="q-num">Q22</span><span class="q-text">What is asyncio?</span></summary><div class="ans"><p>Python's standard framework for asynchronous concurrent programming.</p></div></details>
+<details class="qa" id="q21-23" data-level="Intermediate"><summary><span class="q-num">Q23</span><span class="q-text">What is an event loop?</span></summary><div class="ans"><p>A scheduler coordinating asynchronous tasks, timers and I/O events.</p></div></details>
+<details class="qa" id="q21-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">What is a coroutine?</span></summary><div class="ans"><p>An execution object capable of suspending and resuming.</p></div></details>
+<details class="qa" id="q21-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">What is await?</span></summary><div class="ans"><p>Syntax for waiting on an awaitable operation without necessarily blocking the event loop.</p></div></details>
+<details class="qa" id="q21-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">What is create_task()?</span></summary><div class="ans"><p>A function that schedules a coroutine on the running event loop.</p></div></details>
+<details class="qa" id="q21-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">What is gather()?</span></summary><div class="ans"><p>A mechanism for awaiting multiple operations concurrently and collecting their results.</p></div></details>
+<details class="qa" id="q21-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">What is TaskGroup?</span></summary><div class="ans"><p>A structured concurrency mechanism managing related asynchronous tasks.</p></div></details>
+<details class="qa" id="q21-29" data-level="Intermediate"><summary><span class="q-num">Q29</span><span class="q-text">What is as_completed()?</span></summary><div class="ans"><p>A mechanism for processing asynchronous results in completion order.</p></div></details>
+<details class="qa" id="q21-30" data-level="Intermediate"><summary><span class="q-num">Q30</span><span class="q-text">What is to_thread()?</span></summary><div class="ans"><p>An asyncio utility for executing blocking synchronous functions in a thread.</p></div></details>
+<details class="qa" id="q21-31" data-level="Intermediate"><summary><span class="q-num">Q31</span><span class="q-text">What is backpressure?</span></summary><div class="ans"><p>Controlling producers so that consumers are not overwhelmed.</p></div></details>
+<details class="qa" id="q21-32" data-level="Intermediate"><summary><span class="q-num">Q32</span><span class="q-text">What is a bounded queue?</span></summary><div class="ans"><p>A queue with a limited capacity for waiting work.</p></div></details>
+<details class="qa" id="q21-33" data-level="Intermediate"><summary><span class="q-num">Q33</span><span class="q-text">What is connection pooling?</span></summary><div class="ans"><p>Reusing a controlled collection of database or network connections.</p></div></details>
+<details class="qa" id="q21-34" data-level="Intermediate"><summary><span class="q-num">Q34</span><span class="q-text">What is idempotency?</span></summary><div class="ans"><p>Repeating a logical operation without unintended duplicate effects.</p></div></details>
+<details class="qa" id="q21-35" data-level="Advanced"><summary><span class="q-num">Q35</span><span class="q-text">What is structured concurrency?</span></summary><div class="ans"><p>Managing concurrent tasks within explicit parent execution scopes.</p></div></details>
+<details class="qa" id="q21-36" data-level="Advanced"><summary><span class="q-num">Q36</span><span class="q-text">What is task cancellation?</span></summary><div class="ans"><p>Requesting that an active task terminate and perform appropriate cleanup.</p></div></details>
+<details class="qa" id="q21-37" data-level="Advanced"><summary><span class="q-num">Q37</span><span class="q-text">Can asyncio execute CPU-heavy work in parallel automatically?</span></summary><div class="ans"><p>No. CPU-heavy operations generally require appropriate native execution or separate processes.</p></div></details>
+<details class="qa" id="q21-38" data-level="Advanced"><summary><span class="q-num">Q38</span><span class="q-text">Is an asyncio queue durable?</span></summary><div class="ans"><p>No. Its contents are ordinarily held in process memory.</p></div></details>
+<details class="qa" id="q21-39" data-level="Advanced"><summary><span class="q-num">Q39</span><span class="q-text">Can an AsyncSession be shared across concurrent tasks?</span></summary><div class="ans"><p>Generally no. Independent concurrent operations should use appropriately scoped sessions.</p></div></details>
+<details class="qa" id="q21-40" data-level="Advanced"><summary><span class="q-num">Q40</span><span class="q-text">Does a semaphore enforce API RPM?</span></summary><div class="ans"><p>No. It limits simultaneous operations, not operation frequency.</p></div></details>
+<details class="qa" id="q21-41" data-level="Advanced"><summary><span class="q-num">Q41</span><span class="q-text">What is a distributed task queue?</span></summary><div class="ans"><p>Infrastructure coordinating job delivery and execution across independent workers.</p></div></details>
+<details class="qa" id="q21-42" data-level="Advanced"><summary><span class="q-num">Q42</span><span class="q-text">What is optimistic locking?</span></summary><div class="ans"><p>Detecting concurrent update conflicts, often using version numbers.</p></div></details>
+<details class="qa" id="q21-43" data-level="Advanced"><summary><span class="q-num">Q43</span><span class="q-text">What is pessimistic locking?</span></summary><div class="ans"><p>Locking resources before allowing conflicting operations.</p></div></details>
+<details class="qa" id="q21-44" data-level="Advanced"><summary><span class="q-num">Q44</span><span class="q-text">What is Little's Law?</span></summary><div class="ans"><p>Average items in a stable system equal average arrival or completion rate multiplied by average time spent in the system.</p></div></details>
+<details class="qa" id="q21-45" data-level="Advanced"><summary><span class="q-num">Q45</span><span class="q-text">What is Amdahl's Law?</span></summary><div class="ans"><p>A model describing how sequential work limits achievable parallel speedup.</p></div></details>
+<div class="ch-part" id="c21-py"><span class="ch-part-label">Part Y</span> Scenario-Based Interview Questions</div>
+<h2 id="s21-97"><span class="sec-num">21.97</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q21-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Process one million PDFs using an LLM</span></summary><div class="ans"><p><strong>Interviewer:</strong></p>
+<blockquote><p>How would you design a Python system to process one million PDFs without exhausting memory?</p></blockquote>
+<p><strong>Suggested answer:</strong></p>
+<p>I would separate document discovery, extraction, OCR, LLM execution and persistence into independent pipeline stages.</p>
+<p>I would use lazy iteration and bounded queues instead of creating one task for every document simultaneously.</p>
+<p>I/O-intensive operations would use asyncio or thread pools, while CPU-intensive operations could use process pools or optimized native libraries.</p>
+<p>LLM requests would be controlled using concurrency limits, token-aware rate limiting and batch inference where appropriate.</p>
+<p>I would also maintain durable job states, selective retries, idempotent result persistence and monitoring for processing throughput, failure rates and costs.</p></div></details>
+<details class="qa" id="q21-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your FastAPI application becomes unresponsive</span></summary><div class="ans"><p>I would investigate whether blocking operations are executing inside the event loop.</p>
+<p>Potential causes include synchronous HTTP requests, <code>time.sleep()</code>, synchronous database operations or CPU-intensive document processing inside async endpoints.</p>
+<p>I would replace blocking operations with asynchronous alternatives or offload them appropriately to thread or process executors.</p>
+<p>I would also inspect connection-pool exhaustion, queue depth and event-loop latency.</p></div></details>
+<details class="qa" id="q21-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Multiple users are calling Claude simultaneously</span></summary><div class="ans"><p>I would introduce shared model client lifecycle management, bounded execution concurrency and provider-specific RPM and TPM controls.</p>
+<p>For a multi-worker deployment, rate limiting must be coordinated across processes rather than relying exclusively on local semaphores.</p>
+<p>I would additionally implement timeouts, bounded retries, usage tracking and fair allocation of capacity between interactive and batch workloads.</p></div></details>
+<details class="qa" id="q21-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Your scraper is slow despite using 50 workers</span></summary><div class="ans"><p>I would identify the actual bottleneck before increasing concurrency.</p>
+<p>Possible causes include remote server response times, permitted request-rate constraints, connection-pool limits, CPU-intensive parsing, database write contention or excessive retries.</p>
+<p>I would benchmark different worker counts and choose the configuration that maximizes successful processing throughput while respecting source restrictions.</p></div></details>
+<details class="qa" id="q21-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">A worker crashes after completing an LLM request</span></summary><div class="ans"><p>I would maintain persistent job state and use a durable queue supporting recovery of unfinished work.</p>
+<p>If the task is redelivered, the application should check whether the logical processing result has already been persisted.</p>
+<p>I would use stable job identifiers, uniqueness constraints and idempotent database operations to prevent duplicate records.</p></div></details>
+<details class="qa" id="q21-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Two workers process the same document</span></summary><div class="ans"><p>I would investigate job-claim coordination and queue acknowledgement behaviour.</p>
+<p>I would introduce atomic job claiming, stable document identifiers and uniqueness constraints for each document-analysis version.</p>
+<p>For abandoned jobs, I would use a claim-expiry or recovery mechanism rather than allowing permanent processing locks.</p></div></details>
+<details class="qa" id="q21-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">An LLM request times out</span></summary><div class="ans"><p>I would distinguish application timeout, network timeout and provider-side processing state.</p>
+<p>I would cancel the local awaitable where appropriate, close associated connections, classify the failure and retry only if permitted by the operation's retry policy.</p>
+<p>I would avoid assuming that a timeout necessarily means the provider did not execute the request.</p></div></details>
+<details class="qa" id="q21-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">Your application supports both real-time and bulk AI processing</span></summary><div class="ans"><p>I would separate interactive workloads from long-running background workloads.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Interactive Requests
+        ↓
+Low-Latency Queue
+        ↓
+Async Inference
+
+
+Bulk Processing Requests
+        ↓
+Durable Batch Queue
+        ↓
+Background Workers / Batch API</code></pre>
+</figure>
+<p>This prevents large batch workloads from unnecessarily increasing interactive response latency.</p>
+<p>Both execution paths would participate in shared provider quota coordination.</p></div></details>
+<details class="qa" id="q21-s9" data-level="Scenario-based"><summary><span class="q-num">S9</span><span class="q-text">Your local AI application freezes while generating text</span></summary><div class="ans"><p>For OfflineLM, I would avoid running CPU/GPU inference directly on the user-interface thread.</p>
+<p>I would use a dedicated runtime worker or inference sidecar, stream generated tokens back to the UI and provide controlled cancellation.</p>
+<p>Model loading and unloading would be synchronized to prevent conflicts with active inference.</p></div></details>
+<details class="qa" id="q21-s10" data-level="Scenario-based"><summary><span class="q-num">S10</span><span class="q-text">The interviewer asks which is better — multithreading, multiprocessing or asyncio</span></summary><div class="ans"><p><strong>Suggested answer:</strong></p>
+<blockquote class="sample"><p>There is no universally better approach. Asyncio is particularly useful for high-concurrency I/O operations when asynchronous libraries are available. Multithreading is useful for integrating blocking I/O libraries. Multiprocessing is appropriate for CPU-intensive pure-Python workloads that benefit from multicore execution.</p><p>In a production AI application, I would often combine these approaches based on the bottlenecks of individual pipeline stages, while enforcing appropriate resource limits and reliable task management.</p></blockquote></div></details>
+<div class="ch-part" id="c21-pz"><span class="ch-part-label">Part Z</span> Connecting this chapter to real projects</div>
+<h2 id="s21-98"><span class="sec-num">21.98</span> Connecting this chapter to real projects</h2>
+<aside class="callout tip" data-title="Connect to your experience">
+<p>Your existing projects provide several strong opportunities to demonstrate practical concurrency knowledge.</p>
+<div class="tbl"><table><thead><tr><th>Project area</th><th>Relevant concurrency concept</th></tr></thead><tbody>
+<tr><td><code>AsyncAnthropic</code></td><td>Asynchronous network I/O</td></tr>
+<tr><td>AWS Bedrock retrieval</td><td>Async SDK integration or thread offloading</td></tr>
+<tr><td>FastAPI <code>StreamingResponse</code></td><td>Async generators</td></tr>
+<tr><td>Claude Message Batches</td><td>Asynchronous bulk execution</td></tr>
+<tr><td>Interact narrative chunking</td><td>Bounded concurrent processing</td></tr>
+<tr><td>Interact tabular cells</td><td>Independent asynchronous workloads</td></tr>
+<tr><td><code>RUNNING_INTERACT_TASKS</code></td><td>Task lifecycle and cancellation</td></tr>
+<tr><td>Redis Streams</td><td>Distributed event processing</td></tr>
+<tr><td>SSE batch updates</td><td>Asynchronous progress delivery</td></tr>
+<tr><td>Async SQLAlchemy</td><td>Non-blocking database access</td></tr>
+<tr><td><code>MissingGreenlet</code> troubleshooting</td><td>Async ORM execution boundaries</td></tr>
+<tr><td>District court scraping</td><td>I/O concurrency</td></tr>
+<tr><td>Judicial document ingestion</td><td>Producer-consumer architecture</td></tr>
+<tr><td>OCR pipelines</td><td>CPU/GPU worker management</td></tr>
+<tr><td>SQS-based case tracking</td><td>Distributed job execution</td></tr>
+<tr><td>OfflineLM</td><td>Native inference and process isolation</td></tr>
+</tbody></table></div>
+<h3>Interview-ready explanation</h3>
+<blockquote class="sample"><p>In my current role, I have worked with asynchronous Python to build LLM-powered applications using FastAPI, Anthropic Claude, AWS Bedrock, Redis and PostgreSQL.</p><p>My experience includes asynchronous model streaming, concurrent document processing, batch execution, session management and cancellation handling.</p><p>I understand the importance of distinguishing CPU-bound and I/O-bound workloads. For network-intensive operations such as LLM requests and document retrieval, asynchronous execution is appropriate, while computationally intensive processing may require native libraries or multiprocessing.</p><p>For large-scale processing, I would use bounded producer-consumer pipelines, durable job queues, controlled concurrency and token-aware rate limiting.</p><p>I also understand that concurrency introduces challenges such as race conditions, shared-state management, task cancellation and resource contention, which must be addressed through synchronization, database transactions and reliable execution-state management.</p></blockquote>
+<p>Distinguish between mechanisms you have already implemented and architecture improvements you are proposing.</p>
+</aside>
+<div class="ch-part" id="c21-prev"><span class="ch-part-label">Review</span> Revision and priorities</div>
+<h2 id="s21-99"><span class="sec-num">21.99</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Concept</th><th>Remember it as</th></tr></thead><tbody>
+<tr><td>Program</td><td>Stored instructions</td></tr>
+<tr><td>Process</td><td>Running program instance</td></tr>
+<tr><td>Thread</td><td>Execution unit inside a process</td></tr>
+<tr><td>Concurrency</td><td>Multiple tasks making overlapping progress</td></tr>
+<tr><td>Parallelism</td><td>Simultaneous execution</td></tr>
+<tr><td>CPU-bound</td><td>Limited by computation</td></tr>
+<tr><td>I/O-bound</td><td>Limited primarily by waiting</td></tr>
+<tr><td>GIL</td><td>Conventional CPython interpreter execution lock</td></tr>
+<tr><td>Thread pool</td><td>Reusable collection of worker threads</td></tr>
+<tr><td>Process pool</td><td>Reusable collection of worker processes</td></tr>
+<tr><td>Future</td><td>Eventual operation result</td></tr>
+<tr><td>Race condition</td><td>Unsafe execution-order dependency</td></tr>
+<tr><td>Critical section</td><td>Shared operation requiring protection</td></tr>
+<tr><td>Lock</td><td>Exclusive resource access</td></tr>
+<tr><td>RLock</td><td>Reentrant lock</td></tr>
+<tr><td>Semaphore</td><td>Controlled concurrent capacity</td></tr>
+<tr><td>Event</td><td>Signal between execution units</td></tr>
+<tr><td>Condition</td><td>Wait for a shared-state condition</td></tr>
+<tr><td>Barrier</td><td>Synchronization point</td></tr>
+<tr><td>Deadlock</td><td>Tasks indefinitely waiting on resources</td></tr>
+<tr><td>Livelock</td><td>Activity without useful progress</td></tr>
+<tr><td>Starvation</td><td>Persistent lack of resources</td></tr>
+<tr><td>Context switching</td><td>Switch between execution units</td></tr>
+<tr><td>Asyncio</td><td>Asynchronous concurrency framework</td></tr>
+<tr><td>Event loop</td><td>Asynchronous task scheduler</td></tr>
+<tr><td>Coroutine</td><td>Suspendable execution</td></tr>
+<tr><td>Task</td><td>Scheduled coroutine</td></tr>
+<tr><td><code>await</code></td><td>Wait for an awaitable</td></tr>
+<tr><td><code>gather()</code></td><td>Concurrent execution with ordered results</td></tr>
+<tr><td><code>as_completed()</code></td><td>Results in completion order</td></tr>
+<tr><td><code>wait()</code></td><td>Control completion conditions</td></tr>
+<tr><td><code>TaskGroup</code></td><td>Structured concurrency</td></tr>
+<tr><td><code>to_thread()</code></td><td>Offload synchronous function to thread</td></tr>
+<tr><td><code>run_in_executor()</code></td><td>Delegate execution to an executor</td></tr>
+<tr><td>Cancellation</td><td>Request controlled termination</td></tr>
+<tr><td>Timeout</td><td>Bound waiting duration</td></tr>
+<tr><td>Backpressure</td><td>Prevent workload overload</td></tr>
+<tr><td>Producer</td><td>Creates jobs</td></tr>
+<tr><td>Consumer</td><td>Executes jobs</td></tr>
+<tr><td>Bounded queue</td><td>Limits waiting workload</td></tr>
+<tr><td>Connection pool</td><td>Reuses external connections</td></tr>
+<tr><td>Idempotency</td><td>Safe repeated logical execution</td></tr>
+<tr><td>Distributed queue</td><td>Coordinates work across servers</td></tr>
+<tr><td>Optimistic locking</td><td>Detect update conflicts</td></tr>
+<tr><td>Pessimistic locking</td><td>Prevent conflicting resource access</td></tr>
+<tr><td>Little's Law</td><td>Concurrency relates to throughput and duration</td></tr>
+<tr><td>Amdahl's Law</td><td>Sequential work limits parallel speedup</td></tr>
+</tbody></table></div>
+<h2 id="s21-100"><span class="sec-num">21.100</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead><tbody>
+<tr><td>Concurrency vs parallelism</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>CPU-bound vs I/O-bound</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>GIL</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Threading vs multiprocessing vs asyncio</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Event loop internal working</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Coroutines, tasks and futures</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td><code>asyncio.gather()</code></td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td><code>asyncio.TaskGroup</code></td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td><code>asyncio.as_completed()</code></td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Blocking vs non-blocking operations</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td><code>asyncio.to_thread()</code></td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Semaphores and rate limiting</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Race conditions</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Task cancellation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Producer-consumer architecture</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Bounded queues and backpressure</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Concurrent LLM processing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>FastAPI concurrency</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Async SQLAlchemy</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Distributed workers</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>ThreadPoolExecutor</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>ProcessPoolExecutor</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Deadlocks</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Connection pooling</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Idempotency</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Redis Streams consumer groups</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Multiprocessing shared memory</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Optimistic and pessimistic locking</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Little's Law</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>Amdahl's Law</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<p>The code examples are educational and have not been independently executed here. Performance estimates are illustrative, and external integrations require actual SDK configuration and production safeguards.</p>
+<h2 id="s21-101"><span class="sec-num">21.101</span> The most important takeaway</h2>
+<p>Memorize this decision-making framework:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Is the operation I/O-bound?
+        │
+        ├── Async library available?
+        │       ├── Yes → Asyncio
+        │       └── No  → Thread Pool
+        │
+        └── CPU-intensive?
+                ├── Pure Python → Process Pool
+                └── Native numerical work → Optimized Runtime
+
+
+Does the task need restart recovery?
+        │
+        └── Yes → Durable Queue + Workers
+
+
+Are there too many pending tasks?
+        │
+        └── Yes → Bounded Queue + Backpressure
+
+
+Are external APIs being overloaded?
+        │
+        └── Yes → Rate Limiter + Semaphore
+
+
+Is shared state being modified?
+        │
+        └── Yes → Synchronization / Transactions</code></pre>
+</figure>
+<p><strong>A strong AI Engineer should know not only how to execute multiple tasks concurrently, but also how to control, monitor, cancel, recover and safely scale those tasks.</strong></p>

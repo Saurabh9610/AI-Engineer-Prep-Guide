@@ -1,0 +1,311 @@
+[
+ {
+  "term": "Local LLM",
+  "aliases": [],
+  "def": "A local LLM is a large language model that executes on hardware controlled by the user or organization rather than relying on an external model inference API.",
+  "ref": "s17-1",
+  "cs": false
+ },
+ {
+  "term": "Open-weight model",
+  "aliases": [],
+  "def": "An open-weight model makes its trained model parameters available for downloading and running under an applicable license.",
+  "ref": "s17-3",
+  "cs": false
+ },
+ {
+  "term": "Model weights",
+  "aliases": [],
+  "def": "Model weights are learned numerical parameters that determine how information flows through a neural network.",
+  "ref": "s17-6",
+  "cs": false
+ },
+ {
+  "term": "Base model",
+  "aliases": [],
+  "def": "Base model: Model primarily trained for text continuation.",
+  "ref": "s17-7",
+  "cs": false
+ },
+ {
+  "term": "Instruct model",
+  "aliases": [],
+  "def": "Instruct model: Model adapted to follow instructions.",
+  "ref": "s17-94",
+  "cs": false
+ },
+ {
+  "term": "Dense model",
+  "aliases": [],
+  "def": "Dense model: Most parameters participate in token computation.",
+  "ref": "s17-94",
+  "cs": false
+ },
+ {
+  "term": "MoE",
+  "aliases": [],
+  "def": "MoE: Mixture of Experts.",
+  "ref": "s17-8",
+  "cs": false
+ },
+ {
+  "term": "FP32",
+  "aliases": [],
+  "def": "FP32 stands for 32-bit floating-point precision.",
+  "ref": "s17-10",
+  "cs": true
+ },
+ {
+  "term": "FP16",
+  "aliases": [],
+  "def": "FP16: 16-bit floating-point representation.",
+  "ref": "s17-11",
+  "cs": true
+ },
+ {
+  "term": "BF16",
+  "aliases": [],
+  "def": "BF16: 16-bit format with wider exponent range than FP16.",
+  "ref": "s17-11",
+  "cs": true
+ },
+ {
+  "term": "INT8",
+  "aliases": [],
+  "def": "INT8: 8-bit integer representation.",
+  "ref": "s17-14",
+  "cs": true
+ },
+ {
+  "term": "INT4",
+  "aliases": [],
+  "def": "INT4: 4-bit integer representation.",
+  "ref": "s17-94",
+  "cs": true
+ },
+ {
+  "term": "Quantization",
+  "aliases": [],
+  "def": "Quantization is the process of representing numerical values using fewer bits.",
+  "ref": "s17-12",
+  "cs": false
+ },
+ {
+  "term": "Post-Training Quantization",
+  "aliases": [
+   "PTQ"
+  ],
+  "def": "PTQ applies quantization after model training.",
+  "ref": "s17-17",
+  "cs": false
+ },
+ {
+  "term": "Quantization-Aware Training",
+  "aliases": [
+   "QAT"
+  ],
+  "def": "QAT incorporates simulated quantization effects during training or fine-tuning.",
+  "ref": "s17-18",
+  "cs": false
+ },
+ {
+  "term": "GPTQ",
+  "aliases": [],
+  "def": "GPTQ is a post-training quantization method designed for large generative transformers.",
+  "ref": "s17-19",
+  "cs": true
+ },
+ {
+  "term": "AWQ",
+  "aliases": [],
+  "def": "AWQ stands for Activation-Aware Weight Quantization.",
+  "ref": "s17-20",
+  "cs": true
+ },
+ {
+  "term": "NF4",
+  "aliases": [],
+  "def": "NF4: Four-bit NormalFloat representation.",
+  "ref": "s17-21",
+  "cs": true
+ },
+ {
+  "term": "GGUF",
+  "aliases": [],
+  "def": "GGUF stands for GGML Universal File Format.",
+  "ref": "s17-24",
+  "cs": true
+ },
+ {
+  "term": "GGML",
+  "aliases": [],
+  "def": "GGML: Tensor computation library.",
+  "ref": "s17-25",
+  "cs": true
+ },
+ {
+  "term": "Safetensors",
+  "aliases": [],
+  "def": "Safetensors is a format for storing numerical tensors safely and efficiently.",
+  "ref": "s17-23",
+  "cs": false
+ },
+ {
+  "term": "Q4_K_M",
+  "aliases": [],
+  "def": "Q4_K_M: Mixed 4-bit-class GGUF quantization configuration.",
+  "ref": "s17-27",
+  "cs": false
+ },
+ {
+  "term": "llama.cpp",
+  "aliases": [],
+  "def": "llama.cpp is a C/C++ inference runtime designed to execute supported language models efficiently across different hardware platforms.",
+  "ref": "s17-31",
+  "cs": false
+ },
+ {
+  "term": "Ollama",
+  "aliases": [],
+  "def": "Ollama provides a convenient interface for downloading, managing and running supported AI models locally.",
+  "ref": "s17-32",
+  "cs": false
+ },
+ {
+  "term": "RAM",
+  "aliases": [],
+  "def": "RAM: System working memory.",
+  "ref": "s17-36",
+  "cs": true
+ },
+ {
+  "term": "VRAM",
+  "aliases": [],
+  "def": "VRAM: GPU working memory.",
+  "ref": "s17-36",
+  "cs": true
+ },
+ {
+  "term": "CUDA",
+  "aliases": [],
+  "def": "CUDA is NVIDIA's parallel computing platform and programming model.",
+  "ref": "s17-38",
+  "cs": true
+ },
+ {
+  "term": "Metal",
+  "aliases": [],
+  "def": "Metal: Apple graphics and compute technology.",
+  "ref": "s17-94",
+  "cs": false
+ },
+ {
+  "term": "GPU offloading",
+  "aliases": [],
+  "def": "GPU offloading transfers selected model layers or computations to the GPU.",
+  "ref": "s17-39",
+  "cs": false
+ },
+ {
+  "term": "Unified memory",
+  "aliases": [],
+  "def": "Unified memory allows supported processors, such as CPU and GPU components in Apple silicon, to access a shared physical memory pool.",
+  "ref": "s17-37",
+  "cs": false
+ },
+ {
+  "term": "KV cache",
+  "aliases": [],
+  "def": "KV cache: Stored attention keys and values.",
+  "ref": "s17-22",
+  "cs": false
+ },
+ {
+  "term": "mmap",
+  "aliases": [],
+  "def": "mmap: File-backed virtual memory mapping.",
+  "ref": "s17-44",
+  "cs": false
+ },
+ {
+  "term": "Swap",
+  "aliases": [],
+  "def": "Swap: Disk-backed memory management mechanism.",
+  "ref": "s17-94",
+  "cs": false
+ },
+ {
+  "term": "Out of Memory",
+  "aliases": [
+   "OOM"
+  ],
+  "def": "OOM stands for Out of Memory.",
+  "ref": "s17-46",
+  "cs": false
+ },
+ {
+  "term": "Chat template",
+  "aliases": [],
+  "def": "A chat template converts structured conversation messages into the model-specific input sequence expected by the model.",
+  "ref": "s17-57",
+  "cs": false
+ },
+ {
+  "term": "Prefill",
+  "aliases": [],
+  "def": "Prefill: Process initial prompt.",
+  "ref": "s17-94",
+  "cs": false
+ },
+ {
+  "term": "Decode",
+  "aliases": [],
+  "def": "Decode: Generate output tokens.",
+  "ref": "s17-94",
+  "cs": false
+ },
+ {
+  "term": "Local RAG",
+  "aliases": [],
+  "def": "Local RAG: Retrieval and generation using local resources.",
+  "ref": "s17-75",
+  "cs": false
+ },
+ {
+  "term": "FAISS",
+  "aliases": [],
+  "def": "FAISS: Vector similarity search library.",
+  "ref": "s17-78",
+  "cs": true
+ },
+ {
+  "term": "Sidecar",
+  "aliases": [],
+  "def": "A sidecar is a separate executable distributed alongside an application to perform a specialized responsibility.",
+  "ref": "s17-82",
+  "cs": false
+ },
+ {
+  "term": "Inter-Process Communication",
+  "aliases": [
+   "IPC"
+  ],
+  "def": "IPC stands for Inter-Process Communication.",
+  "ref": "s17-83",
+  "cs": false
+ },
+ {
+  "term": "SHA-256",
+  "aliases": [],
+  "def": "SHA-256: Cryptographic hash algorithm.",
+  "ref": "s17-66",
+  "cs": false
+ },
+ {
+  "term": "Perplexity",
+  "aliases": [],
+  "def": "Perplexity: Token prediction evaluation metric.",
+  "ref": "s17-94",
+  "cs": false
+ }
+]

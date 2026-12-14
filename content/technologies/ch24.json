@@ -1,0 +1,47 @@
+[
+ {
+  "name": "Pydantic",
+  "desc": "Data validation library based on Python type hints.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Pandera",
+  "desc": "Schema validation library for Pandas DataFrames.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Great Expectations",
+  "desc": "Data quality testing and validation framework.",
+  "cat": "Data quality"
+ },
+ {
+  "name": "scikit-learn",
+  "desc": "Machine learning library with preprocessing, imputation and encoding tools.",
+  "cat": "Python library"
+ },
+ {
+  "name": "RapidFuzz",
+  "desc": "Fast fuzzy string matching library.",
+  "cat": "Python library"
+ },
+ {
+  "name": "jellyfish",
+  "desc": "Library for approximate and phonetic string matching, including Soundex.",
+  "cat": "Python library"
+ },
+ {
+  "name": "Pandas",
+  "desc": "Python library for structured data manipulation and analysis.",
+  "cat": "Python library"
+ },
+ {
+  "name": "NumPy",
+  "desc": "Python library for N-dimensional arrays and numerical computing.",
+  "cat": "Python library"
+ },
+ {
+  "name": "hashlib",
+  "desc": "Standard-library module for cryptographic hashes such as SHA-256.",
+  "cat": "Python standard library"
+ }
+]

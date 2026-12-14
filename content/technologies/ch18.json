@@ -1,0 +1,47 @@
+[
+ {
+  "name": "CPython",
+  "desc": "Reference implementation of Python, written in C.",
+  "cat": "Runtime"
+ },
+ {
+  "name": "tracemalloc",
+  "desc": "Standard-library module that traces Python memory allocations.",
+  "cat": "Profiling"
+ },
+ {
+  "name": "collections",
+  "desc": "Standard-library module with Counter, defaultdict, deque and related containers.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "decimal",
+  "desc": "Standard-library module for exact decimal arithmetic.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "dis",
+  "desc": "Standard-library module that disassembles Python bytecode.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "hashlib",
+  "desc": "Standard-library module for cryptographic hashes such as SHA-256.",
+  "cat": "Python standard library"
+ },
+ {
+  "name": "Django",
+  "desc": "Python web framework.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "FastAPI",
+  "desc": "Python web framework for building APIs.",
+  "cat": "Web framework"
+ },
+ {
+  "name": "Redis",
+  "desc": "In-memory data store.",
+  "cat": "Database"
+ }
+]

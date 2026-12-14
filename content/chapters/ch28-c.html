@@ -1,0 +1,829 @@
+<h2 id="s28-79"><span class="sec-num">28.79</span> Isolation levels</h2>
+<p>PostgreSQL provides the following isolation behavior.</p>
+<div class="tbl"><table><thead><tr><th>Isolation level</th><th>Dirty reads</th><th>Non-repeatable reads</th><th>Phantom reads</th></tr></thead>
+<tbody>
+<tr><td>Read Uncommitted</td><td>Prevented in PostgreSQL</td><td>Possible</td><td>Possible</td></tr>
+<tr><td>Read Committed</td><td>Prevented</td><td>Possible</td><td>Possible</td></tr>
+<tr><td>Repeatable Read</td><td>Prevented</td><td>Prevented</td><td>Prevented in PostgreSQL</td></tr>
+<tr><td>Serializable</td><td>Prevented</td><td>Prevented</td><td>Prevented</td></tr>
+</tbody></table></div>
+<p>PostgreSQL treats Read Uncommitted as Read Committed. Read Committed is the default isolation level. Repeatable Read and Serializable may require applications to retry transactions following serialization failures. <a class="src" href="https://www.postgresql.org/docs/18/sql-set-transaction.html?utm_source=chatgpt.com" target="_blank" rel="noopener">PostgreSQL</a></p>
+<h3>Interview distinction</h3>
+<p>Repeatable Read can still permit certain serialization anomalies, such as write skew.</p>
+<p>Serializable provides stronger guarantees by ensuring successfully committed transactions are consistent with some serial execution order.</p>
+<h2 id="s28-80"><span class="sec-num">28.80</span> What is MVCC?</h2>
+<p>MVCC stands for <strong>Multi-Version Concurrency Control</strong>.</p>
+<p>Instead of requiring every transaction to overwrite and expose the same physical row version immediately, PostgreSQL maintains row versions and determines which versions are visible to each transaction or statement snapshot.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Original Row Version
+         ↓
+Transaction Updates Row
+         ↓
+New Row Version Created
+         ↓
+Other Transactions See Versions
+According to Visibility Rules</code></pre>
+</figure>
+<h3>Advantages</h3>
+<p>MVCC allows many reads and writes to proceed concurrently with reduced blocking between readers and writers.</p>
+<p>It does not eliminate locks or all concurrency conflicts.</p>
+<h2 id="s28-81"><span class="sec-num">28.81</span> What is VACUUM?</h2>
+<p>Because PostgreSQL maintains row versions, updates and deletions can leave obsolete tuples behind.</p>
+<p>VACUUM helps reclaim reusable space and maintain transaction-ID-related safety.</p>
+<pre class="code" data-lang="sql"><code>VACUUM documents;</code></pre>
+<p>Update planner statistics:</p>
+<pre class="code" data-lang="sql"><code>ANALYZE documents;</code></pre>
+<p>Combined:</p>
+<pre class="code" data-lang="sql"><code>VACUUM ANALYZE documents;</code></pre>
+<div class="tbl"><table><thead><tr><th>VACUUM</th><th>ANALYZE</th></tr></thead>
+<tbody>
+<tr><td>Handles obsolete tuple storage and related maintenance</td><td>Updates statistics used by the planner</td></tr>
+<tr><td>Supports storage reuse</td><td>Supports better query planning</td></tr>
+</tbody></table></div>
+<p>Autovacuum ordinarily performs these maintenance operations automatically according to configured thresholds.</p>
+<p>Ordinary VACUUM does not generally return all freed space to the operating system.</p>
+
+<div class="ch-part" id="c28-po"><span class="ch-part-label">Part O</span> Database Locks and Deadlocks</div>
+
+<h2 id="s28-82"><span class="sec-num">28.82</span> What is a database lock?</h2>
+<p>Locks coordinate concurrent access to shared database resources.</p>
+<p>Examples include row locks, table locks and advisory locks.</p>
+<pre class="code" data-lang="sql"><code>BEGIN;
+
+SELECT available_tokens
+FROM organizations
+WHERE id = 101
+FOR UPDATE;</code></pre>
+<p>This locks the selected row against conflicting modifications until the transaction completes.</p>
+<h2 id="s28-83"><span class="sec-num">28.83</span> Solve concurrent token deduction</h2>
+<p>This is a particularly useful example from LLM billing and quota-management requirements.</p>
+<p>Instead of:</p>
+<figure class="fig">
+<ol class="flow"><li>Read available tokens</li><li>Check balance in Python</li><li>Update balance</li></ol>
+</figure>
+<p>Use a conditional atomic update:</p>
+<pre class="code" data-lang="sql"><code>UPDATE organizations
+
+SET available_tokens =
+    available_tokens - 700
+
+WHERE id = 101
+
+AND available_tokens &gt;= 700
+
+RETURNING available_tokens;</code></pre>
+<p>If no row is returned, the deduction was not performed.</p>
+<p>This helps prevent two concurrent requests from independently spending the same available balance.</p>
+<p>For a complete quota system, validate positive deduction amounts and coordinate quota deductions with a usage ledger and idempotent request identity.</p>
+<h2 id="s28-84"><span class="sec-num">28.84</span> Optimistic vs pessimistic locking</h2>
+<h3>Pessimistic locking</h3>
+<p>Lock the record before modifying it.</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM contracts
+WHERE id = 101
+FOR UPDATE;</code></pre>
+<h3>Optimistic locking</h3>
+<p>Use a version to detect concurrent modifications.</p>
+<pre class="code" data-lang="sql"><code>UPDATE contracts
+
+SET
+    status = 'approved',
+    version = version + 1
+
+WHERE id = 101
+AND version = 5;</code></pre>
+<p>If no row is updated, another operation may have modified the record.</p>
+<div class="tbl"><table><thead><tr><th>Pessimistic locking</th><th>Optimistic locking</th></tr></thead>
+<tbody>
+<tr><td>Acquires locks before relevant modification</td><td>Detects conflicting modification</td></tr>
+<tr><td>May block other transactions</td><td>Usually requires conflict handling</td></tr>
+<tr><td>Suitable for some high-contention operations</td><td>Suitable when conflicts are relatively uncommon</td></tr>
+<tr><td>Example: Quota deduction</td><td>Example: Contract metadata editing</td></tr>
+</tbody></table></div>
+<h2 id="s28-85"><span class="sec-num">28.85</span> What is a deadlock?</h2>
+<p>A deadlock occurs when transactions wait for resources held by each other.</p>
+<pre class="code" data-lang="text"><code>Transaction A
+Locks Account 1
+Waits for Account 2
+
+Transaction B
+Locks Account 2
+Waits for Account 1</code></pre>
+<p>Neither transaction can proceed normally.</p>
+<p>PostgreSQL detects database deadlocks and aborts one participating transaction to allow progress.</p>
+<h3>How to prevent deadlocks</h3>
+<p>Acquire related locks in a consistent order, keep transactions short, avoid unnecessary network calls while holding locks and implement appropriate transaction retries.</p>
+
+<div class="ch-part" id="c28-pp"><span class="ch-part-label">Part P</span> Views, Materialized Views and Database Automation</div>
+
+<h2 id="s28-86"><span class="sec-num">28.86</span> What is a view?</h2>
+<p>A view is a named query that applications can access like a table.</p>
+<pre class="code" data-lang="sql"><code>CREATE VIEW employee_summary AS
+
+SELECT
+    department,
+    COUNT(*) AS employee_count,
+    AVG(salary) AS average_salary
+
+FROM employees
+
+GROUP BY department;</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM employee_summary;</code></pre>
+<p>Views can simplify reporting queries and provide controlled data representations.</p>
+<h2 id="s28-87"><span class="sec-num">28.87</span> What is a materialized view?</h2>
+<p>A materialized view stores the results of its defining query.</p>
+<pre class="code" data-lang="sql"><code>CREATE MATERIALIZED VIEW daily_llm_usage AS
+
+SELECT
+    DATE_TRUNC(
+        'day',
+        created_at
+    ) AS day,
+
+    module,
+
+    SUM(input_tokens) AS input_tokens,
+
+    SUM(output_tokens) AS output_tokens
+
+FROM llm_usage
+
+GROUP BY 1, 2;</code></pre>
+<p>Refresh:</p>
+<pre class="code" data-lang="sql"><code>REFRESH MATERIALIZED VIEW daily_llm_usage;</code></pre>
+<div class="tbl"><table><thead><tr><th>View</th><th>Materialized view</th></tr></thead>
+<tbody>
+<tr><td>Stores query definition</td><td>Stores query results</td></tr>
+<tr><td>Reflects source according to query execution visibility</td><td>Can become stale</td></tr>
+<tr><td>May repeat expensive calculations</td><td>Can accelerate repeated analytical queries</td></tr>
+<tr><td>No explicit result refresh normally required</td><td>Requires refresh</td></tr>
+</tbody></table></div>
+<p>For a super-admin token-usage dashboard, materialized views or maintained summary tables could reduce repeated aggregation costs.</p>
+<h2 id="s28-88"><span class="sec-num">28.88</span> What is a trigger?</h2>
+<p>A trigger executes associated database logic when defined database events occur.</p>
+<p>Example:</p>
+<pre class="code" data-lang="sql"><code>CREATE FUNCTION update_modified_timestamp()
+
+RETURNS TRIGGER AS $$
+
+BEGIN
+
+    NEW.updated_at = CURRENT_TIMESTAMP;
+
+    RETURN NEW;
+
+END;
+
+$$ LANGUAGE plpgsql;</code></pre>
+<p>Create trigger:</p>
+<pre class="code" data-lang="sql"><code>CREATE TRIGGER set_updated_at
+
+BEFORE UPDATE ON contracts
+
+FOR EACH ROW
+
+EXECUTE FUNCTION update_modified_timestamp();</code></pre>
+<p>Whenever a contract row is updated, the trigger also updates its timestamp.</p>
+<p>Other applications include audit history, change tracking and selected integrity operations.</p>
+<p>Avoid putting complicated external API calls or expensive AI processing inside database triggers.</p>
+<h2 id="s28-89"><span class="sec-num">28.89</span> Stored procedures vs functions</h2>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Procedure</th></tr></thead>
+<tbody>
+<tr><td>Returns a declared result, which may be void</td><td>Invoked as a procedure with CALL</td></tr>
+<tr><td>Can be used in suitable SQL expressions</td><td>Not ordinarily invoked as an SQL expression</td></tr>
+<tr><td>Cannot independently commit or roll back its surrounding transaction</td><td>Can support transaction control in permitted execution contexts</td></tr>
+<tr><td>Suitable for reusable database calculations</td><td>Suitable for certain database-side workflows</td></tr>
+</tbody></table></div>
+<p>Example function:</p>
+<pre class="code" data-lang="sql"><code>CREATE FUNCTION calculate_profit(
+    revenue NUMERIC,
+    expenses NUMERIC
+)
+
+RETURNS NUMERIC
+
+LANGUAGE SQL
+
+IMMUTABLE
+
+AS $$
+
+    SELECT revenue - expenses;
+
+$$;</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="sql"><code>SELECT calculate_profit(100000, 70000);</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>30000</code></pre>
+
+<div class="ch-part" id="c28-pq"><span class="ch-part-label">Part Q</span> PostgreSQL JSONB and AI Applications</div>
+
+<h2 id="s28-90"><span class="sec-num">28.90</span> JSON vs JSONB</h2>
+<p>PostgreSQL supports both JSON and JSONB.</p>
+<div class="tbl"><table><thead><tr><th>JSON</th><th>JSONB</th></tr></thead>
+<tbody>
+<tr><td>Stores JSON input as text</td><td>Stores a decomposed binary representation</td></tr>
+<tr><td>Preserves input formatting more closely</td><td>Does not preserve insignificant whitespace or object-key ordering</td></tr>
+<tr><td>Processing generally requires reparsing</td><td>Convenient for repeated structured querying</td></tr>
+<tr><td>Suitable for preserving original representation</td><td>Supports powerful querying and indexing</td></tr>
+</tbody></table></div>
+<p>For structured LLM outputs, JSONB is often appropriate when the application needs to query individual extracted fields.</p>
+<h2 id="s28-91"><span class="sec-num">28.91</span> Store structured LLM output</h2>
+<pre class="code" data-lang="sql"><code>CREATE TABLE judgment_analysis (
+
+    document_id UUID PRIMARY KEY,
+
+    metadata JSONB NOT NULL
+
+);</code></pre>
+<p>Example metadata:</p>
+<pre class="code" data-lang="json"><code>{
+  "court": "Supreme Court",
+  "case_number": "CA 123/2025",
+  "judges": [
+    "Justice A",
+    "Justice B"
+  ],
+  "decision": "Appeal dismissed",
+  "year": 2025
+}</code></pre>
+<p>Extract a JSON field:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    metadata -&gt; 'judges'
+FROM judgment_analysis;</code></pre>
+<p>Extract a field as text:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    metadata -&gt;&gt; 'court'
+FROM judgment_analysis;</code></pre>
+<div class="tbl"><table><thead><tr><th>Operator</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td><code>-&gt;</code></td><td>JSON or JSONB value</td></tr>
+<tr><td><code>-&gt;&gt;</code></td><td>Text value</td></tr>
+<tr><td><code>@&gt;</code></td><td>JSONB containment check</td></tr>
+<tr><td><code>?</code></td><td>Key or top-level string-element existence</td></tr>
+</tbody></table></div>
+<p>Query records:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM judgment_analysis
+WHERE metadata @&gt; '{"year": 2025}';</code></pre>
+<h2 id="s28-92"><span class="sec-num">28.92</span> GIN index for JSONB</h2>
+<pre class="code" data-lang="sql"><code>CREATE INDEX idx_judgment_metadata
+ON judgment_analysis
+USING GIN (metadata);</code></pre>
+<p>This can accelerate supported JSONB containment and existence queries. <a class="src" href="https://www.postgresql.org/docs/16/datatype-json.html?utm_source=chatgpt.com" target="_blank" rel="noopener">PostgreSQL</a></p>
+<h3>Should everything be stored inside JSONB?</h3>
+<p>No.</p>
+<p>For stable fields frequently used in joins, constraints and filtering, ordinary typed columns may be more appropriate.</p>
+<p>For a judicial data pipeline, a hybrid schema could be:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>judgments
+│
+├── document_id       UUID
+├── court_id          UUID
+├── case_number       TEXT
+├── judgment_date    DATE
+├── source_url       TEXT
+├── extracted_data   JSONB
+└── created_at       TIMESTAMPTZ</code></pre>
+</figure>
+<p>This combines relational integrity with flexible structured extraction data.</p>
+
+<div class="ch-part" id="c28-pr"><span class="ch-part-label">Part R</span> Python Database Integration</div>
+
+<h2 id="s28-93"><span class="sec-num">28.93</span> Connect Python to PostgreSQL</h2>
+<p>Install Psycopg:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install "psycopg[binary]"</code></pre>
+<pre class="code" data-lang="python"><code>import os
+import psycopg
+
+with psycopg.connect(
+    os.environ["DATABASE_URL"]
+) as connection:
+
+    with connection.cursor() as cursor:
+
+        cursor.execute(
+            "SELECT employee_id, name FROM employees"
+        )
+
+        rows = cursor.fetchall()
+
+        print(rows)</code></pre>
+<p>Use environment variables or an appropriate secret management service for database credentials.</p>
+<h2 id="s28-94"><span class="sec-num">28.94</span> Parameterized queries</h2>
+<p>Incorrect:</p>
+<pre class="code" data-lang="python"><code>query = f"""
+SELECT *
+FROM employees
+WHERE name = '{name}'
+"""
+
+cursor.execute(query)</code></pre>
+<p>Correct:</p>
+<pre class="code" data-lang="python"><code>cursor.execute(
+
+    """
+    SELECT *
+    FROM employees
+    WHERE name = %s
+    """,
+
+    (name,)
+)</code></pre>
+<p>Parameterized queries separate SQL instructions from supplied data.</p>
+<p>This helps prevent SQL injection.</p>
+<h2 id="s28-95"><span class="sec-num">28.95</span> What is an ORM?</h2>
+<p>ORM stands for <strong>Object-Relational Mapping</strong>.</p>
+<p>It allows applications to represent database records using programming-language objects.</p>
+<figure class="fig">
+<ol class="flow"><li>Python Class</li><li>ORM</li><li>SQL Query</li><li>Database Table</li></ol>
+</figure>
+<p>Examples include Django ORM and SQLAlchemy ORM.</p>
+<h3>Django model</h3>
+<pre class="code" data-lang="python"><code>from django.db import models
+
+
+class Employee(models.Model):
+
+    name = models.CharField(
+        max_length=100
+    )
+
+    department = models.CharField(
+        max_length=100
+    )
+
+    salary = models.DecimalField(
+        max_digits=12,
+        decimal_places=2
+    )</code></pre>
+<p>Retrieve employees:</p>
+<pre class="code" data-lang="python"><code>employees = Employee.objects.filter(
+    salary__gt=50000
+)</code></pre>
+<p>Equivalent SQL conceptually:</p>
+<pre class="code" data-lang="sql"><code>SELECT *
+FROM employee
+WHERE salary &gt; 50000;</code></pre>
+<h2 id="s28-96"><span class="sec-num">28.96</span> Important Django ORM methods</h2>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>all()</code></td><td>Retrieve queryset representing all records</td></tr>
+<tr><td><code>filter()</code></td><td>Retrieve matching records</td></tr>
+<tr><td><code>exclude()</code></td><td>Exclude matching records</td></tr>
+<tr><td><code>get()</code></td><td>Retrieve exactly one matching object</td></tr>
+<tr><td><code>first()</code></td><td>Retrieve first result or None</td></tr>
+<tr><td><code>create()</code></td><td>Create and persist an object</td></tr>
+<tr><td><code>update()</code></td><td>Update matching rows</td></tr>
+<tr><td><code>delete()</code></td><td>Delete matching objects</td></tr>
+<tr><td><code>values()</code></td><td>Retrieve selected dictionary-style fields</td></tr>
+<tr><td><code>values_list()</code></td><td>Retrieve tuple or scalar-style fields</td></tr>
+<tr><td><code>exists()</code></td><td>Check existence</td></tr>
+<tr><td><code>count()</code></td><td>Count queryset results</td></tr>
+<tr><td><code>aggregate()</code></td><td>Calculate aggregate results</td></tr>
+<tr><td><code>annotate()</code></td><td>Add calculated values to queryset results</td></tr>
+<tr><td><code>bulk_create()</code></td><td>Insert multiple objects efficiently</td></tr>
+</tbody></table></div>
+<h2 id="s28-97"><span class="sec-num">28.97</span> <code>aggregate()</code> vs <code>annotate()</code></h2>
+<h3>Aggregate</h3>
+<p>Returns a summarized result.</p>
+<pre class="code" data-lang="python"><code>from django.db.models import Avg
+
+result = Employee.objects.aggregate(
+    average_salary=Avg("salary")
+)</code></pre>
+<p>Result:</p>
+<pre class="code" data-lang="python"><code>{
+    "average_salary": ...
+}</code></pre>
+<h3>Annotate</h3>
+<p>Adds calculated values to individual results or groups.</p>
+<pre class="code" data-lang="python"><code>from django.db.models import Count, Avg
+
+result = (
+
+    Employee.objects
+
+    .values("department")
+
+    .annotate(
+        employee_count=Count("id"),
+        average_salary=Avg("salary")
+    )
+)</code></pre>
+<p>This generates department-level summaries.</p>
+<p>It is conceptually equivalent to SQL <code>GROUP BY</code>.</p>
+<h2 id="s28-98"><span class="sec-num">28.98</span> What is the N+1 query problem?</h2>
+<p>Suppose you retrieve 100 contracts, each associated with an owner.</p>
+<pre class="code" data-lang="python"><code>contracts = Contract.objects.all()
+
+for contract in contracts:
+
+    print(contract.owner.name)</code></pre>
+<p>This may execute:</p>
+<pre class="code" data-lang="text"><code>1 query to retrieve contracts
+
+100 additional queries to retrieve owners
+
+Total: 101 queries</code></pre>
+<p>This is called the <strong>N+1 query problem</strong>.</p>
+<h3>Solution: select_related</h3>
+<pre class="code" data-lang="python"><code>contracts = Contract.objects.select_related(
+    "owner"
+)
+
+for contract in contracts:
+
+    print(contract.owner.name)</code></pre>
+<p>This can retrieve the contracts and related owners using one joined query.</p>
+<h2 id="s28-99"><span class="sec-num">28.99</span> select_related vs prefetch_related</h2>
+<p>This is an extremely important Django interview question.</p>
+<div class="tbl"><table><thead><tr><th>select_related</th><th>prefetch_related</th></tr></thead>
+<tbody>
+<tr><td>Uses SQL joins</td><td>Uses additional queries and combines results</td></tr>
+<tr><td>Suitable for foreign key and one-to-one relationships</td><td>Suitable for many-to-many and reverse relationships</td></tr>
+<tr><td>Retrieves related single-valued objects together</td><td>Retrieves related collections efficiently</td></tr>
+</tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>contracts = Contract.objects.select_related(
+    "owner"
+)</code></pre>
+<pre class="code" data-lang="python"><code>contracts = Contract.objects.prefetch_related(
+    "reviewers"
+)</code></pre>
+<p>Combined:</p>
+<pre class="code" data-lang="python"><code>contracts = (
+
+    Contract.objects
+
+    .select_related("owner")
+
+    .prefetch_related("reviewers")
+)</code></pre>
+<p>This could significantly improve contract details, history and matter-management API performance.</p>
+<h2 id="s28-100"><span class="sec-num">28.100</span> Django transactions</h2>
+<pre class="code" data-lang="python"><code>from django.db import transaction
+
+
+@transaction.atomic
+def activate_subscription(user, plan):
+
+    subscription = Subscription.objects.create(
+        user=user,
+        plan=plan
+    )
+
+    TokenAllocation.objects.create(
+        subscription=subscription,
+        tokens=plan.token_limit
+    )</code></pre>
+<p>If an exception causes the transaction to roll back, the related database changes are rolled back together.</p>
+<p>For sending external notifications after a successful database commit:</p>
+<pre class="code" data-lang="python"><code>transaction.on_commit(
+    lambda: enqueue_notification(
+        subscription.id
+    )
+)</code></pre>
+<p>For guaranteed recoverable event publication, consider the transactional outbox pattern discussed in <a class="xref" href="#ch25">Chapter 25</a>.</p>
+
+<div class="ch-part" id="c28-ps"><span class="ch-part-label">Part S</span> SQLAlchemy and Async Database Operations</div>
+
+<h2 id="s28-101"><span class="sec-num">28.101</span> What is SQLAlchemy?</h2>
+<p>SQLAlchemy is a Python SQL toolkit and ORM.</p>
+<p>It provides two important approaches:</p>
+<div class="tbl"><table><thead><tr><th>SQLAlchemy Core</th><th>SQLAlchemy ORM</th></tr></thead>
+<tbody>
+<tr><td>SQL expression construction</td><td>Object-oriented database mapping</td></tr>
+<tr><td>Explicit table and query operations</td><td>Models and relationships</td></tr>
+<tr><td>Fine-grained SQL control</td><td>Convenient application-level persistence</td></tr>
+</tbody></table></div>
+<h2 id="s28-102"><span class="sec-num">28.102</span> Asynchronous SQLAlchemy</h2>
+<p>Example using an asynchronous PostgreSQL driver:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install sqlalchemy asyncpg</code></pre>
+<pre class="code" data-lang="python"><code>import os
+
+from sqlalchemy.ext.asyncio import (
+    create_async_engine,
+    async_sessionmaker
+)
+
+engine = create_async_engine(
+
+    os.environ["ASYNC_DATABASE_URL"],
+
+    pool_pre_ping=True,
+
+    pool_size=10,
+
+    max_overflow=5
+)
+
+AsyncSessionLocal = async_sessionmaker(
+
+    engine,
+
+    expire_on_commit=False
+)</code></pre>
+<p>Example database URL format:</p>
+<pre class="code" data-lang="text"><code>postgresql+asyncpg://user:password@host/database</code></pre>
+<p>Retrieve data:</p>
+<pre class="code" data-lang="python"><code>from sqlalchemy import text
+
+
+async def get_documents():
+
+    async with AsyncSessionLocal() as session:
+
+        result = await session.execute(
+
+            text("""
+                SELECT id, name
+                FROM documents
+                LIMIT 100
+            """)
+
+        )
+
+        return result.mappings().all()</code></pre>
+<p>This allows database I/O to cooperate with the asyncio event loop.</p>
+<h2 id="s28-103"><span class="sec-num">28.103</span> What is MissingGreenlet?</h2>
+<p>This is particularly relevant because you previously encountered this error while working with asynchronous SQLAlchemy.</p>
+<p><code>MissingGreenlet</code> can occur when SQLAlchemy attempts asynchronous database I/O from a context that does not support the expected asynchronous execution mechanism.</p>
+<p>A common cause is implicit lazy loading.</p>
+<pre class="code" data-lang="python"><code>document = await session.get(
+    Document,
+    document_id
+)
+
+print(document.owner.name)</code></pre>
+<p>Accessing <code>document.owner</code> may unexpectedly require another database query.</p>
+<h3>Possible solution: eager loading</h3>
+<pre class="code" data-lang="python"><code>from sqlalchemy import select
+
+from sqlalchemy.orm import selectinload
+
+statement = (
+
+    select(Document)
+
+    .options(
+        selectinload(Document.owner)
+    )
+
+    .where(
+        Document.id == document_id
+    )
+)
+
+result = await session.execute(statement)
+
+document = result.scalar_one_or_none()</code></pre>
+<p>Other important considerations include avoiding expired-attribute access that triggers implicit I/O and keeping asynchronous session lifecycles properly scoped.</p>
+<h3>Interview-ready answer</h3>
+<blockquote class="sample"><p>In asynchronous SQLAlchemy applications, I avoid implicit database I/O through lazy-loaded relationships. I use explicit awaited queries, appropriate eager-loading strategies and independently scoped asynchronous sessions.</p></blockquote>
+<h2 id="s28-104"><span class="sec-num">28.104</span> What is connection pooling?</h2>
+<p>Establishing a database connection introduces overhead.</p>
+<p>A connection pool maintains reusable connections.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Incoming API Requests
+          ↓
+    Connection Pool
+    ├── Connection 1
+    ├── Connection 2
+    ├── Connection 3
+    └── Connection 4
+          ↓
+      PostgreSQL</code></pre>
+</figure>
+<p>Instead of opening a new database connection for every request, the application can borrow and return existing connections.</p>
+<h3>Important calculation</h3>
+<p>Suppose you deploy four FastAPI worker processes.</p>
+<p>Each process uses:</p>
+<pre class="code" data-lang="python"><code>pool_size = 10
+
+max_overflow = 5</code></pre>
+<p>The application could potentially open:</p>
+<tex-block>4 \times (10+5)=60</tex-block>
+<p>database connections under sufficient concurrent demand.</p>
+<p>If you deploy three such instances:</p>
+<tex-block>3 \times 60=180</tex-block>
+<p>You must consider the database's total connection capacity and connections used by other services.</p>
+<h2 id="s28-105"><span class="sec-num">28.105</span> What is PgBouncer?</h2>
+<p>PgBouncer is a connection pooler for PostgreSQL.</p>
+<figure class="fig">
+<ol class="flow"><li>Django / FastAPI / Workers</li><li>PgBouncer</li><li>PostgreSQL Connections</li></ol>
+</figure>
+<p>It can help manage large numbers of application-side connections and reduce backend connection overhead.</p>
+<p>Its pooling modes have different implications for session state, transactions and application compatibility.</p>
+<h2 id="s28-106"><span class="sec-num">28.106</span> Important async database rules</h2>
+<div class="tbl"><table><thead><tr><th>Practice</th><th>Reason</th></tr></thead>
+<tbody>
+<tr><td>Use one AsyncSession per independent concurrent task</td><td>Sessions contain mutable transaction state</td></tr>
+<tr><td>Close sessions after use</td><td>Release resources</td></tr>
+<tr><td>Avoid implicit lazy loading</td><td>Prevent unexpected asynchronous I/O</td></tr>
+<tr><td>Keep transactions short</td><td>Reduce contention</td></tr>
+<tr><td>Avoid holding database transactions during LLM calls</td><td>Prevent unnecessary connection and lock retention</td></tr>
+<tr><td>Configure connection pools carefully</td><td>Prevent database overload</td></tr>
+<tr><td>Use bounded concurrency</td><td>Protect database capacity</td></tr>
+</tbody></table></div>
+<p>For a document-analysis microservice, a good general design is:</p>
+<figure class="fig">
+<ol class="flow"><li>Read Required Session Data</li><li>Close or Release Database Transaction</li><li>Call Claude / Bedrock</li><li>Receive AI Result</li><li>Open Short Persistence Transaction</li><li>Save Response and Usage Metrics</li></ol>
+</figure>
+<p>An LLM request can take considerable time. It should not unnecessarily occupy a database transaction throughout model generation.</p>
+
+<div class="ch-part" id="c28-pt"><span class="ch-part-label">Part T</span> PostgreSQL Vector Database — pgvector</div>
+
+<h2 id="s28-107"><span class="sec-num">28.107</span> What is pgvector?</h2>
+<p>pgvector is an open-source PostgreSQL extension that provides vector storage and similarity-search functionality.</p>
+<p>It supports exact nearest-neighbor search and approximate indexing approaches including HNSW and IVFFlat. <a class="src" href="https://github.com/pgvector/pgvector?utm_source=chatgpt.com" target="_blank" rel="noopener">GitHub</a></p>
+<p>It is useful for:</p>
+<div class="tbl"><table><thead><tr><th>Application</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>RAG</td><td>Retrieve relevant document chunks</td></tr>
+<tr><td>Semantic search</td><td>Find conceptually similar judgments</td></tr>
+<tr><td>Recommendations</td><td>Find related products</td></tr>
+<tr><td>Agent memory</td><td>Retrieve relevant previous interactions</td></tr>
+<tr><td>Local AI applications</td><td>Store and search embeddings</td></tr>
+</tbody></table></div>
+<h2 id="s28-108"><span class="sec-num">28.108</span> Enable pgvector</h2>
+<p>Assuming the extension is installed and available on the PostgreSQL server:</p>
+<pre class="code" data-lang="sql"><code>CREATE EXTENSION IF NOT EXISTS vector;</code></pre>
+<p>Create a document chunk table:</p>
+<pre class="code" data-lang="sql"><code>CREATE TABLE document_chunks (
+
+    id BIGSERIAL PRIMARY KEY,
+
+    document_id UUID NOT NULL,
+
+    organization_id UUID NOT NULL,
+
+    content TEXT NOT NULL,
+
+    embedding VECTOR(768)
+
+);</code></pre>
+<p>Here, each embedding contains 768 dimensions.</p>
+<p>The dimension must match the selected embedding model.</p>
+<h2 id="s28-109"><span class="sec-num">28.109</span> Vector similarity operators</h2>
+<div class="tbl"><table><thead><tr><th>Operator</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>&lt;-&gt;</code></td><td>Euclidean or L2 distance</td></tr>
+<tr><td><code>&lt;=&gt;</code></td><td>Cosine distance</td></tr>
+<tr><td><code>&lt;#&gt;</code></td><td>Negative inner product</td></tr>
+</tbody></table></div>
+<p>For a simplified three-dimensional example:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    id,
+    content,
+
+    1 - (
+        embedding &lt;=&gt; '[0.1, 0.5, 0.8]'
+    ) AS similarity
+
+FROM example_chunks
+
+ORDER BY
+    embedding &lt;=&gt; '[0.1, 0.5, 0.8]'
+
+LIMIT 5;</code></pre>
+<p>This example assumes <code>example_chunks.embedding</code> has three dimensions.</p>
+<p>Cosine similarity can be calculated as one minus cosine distance.</p>
+<h2 id="s28-110"><span class="sec-num">28.110</span> HNSW index</h2>
+<pre class="code" data-lang="sql"><code>CREATE INDEX idx_chunk_embedding
+
+ON document_chunks
+
+USING hnsw (
+    embedding vector_cosine_ops
+);</code></pre>
+<p>HNSW stands for <strong>Hierarchical Navigable Small World</strong>.</p>
+<p>It builds a graph-based structure that supports approximate nearest-neighbor search.</p>
+<h2 id="s28-111"><span class="sec-num">28.111</span> IVFFlat index</h2>
+<pre class="code" data-lang="sql"><code>CREATE INDEX idx_chunk_embedding_ivf
+
+ON document_chunks
+
+USING ivfflat (
+    embedding vector_cosine_ops
+)
+
+WITH (lists = 100);</code></pre>
+<p>IVFFlat partitions vectors into lists and searches selected candidate lists.</p>
+<div class="tbl"><table><thead><tr><th>HNSW</th><th>IVFFlat</th></tr></thead>
+<tbody>
+<tr><td>Graph-based</td><td>Cluster/list-based</td></tr>
+<tr><td>Often strong query speed-recall trade-off</td><td>Can offer lower index-building resource requirements</td></tr>
+<tr><td>Can require substantial memory</td><td>Requires suitable data and index tuning</td></tr>
+</tbody></table></div>
+<p>These are approximate indexes, so retrieval accuracy and performance should be evaluated against representative queries. <a class="src" href="https://github.com/pgvector/pgvector?utm_source=chatgpt.com" target="_blank" rel="noopener">GitHub</a></p>
+<h2 id="s28-112"><span class="sec-num">28.112</span> Multi-tenant vector retrieval</h2>
+<p>Suppose a user asks:</p>
+<pre class="code" data-lang="text"><code>Compare the termination clauses in my uploaded contracts.</code></pre>
+<p>The vector search must respect document permissions.</p>
+<p>Conceptually:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    document_id,
+    content
+
+FROM document_chunks
+
+WHERE organization_id = :organization_id
+
+AND document_id = ANY(:authorized_document_ids)
+
+ORDER BY embedding &lt;=&gt; :query_embedding
+
+LIMIT 10;</code></pre>
+<p>The placeholders represent application-bound parameters.</p>
+<h3>Important security principle</h3>
+<p>Do not retrieve documents from every organization and rely on the LLM to ignore unauthorized information.</p>
+<p>Apply document-access restrictions before retrieved content is supplied to the LLM.</p>
+<p>This is particularly important for private spaces, contract management and document-analysis features.</p>
+<h2 id="s28-113"><span class="sec-num">28.113</span> pgvector vs FAISS vs OpenSearch</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>pgvector</th><th>FAISS</th><th>OpenSearch</th></tr></thead>
+<tbody>
+<tr><td>Primary purpose</td><td>Vector search in PostgreSQL</td><td>Vector similarity library</td><td>Distributed search platform</td></tr>
+<tr><td>Relational joins</td><td class="ok">Yes</td><td>Not built in</td><td>Different document-oriented capabilities</td></tr>
+<tr><td>Transaction management</td><td>PostgreSQL transactions</td><td>Application-managed</td><td>Search-oriented persistence</td></tr>
+<tr><td>Metadata filtering</td><td>SQL</td><td>Application or index-dependent</td><td>Supported search filters</td></tr>
+<tr><td>Full-text search</td><td>PostgreSQL capabilities</td><td>Not its primary purpose</td><td>Strong search capabilities</td></tr>
+<tr><td>Typical use</td><td>Existing PostgreSQL applications</td><td>Local or specialized vector search</td><td>Large search applications</td></tr>
+</tbody></table></div>
+<p>For a local offline LLM application, FAISS or SQLite-based local storage may be convenient depending on application requirements.</p>
+<p>For the web application, pgvector could be evaluated when vectors need to be closely integrated with relational permissions and metadata.</p>
+<p>For large judicial search workloads, OpenSearch may remain appropriate because of its search-oriented infrastructure.</p>
+
+<div class="ch-part" id="c28-pu"><span class="ch-part-label">Part U</span> AI-Powered Text-to-SQL</div>
+
+<h2 id="s28-114"><span class="sec-num">28.114</span> What is Text-to-SQL?</h2>
+<p>Text-to-SQL converts natural-language questions into SQL queries.</p>
+<p>User asks:</p>
+<pre class="code" data-lang="text"><code>Which region generated the highest revenue last month?</code></pre>
+<p>The AI generates an appropriate SQL query:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    region,
+    SUM(revenue) AS total_revenue
+
+FROM sales
+
+WHERE transaction_date &gt;= :start_date
+AND transaction_date &lt; :end_date
+
+GROUP BY region
+
+ORDER BY total_revenue DESC
+
+LIMIT 1;</code></pre>
+<p>The application executes the validated query and returns the result.</p>
+<h2 id="s28-115"><span class="sec-num">28.115</span> Text-to-SQL architecture</h2>
+<figure class="fig">
+<ol class="flow"><li>User Question</li><li>Authenticate User</li><li>Retrieve Authorized Database Schema</li><li>LLM Generates SQL</li><li>SQL Parser and Policy Validation</li><li>Read-Only Database Connection</li><li>Execute Bounded Query</li><li>Verified Query Results</li><li>LLM Generates Explanation</li><li>Dashboard / User Response</li></ol>
+</figure>
+<h2 id="s28-116"><span class="sec-num">28.116</span> Why is Text-to-SQL risky?</h2>
+<p>An LLM may generate:</p>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Invalid SQL</td><td>Incorrect column names</td></tr>
+<tr><td>Incorrect business logic</td><td>Average of averages</td></tr>
+<tr><td>Unauthorized query</td><td>Retrieve another organization's data</td></tr>
+<tr><td>Excessive query cost</td><td>Large Cartesian joins</td></tr>
+<tr><td>Incorrect joins</td><td>Duplicate revenue totals</td></tr>
+<tr><td>Data modification</td><td>Generate UPDATE or DELETE statements</td></tr>
+<tr><td>Incorrect date range</td><td>Mix reporting timezone boundaries</td></tr>
+<tr><td>Hallucinated schema</td><td>Reference nonexistent tables</td></tr>
+</tbody></table></div>
+<h2 id="s28-117"><span class="sec-num">28.117</span> How to secure Text-to-SQL</h2>
+<p>A production implementation should use multiple protection layers.</p>
+<div class="tbl"><table><thead><tr><th>Protection</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Read-only database role</td><td>Prevent ordinary database modifications</td></tr>
+<tr><td>Authorized views</td><td>Restrict accessible tables and columns</td></tr>
+<tr><td>Tenant-level permissions</td><td>Prevent cross-organization access</td></tr>
+<tr><td>SQL AST validation</td><td>Validate the actual query structure</td></tr>
+<tr><td>Statement restrictions</td><td>Permit only approved query operations</td></tr>
+<tr><td>Function restrictions</td><td>Prevent unsafe or expensive function usage</td></tr>
+<tr><td>Statement timeout</td><td>Limit expensive execution</td></tr>
+<tr><td>Row limit</td><td>Bound returned results</td></tr>
+<tr><td>Query logging</td><td>Preserve auditability</td></tr>
+<tr><td>Semantic validation</td><td>Verify business metric definitions</td></tr>
+</tbody></table></div>
+<p>Merely checking:</p>
+<pre class="code" data-lang="python"><code>sql.strip().upper().startswith("SELECT")</code></pre>
+<p>is not sufficient security.</p>
+<p>A SELECT statement can still invoke functions or consume excessive resources.</p>
+<h2 id="s28-118"><span class="sec-num">28.118</span> Read-only PostgreSQL role</h2>
+<p>Illustrative configuration:</p>
+<pre class="code" data-lang="sql"><code>CREATE ROLE ai_analyst LOGIN;</code></pre>
+<pre class="code" data-lang="sql"><code>GRANT USAGE
+ON SCHEMA reporting
+TO ai_analyst;</code></pre>
+<pre class="code" data-lang="sql"><code>GRANT SELECT
+ON reporting.monthly_sales
+TO ai_analyst;</code></pre>
+<pre class="code" data-lang="sql"><code>ALTER ROLE ai_analyst
+SET statement_timeout = '5s';</code></pre>
+<p>Use a restricted connection and read-only transactions as additional safeguards.</p>
+<p>Ensure the role has no unintended inherited permissions and cannot bypass the application's access policy.</p>

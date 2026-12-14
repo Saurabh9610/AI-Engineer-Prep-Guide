@@ -1,0 +1,1110 @@
+<p>RAG is one of the most important concepts in enterprise AI development. Companies want AI systems that can answer questions using their internal business data, policies, financial reports, contracts and databases rather than relying entirely on the model's training knowledge.</p>
+
+<aside class="callout tip" data-title="Connect to your experience">
+<p>You have already worked with AWS Bedrock Knowledge Bases, legal document retrieval, citations, chunking and large-document analysis. This is a topic where you can demonstrate substantial practical experience during the interview.</p>
+</aside>
+
+<div class="ch-part" id="c6-pa"><span class="ch-part-label">Part A</span> RAG Fundamentals</div>
+
+<h2 id="s6-1"><span class="sec-num">6.1</span> What is RAG?</h2>
+
+<aside class="callout key">
+<p><strong>Retrieval-Augmented Generation</strong> is a technique that retrieves relevant information from external knowledge sources and provides it to an LLM as context before generating an answer.</p>
+</aside>
+
+<p>RAG consists of three components:</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Component</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Retrieval</td><td>Find relevant information from external sources</td></tr>
+<tr><td>Augmentation</td><td>Add retrieved information to the model's context</td></tr>
+<tr><td>Generation</td><td>Generate an answer using that information</td></tr>
+</tbody>
+</table></div>
+
+<h3>Why do we need RAG?</h3>
+
+<p>Suppose a company has 10,000 internal documents containing employee policies, financial reports, operational procedures and business agreements.</p>
+
+<p>An employee asks:</p>
+
+<blockquote><p>How many paid leaves am I entitled to after completing two years at the company?</p></blockquote>
+
+<p>A general-purpose LLM does not necessarily know the company's internal leave policy.</p>
+
+<div class="compare">
+  <div class="card bad">
+    <h4>Without RAG</h4>
+    <ol class="flow">
+      <li>Employee Question</li>
+      <li>LLM</li>
+      <li>Answer based on general training knowledge</li>
+    </ol>
+    <p>The model might generate an incorrect answer.</p>
+  </div>
+  <div class="card good">
+    <h4>With RAG</h4>
+    <ol class="flow">
+      <li>Employee Question</li>
+      <li>Search Company Documents</li>
+      <li>Retrieve Relevant HR Policy</li>
+      <li>Provide Policy to LLM</li>
+      <li>Generate Answer with Source Citation</li>
+    </ol>
+  </div>
+</div>
+
+<p>Suppose the retrieved policy states:</p>
+
+<pre class="code" data-lang="text" data-file="hr_policy.txt"><code>Employees who have completed two years of service
+are entitled to 24 paid leaves annually.</code></pre>
+
+<p>The LLM can now generate a grounded answer:</p>
+
+<blockquote><p>According to the company's HR policy, employees who have completed two years of service are entitled to 24 paid leaves annually.</p></blockquote>
+
+<p>The model did not need to be retrained.</p>
+
+<h2 id="s6-2"><span class="sec-num">6.2</span> What problems does RAG solve?</h2>
+
+<div class="tbl"><table>
+<thead><tr><th>Problem with traditional LLMs</th><th>How RAG helps</th></tr></thead>
+<tbody>
+<tr><td>Outdated training knowledge</td><td>Retrieves updated information</td></tr>
+<tr><td>Hallucinations</td><td>Supplies relevant source evidence</td></tr>
+<tr><td>Lack of company-specific knowledge</td><td>Retrieves internal documents</td></tr>
+<tr><td>Limited context window</td><td>Selects relevant portions of large documents</td></tr>
+<tr><td>Lack of citations</td><td>Associates answers with source documents</td></tr>
+<tr><td>Expensive retraining</td><td>Updates knowledge without changing model weights</td></tr>
+<tr><td>Confidential business knowledge</td><td>Retrieves information from authorized private sources</td></tr>
+<tr><td>Domain-specific terminology</td><td>Provides domain-specific context</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout warn">
+<p>RAG reduces the risk of hallucination but does not eliminate it. Incorrect retrieval or incorrect interpretation can still produce wrong answers.</p>
+</aside>
+
+<h2 id="s6-3"><span class="sec-num">6.3</span> RAG vs traditional LLM vs fine-tuning</h2>
+
+<div class="tbl"><table>
+<thead><tr><th>Feature</th><th>Traditional LLM</th><th>RAG</th><th>Fine-Tuning</th></tr></thead>
+<tbody>
+<tr><td>External knowledge retrieval</td><td>No</td><td>Yes</td><td>Not inherently</td></tr>
+<tr><td>Model weights modified</td><td>No</td><td>No</td><td>Yes</td></tr>
+<tr><td>Knowledge updates</td><td>Limited to supplied context</td><td>Update knowledge source</td><td>Additional training or external context</td></tr>
+<tr><td>Source citations</td><td>Not inherent</td><td>Well suited</td><td>Not inherent</td></tr>
+<tr><td>Enterprise document search</td><td>Limited</td><td>Excellent use case</td><td>Not ideal by itself</td></tr>
+<tr><td>Specialized response behavior</td><td>Prompt-dependent</td><td>Prompt-dependent</td><td>Strong use case</td></tr>
+<tr><td>Implementation complexity</td><td>Low</td><td>Medium</td><td>Higher</td></tr>
+<tr><td>Training required</td><td>No</td><td>No</td><td>Yes</td></tr>
+</tbody>
+</table></div>
+
+<h3>When should you choose RAG?</h3>
+
+<p>Choose RAG when the application needs to access frequently updated information, private company data, large document collections or traceable evidence.</p>
+
+<h3>When should you choose fine-tuning?</h3>
+
+<p>Choose fine-tuning when the application needs improved specialized behavior, task performance, terminology or response consistency that cannot sufficiently be achieved through prompting and retrieval.</p>
+
+<p>Both approaches can be combined. See also <a class="xref" href="#s2-10">Section 2.10</a>.</p>
+
+<div class="ch-part" id="c6-pb"><span class="ch-part-label">Part B</span> Complete RAG Architecture</div>
+
+<h2 id="s6-4"><span class="sec-num">6.4</span> Two major phases of a RAG system</h2>
+
+<p>A conventional RAG application contains two separate pipelines:</p>
+
+<ol>
+<li>Document ingestion and indexing.</li>
+<li>Query processing and answer generation.</li>
+</ol>
+
+<h3>Phase 1: Document ingestion</h3>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>PDF / Word / Excel / HTML / Text</li>
+    <li>Data Extraction</li>
+    <li>OCR if necessary</li>
+    <li>Cleaning and Normalization</li>
+    <li>Chunking</li>
+    <li>Generate Embeddings</li>
+    <li>Store Vectors + Metadata</li>
+    <li>Searchable Knowledge Base</li>
+  </ol>
+  <figcaption>Phase 1 — the document ingestion and indexing pipeline</figcaption>
+</figure>
+
+<h3>Phase 2: Query processing</h3>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>User Question</li>
+    <li>Query Preprocessing</li>
+    <li>Generate Embedding</li>
+    <li>Vector / Hybrid Search</li>
+    <li>Metadata Filtering</li>
+    <li>Reranking</li>
+    <li>Select Relevant Context</li>
+    <li>Construct Augmented Prompt</li>
+    <li>LLM</li>
+    <li>Answer with Citations</li>
+  </ol>
+  <figcaption>Phase 2 — query processing and answer generation</figcaption>
+</figure>
+
+<p>Metadata filtering can also occur during retrieval rather than afterward, depending on the search engine.</p>
+
+<h2 id="s6-5"><span class="sec-num">6.5</span> Components of a production RAG system</h2>
+
+<div class="tbl"><table>
+<thead><tr><th>Component</th><th>Possible technologies</th></tr></thead>
+<tbody>
+<tr><td>Document storage</td><td>AWS S3, Azure Blob Storage, local filesystem</td></tr>
+<tr><td>PDF extraction</td><td>PyMuPDF, pdfplumber</td></tr>
+<tr><td>OCR</td><td>Tesseract, AWS Textract</td></tr>
+<tr><td>Document parsing</td><td>Docling, Unstructured</td></tr>
+<tr><td>Data preprocessing</td><td>Python, Pandas</td></tr>
+<tr><td>Embeddings</td><td>Sentence Transformers, commercial embedding APIs</td></tr>
+<tr><td>Vector search</td><td>FAISS, pgvector, Qdrant, OpenSearch</td></tr>
+<tr><td>Keyword search</td><td>BM25, Elasticsearch, OpenSearch</td></tr>
+<tr><td>Reranking</td><td>Cross-encoder models</td></tr>
+<tr><td>Generation</td><td>Claude, GPT, Gemini, local LLMs</td></tr>
+<tr><td>Orchestration</td><td>Python, LangChain, LangGraph, LlamaIndex</td></tr>
+<tr><td>Backend</td><td>FastAPI, Django</td></tr>
+<tr><td>Frontend</td><td>React, Next.js, Streamlit</td></tr>
+<tr><td>Caching</td><td>Redis</td></tr>
+<tr><td>Evaluation</td><td>Custom evaluation pipelines, RAG evaluation frameworks</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout pro">
+<p>You do not need every component for every project. A small internal knowledge assistant may only require document parsing, an embedding model, a vector index and an LLM.</p>
+</aside>
+
+<div class="ch-part" id="c6-pc"><span class="ch-part-label">Part C</span> Document Ingestion and Processing</div>
+
+<h2 id="s6-6"><span class="sec-num">6.6</span> What is document ingestion?</h2>
+
+<aside class="callout key">
+<p><strong>Document ingestion</strong> is the process of converting raw documents into searchable, structured information that can be retrieved by a RAG application.</p>
+</aside>
+
+<p>Consider a company storing its data in multiple formats.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Source</th><th>Extracted information</th></tr></thead>
+<tbody>
+<tr><td>PDF</td><td>Text, pages, tables</td></tr>
+<tr><td>Scanned PDF</td><td>OCR-generated text</td></tr>
+<tr><td>Word</td><td>Paragraphs, headings, tables</td></tr>
+<tr><td>Excel</td><td>Worksheets, rows, columns</td></tr>
+<tr><td>HTML</td><td>Main content, links, headings</td></tr>
+<tr><td>Email</td><td>Subject, sender, body, attachments</td></tr>
+<tr><td>Database</td><td>Structured business records</td></tr>
+<tr><td>API</td><td>JSON responses</td></tr>
+<tr><td>Images</td><td>OCR or multimodal representations</td></tr>
+</tbody>
+</table></div>
+
+<p>Different document types require different processing strategies.</p>
+
+<h3>Example ingestion pipeline</h3>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>Upload Document</li>
+    <li>Identify File Type</li>
+    <li>Extract Content</li>
+    <li class="group"><span class="group-title">Is OCR required?</span>
+      <ul class="chips"><li>Yes → OCR</li><li>No → Extract Text</li></ul></li>
+    <li>Clean and Normalize</li>
+    <li>Preserve Document Structure</li>
+    <li>Generate Metadata</li>
+    <li>Create Chunks</li>
+    <li>Generate Embeddings</li>
+    <li>Index Chunks</li>
+  </ol>
+  <figcaption>Example ingestion pipeline. Both OCR branches rejoin at cleaning and normalization</figcaption>
+</figure>
+
+<h2 id="s6-7"><span class="sec-num">6.7</span> Why is document preprocessing important?</h2>
+
+<p>Consider text extracted from a PDF:</p>
+
+<pre class="code" data-lang="text" data-file="raw_extraction.txt"><code>Page 1
+
+CONFIDENTIAL - COMPANY INTERNAL
+
+SalesRevenueforNovember2026was
+Rs.50,00,000.
+
+Page 2
+
+CONFIDENTIAL - COMPANY INTERNAL</code></pre>
+
+<p>Poor extraction introduces unnecessary content and formatting problems.</p>
+
+<p>Preprocessing can produce:</p>
+
+<pre class="code" data-lang="text" data-file="cleaned.txt"><code>Sales revenue for November 2026 was
+Rs. 50,00,000.</code></pre>
+
+<h3>Common preprocessing operations</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Operation</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Remove repeated headers and footers</td><td>Reduce redundant information</td></tr>
+<tr><td>Normalize whitespace</td><td>Improve readability</td></tr>
+<tr><td>Repair broken words</td><td>Improve semantic understanding</td></tr>
+<tr><td>Detect language</td><td>Select appropriate processing</td></tr>
+<tr><td>Preserve headings</td><td>Maintain document hierarchy</td></tr>
+<tr><td>Preserve table structure</td><td>Prevent incorrect interpretation</td></tr>
+<tr><td>Remove duplicates</td><td>Reduce index noise</td></tr>
+<tr><td>Normalize dates</td><td>Improve filtering</td></tr>
+<tr><td>Extract metadata</td><td>Enable precise retrieval</td></tr>
+<tr><td>Correct OCR errors</td><td>Improve extraction accuracy</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout mistake">
+<p>Avoid aggressive cleaning that removes legally or financially significant content such as section numbers, footnotes, units or table headers.</p>
+</aside>
+
+<h2 id="s6-8"><span class="sec-num">6.8</span> What is metadata in RAG?</h2>
+
+<p>Metadata is additional information associated with a document or chunk.</p>
+
+<p>Example:</p>
+
+<pre class="code" data-lang="json" data-file="chunk_metadata.json"><code>{
+  "chunk_id": "chunk_001",
+  "document_id": "doc_101",
+  "document_name": "November_Sales_Report.pdf",
+  "department": "Sales",
+  "document_type": "Monthly Report",
+  "reporting_period": "2026-11",
+  "page_number": 12,
+  "section": "Regional Performance",
+  "organization_id": "org_001",
+  "version": 3,
+  "text": "Western region revenue reached..."
+}</code></pre>
+
+<h3>Why is metadata important?</h3>
+
+<p>Suppose the user asks:</p>
+
+<blockquote><p>What was the sales revenue of the western region in November 2026?</p></blockquote>
+
+<p>Instead of searching every company document, the system can restrict retrieval using metadata.</p>
+
+<pre class="code" data-lang="json" data-file="retrieval_filter.json"><code>{
+  "department": "Sales",
+  "reporting_period": "2026-11",
+  "organization_id": "org_001"
+}</code></pre>
+
+<h3>Metadata filtering benefits</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Benefit</th><th>Explanation</th></tr></thead>
+<tbody>
+<tr><td>Improved relevance</td><td>Searches the appropriate document subset</td></tr>
+<tr><td>Better performance</td><td>Can reduce the candidate search space</td></tr>
+<tr><td>Access control</td><td>Restricts retrieval to authorized documents</td></tr>
+<tr><td>Citations</td><td>Provides source names and page numbers</td></tr>
+<tr><td>Version control</td><td>Prevents retrieval of outdated documents</td></tr>
+<tr><td>Date filtering</td><td>Supports period-specific analysis</td></tr>
+<tr><td>Multi-tenancy</td><td>Separates organization data</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout tip">
+<p>In enterprise RAG, metadata is almost as important as embeddings. Semantic similarity alone cannot reliably enforce dates, permissions, document identity or business constraints.</p>
+</aside>
+
+<div class="ch-part" id="c6-pd"><span class="ch-part-label">Part D</span> Chunking Strategies</div>
+
+<h2 id="s6-9"><span class="sec-num">6.9</span> What is chunking?</h2>
+
+<aside class="callout key">
+<p><strong>Chunking</strong> divides large documents into smaller units that can be independently indexed and retrieved.</p>
+</aside>
+
+<p>Suppose a document contains 100,000 tokens.</p>
+
+<p>If you generate only one embedding for the entire document, the vector may not represent every individual topic effectively.</p>
+
+<p>Instead:</p>
+
+<pre class="code" data-lang="text"><code>100,000-token document
+          ↓
+Chunk 1: Revenue
+Chunk 2: Expenses
+Chunk 3: Employee Productivity
+Chunk 4: Customer Retention
+...</code></pre>
+
+<p>Each chunk receives its own embedding. This improves the granularity of retrieval. Token-based chunking with overlap is implemented in <a class="xref" href="#s3-6">Section 3.6</a>.</p>
+
+<h2 id="s6-10"><span class="sec-num">6.10</span> Types of chunking</h2>
+
+<div class="tbl"><table>
+<thead><tr><th>Strategy</th><th>How it works</th><th>Suitable for</th></tr></thead>
+<tbody>
+<tr><td>Fixed-size chunking</td><td>Split into equal-sized units</td><td>Simple text documents</td></tr>
+<tr><td>Token-based chunking</td><td>Split by token count</td><td>LLM-oriented pipelines</td></tr>
+<tr><td>Sentence-based chunking</td><td>Preserve complete sentences</td><td>Articles and reports</td></tr>
+<tr><td>Paragraph-based chunking</td><td>Split at paragraph boundaries</td><td>Structured text</td></tr>
+<tr><td>Recursive chunking</td><td>Use hierarchical separators</td><td>General documents</td></tr>
+<tr><td>Semantic chunking</td><td>Split when meaning changes</td><td>Complex narrative documents</td></tr>
+<tr><td>Document-aware chunking</td><td>Preserve document elements</td><td>Contracts, policies and tables</td></tr>
+<tr><td>Hierarchical chunking</td><td>Create parent and child chunks</td><td>Large structured documents</td></tr>
+<tr><td>Late chunking</td><td>Contextualize long text before pooling chunk embeddings</td><td>Context-sensitive retrieval</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s6-11"><span class="sec-num">6.11</span> Fixed-size chunking</h2>
+
+<p>The simplest strategy divides text into chunks of a fixed character or token length.</p>
+
+<pre class="code" data-lang="python" data-file="fixed_chunking.py"><code>def chunk_text(
+    text: str,
+    chunk_size: int = 1000,
+    overlap: int = 100
+) -&gt; list[str]:
+
+    if chunk_size &lt;= 0 or not 0 &lt;= overlap &lt; chunk_size:
+        raise ValueError("Invalid chunk configuration")
+
+    chunks = []
+    step = chunk_size - overlap
+
+    for start in range(0, len(text), step):
+
+        end = start + chunk_size
+
+        chunks.append(text[start:end])
+
+        if end &gt;= len(text):
+            break
+
+    return chunks</code></pre>
+
+<p>This implementation uses characters rather than tokens.</p>
+
+<h3>Advantages and disadvantages</h3>
+
+<div class="tbl plain"><table>
+<thead><tr><th>Advantages</th><th>Disadvantages</th></tr></thead>
+<tbody>
+<tr><td>Easy implementation</td><td>Can split sentences</td></tr>
+<tr><td>Predictable chunk sizes</td><td>Can lose semantic context</td></tr>
+<tr><td>Fast processing</td><td>May break tables</td></tr>
+<tr><td>Suitable for bulk ingestion</td><td>Does not preserve document structure</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s6-12"><span class="sec-num">6.12</span> Recursive chunking</h2>
+
+<p>Recursive chunking attempts to split using meaningful separators before falling back to smaller units.</p>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>Document</li>
+    <li>Try Paragraph Boundaries</li>
+    <li>Try Line Boundaries</li>
+    <li>Try Word Boundaries</li>
+    <li>Split by Characters if necessary</li>
+  </ol>
+  <figcaption>Recursive chunking falls back to progressively smaller separators</figcaption>
+</figure>
+
+<p>Typical separator priority:</p>
+
+<pre class="code" data-lang="python"><code>separators = [
+    "\n\n",
+    "\n",
+    " ",
+    ""
+]</code></pre>
+
+<p>Recursive chunking is often a useful baseline for general-purpose document retrieval because it balances chunk size with preservation of natural text boundaries.</p>
+
+<h2 id="s6-13"><span class="sec-num">6.13</span> Semantic chunking</h2>
+
+<p>Semantic chunking divides a document based on changes in meaning rather than strictly predefined lengths.</p>
+
+<p>Consider:</p>
+
+<pre class="code" data-lang="text"><code>The company generated ₹50 lakh in revenue.
+
+Sales increased by 15% compared with October.
+
+The HR department recruited five new employees.
+
+Employee attrition decreased by 8%.</code></pre>
+
+<p>Fixed-size chunking might combine unrelated sales and HR information.</p>
+
+<p>Semantic chunking attempts to create:</p>
+
+<pre class="code" data-lang="text"><code>Chunk 1:
+The company generated ₹50 lakh in revenue.
+Sales increased by 15% compared with October.
+
+Chunk 2:
+The HR department recruited five new employees.
+Employee attrition decreased by 8%.</code></pre>
+
+<h3>How semantic chunking works</h3>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>Split into Sentences</li>
+    <li>Generate Sentence Embeddings</li>
+    <li>Compare Adjacent Segments</li>
+    <li>Detect Significant Topic Changes</li>
+    <li>Create Semantic Chunks</li>
+  </ol>
+  <figcaption>How semantic chunking detects topic boundaries</figcaption>
+</figure>
+
+<div class="compare">
+  <div class="card good">
+    <h4>Advantages</h4>
+    <p>Improved topic coherence and potentially more relevant retrieval.</p>
+  </div>
+  <div class="card bad">
+    <h4>Disadvantages</h4>
+    <p>Additional embedding computation, variable chunk sizes and sensitivity to similarity thresholds.</p>
+  </div>
+</div>
+
+<aside class="callout warn">
+<p>Semantic chunking does not automatically outperform simpler strategies. It must be evaluated against actual retrieval tasks.</p>
+</aside>
+
+<h2 id="s6-14"><span class="sec-num">6.14</span> Parent-child chunking</h2>
+
+<p>Parent-child chunking uses small chunks for precise retrieval and larger chunks for richer generation context.</p>
+
+<p>Suppose a contract contains:</p>
+
+<pre class="code" data-lang="text" data-file="contract.txt"><code>Section 10: Termination
+
+10.1 Either party may terminate this agreement.
+
+10.2 A written notice of 90 days is required.
+
+10.3 Early termination may result in penalties.</code></pre>
+
+<p>Store the entire section as a parent chunk and each subsection as a child chunk.</p>
+
+<figure class="fig">
+<pre class="code" data-lang="text" data-file="parent-child structure"><code>Parent Chunk: Section 10
+          │
+          ├── Child 1: Clause 10.1
+          ├── Child 2: Clause 10.2
+          └── Child 3: Clause 10.3</code></pre>
+  <figcaption>One parent chunk (the whole section) with three child chunks (the clauses)</figcaption>
+</figure>
+
+<p>User asks:</p>
+
+<blockquote><p>What is the termination notice period?</p></blockquote>
+
+<p>The retrieval system finds Child 2.</p>
+
+<p>Instead of supplying only Child 2, the system can retrieve the parent section so that the LLM also sees applicable conditions and penalties.</p>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>Search Small Chunks</li>
+    <li>Find Relevant Child</li>
+    <li>Retrieve Parent Context</li>
+    <li>Generate Comprehensive Answer</li>
+  </ol>
+  <figcaption>Parent-child retrieval: search small, answer with the larger context</figcaption>
+</figure>
+
+<aside class="callout tip" data-title="Interview advantage">
+<p>Small chunks improve retrieval precision, while larger parent chunks preserve context.</p>
+</aside>
+
+<h2 id="s6-15"><span class="sec-num">6.15</span> Late chunking</h2>
+
+<p>Traditional chunking creates separate text chunks and then embeds each chunk independently.</p>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>Document</li>
+    <li>Create Chunks</li>
+    <li>Embed Each Chunk Independently</li>
+  </ol>
+  <figcaption>Traditional chunking: chunk first, embed each chunk in isolation</figcaption>
+</figure>
+
+<p>Late chunking first processes a larger document segment through a suitable long-context embedding model, producing contextualized token representations. Chunk-level embeddings are subsequently created by pooling the token representations belonging to each chunk.</p>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>Document Segment</li>
+    <li>Contextualize Token Representations</li>
+    <li>Apply Chunk Boundaries</li>
+    <li>Pool Each Chunk's Representations</li>
+    <li>Store Chunk Embeddings</li>
+  </ol>
+  <figcaption>Late chunking: contextualize the whole segment, then pool per chunk</figcaption>
+</figure>
+
+<p>Consider:</p>
+
+<pre class="code" data-lang="text"><code>Microsoft announced its annual financial results.
+
+The company reported significant revenue growth.</code></pre>
+
+<p>If the second sentence is embedded independently, the phrase "the company" may lose its association with Microsoft.</p>
+
+<p>Late chunking can preserve more of the surrounding contextual information.</p>
+
+<aside class="callout hood">
+<p>The approach requires an embedding architecture and implementation that expose appropriate token-level representations.</p>
+</aside>
+
+<h2 id="s6-16"><span class="sec-num">6.16</span> How to select the correct chunk size</h2>
+
+<p>There is no universal best chunk size.</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Document type</th><th>Illustrative starting strategy</th></tr></thead>
+<tbody>
+<tr><td>FAQs</td><td>One question-answer pair per chunk</td></tr>
+<tr><td>Contracts</td><td>Clause or subsection-based chunks</td></tr>
+<tr><td>Financial reports</td><td>Section-aware chunks with preserved tables</td></tr>
+<tr><td>Legal judgments</td><td>Paragraph or section-based chunks</td></tr>
+<tr><td>Articles</td><td>Approximately 300–800 tokens</td></tr>
+<tr><td>Technical documentation</td><td>Heading and subsection-based chunks</td></tr>
+<tr><td>Research papers</td><td>Section-aware hierarchical chunks</td></tr>
+<tr><td>Large narrative reports</td><td>Approximately 500–1,500 tokens with evaluation</td></tr>
+</tbody>
+</table></div>
+
+<h3>Small vs large chunks</h3>
+
+<div class="tbl plain"><table>
+<thead><tr><th>Small chunks</th><th>Large chunks</th></tr></thead>
+<tbody>
+<tr><td>More precise retrieval</td><td>More surrounding context</td></tr>
+<tr><td>Less irrelevant text per result</td><td>Greater chance of including irrelevant content</td></tr>
+<tr><td>Can lose relationships</td><td>Better continuity</td></tr>
+<tr><td>More chunks to index</td><td>Fewer chunks to index</td></tr>
+<tr><td>Suitable for factual extraction</td><td>Suitable for broader analysis</td></tr>
+</tbody>
+</table></div>
+
+<h3>What should determine chunk size?</h3>
+
+<p>Consider the embedding model's input limits, document structure, typical user questions, retrieval precision, generation context budget and measured evaluation performance.</p>
+
+<aside class="callout tip" data-title="Connect to your experience">
+<p>For your legal document processing system, clause-aware and paragraph-aware chunking would be worth evaluating against fixed-size overlapping chunks.</p>
+</aside>
+
+<div class="ch-part" id="c6-pe"><span class="ch-part-label">Part E</span> Retrieval Strategies</div>
+
+<h2 id="s6-17"><span class="sec-num">6.17</span> Dense retrieval</h2>
+
+<p>Dense retrieval uses embeddings to find documents that are semantically similar to a user's question.</p>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>User Query</li>
+    <li>Embedding Model</li>
+    <li>Query Vector</li>
+    <li>Vector Similarity Search</li>
+    <li>Relevant Document Chunks</li>
+  </ol>
+  <figcaption>Dense retrieval</figcaption>
+</figure>
+
+<h3>Example</h3>
+
+<p>User query:</p>
+
+<pre class="code" data-lang="text"><code>How much does the company spend on employees?</code></pre>
+
+<p>Document:</p>
+
+<pre class="code" data-lang="text"><code>The organization's annual workforce expenditure
+amounted to ₹5 crore.</code></pre>
+
+<p>Dense retrieval can identify the semantic relationship even though the exact words differ.</p>
+
+<h3>Advantages and limitations</h3>
+
+<div class="tbl plain"><table>
+<thead><tr><th>Advantages</th><th>Limitations</th></tr></thead>
+<tbody>
+<tr><td>Understands semantic similarity</td><td>Can struggle with exact identifiers</td></tr>
+<tr><td>Supports natural-language questions</td><td>Requires embedding generation</td></tr>
+<tr><td>Handles paraphrased queries</td><td>Requires suitable embedding models</td></tr>
+<tr><td>Useful for unstructured documents</td><td>May retrieve conceptually similar but incorrect results</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s6-18"><span class="sec-num">6.18</span> Sparse retrieval</h2>
+
+<p>Sparse retrieval generally represents documents through term-based features and searches using lexical relevance.</p>
+
+<p>A commonly used algorithm is <strong>BM25</strong> (see <a class="xref" href="#s3-15">Section 3.15</a>).</p>
+
+<p>Suppose a user searches:</p>
+
+<pre class="code" data-lang="text"><code>Invoice INV-2026-00987</code></pre>
+
+<p>Keyword search is likely to be particularly effective because the invoice number must match exactly.</p>
+
+<h3>BM25 considers</h3>
+
+<ul>
+<li>Term frequency within the document.</li>
+<li>Inverse document frequency.</li>
+<li>Document length.</li>
+<li>Diminishing returns from repeated terms.</li>
+</ul>
+
+<h3>Dense vs sparse retrieval</h3>
+
+<div class="tbl plain"><table>
+<thead><tr><th>Dense retrieval</th><th>Sparse retrieval</th></tr></thead>
+<tbody>
+<tr><td>Embedding-based</td><td>Typically term-based</td></tr>
+<tr><td>Semantic similarity</td><td>Lexical relevance</td></tr>
+<tr><td>Good for natural-language queries</td><td>Good for exact terms</td></tr>
+<tr><td>Handles synonyms</td><td>Handles identifiers</td></tr>
+<tr><td>Requires embedding model</td><td>Traditional BM25 does not require an embedding model</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s6-19"><span class="sec-num">6.19</span> Hybrid search</h2>
+
+<p>Hybrid search combines dense and sparse retrieval.</p>
+
+<p>Consider a legal query:</p>
+
+<pre class="code" data-lang="text"><code>Find judgments concerning employee termination
+under Section 25F.</code></pre>
+
+<p>Dense retrieval identifies judgments conceptually related to employment termination.</p>
+
+<p>Sparse retrieval identifies judgments containing the exact statutory reference, Section 25F.</p>
+
+<p>Combining both provides a stronger candidate set.</p>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>User Query</li>
+    <li class="group"><span class="group-title">Run in parallel</span>
+      <ul class="chips"><li>Vector Search → Semantic Results</li><li>BM25 Search → Keyword Results</li></ul></li>
+    <li>Rank Fusion</li>
+    <li>Reranking</li>
+    <li>Final Results</li>
+  </ol>
+  <figcaption>Hybrid search: semantic and keyword retrieval run side by side, then are fused and reranked</figcaption>
+</figure>
+
+<h3>Where should you use hybrid search?</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Application</th><th>Reason</th></tr></thead>
+<tbody>
+<tr><td>Legal document search</td><td>Case names, sections and concepts</td></tr>
+<tr><td>Invoice retrieval</td><td>Invoice numbers and descriptions</td></tr>
+<tr><td>Financial reports</td><td>Numerical references and financial terminology</td></tr>
+<tr><td>Technical documentation</td><td>Function names and conceptual explanations</td></tr>
+<tr><td>Employee knowledge base</td><td>Policy identifiers and natural-language questions</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s6-20"><span class="sec-num">6.20</span> Reciprocal Rank Fusion (RRF)</h2>
+
+<p>How do you combine results from keyword search and vector search when their scores use different scales?</p>
+
+<p>Reciprocal Rank Fusion combines results using their ranking positions rather than directly comparing raw relevance scores.</p>
+
+<tex-block>\text{RRF}(d)=\sum_{r\in R}\frac{1}{k+\text{rank}_r(d)}</tex-block>
+
+<p>Where:</p>
+
+<ul>
+<li><tex>d</tex> is a document.</li>
+<li><tex>R</tex> represents retrieval systems.</li>
+<li><tex>\text{rank}_r(d)</tex> is the document's rank in a particular retrieval system.</li>
+<li><tex>k</tex> is a smoothing constant, commonly 60.</li>
+</ul>
+
+<h3>Example</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Document</th><th class="num">Vector rank</th><th class="num">BM25 rank</th></tr></thead>
+<tbody>
+<tr><td>A</td><td class="num">1</td><td class="num">3</td></tr>
+<tr><td>B</td><td class="num">2</td><td class="num">1</td></tr>
+<tr><td>C</td><td class="num">3</td><td class="num">2</td></tr>
+</tbody>
+</table></div>
+
+<p>For Document A:</p>
+
+<tex-block>\text{RRF}(A)=\frac{1}{61}+\frac{1}{63}\approx 0.03227</tex-block>
+
+<p>For Document B:</p>
+
+<tex-block>\text{RRF}(B)=\frac{1}{62}+\frac{1}{61}\approx 0.03252</tex-block>
+
+<p>Document B receives a slightly higher combined score.</p>
+
+<h3>Python implementation</h3>
+
+<pre class="code" data-lang="python" data-file="rrf.py"><code>from collections import defaultdict
+
+
+def reciprocal_rank_fusion(
+    ranked_lists: list[list[str]],
+    k: int = 60
+):
+
+    scores = defaultdict(float)
+
+    for ranked_documents in ranked_lists:
+
+        for rank, doc_id in enumerate(
+            ranked_documents,
+            start=1
+        ):
+
+            scores[doc_id] += 1 / (k + rank)
+
+    return sorted(
+        scores.items(),
+        key=lambda x: x[1],
+        reverse=True
+    )
+
+
+vector_results = ["A", "B", "C"]
+
+keyword_results = ["B", "C", "A"]
+
+results = reciprocal_rank_fusion([
+    vector_results,
+    keyword_results
+])
+
+print(results)</code></pre>
+
+<aside class="callout note" data-title="Editor's note">
+<p>Running this code ranks B first (≈0.03252), then A (≈0.03227), then C (1/63 + 1/62 ≈ 0.03200). The approximate decimal values above were added for clarity.</p>
+</aside>
+
+<p>RRF is especially useful when combining heterogeneous retrieval systems whose raw relevance scores are not directly comparable.</p>
+
+<h2 id="s6-21"><span class="sec-num">6.21</span> What is reranking?</h2>
+
+<p>Initial retrieval is optimized for efficiently finding relevant candidates from a large collection.</p>
+
+<p>A reranker performs a more detailed relevance assessment on those candidates.</p>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>1 Million Document Chunks</li>
+    <li>Initial Retrieval</li>
+    <li>Top 50 Candidates</li>
+    <li>Reranker</li>
+    <li>Top 5 Results</li>
+    <li>LLM</li>
+  </ol>
+  <figcaption>Two-stage retrieval: fast candidate search, then precise reranking</figcaption>
+</figure>
+
+<h3>Example</h3>
+
+<p>User asks:</p>
+
+<pre class="code" data-lang="text"><code>What is the notice period for terminating
+the rental agreement?</code></pre>
+
+<p>Initial retrieval:</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Chunk</th><th class="num">Initial rank</th></tr></thead>
+<tbody>
+<tr><td>Agreement renewal notice</td><td class="num">1</td></tr>
+<tr><td>Employment termination notice</td><td class="num">2</td></tr>
+<tr><td>Rental agreement termination clause</td><td class="num">3</td></tr>
+<tr><td>Rental payment notice</td><td class="num">4</td></tr>
+</tbody>
+</table></div>
+
+<p>After reranking:</p>
+
+<div class="tbl"><table>
+<thead><tr><th>Chunk</th><th class="num">New rank</th></tr></thead>
+<tbody>
+<tr><td>Rental agreement termination clause</td><td class="num">1</td></tr>
+<tr><td>Agreement renewal notice</td><td class="num">2</td></tr>
+<tr><td>Rental payment notice</td><td class="num">3</td></tr>
+<tr><td>Employment termination notice</td><td class="num">4</td></tr>
+</tbody>
+</table></div>
+
+<p>A reranker can evaluate the complete query and document passage together rather than relying exclusively on independently generated embeddings.</p>
+
+<h3>Practical Python example</h3>
+
+<pre class="code" data-lang="python" data-file="rerank.py"><code>from sentence_transformers import CrossEncoder
+
+reranker = CrossEncoder(
+    "cross-encoder/ms-marco-MiniLM-L-6-v2"
+)
+
+query = "What is the termination notice period?"
+
+documents = [
+    "The rental agreement requires 90 days' notice.",
+    "The employee receives a monthly salary.",
+    "The agreement can be renewed annually."
+]
+
+pairs = [
+    (query, document)
+    for document in documents
+]
+
+scores = reranker.predict(pairs)
+
+ranked_results = sorted(
+    zip(documents, scores),
+    key=lambda x: x[1],
+    reverse=True
+)
+
+for document, score in ranked_results:
+    print(document, score)</code></pre>
+
+<p>The model identifier is an illustrative implementation choice. Evaluate domain suitability before using it in production.</p>
+
+<h3>Bi-encoder vs cross-encoder</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Feature</th><th>Bi-encoder</th><th>Cross-encoder</th></tr></thead>
+<tbody>
+<tr><td>Query processing</td><td>Independently</td><td>Together with document</td></tr>
+<tr><td>Document processing</td><td>Independently</td><td>Together with query</td></tr>
+<tr><td>Precompute document embeddings</td><td>Yes</td><td>Generally no</td></tr>
+<tr><td>Search speed</td><td>Faster</td><td>Slower</td></tr>
+<tr><td>Scalability</td><td>Large document collections</td><td>Smaller candidate sets</td></tr>
+<tr><td>Primary purpose</td><td>Initial retrieval</td><td>Reranking</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout tip" data-title="Interview question">
+<p><strong>Why not use a cross-encoder to search all one million documents?</strong></p>
+<p>Because it would generally require a separate query-document evaluation for every candidate, making retrieval computationally expensive. A bi-encoder first narrows the search space.</p>
+</aside>
+
+<div class="ch-part" id="c6-pf"><span class="ch-part-label">Part F</span> Query Optimization</div>
+
+<h2 id="s6-22"><span class="sec-num">6.22</span> Query rewriting</h2>
+
+<p>Users do not always ask well-structured questions.</p>
+
+<p>Consider this conversation:</p>
+
+<pre class="code" data-lang="text" data-file="conversation"><code>User: What was November's revenue?
+
+Assistant: ₹50 lakh.
+
+User: What about expenses?</code></pre>
+
+<p>If the RAG application searches only for:</p>
+
+<pre class="code" data-lang="text"><code>What about expenses?</code></pre>
+
+<p>It may retrieve expenses from the wrong reporting period.</p>
+
+<p>A query rewriting component converts the follow-up question into a standalone query:</p>
+
+<pre class="code" data-lang="text"><code>What were the company's operating expenses
+in November?</code></pre>
+
+<h3>Architecture</h3>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>Conversation History + Current User Question</li>
+    <li>Query Rewriting Model</li>
+    <li>Standalone Search Query</li>
+    <li>Retrieval</li>
+  </ol>
+  <figcaption>Query rewriting turns a follow-up into a standalone search query</figcaption>
+</figure>
+
+<p>Query rewriting is particularly useful in conversational RAG and follow-up document analysis.</p>
+
+<h2 id="s6-23"><span class="sec-num">6.23</span> Multi-query retrieval</h2>
+
+<p>Sometimes a single formulation of a question does not retrieve sufficient information.</p>
+
+<p>Original question:</p>
+
+<pre class="code" data-lang="text"><code>What are the reasons for declining profitability?</code></pre>
+
+<p>Generate multiple related search queries:</p>
+
+<pre class="code" data-lang="text"><code>1. Changes in operating expenses
+2. Decline in revenue and profit margins
+3. Increase in production costs
+4. Business operational inefficiencies
+5. Factors affecting net profit</code></pre>
+
+<p>Retrieve relevant information for each query, combine the results, remove duplicates and rerank them.</p>
+
+<div class="compare">
+  <div class="card good">
+    <h4>Benefits</h4>
+    <ul>
+    <li>Improves coverage of different concepts.</li>
+    <li>Reduces dependence on a single query formulation.</li>
+    <li>Can improve retrieval recall.</li>
+    </ul>
+  </div>
+  <div class="card bad">
+    <h4>Limitations</h4>
+    <ul>
+    <li>Additional LLM and retrieval calls.</li>
+    <li>Higher latency.</li>
+    <li>Potential query drift into irrelevant topics.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="s6-24"><span class="sec-num">6.24</span> Query decomposition</h2>
+
+<p>Query decomposition breaks complex questions into smaller independently answerable questions.</p>
+
+<p>Original question:</p>
+
+<blockquote><p>Compare the revenue, expenses, profitability and employee productivity of the western and southern regions over the last three months.</p></blockquote>
+
+<p>Subqueries:</p>
+
+<pre class="code" data-lang="text"><code>1. Western region revenue for the last three months.
+2. Southern region revenue for the last three months.
+3. Western region operating expenses.
+4. Southern region operating expenses.
+5. Western region employee productivity.
+6. Southern region employee productivity.</code></pre>
+
+<p>Each subquery retrieves a specific category of information.</p>
+
+<p>Python can then calculate the required comparisons, and the LLM can explain the verified results.</p>
+
+<h3>Query rewriting vs multi-query vs query decomposition</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Technique</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Query rewriting</td><td>Clarify or reformulate the original question</td></tr>
+<tr><td>Multi-query</td><td>Generate alternative formulations to improve retrieval</td></tr>
+<tr><td>Query decomposition</td><td>Break a complex question into smaller tasks</td></tr>
+<tr><td>Query expansion</td><td>Add synonyms and related terminology</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="s6-25"><span class="sec-num">6.25</span> HyDE — Hypothetical Document Embeddings</h2>
+
+<p>HyDE generates a hypothetical answer or document before performing retrieval.</p>
+
+<p>Suppose the user asks:</p>
+
+<pre class="code" data-lang="text"><code>What factors contribute to employee attrition?</code></pre>
+
+<p>An LLM generates a hypothetical document:</p>
+
+<pre class="code" data-lang="text" data-file="hypothetical_document.txt"><code>Employee attrition may be influenced by compensation,
+career development opportunities, job satisfaction,
+workload and management practices.</code></pre>
+
+<p>The hypothetical document is embedded and used to retrieve relevant real documents.</p>
+
+<figure class="fig">
+  <ol class="flow">
+    <li>User Question</li>
+    <li>Generate Hypothetical Document</li>
+    <li>Generate Embedding</li>
+    <li>Search Actual Knowledge Base</li>
+    <li>Retrieve Real Documents</li>
+    <li>Generate Grounded Answer</li>
+  </ol>
+  <figcaption>HyDE: retrieve with the embedding of a hypothetical answer</figcaption>
+</figure>
+
+<h3>Why use HyDE?</h3>
+
+<p>A hypothetical document may contain terminology closer to that used in the indexed documents.</p>
+
+<p>However, it can introduce misleading concepts if the hypothetical content is incorrect.</p>
+
+<aside class="callout warn">
+<p>The generated hypothetical document should be treated as a retrieval aid, not as factual evidence.</p>
+</aside>
+
+<h2 id="s6-26"><span class="sec-num">6.26</span> Contextual compression</h2>
+
+<p>Retrieved chunks may contain relevant and irrelevant information.</p>
+
+<p>Consider a retrieved passage:</p>
+
+<pre class="code" data-lang="text" data-file="retrieved_passage.txt"><code>The company was founded in 2005.
+
+It operates in eight countries.
+
+The revenue for November 2026 was ₹50 lakh.
+
+The company employs 800 individuals.
+
+Its headquarters are located in Mumbai.</code></pre>
+
+<p>User asks:</p>
+
+<pre class="code" data-lang="text"><code>What was November revenue?</code></pre>
+
+<p>A context compression component can retain:</p>
+
+<pre class="code" data-lang="text"><code>The revenue for November 2026 was ₹50 lakh.</code></pre>
+
+<p>This reduces the amount of information supplied to the LLM.</p>
+
+<h3>Benefits</h3>
+
+<div class="tbl"><table>
+<thead><tr><th>Benefit</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>Lower token consumption</td><td>Remove unnecessary retrieved text</td></tr>
+<tr><td>Improved focus</td><td>Reduce irrelevant context</td></tr>
+<tr><td>Potentially lower latency</td><td>Process shorter prompts</td></tr>
+<tr><td>Larger evidence coverage</td><td>Fit more relevant passages into the context</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout mistake">
+<p>Compression must preserve critical qualifiers, exceptions, source references and numerical units.</p>
+</aside>

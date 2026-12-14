@@ -1,0 +1,306 @@
+<h2 id="s33-49"><span class="sec-num">33.49</span> What is the GIL?</h2>
+<p>GIL stands for <strong>Global Interpreter Lock</strong>.</p>
+<p>In conventional GIL-enabled CPython, it generally allows only one thread at a time to execute Python bytecode within an interpreter.</p>
+<p>This limits the effectiveness of multithreading for pure-Python CPU-bound operations.</p>
+<p>Native libraries can release the GIL during suitable operations, and free-threaded CPython builds have different execution characteristics.</p>
+<h2 id="s33-50"><span class="sec-num">33.50</span> Choosing the correct execution mechanism</h2>
+<div class="tbl"><table><thead><tr><th>Workload</th><th>Recommended starting point</th></tr></thead><tbody><tr><td>Multiple Claude API requests</td><td>asyncio</td></tr><tr><td>Blocking S3 downloads</td><td>Thread pool</td></tr><tr><td>Pure-Python CPU-intensive operations</td><td>Process pool</td></tr><tr><td>OCR processing</td><td>Dedicated processes or workers</td></tr><tr><td>Numerical calculations</td><td>NumPy or compiled operations</td></tr><tr><td>Local embedding inference</td><td>GPU batching or optimized CPU inference</td></tr><tr><td>Millions of distributed document jobs</td><td>SQS/ECS or equivalent</td></tr><tr><td>Database queries</td><td>Connection pooling and appropriate asynchronous I/O</td></tr></tbody></table></div>
+<h3>Important principle</h3>
+<p>Parallelism is not automatically faster.</p>
+<p>It introduces scheduling, serialization, interprocess communication and coordination overhead.</p>
+<h2 id="s33-51"><span class="sec-num">33.51</span> What is Numba?</h2>
+<p>Numba is a JIT compilation tool for suitable numerical Python functions.</p>
+<p>JIT stands for <strong>Just-In-Time compilation</strong>.</p>
+<pre class="code" data-lang="python"><code>from numba import njit
+@njit
+def calculate_total(values):
+    total = 0.0
+    for value in values:
+        total += value
+    return total</code></pre>
+<p>For supported numerical workloads, Numba can compile operations into efficient machine code.</p>
+<p>The first execution can include compilation overhead, so benchmarking should distinguish cold execution from warmed execution.</p>
+<h2 id="s33-52"><span class="sec-num">33.52</span> What is Cython?</h2>
+<p>Cython allows Python-like code to be compiled into native extension modules, with optional static type declarations.</p>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>cpdef double calculate_total(double[:] values):
+
+    cdef double total = 0
+
+    cdef Py_ssize_t i
+
+    for i in range(values.shape[0]):
+
+        total += values[i]
+
+    return total</code></pre>
+<h3>Numba vs Cython vs NumPy</h3>
+<div class="tbl"><table><thead><tr><th>Numba</th><th>Cython</th><th>NumPy</th></tr></thead><tbody><tr><td>JIT compilation</td><td>Build-time compilation commonly used</td><td>Preimplemented numerical operations</td></tr><tr><td>Suitable for numerical functions</td><td>Suitable for custom optimized extensions</td><td>Suitable for array operations</td></tr><tr><td>Relatively easy to introduce for supported code</td><td>Requires compilation workflow</td><td>Easy to use for supported operations</td></tr><tr><td>First-call compilation overhead</td><td>Build and distribution overhead</td><td>No application-specific JIT required</td></tr></tbody></table></div>
+<p>For most business analytics workloads, start with NumPy and vectorized Pandas operations before introducing custom compiled code.</p>
+<h2 id="s33-53"><span class="sec-num">33.53</span> Amdahl's Law</h2>
+<p>Amdahl's Law describes the theoretical speedup possible when only part of a program can be parallelized.</p>
+<tex-block>Speedup=\frac{1}{(1-P)+\frac{P}{N}}</tex-block>
+<p>Where <tex>P</tex> is the parallelizable fraction and <tex>N</tex> is the number of parallel execution units.</p>
+<h3>Parallel processing speedup simulator</h3>
+<p>Ideal calculation for a fixed workload, excluding communication and scheduling overhead.</p>
+<p>Even with unlimited workers, the sequential portion of an application limits its maximum speedup.</p>
+<div class="ch-part" id="c33-pl"><span class="ch-part-label">Part L</span> Database and API Performance Optimization</div>
+<h2 id="s33-54"><span class="sec-num">33.54</span> Database optimization techniques</h2>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Solution</th></tr></thead><tbody><tr><td>N+1 queries</td><td><code>select_related()</code> or <code>prefetch_related()</code></td></tr><tr><td>Millions of unnecessary rows retrieved</td><td>Filtering and pagination</td></tr><tr><td>Slow equality and range searches</td><td>Appropriate indexes</td></tr><tr><td>Repeated database connection creation</td><td>Connection pooling</td></tr><tr><td>Frequent individual inserts</td><td>Bulk insertion</td></tr><tr><td>Expensive dashboard aggregations</td><td>Summary tables or materialized views</td></tr><tr><td>Slow queries</td><td>Inspect <code>EXPLAIN ANALYZE</code></td></tr><tr><td>Long-running transactions</td><td>Reduce transaction scope</td></tr></tbody></table></div>
+<h3>Bulk insertion example</h3>
+<p>Instead of:</p>
+<pre class="code" data-lang="text"><code>for record in records:    Document.objects.create(        **record    )</code></pre>
+<p>Use:</p>
+<pre class="code" data-lang="python"><code>documents = [
+    Document(**record)
+    for record in records]
+Document.objects.bulk_create(
+    documents,
+    batch_size=1000)</code></pre>
+<p>For extremely large inputs, construct objects batch by batch instead of first constructing an enormous list.</p>
+<p>Bulk ORM operations may not execute individual model <code>save()</code> hooks or signals in the same manner as ordinary saves.</p>
+<h2 id="s33-55"><span class="sec-num">33.55</span> API latency optimization</h2>
+<p>Suppose your Interact request has the following sequential stages:</p>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Duration</th></tr></thead><tbody><tr><td>Authentication</td><td>50 ms</td></tr><tr><td>Database lookup</td><td>200 ms</td></tr><tr><td>S3 document retrieval</td><td>500 ms</td></tr><tr><td>Bedrock retrieval</td><td>800 ms</td></tr><tr><td>LLM generation</td><td>5,000 ms</td></tr><tr><td>Response persistence</td><td>100 ms</td></tr><tr><td><strong>Total</strong></td><td><strong>6,650 ms</strong></td></tr></tbody></table></div>
+<p>The LLM accounts for approximately 75.2% of total execution time.</p>
+<p>Optimizing authentication from 50 ms to 25 ms has little effect compared with improving model inference or avoiding unnecessary model calls.</p>
+<h2 id="s33-56"><span class="sec-num">33.56</span> Sequential vs concurrent retrieval</h2>
+<p>Sequential:</p>
+<pre class="code" data-lang="python"><code>results = []
+for document_id in document_ids:
+    result = await retrieve(document_id)
+    results.append(result)</code></pre>
+<p>Concurrent with bounded active operations:</p>
+<pre class="code" data-lang="python"><code>import asyncio
+semaphore = asyncio.Semaphore(5)
+async def bounded_retrieve(document_id):
+    async with semaphore:
+        return await retrieve(document_id)
+results = await asyncio.gather(
+    *[
+        bounded_retrieve(document_id)
+        for document_id in document_ids
+    ])</code></pre>
+<p>For five independent retrieval requests taking 800 ms each:</p>
+<div class="tbl"><table><thead><tr><th>Execution method</th><th>Ideal duration</th></tr></thead><tbody><tr><td>Sequential</td><td>4 seconds</td></tr><tr><td>Concurrent</td><td>0.8 seconds</td></tr><tr><td>Potential speedup</td><td>5×</td></tr></tbody></table></div>
+<p>This excludes network overhead, resource contention and provider limits.</p>
+<p>For millions of documents, use a bounded producer-consumer architecture rather than creating every coroutine simultaneously.</p>
+<div class="ch-part" id="c33-pm"><span class="ch-part-label">Part M</span> LLM Performance Optimization</div>
+<h2 id="s33-57"><span class="sec-num">33.57</span> Important LLM performance metrics</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>TTFT</td><td>Time to first token</td></tr><tr><td>TPOT</td><td>Time per output token</td></tr><tr><td>TPS</td><td>Tokens generated per second</td></tr><tr><td>RPM</td><td>Requests per minute</td></tr><tr><td>TPM</td><td>Tokens per minute</td></tr><tr><td>Input tokens</td><td>Tokens processed as model context</td></tr><tr><td>Output tokens</td><td>Tokens generated</td></tr><tr><td>P95 latency</td><td>Duration at or below which approximately 95% of measured requests finish</td></tr><tr><td>Cost per request</td><td>Inference expenditure per request</td></tr><tr><td>Cost per successful task</td><td>Total expenditure divided by successful tasks</td></tr><tr><td>Cache hit rate</td><td>Proportion of eligible requests served from cache</td></tr></tbody></table></div>
+<h2 id="s33-58"><span class="sec-num">33.58</span> LLM prefill vs decode</h2>
+<h3>LLM inference lifecycle</h3>
+<p><strong>Prefill</strong></p>
+<p>Process input context</p>
+<p><strong>Decode</strong></p>
+<p>Generate output tokens</p>
+<p>Actual TTFT also includes request processing, queueing and network overhead.</p>
+<p>Prefill processes the input prompt and creates the state necessary for generation.</p>
+<p>Decode generates subsequent output tokens autoregressively.</p>
+<p>Long input context primarily increases prefill work and KV-cache requirements. Long output generation increases decode work.</p>
+<h2 id="s33-59"><span class="sec-num">33.59</span> KV-cache optimization</h2>
+<p>Without a KV cache, a decoder would repeatedly recompute attention key and value representations for previous tokens.</p>
+<p>The KV cache stores those representations so they can be reused.</p>
+<p>Approximate KV-cache memory for one sequence:</p>
+<tex-block>2\times L\times H_{KV}\times D\times T\times B</tex-block>
+<div class="tbl"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody><tr><td>2</td><td>Key and value tensors</td></tr><tr><td>L</td><td>Transformer layers</td></tr><tr><td>H</td><td>Number of KV heads</td></tr><tr><td>D</td><td>Head dimension</td></tr><tr><td>T</td><td>Cached sequence length</td></tr><tr><td>B</td><td>Bytes per element</td></tr></tbody></table></div>
+<p>Suppose a model has:</p>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody><tr><td>Transformer layers</td><td>32</td></tr><tr><td>KV heads</td><td>8</td></tr><tr><td>Head dimension</td><td>128</td></tr><tr><td>Context length</td><td>8,192</td></tr><tr><td>Precision</td><td>FP16, 2 bytes</td></tr></tbody></table></div>
+<p>Its theoretical KV-cache requirement is:</p>
+<tex-block>2\times32\times8\times128\times8192\times2</tex-block>
+<p>Approximately <strong>1 GiB per sequence</strong>, excluding implementation overhead.</p>
+<p>At 32,768 cached tokens, it becomes approximately 4 GiB under the same assumptions.</p>
+<p>This explains why supporting longer context windows in OfflineLM affects RAM and VRAM requirements even if the model weights remain unchanged.</p>
+<h2 id="s33-60"><span class="sec-num">33.60</span> Important LLM inference optimization techniques</h2>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>How it improves performance</th></tr></thead><tbody><tr><td>Quantization</td><td>Reduces model weight storage and potentially memory bandwidth</td></tr><tr><td>KV cache</td><td>Avoids repeated attention-state computation</td></tr><tr><td>KV-cache quantization</td><td>Reduces attention-state memory</td></tr><tr><td>FlashAttention</td><td>Reduces attention-related memory traffic</td></tr><tr><td>PagedAttention</td><td>Improves KV-cache allocation efficiency</td></tr><tr><td>Continuous batching</td><td>Dynamically combines active inference requests</td></tr><tr><td>Speculative decoding</td><td>Uses proposed tokens verified by a target model</td></tr><tr><td>GQA and MQA</td><td>Reduce the number of KV heads relative to ordinary MHA</td></tr><tr><td>Tensor parallelism</td><td>Distributes model computations across devices</td></tr><tr><td>Pipeline parallelism</td><td>Distributes model stages</td></tr><tr><td>Prefix caching</td><td>Reuses compatible previously processed prompt prefixes</td></tr><tr><td>Prompt compression</td><td>Reduces input context</td></tr><tr><td>Model routing</td><td>Uses appropriately sized models for different tasks</td></tr><tr><td>Provider batch inference</td><td>Processes bulk inference through provider batch services</td></tr><tr><td>GPU offloading</td><td>Moves supported computations to GPU resources</td></tr></tbody></table></div>
+<p>Some of these optimizations are implemented by model-serving runtimes rather than directly by your application.</p>
+<p>For cloud-hosted Claude and Bedrock integrations, your control is primarily at the request, context, routing, caching and workload-coordination levels.</p>
+<p>For OfflineLM, you can have considerably more control over runtime configuration and hardware utilization.</p>
+<h2 id="s33-61"><span class="sec-num">33.61</span> Optimize RAG pipelines</h2>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Optimization</th></tr></thead><tbody><tr><td>Entire document sent for every question</td><td>Retrieve relevant evidence</td></tr><tr><td>Too many retrieved chunks</td><td>Tune retrieval depth and reranking</td></tr><tr><td>Duplicate chunks</td><td>Deduplicate retrieved content</td></tr><tr><td>Repeated document embeddings</td><td>Cache embeddings by document and model version</td></tr><tr><td>Large embedding indexes</td><td>Evaluate approximate nearest-neighbour indexing</td></tr><tr><td>Excessive conversation history</td><td>Context selection and summarization</td></tr><tr><td>Slow independent searches</td><td>Controlled concurrent retrieval</td></tr><tr><td>Unnecessary LLM calls</td><td>Deterministic extraction or approved cached results</td></tr><tr><td>Repeated static prompt prefixes</td><td>Provider-supported prompt caching</td></tr></tbody></table></div>
+<p>Retrieval optimization must be evaluated for answer quality.</p>
+<p>Reducing the number of retrieved chunks may improve latency while reducing the probability of finding important evidence.</p>
+<p>For exhaustive tasks, such as extracting every transaction from an 800-page bank statement, ordinary top-K retrieval may be inappropriate.</p>
+<div class="ch-part" id="c33-pn"><span class="ch-part-label">Part N</span> Load Testing and Benchmarking</div>
+<h2 id="s33-62"><span class="sec-num">33.62</span> What is load testing?</h2>
+<p>Load testing evaluates application performance under representative concurrent demand.</p>
+<div class="tbl"><table><thead><tr><th>Test type</th><th>Purpose</th></tr></thead><tbody><tr><td>Load testing</td><td>Measure behaviour under expected demand</td></tr><tr><td>Stress testing</td><td>Identify behaviour beyond normal capacity</td></tr><tr><td>Spike testing</td><td>Evaluate sudden demand increases</td></tr><tr><td>Soak testing</td><td>Detect problems during sustained workloads</td></tr><tr><td>Scalability testing</td><td>Measure behaviour as resources and demand increase</td></tr><tr><td>Benchmarking</td><td>Compare implementations under controlled conditions</td></tr></tbody></table></div>
+<p>Common tools include Locust, k6 and JMeter.</p>
+<h2 id="s33-63"><span class="sec-num">33.63</span> Load testing using Locust</h2>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install locust</code></pre>
+<p>Create <code>locustfile.py</code>:</p>
+<pre class="code" data-lang="python"><code>from locust import (
+    HttpUser,
+    task,
+    between)
+class APIUser(HttpUser):
+    wait_time = between(1, 3)
+    @task
+    def get_kpis(self):
+        self.client.get(
+            "/api/kpis?month=2026-11"
+        )</code></pre>
+<p>Run:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>locust --host=http://localhost:8000</code></pre>
+<p>This simulates users accessing an analytical endpoint in an environment you are authorized to test.</p>
+<p>For expensive LLM endpoints, use mocked providers initially and perform separately budgeted integration load tests.</p>
+<h2 id="s33-64"><span class="sec-num">33.64</span> Why average latency is not enough</h2>
+<p>Suppose 100 requests are measured.</p>
+<h3>Illustrative API latency distribution</h3>
+<p>0153045600–1s1–2s2–3s3–5s5–10s10–20s</p>
+<p>80% of requests finish within approximately two seconds, but a small proportion take considerably longer.</p>
+<p>Averages can hide slow requests.</p>
+<p>Use:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>P50</td><td>Median request latency</td></tr><tr><td>P90</td><td>90th percentile</td></tr><tr><td>P95</td><td>95th percentile</td></tr><tr><td>P99</td><td>99th percentile</td></tr><tr><td>Maximum</td><td>Slowest observed request</td></tr></tbody></table></div>
+<p>For production AI services, monitor both time to first token and total completion latency.</p>
+<h2 id="s33-65"><span class="sec-num">33.65</span> Cold start vs warm start</h2>
+<div class="tbl"><table><thead><tr><th>Cold start</th><th>Warm start</th></tr></thead><tbody><tr><td>Model or application not yet initialized</td><td>Required resources already initialized</td></tr><tr><td>May include model loading</td><td>Model may already be resident</td></tr><tr><td>Empty or partially populated caches</td><td>Relevant caches may be populated</td></tr><tr><td>Connection establishment required</td><td>Existing connections may be reused</td></tr></tbody></table></div>
+<p>For OfflineLM, separately benchmark model loading time and token-generation performance.</p>
+<p>For FastAPI, separately measure initial application startup, first-request latency and steady-state performance.</p>
+<div class="ch-part" id="c33-po"><span class="ch-part-label">Part O</span> Practical Project — Optimize a Million-Document AI Pipeline</div>
+<h2 id="s33-66"><span class="sec-num">33.66</span> Problem statement</h2>
+<p>Suppose you need to process one million judicial documents using OCR and Nemotron or another suitable LLM.</p>
+<p>An inefficient architecture might download all documents, OCR every page, retain results in memory, call the LLM for duplicate documents and insert results individually.</p>
+<h3>Optimized architecture</h3>
+<figure class="fig"><ol class="flow"><li><strong>Raw judicial documents</strong><br>PDF, HTML and metadata</li><li><strong>Normalize metadata</strong><br>Court, bench, judges and parties</li><li><strong>Deduplicate before AI</strong><br>Select canonical documents and retain source mapping</li><li><strong>Clean S3 storage</strong><br>Persist canonical documents</li><li><strong>Selective extraction</strong><br>Direct parsing or OCR depending on page quality</li><li><strong>Bounded processing queues</strong><br>Control worker memory and concurrency</li><li><strong>Token-aware LLM inference</strong><br>Batching, routing, caching and quota management</li><li><strong>JSON and evidence validation</strong><br>Repair structure or selectively reprocess failures</li><li><strong>Bulk persistence</strong><br>PostgreSQL and OpenSearch synchronization</li></ol></figure>
+<p>This follows your existing design decision to normalize and deduplicate judicial documents before expensive AI analysis.</p>
+<h2 id="s33-67"><span class="sec-num">33.67</span> Estimate memory based on worker concurrency</h2>
+<p>Suppose each active document-processing worker requires an average of 150 MB of incremental memory.</p>
+<h3>Worker memory capacity simulator</h3>
+<p>Estimated remaining memory: 9.07 GiBThis simplified model excludes memory spikes, shared allocations, GPU memory and other dynamic resource requirements. Keep additional safety headroom in production.</p>
+<p>A theoretical worker capacity is not a recommended concurrency value. CPU cores, I/O throughput, OCR subprocesses and provider quotas may impose much lower limits.</p>
+<h2 id="s33-68"><span class="sec-num">33.68</span> Estimate deduplication savings</h2>
+<p>Assume the following hypothetical workload.</p>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th class="num">Value</th></tr></thead><tbody><tr><td>Total documents</td><td class="num">10 lakh</td></tr><tr><td>Duplicate proportion</td><td class="num">20%</td></tr><tr><td>Unique documents</td><td class="num">8 lakh</td></tr><tr><td>Average input tokens</td><td class="num">5,000</td></tr><tr><td>Average output tokens</td><td class="num">500</td></tr></tbody></table></div>
+<p>Without deduplication:</p>
+<tex-block>10,00{,}000\times5500 =5.5\text{ billion tokens}</tex-block>
+<p>After deduplication:</p>
+<tex-block>8,00{,}000\times5500 =4.4\text{ billion tokens}</tex-block>
+<p>Potential token savings:</p>
+<tex-block>5.5-4.4=1.1\text{ billion tokens}</tex-block>
+<h3>Effect of preprocessing deduplication</h3>
+<p>Before optimization</p>
+<p><strong>5.5B tokens</strong></p>
+<p>After optimization</p>
+<p><strong>4.4B tokens</strong></p>
+<p>Redundant documents avoided</p>
+<p>Document-token reduction</p>
+<p>Actual monetary savings depend on input and output pricing, batch discounts, cache behaviour and the actual duplicate distribution.</p>
+<h2 id="s33-69"><span class="sec-num">33.69</span> Estimate overall pipeline improvements</h2>
+<p>Suppose benchmarking produces these hypothetical per-document processing durations.</p>
+<div class="tbl"><table><thead><tr><th>Stage</th><th>Before</th><th>After</th></tr></thead><tbody><tr><td>Download</td><td>2s</td><td>1s</td></tr><tr><td>Extraction and OCR</td><td>10s</td><td>3s</td></tr><tr><td>LLM inference</td><td>12s</td><td>7s</td></tr><tr><td>Validation</td><td>2s</td><td>1s</td></tr><tr><td>Persistence</td><td>4s</td><td>0.5s</td></tr><tr><td><strong>Total</strong></td><td><strong>30s</strong></td><td><strong>12.5s</strong></td></tr></tbody></table></div>
+<p>Before (seconds)</p>
+<p>After (seconds)</p>
+<p>0481216DownloadOCRLLMValidationStorage</p>
+<p>The overall sequential per-document speedup is:</p>
+<tex-block>30/12.5=2.4\times</tex-block>
+<p>Execution time reduction:</p>
+<tex-block>\frac{30-12.5}{30}\times100 =58.33\%</tex-block>
+<p>A 58.33% reduction in execution time does not automatically mean the same reduction in infrastructure cost. Measure worker utilization, external inference expenditure and actual processing capacity separately.</p>
+<div class="ch-part" id="c33-pp"><span class="ch-part-label">Part P</span> Practical Coding Interview Questions</div>
+<h3>Question 1: Find duplicates efficiently</h3>
+<pre class="code" data-lang="python"><code>def find_duplicates(values):
+    seen = set()
+    duplicates = set()
+    for value in values:
+        if value in seen:
+            duplicates.add(value)
+        else:
+            seen.add(value)
+    return duplicates</code></pre>
+<p>Expected time complexity: O(n).</p>
+<p>Auxiliary space complexity: O(n) in the worst case.</p>
+<h3>Question 2: Read a 20 GB file without loading it entirely</h3>
+<pre class="code" data-lang="python"><code>def read_chunks(path, chunk_size=1024**2):
+    with open(path, "rb") as file:
+        while chunk := file.read(chunk_size):
+            yield chunk</code></pre>
+<p>This is appropriate for binary streaming operations such as hashing or copying.</p>
+<p>Text and CSV parsing require appropriate boundary-aware decoding and record parsing.</p>
+<h3>Question 3: Implement a memory-bounded cache</h3>
+<pre class="code" data-lang="python"><code>from functools import lru_cache
+@lru_cache(maxsize=1000)
+def get_court_metadata(court_id):
+    return fetch_court_metadata(court_id)</code></pre>
+<p>The cache limits the number of entries, not their total byte size.</p>
+<p>For highly variable document sizes, byte-aware cache limits may be needed.</p>
+<h3>Question 4: Calculate a large dataset's average incrementally</h3>
+<pre class="code" data-lang="python"><code>def calculate_average(values):
+    total = 0
+    count = 0
+    for value in values:
+        total += value
+        count += 1
+    return total / count if count else None</code></pre>
+<p>This avoids storing an additional list of all values.</p>
+<h3>Question 5: Process data in batches</h3>
+<pre class="code" data-lang="python"><code>from itertools import batched
+for batch in batched(document_ids, 100):
+    process_batch(batch)</code></pre>
+<p><code>itertools.batched()</code> is available in Python 3.12 and later, making it suitable for your Python 3.12/3.13 environments.</p>
+<h3>Question 6: Monitor memory before and after an operation</h3>
+<pre class="code" data-lang="python"><code>import psutil
+process = psutil.Process()
+before = process.memory_info().rssprocess_documents()
+after = process.memory_info().rssprint(
+    "RSS difference:",
+    (after - before) / 1024**2,
+    "MiB")</code></pre>
+<p>This measures the difference between two RSS snapshots, not necessarily peak memory usage or an actual memory leak.</p>
+<div class="ch-part" id="c33-pq"><span class="ch-part-label">Part Q</span> Important Interview Questions and Answers</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q33-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is time complexity?</span></summary><div class="ans"><p>How an algorithm's computational work grows with input size.</p></div></details>
+<details class="qa" id="q33-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is space complexity?</span></summary><div class="ans"><p>How an algorithm's memory requirements grow with input size.</p></div></details>
+<details class="qa" id="q33-3" data-level="Intermediate"><summary><span class="q-num">Q3</span><span class="q-text">Why is set lookup faster than list lookup?</span></summary><div class="ans"><p>Sets use hash-based membership lookup, usually O(1) on average.</p></div></details>
+<details class="qa" id="q33-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is reference counting?</span></summary><div class="ans"><p>Tracking references to objects to support object lifetime management.</p></div></details>
+<details class="qa" id="q33-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is garbage collection?</span></summary><div class="ans"><p>Automatic reclamation of eligible unreachable objects.</p></div></details>
+<details class="qa" id="q33-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is a circular reference?</span></summary><div class="ans"><p>Objects indirectly or directly referencing each other in a cycle.</p></div></details>
+<details class="qa" id="q33-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is a memory leak?</span></summary><div class="ans"><p>Unnecessary memory retention that is not properly released.</p></div></details>
+<details class="qa" id="q33-8" data-level="Intermediate"><summary><span class="q-num">Q8</span><span class="q-text">Does <code>del</code> immediately free physical RAM?</span></summary><div class="ans"><p>Not necessarily; it removes a reference, and the allocator may retain memory.</p></div></details>
+<details class="qa" id="q33-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is <code>__slots__</code>?</span></summary><div class="ans"><p>A mechanism restricting instance attributes that can reduce per-instance memory overhead.</p></div></details>
+<details class="qa" id="q33-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is profiling?</span></summary><div class="ans"><p>Measuring application resource usage and execution behaviour.</p></div></details>
+<details class="qa" id="q33-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is cProfile?</span></summary><div class="ans"><p>Python's function-level deterministic profiler.</p></div></details>
+<details class="qa" id="q33-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is timeit?</span></summary><div class="ans"><p>A tool for benchmarking small code operations.</p></div></details>
+<details class="qa" id="q33-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is tracemalloc?</span></summary><div class="ans"><p>A module for tracing Python memory allocations.</p></div></details>
+<details class="qa" id="q33-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is RSS?</span></summary><div class="ans"><p>Resident physical memory associated with a process.</p></div></details>
+<details class="qa" id="q33-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is psutil?</span></summary><div class="ans"><p>A library for monitoring process and system resources.</p></div></details>
+<details class="qa" id="q33-16" data-level="Intermediate"><summary><span class="q-num">Q16</span><span class="q-text">Why use generators?</span></summary><div class="ans"><p>To produce values lazily and avoid unnecessary full collections.</p></div></details>
+<details class="qa" id="q33-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is vectorization?</span></summary><div class="ans"><p>Performing operations on collections using optimized implementations.</p></div></details>
+<details class="qa" id="q33-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is memoization?</span></summary><div class="ans"><p>Caching function results based on inputs.</p></div></details>
+<details class="qa" id="q33-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is LRU?</span></summary><div class="ans"><p>Least Recently Used cache eviction.</p></div></details>
+<details class="qa" id="q33-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is TTL?</span></summary><div class="ans"><p>Time to Live for a cached entry.</p></div></details>
+<details class="qa" id="q33-21" data-level="Beginner"><summary><span class="q-num">Q21</span><span class="q-text">What is cache invalidation?</span></summary><div class="ans"><p>Preventing reuse of outdated cached information.</p></div></details>
+<details class="qa" id="q33-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is cache stampede?</span></summary><div class="ans"><p>Multiple requests simultaneously recomputing an expired result.</p></div></details>
+<details class="qa" id="q33-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is memory mapping?</span></summary><div class="ans"><p>Mapping file contents into virtual memory for suitable access.</p></div></details>
+<details class="qa" id="q33-24" data-level="Beginner"><summary><span class="q-num">Q24</span><span class="q-text">What is Numba?</span></summary><div class="ans"><p>A JIT compiler for supported Python numerical workloads.</p></div></details>
+<details class="qa" id="q33-25" data-level="Beginner"><summary><span class="q-num">Q25</span><span class="q-text">What is Cython?</span></summary><div class="ans"><p>A technology for compiling Python-like code into native extensions.</p></div></details>
+<details class="qa" id="q33-26" data-level="Beginner"><summary><span class="q-num">Q26</span><span class="q-text">What is the GIL?</span></summary><div class="ans"><p>A mechanism limiting simultaneous Python bytecode execution in conventional CPython interpreters.</p></div></details>
+<details class="qa" id="q33-27" data-level="Beginner"><summary><span class="q-num">Q27</span><span class="q-text">What is Amdahl's Law?</span></summary><div class="ans"><p>A theoretical model describing speedup limits from parallelization.</p></div></details>
+<details class="qa" id="q33-28" data-level="Beginner"><summary><span class="q-num">Q28</span><span class="q-text">What is TTFT?</span></summary><div class="ans"><p>Time to first token.</p></div></details>
+<details class="qa" id="q33-29" data-level="Beginner"><summary><span class="q-num">Q29</span><span class="q-text">What is KV cache?</span></summary><div class="ans"><p>Stored attention key/value representations reused during LLM generation.</p></div></details>
+<details class="qa" id="q33-30" data-level="Beginner"><summary><span class="q-num">Q30</span><span class="q-text">What is quantization?</span></summary><div class="ans"><p>Representing model values using reduced numerical precision.</p></div></details>
+<details class="qa" id="q33-31" data-level="Beginner"><summary><span class="q-num">Q31</span><span class="q-text">What is continuous batching?</span></summary><div class="ans"><p>Dynamically scheduling multiple active inference requests together.</p></div></details>
+<details class="qa" id="q33-32" data-level="Beginner"><summary><span class="q-num">Q32</span><span class="q-text">What is load testing?</span></summary><div class="ans"><p>Evaluating performance under representative workload demand.</p></div></details>
+<details class="qa" id="q33-33" data-level="Beginner"><summary><span class="q-num">Q33</span><span class="q-text">What is soak testing?</span></summary><div class="ans"><p>Testing sustained workloads to identify long-term problems.</p></div></details>
+<details class="qa" id="q33-34" data-level="Beginner"><summary><span class="q-num">Q34</span><span class="q-text">What is P95 latency?</span></summary><div class="ans"><p>The 95th percentile of measured request durations.</p></div></details>
+<details class="qa" id="q33-35" data-level="Scenario-based"><summary><span class="q-num">Q35</span><span class="q-text">How do you optimize an AI pipeline?</span></summary><div class="ans"><p>Profile, remove redundant work, optimize data access, use bounded concurrency and improve inference efficiency.</p></div></details>
+<div class="ch-part" id="c33-pr"><span class="ch-part-label">Part R</span> Scenario-Based Interview Questions</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q33-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Your Python application consumes 12 GB RAM on a 16 GB server</span></summary><div class="ans"><p>I would first inspect process-level RSS, peak memory usage, swap activity and memory allocation trends.</p><p>I would use <code>tracemalloc</code> or a suitable memory profiler to identify retained objects and investigate unbounded collections, caches, large DataFrames, concurrent tasks and native allocations.</p><p>Depending on the findings, I would introduce generators, bounded queues, batch processing, appropriate data types and resource cleanup.</p><p>I would also verify whether the observed memory is actively retained by objects or being held by the allocator for reuse.</p></div></details>
+<details class="qa" id="q33-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">You need to process a 3 GB Parquet dataset</span></summary><div class="ans"><p>I would avoid loading the entire dataset if the task requires only specific columns or aggregated information.</p><p>I would consider Parquet column projection, predicate filtering and analytical engines such as DuckDB or Polars.</p><p>For repeated analytical workloads, I would evaluate partitioning, appropriate storage formats and incremental processing.</p></div></details>
+<details class="qa" id="q33-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Your LLM API takes eight seconds per request</span></summary><div class="ans"><p>I would measure retrieval latency, time to first token, output generation time and network overhead separately.</p><p>Possible optimizations include parallel retrieval, prompt reduction, model routing, supported prompt caching and limiting unnecessary output generation.</p><p>I would evaluate whether these changes preserve answer quality rather than selecting the fastest configuration blindly.</p></div></details>
+<details class="qa" id="q33-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Your application becomes slower after adding more workers</span></summary><div class="ans"><p>I would investigate resource contention, CPU saturation, memory pressure, database connection limits, provider quotas and scheduling overhead.</p><p>Increasing workers beyond the system's effective capacity can reduce throughput.</p><p>I would benchmark multiple concurrency levels and select the configuration that provides sustainable throughput.</p></div></details>
+<details class="qa" id="q33-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Your OCR pipeline is the bottleneck</span></summary><div class="ans"><p>I would first introduce selective OCR to avoid processing pages with usable text layers.</p><p>I would benchmark rendering resolution, OCR engine configuration, preprocessing quality and worker concurrency.</p><p>I would also persist validated extracted text to prevent repeated OCR.</p></div></details>
+<details class="qa" id="q33-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Your local 8B model runs out of memory</span></summary><div class="ans"><p>I would calculate the approximate weight requirements and KV-cache memory.</p><p>I would inspect model precision, context length, runtime buffers, GPU offloading and other processes consuming system memory.</p><p>I could reduce context length, select an appropriate quantized model or adjust supported runtime memory settings while considering quality and performance trade-offs.</p></div></details>
+<details class="qa" id="q33-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">A dashboard takes 20 seconds to load</span></summary><div class="ans"><p>I would inspect query plans and API execution traces.</p><p>I would investigate unnecessary database reads, repeated aggregations, N+1 queries and oversized responses.</p><p>Where appropriate, I would introduce indexed queries, materialized views, pagination and permission-aware caching.</p></div></details>
+<details class="qa" id="q33-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">Your memory usage increases after every Interact session</span></summary><div class="ans"><p>I would examine retained task references, streaming buffers, response objects, database sessions and caches.</p><p>I would ensure cleanup occurs after completion, failure and cancellation.</p><p>Repeated memory snapshots and sustained-load testing would help distinguish a genuine leak from allocator reuse or temporary memory growth.</p></div></details>
+<details class="qa" id="q33-s9" data-level="Scenario-based"><summary><span class="q-num">S9</span><span class="q-text">Your manager wants to reduce LLM processing costs by 50%</span></summary><div class="ans"><p>I would establish cost per successful document and measure the contribution of input tokens, output tokens, retries and redundant inference.</p><p>I would evaluate preprocessing deduplication, selective extraction, model routing, context optimization, caching and provider batch processing.</p><p>Any proposed cost reduction would be validated against extraction accuracy and completion rates.</p></div></details>
+<details class="qa" id="q33-s10" data-level="Scenario-based"><summary><span class="q-num">S10</span><span class="q-text">How would you demonstrate that your optimization actually works?</span></summary><div class="ans"><p>I would measure the baseline using a representative dataset and controlled environment.</p><p>After applying the optimization, I would repeat the same workload and compare latency, throughput, peak memory, error rates and cost.</p><p>I would also verify that the resulting data and application behaviour remain correct.</p></div></details>
+<div class="ch-part" id="c33-ps"><span class="ch-part-label">Part S</span> Relating This Topic to Your Professional Experience</div>
+<div class="tbl"><table><thead><tr><th>Your project or feature</th><th>Performance engineering concept</th></tr></thead><tbody><tr><td>Million-document judicial pipeline</td><td>Large-scale throughput optimization</td></tr><tr><td>Allahabad Parquet dataset</td><td>Column projection and memory-efficient analytics</td></tr><tr><td>Judicial deduplication</td><td>Eliminate redundant inference</td></tr><tr><td>Court master data</td><td>Hash-based lookup and normalization</td></tr><tr><td>OCR benchmarks</td><td>CPU and extraction-quality optimization</td></tr><tr><td>Nemotron processing</td><td>Bulk inference optimization</td></tr><tr><td>JSON repair workflow</td><td>Avoid unnecessary full regeneration</td></tr><tr><td>Interact narrative chunking</td><td>Context and memory management</td></tr><tr><td>Tabular batch processing</td><td>Amortize request overhead</td></tr><tr><td>Claude asynchronous integration</td><td>I/O concurrency</td></tr><tr><td>Bedrock retrieval</td><td>Parallel retrieval and caching</td></tr><tr><td><code>RUNNING_INTERACT_TASKS</code></td><td>Resource lifecycle management</td></tr><tr><td>Redis Streams</td><td>Bounded event retention</td></tr><tr><td>PostgreSQL usage dashboard</td><td>Aggregation and index optimization</td></tr><tr><td>FastAPI</td><td>Async I/O and connection pooling</td></tr><tr><td>OfflineLM</td><td>Quantization, mmap, KV cache and local inference</td></tr><tr><td>SQS/ECS architecture</td><td>Horizontal scaling and backpressure</td></tr></tbody></table></div>
+<h3>Interview-ready explanation</h3>
+<blockquote class="sample"><p>In my current role, I work with AI-powered document analysis and large-scale judicial data-processing workflows.</p><p>I understand how to optimize these systems through asynchronous I/O, batch processing, selective retrieval, deduplication, controlled concurrency and efficient memory management.</p><p>My approach to optimization is measurement-driven. I would identify the bottleneck using profiling, resource monitoring and distributed traces before selecting an appropriate solution.</p><p>For LLM applications, I also consider token consumption, context-window management, caching, inference latency and provider quotas.</p><p>For local AI applications, I consider model quantization, KV-cache memory, GPU offloading and hardware compatibility.</p></blockquote>
+<p>Use examples from your actual implementation to support this answer, and distinguish completed optimizations from proposed architectural improvements.</p>
+<h2 id="s33-rev"><span class="sec-num">★</span> Revision Cheat Sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Problem</th><th>Technique</th></tr></thead><tbody><tr><td>Slow membership lookup</td><td>Set or dictionary</td></tr><tr><td>Quadratic processing</td><td>Improve algorithm complexity</td></tr><tr><td>Large file loading</td><td>Streaming and generators</td></tr><tr><td>Excessive Python objects</td><td>Efficient representations and slots</td></tr><tr><td>Memory leaks</td><td>Reference cleanup and profiling</td></tr><tr><td>Slow numerical operations</td><td>NumPy vectorization</td></tr><tr><td>Large DataFrames</td><td>Column selection and appropriate data types</td></tr><tr><td>Repeated calculations</td><td>Memoization</td></tr><tr><td>Distributed cache requirements</td><td>Redis</td></tr><tr><td>Simultaneous cache misses</td><td>Single-flight coordination</td></tr><tr><td>Large model loading</td><td>Memory mapping</td></tr><tr><td>CPU-intensive Python</td><td>Multiprocessing or compiled operations</td></tr><tr><td>Network-intensive tasks</td><td>asyncio</td></tr><tr><td>Slow database queries</td><td>Indexes and query optimization</td></tr><tr><td>Excessive database connections</td><td>Connection pooling</td></tr><tr><td>Duplicate documents</td><td>Hashing and deduplication</td></tr><tr><td>Excessive OCR</td><td>Selective OCR</td></tr><tr><td>High inference costs</td><td>Context optimization, caching and routing</td></tr><tr><td>Long LLM context</td><td>KV-cache and context management</td></tr><tr><td>Unknown bottleneck</td><td>Profiling</td></tr><tr><td>Long-term memory growth</td><td>Soak testing</td></tr><tr><td>Slow production requests</td><td>P95/P99 monitoring</td></tr></tbody></table></div>
+<p>The examples, charts, processing figures and simulations in this lesson are illustrative rather than measured results from your infrastructure. The code examples have not been independently executed here.</p>

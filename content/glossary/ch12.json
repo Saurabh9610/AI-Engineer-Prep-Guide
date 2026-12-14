@@ -1,0 +1,294 @@
+[
+ {
+  "term": "Descriptive analytics",
+  "aliases": [],
+  "def": "Descriptive analytics: What happened.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Diagnostic analytics",
+  "aliases": [],
+  "def": "Diagnostic analytics: Why it happened.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Predictive analytics",
+  "aliases": [],
+  "def": "Predictive analytics: What might happen next.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Prescriptive analytics",
+  "aliases": [],
+  "def": "Prescriptive analytics: What action should be taken.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "KPI",
+  "aliases": [],
+  "def": "KPI stands for Key Performance Indicator.",
+  "ref": "s12-3",
+  "cs": true
+ },
+ {
+  "term": "Revenue",
+  "aliases": [],
+  "def": "Revenue: Income from business activities.",
+  "ref": "s12-42",
+  "cs": false
+ },
+ {
+  "term": "Profit",
+  "aliases": [],
+  "def": "Profit: Revenue minus applicable costs.",
+  "ref": "s12-5",
+  "cs": false
+ },
+ {
+  "term": "Profit margin",
+  "aliases": [],
+  "def": "Profit margin: Profit relative to revenue.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Customer acquisition cost",
+  "aliases": [
+   "CAC"
+  ],
+  "def": "Customer acquisition cost, commonly abbreviated CAC.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Customer lifetime value",
+  "aliases": [
+   "CLV"
+  ],
+  "def": "Customer lifetime value, commonly abbreviated CLV.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Churn",
+  "aliases": [],
+  "def": "Churn: Loss of existing customers.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Exploratory Data Analysis",
+  "aliases": [
+   "EDA"
+  ],
+  "def": "EDA stands for Exploratory Data Analysis.",
+  "ref": "s12-8",
+  "cs": false
+ },
+ {
+  "term": "Mean",
+  "aliases": [],
+  "def": "Mean: Arithmetic average.",
+  "ref": "s12-11",
+  "cs": false
+ },
+ {
+  "term": "Median",
+  "aliases": [],
+  "def": "Median: Middle observation.",
+  "ref": "s12-11",
+  "cs": false
+ },
+ {
+  "term": "Standard deviation",
+  "aliases": [],
+  "def": "Standard deviation: Measure of dispersion.",
+  "ref": "s12-12",
+  "cs": false
+ },
+ {
+  "term": "Percentile",
+  "aliases": [],
+  "def": "Percentile: Position within a distribution.",
+  "ref": "s12-13",
+  "cs": false
+ },
+ {
+  "term": "Correlation",
+  "aliases": [],
+  "def": "Correlation measures the association between variables.",
+  "ref": "s12-14",
+  "cs": false
+ },
+ {
+  "term": "Causation",
+  "aliases": [],
+  "def": "Causation: Cause-and-effect relationship.",
+  "ref": "s12-15",
+  "cs": false
+ },
+ {
+  "term": "Confounding variable",
+  "aliases": [],
+  "def": "Confounding variable: Factor influencing an observed relationship.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Outlier",
+  "aliases": [],
+  "def": "An outlier is an observation that differs substantially from most other observations in a dataset.",
+  "ref": "s12-17",
+  "cs": false
+ },
+ {
+  "term": "Z-score",
+  "aliases": [],
+  "def": "A Z-score indicates how many standard deviations an observation is from the mean.",
+  "ref": "s12-18",
+  "cs": false
+ },
+ {
+  "term": "IQR",
+  "aliases": [],
+  "def": "IQR stands for Interquartile Range.",
+  "ref": "s12-19",
+  "cs": true
+ },
+ {
+  "term": "Isolation Forest",
+  "aliases": [],
+  "def": "Isolation Forest: Machine learning anomaly detection algorithm.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Fuzzy matching",
+  "aliases": [],
+  "def": "Fuzzy matching identifies approximately similar strings.",
+  "ref": "s12-23",
+  "cs": false
+ },
+ {
+  "term": "Entity resolution",
+  "aliases": [],
+  "def": "Entity resolution: Identify records referring to the same entity.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Text-to-SQL",
+  "aliases": [],
+  "def": "Text-to-SQL converts natural-language questions into SQL queries that retrieve information from a database.",
+  "ref": "s12-25",
+  "cs": false
+ },
+ {
+  "term": "Text-to-Pandas",
+  "aliases": [],
+  "def": "Text-to-Pandas converts a natural-language question into a Pandas operation.",
+  "ref": "s12-31",
+  "cs": false
+ },
+ {
+  "term": "Semantic layer",
+  "aliases": [],
+  "def": "Semantic layer: Approved business metric definitions.",
+  "ref": "s12-30",
+  "cs": false
+ },
+ {
+  "term": "Sandbox",
+  "aliases": [],
+  "def": "Sandbox: Isolated execution environment.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Root Cause Analysis",
+  "aliases": [
+   "RCA"
+  ],
+  "def": "Root Cause Analysis is the process of investigating the underlying reasons behind a problem rather than addressing only its visible symptoms.",
+  "ref": "s12-35",
+  "cs": false
+ },
+ {
+  "term": "Contribution analysis",
+  "aliases": [],
+  "def": "Contribution analysis determines how individual components contribute to an overall change.",
+  "ref": "s12-37",
+  "cs": false
+ },
+ {
+  "term": "MoM",
+  "aliases": [],
+  "def": "MoM: Month-over-Month comparison.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "YoY",
+  "aliases": [],
+  "def": "YoY: Year-over-Year comparison.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Seasonality",
+  "aliases": [],
+  "def": "Seasonality: Regularly recurring temporal patterns.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Moving average",
+  "aliases": [],
+  "def": "Moving average: Average across a moving window.",
+  "ref": "s12-44",
+  "cs": false
+ },
+ {
+  "term": "Forecasting",
+  "aliases": [],
+  "def": "Forecasting: Estimate future values.",
+  "ref": "s12-45",
+  "cs": false
+ },
+ {
+  "term": "Mean Absolute Error",
+  "aliases": [
+   "MAE"
+  ],
+  "def": "Mean Absolute Error, commonly abbreviated MAE.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Root Mean Squared Error",
+  "aliases": [
+   "RMSE"
+  ],
+  "def": "Root Mean Squared Error, commonly abbreviated RMSE.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Data leakage",
+  "aliases": [],
+  "def": "Data leakage: Improper use of unavailable predictive information.",
+  "ref": "s12-66",
+  "cs": false
+ },
+ {
+  "term": "Grounded insight",
+  "aliases": [],
+  "def": "Grounded insight: Analytical conclusion supported by evidence.",
+  "ref": "s12-66",
+  "cs": false
+ }
+]

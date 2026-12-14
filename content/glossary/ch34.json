@@ -1,0 +1,254 @@
+[
+ {
+  "term": "Unit testing",
+  "aliases": [],
+  "def": "Testing individual application behaviours independently.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Integration testing",
+  "aliases": [],
+  "def": "Verifying communication between components.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "End-to-end testing",
+  "aliases": [],
+  "def": "Testing the complete user workflow.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Regression testing",
+  "aliases": [],
+  "def": "Ensuring existing functionality remains correct after changes.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Pytest",
+  "aliases": [],
+  "def": "A Python automated testing framework.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Fixture",
+  "aliases": [],
+  "def": "A reusable resource or setup mechanism for tests.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Mocking",
+  "aliases": [],
+  "def": "Replacing a dependency with controlled simulated behaviour.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Test coverage",
+  "aliases": [],
+  "def": "Measurement of code exercised by tests.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "TDD",
+  "aliases": [],
+  "def": "Writing tests before implementation using Red, Green, Refactor.",
+  "ref": "s34-1",
+  "cs": true
+ },
+ {
+  "term": "BDD",
+  "aliases": [],
+  "def": "Describing and verifying application behaviour through business-readable scenarios.",
+  "ref": "s34-1",
+  "cs": true
+ },
+ {
+  "term": "Linting",
+  "aliases": [],
+  "def": "Static analysis for selected code-quality and programming issues.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Static type checking",
+  "aliases": [],
+  "def": "Identifying type-related problems before runtime.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "DevOps",
+  "aliases": [],
+  "def": "Practices combining development and operations to improve software delivery.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "CI",
+  "aliases": [],
+  "def": "Continuous Integration with automated verification.",
+  "ref": "s34-1",
+  "cs": true
+ },
+ {
+  "term": "CD",
+  "aliases": [],
+  "def": "Continuous Delivery or Continuous Deployment.",
+  "ref": "s34-1",
+  "cs": true
+ },
+ {
+  "term": "GitHub Actions",
+  "aliases": [],
+  "def": "A repository-integrated workflow automation platform.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Docker",
+  "aliases": [],
+  "def": "A platform for building and running containerized applications.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Docker Compose",
+  "aliases": [],
+  "def": "A tool for defining and managing multi-container applications.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Docker volume",
+  "aliases": [],
+  "def": "A mechanism for persisting data independently of a container's writable layer.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Kubernetes",
+  "aliases": [],
+  "def": "A container orchestration platform.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Pod",
+  "aliases": [],
+  "def": "Kubernetes' smallest deployable workload unit.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "ECS",
+  "aliases": [],
+  "def": "AWS-managed container orchestration.",
+  "ref": "s34-1",
+  "cs": true
+ },
+ {
+  "term": "Fargate",
+  "aliases": [],
+  "def": "Managed compute capacity for supported container workloads.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "ECR",
+  "aliases": [],
+  "def": "AWS container image registry.",
+  "ref": "s34-1",
+  "cs": true
+ },
+ {
+  "term": "Health check",
+  "aliases": [],
+  "def": "A check determining application health or readiness.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Rolling deployment",
+  "aliases": [],
+  "def": "Incrementally replacing application instances.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Blue-green deployment",
+  "aliases": [],
+  "def": "Maintaining separate release environments and switching traffic.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Canary deployment",
+  "aliases": [],
+  "def": "Initially routing limited production traffic to a new release.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "IaC",
+  "aliases": [],
+  "def": "Managing infrastructure using version-controlled configuration.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "MLOps",
+  "aliases": [],
+  "def": "Operational management of the ML lifecycle.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "LLMOps",
+  "aliases": [],
+  "def": "Operational management of LLM-powered applications.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "AgentOps",
+  "aliases": [],
+  "def": "Monitoring, evaluating and managing AI-agent execution.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Golden dataset",
+  "aliases": [],
+  "def": "Representative evaluation inputs with verified expected results or criteria.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Prompt versioning",
+  "aliases": [],
+  "def": "Tracking and reproducing prompt configurations across changes.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Shadow testing",
+  "aliases": [],
+  "def": "Evaluating a candidate without showing its outputs to ordinary users.",
+  "ref": "s34-1",
+  "cs": false
+ },
+ {
+  "term": "Drift",
+  "aliases": [],
+  "def": "Relevant changes in data, behaviour or operating conditions over time.",
+  "ref": "s34-1",
+  "cs": false
+ }
+]

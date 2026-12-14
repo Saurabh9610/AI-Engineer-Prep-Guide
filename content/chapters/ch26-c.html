@@ -1,0 +1,617 @@
+<h2 id="s26-62"><span class="sec-num">26.62</span> Complete processing architecture</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                  SCHEDULER
+                      ↓
+             Source Configuration
+                      ↓
+            Source-Specific Adapter
+                      ↓
+              Discover Documents
+                      ↓
+            Check Existing Source IDs
+                      │
+          ┌───────────┴───────────┐
+          ↓                       ↓
+       Unchanged              New / Modified
+          ↓                       ↓
+         Skip                Download Queue
+                                  ↓
+                           Download Workers
+                                  ↓
+                           Validate Response
+                                  ↓
+                             Raw S3
+                                  ↓
+                       Normalize Metadata
+                                  ↓
+                        Master Data Mapping
+                                  ↓
+                          Deduplication
+                                  ↓
+                             Clean S3
+                                  ↓
+                           OCR if Required
+                                  ↓
+                           LLM Extraction
+                                  ↓
+                           JSON Validation
+                                  ↓
+                      PostgreSQL / OpenSearch
+                                  ↓
+                         Web App Data APIs</code></pre>
+</figure>
+<p>This proposed architecture fits the requirement to keep scraping infrastructure separate from the user-facing the web application application.</p>
+<h2 id="s26-63"><span class="sec-num">26.63</span> Source configuration</h2>
+<p>Rather than hardcoding all source-specific settings, maintain configuration.</p>
+<pre class="code" data-lang="python"><code>from dataclasses import dataclass
+
+
+@dataclass
+class SourceConfig:
+
+    name: str
+
+    base_url: str
+
+    requests_per_minute: int
+
+    concurrency: int
+
+    timeout_seconds: int
+
+    enabled: bool = True</code></pre>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>source = SourceConfig(
+
+    name="judicial_source_a",
+
+    base_url="https://example.com",
+
+    requests_per_minute=30,
+
+    concurrency=2,
+
+    timeout_seconds=30
+)</code></pre>
+<p>The configured request rate must be appropriate for the actual source.</p>
+<p>This enables different scheduling and resource policies for different websites.</p>
+<h2 id="s26-64"><span class="sec-num">26.64</span> Incremental document discovery</h2>
+<pre class="code" data-lang="python"><code>def discover_new_documents(
+    scraper,
+    repository
+):
+
+    for record in scraper.discover_documents():
+
+        existing = repository.get(
+            source=record["source"],
+            source_record_id=record["source_id"]
+        )
+
+        if existing is None:
+
+            yield record
+
+            continue
+
+        if (
+            record.get("source_version") is not None
+
+            and record["source_version"]
+            != existing["source_version"]
+        ):
+
+            yield record</code></pre>
+<p>This simplified implementation assumes the source provides a reliable version identifier.</p>
+<p>When such information is unavailable, use appropriate conditional requests, content comparison or reconciliation rather than assuming previously seen records never change.</p>
+<h2 id="s26-65"><span class="sec-num">26.65</span> What makes this system scalable?</h2>
+<div class="tbl"><table><thead><tr><th>Design decision</th><th>Benefit</th></tr></thead>
+<tbody>
+<tr><td>Source adapters</td><td>Add new websites without rewriting the pipeline</td></tr>
+<tr><td>Incremental discovery</td><td>Avoid unnecessary processing</td></tr>
+<tr><td>Durable queues</td><td>Recover incomplete work</td></tr>
+<tr><td>Bounded concurrency</td><td>Control memory and network usage</td></tr>
+<tr><td>Separate workers</td><td>Scale individual processing stages</td></tr>
+<tr><td>Stable document IDs</td><td>Support idempotent processing</td></tr>
+<tr><td>File hashes</td><td>Detect exact content duplication</td></tr>
+<tr><td>Raw source preservation</td><td>Enable reprocessing</td></tr>
+<tr><td>Metadata validation</td><td>Prevent bad data from propagating</td></tr>
+<tr><td>Independent indexing jobs</td><td>Recover search synchronization failures</td></tr>
+<tr><td>Monitoring</td><td>Detect operational and data-quality issues</td></tr>
+</tbody></table></div>
+
+<div class="ch-part" id="c26-po"><span class="ch-part-label">Part O</span> Important Performance Calculations</div>
+
+<h2 id="s26-66"><span class="sec-num">26.66</span> How long will it take to scrape one million documents?</h2>
+<p>Assume a permitted and sustainable throughput of 10 documents per second.</p>
+<tex-block>Time=\frac{1{,}000{,}000}{10}</tex-block>
+<tex-block>=100{,}000\text{ seconds}</tex-block>
+<p>Approximately 27.78 hours.</p>
+<div class="tbl"><table><thead><tr><th class="num">Sustained throughput</th><th class="num">Time for one million documents</th></tr></thead>
+<tbody>
+<tr><td class="num">1 document/sec</td><td class="num">11.57 days</td></tr>
+<tr><td class="num">5 documents/sec</td><td class="num">2.31 days</td></tr>
+<tr><td class="num">10 documents/sec</td><td class="num">27.78 hours</td></tr>
+<tr><td class="num">20 documents/sec</td><td class="num">13.89 hours</td></tr>
+<tr><td class="num">50 documents/sec</td><td class="num">5.56 hours</td></tr>
+</tbody></table></div>
+<p>These figures are illustrative. Real throughput depends on permitted access rates, file sizes, bandwidth, infrastructure, retries and processing requirements.</p>
+<h2 id="s26-67"><span class="sec-num">26.67</span> Storage estimation</h2>
+<p>Suppose you collect two million judgments with an average PDF size of 500 KB.</p>
+<tex-block>2{,}000{,}000\times500\text{ KB}</tex-block>
+<p>Approximately:</p>
+<tex-block>1\text{ TB}</tex-block>
+<p>If each document also requires 50 KB of metadata:</p>
+<tex-block>2{,}000{,}000\times50\text{ KB}
+=100\text{ GB}</tex-block>
+<div class="tbl"><table><thead><tr><th>Storage component</th><th class="num">Estimated size</th></tr></thead>
+<tbody>
+<tr><td>Original PDFs</td><td class="num">1 TB</td></tr>
+<tr><td>Metadata</td><td class="num">100 GB</td></tr>
+<tr><td>Total</td><td class="num">1.1 TB</td></tr>
+</tbody></table></div>
+<p>This excludes extracted text, OCR outputs, document versions, backups and search indexes.</p>
+<p>Storage estimation is important before selecting worker infrastructure, transfer mechanisms and retention policies.</p>
+<h2 id="s26-68"><span class="sec-num">26.68</span> Identify the pipeline bottleneck</h2>
+<p>Suppose a processing system has the following throughput:</p>
+<div class="tbl"><table><thead><tr><th>Stage</th><th class="num">Processing capacity</th></tr></thead>
+<tbody>
+<tr><td>Document discovery</td><td class="num">100 documents/sec</td></tr>
+<tr><td>Downloads</td><td class="num">30 documents/sec</td></tr>
+<tr><td>Metadata normalization</td><td class="num">80 documents/sec</td></tr>
+<tr><td>OCR</td><td class="num">5 documents/sec</td></tr>
+<tr><td>LLM extraction</td><td class="num">10 documents/sec</td></tr>
+<tr><td>Database persistence</td><td class="num">50 documents/sec</td></tr>
+</tbody></table></div>
+<p>If every document requires all these stages, the overall sustained throughput cannot exceed the slowest stage:</p>
+<pre class="code" data-lang="text"><code>OCR: 5 documents/second</code></pre>
+<p>Increasing scraping workers from 30 to 100 documents per second would not resolve the OCR bottleneck.</p>
+<p>Instead, it would increase the number of waiting documents.</p>
+<p>This is why monitoring stage-specific throughput and queue depth is essential.</p>
+
+<div class="ch-part" id="c26-pp"><span class="ch-part-label">Part P</span> Practical Coding Interview Questions</div>
+
+<h2 id="s26-69"><span class="sec-num">26.69</span> Practical coding interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q26-c1" data-level="Coding"><summary><span class="q-num">C1</span><span class="q-text">Extract all links from a webpage</span></summary><div class="ans"><pre class="code" data-lang="python"><code>from bs4 import BeautifulSoup
+from urllib.parse import urljoin
+
+
+def extract_links(html, base_url):
+
+    soup = BeautifulSoup(
+        html,
+        "html.parser"
+    )
+
+    return [
+        urljoin(base_url, link["href"])
+
+        for link in soup.select("a[href]")
+    ]</code></pre></div></details>
+
+<details class="qa" id="q26-c2" data-level="Coding"><summary><span class="q-num">C2</span><span class="q-text">Extract an HTML table into Pandas</span></summary><div class="ans"><pre class="code" data-lang="python"><code>import pandas as pd
+
+from io import StringIO
+
+html = """
+&lt;table&gt;
+    &lt;tr&gt;
+        &lt;th&gt;Case Number&lt;/th&gt;
+        &lt;th&gt;Status&lt;/th&gt;
+    &lt;/tr&gt;
+    &lt;tr&gt;
+        &lt;td&gt;CA 123/2025&lt;/td&gt;
+        &lt;td&gt;Disposed&lt;/td&gt;
+    &lt;/tr&gt;
+&lt;/table&gt;
+"""
+
+tables = pd.read_html(
+    StringIO(html)
+)
+
+df = tables[0]
+
+print(df)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>   Case Number    Status
+0  CA 123/2025  Disposed</code></pre>
+<p>Validate expected table headers instead of assuming the first table always contains the desired information.</p></div></details>
+
+<details class="qa" id="q26-c3" data-level="Coding"><summary><span class="q-num">C3</span><span class="q-text">Remove duplicate URLs while preserving order</span></summary><div class="ans"><pre class="code" data-lang="python"><code>urls = [
+    "url1",
+    "url2",
+    "url1",
+    "url3"
+]
+
+unique_urls = list(
+    dict.fromkeys(urls)
+)
+
+print(unique_urls)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>['url1', 'url2', 'url3']</code></pre>
+<p>For millions of URLs, consider persistent uniqueness constraints rather than keeping every URL in memory.</p></div></details>
+
+<details class="qa" id="q26-c4" data-level="Coding"><summary><span class="q-num">C4</span><span class="q-text">Extract an attribute from an HTML element</span></summary><div class="ans"><pre class="code" data-lang="python"><code>html = """
+&lt;a href="/documents/101.pdf"&gt;
+    Download Judgment
+&lt;/a&gt;
+"""
+
+soup = BeautifulSoup(
+    html,
+    "html.parser"
+)
+
+link = soup.select_one(
+    "a[href]"
+)
+
+print(link["href"])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>/documents/101.pdf</code></pre></div></details>
+
+<details class="qa" id="q26-c5" data-level="Coding"><summary><span class="q-num">C5</span><span class="q-text">Extract nested HTML text</span></summary><div class="ans"><pre class="code" data-lang="python"><code>html = """
+&lt;div class="case"&gt;
+    &lt;strong&gt;Case Number:&lt;/strong&gt;
+    &lt;span&gt;CA 101/2025&lt;/span&gt;
+&lt;/div&gt;
+"""
+
+soup = BeautifulSoup(
+    html,
+    "html.parser"
+)
+
+print(
+    soup.select_one(".case").get_text(
+        separator=" ",
+        strip=True
+    )
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Case Number: CA 101/2025</code></pre>
+<p>The separator helps prevent adjacent text elements from being incorrectly combined.</p></div></details>
+
+<details class="qa" id="q26-c6" data-level="Coding"><summary><span class="q-num">C6</span><span class="q-text">Save extracted data incrementally as JSONL</span></summary><div class="ans"><pre class="code" data-lang="python"><code>import json
+
+
+def save_records(records):
+
+    with open(
+        "judgments.jsonl",
+        "a",
+        encoding="utf-8"
+    ) as file:
+
+        for record in records:
+
+            file.write(
+                json.dumps(
+                    record,
+                    ensure_ascii=False
+                ) + "\n"
+            )</code></pre>
+<p>JSONL is convenient for streaming records without holding the complete dataset in memory.</p>
+<p>For multiple concurrent workers, use a coordinated writer or suitable database rather than assuming independent file appends are safe.</p></div></details>
+
+<details class="qa" id="q26-c7" data-level="Coding"><summary><span class="q-num">C7</span><span class="q-text">Determine whether a response contains expected JSON</span></summary><div class="ans"><pre class="code" data-lang="python"><code>def parse_response(response):
+
+    response.raise_for_status()
+
+    payload = response.json()
+
+    if not isinstance(payload, dict):
+
+        raise ValueError(
+            "Unexpected response structure"
+        )
+
+    if "records" not in payload:
+
+        raise ValueError(
+            "Expected records field is missing"
+        )
+
+    return payload["records"]</code></pre>
+<p>A valid JSON response can still violate the expected application schema.</p></div></details>
+
+
+<div class="ch-part" id="c26-pq"><span class="ch-part-label">Part Q</span> Important Interview Questions and Answers</div>
+
+<h2 id="s26-70"><span class="sec-num">26.70</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q26-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is web scraping?</span></summary><div class="ans"><p>Automated extraction of information from websites.</p></div></details>
+
+<details class="qa" id="q26-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is web crawling?</span></summary><div class="ans"><p>Automated discovery and traversal of webpages.</p></div></details>
+
+<details class="qa" id="q26-3" data-level="Intermediate"><summary><span class="q-num">Q3</span><span class="q-text">Scraping vs crawling?</span></summary><div class="ans"><p>Crawling discovers pages; scraping extracts information from them.</p></div></details>
+
+<details class="qa" id="q26-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is HTTP?</span></summary><div class="ans"><p>A protocol for exchanging requests and responses between clients and servers.</p></div></details>
+
+<details class="qa" id="q26-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is HTTPS?</span></summary><div class="ans"><p>HTTP communication protected using TLS.</p></div></details>
+
+<details class="qa" id="q26-6" data-level="Intermediate"><summary><span class="q-num">Q6</span><span class="q-text">GET vs POST?</span></summary><div class="ans"><p>GET generally retrieves resources; POST submits data for processing.</p></div></details>
+
+<details class="qa" id="q26-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is HTML?</span></summary><div class="ans"><p>A markup language defining webpage structure.</p></div></details>
+
+<details class="qa" id="q26-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is DOM?</span></summary><div class="ans"><p>A tree-based representation of a webpage.</p></div></details>
+
+<details class="qa" id="q26-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is BeautifulSoup?</span></summary><div class="ans"><p>A Python library for parsing and navigating HTML and XML.</p></div></details>
+
+<details class="qa" id="q26-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is Requests?</span></summary><div class="ans"><p>A Python library for synchronous HTTP communication.</p></div></details>
+
+<details class="qa" id="q26-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is HTTPX?</span></summary><div class="ans"><p>An HTTP client supporting synchronous and asynchronous Python interfaces.</p></div></details>
+
+<details class="qa" id="q26-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is Selenium?</span></summary><div class="ans"><p>A browser automation framework.</p></div></details>
+
+<details class="qa" id="q26-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is Playwright?</span></summary><div class="ans"><p>A browser automation framework supporting sync and async execution.</p></div></details>
+
+<details class="qa" id="q26-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is Scrapy?</span></summary><div class="ans"><p>A framework for structured web crawling and scraping.</p></div></details>
+
+<details class="qa" id="q26-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is XPath?</span></summary><div class="ans"><p>A language for selecting elements and values from document trees.</p></div></details>
+
+<details class="qa" id="q26-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is a CSS selector?</span></summary><div class="ans"><p>A pattern identifying elements using their names, attributes and relationships.</p></div></details>
+
+<details class="qa" id="q26-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is a static website?</span></summary><div class="ans"><p>In scraping terminology, a website whose required content is available without further client-side execution.</p></div></details>
+
+<details class="qa" id="q26-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is a dynamic website?</span></summary><div class="ans"><p>A website whose content may be generated or loaded dynamically.</p></div></details>
+
+<details class="qa" id="q26-19" data-level="Intermediate"><summary><span class="q-num">Q19</span><span class="q-text">What are cookies?</span></summary><div class="ans"><p>Information exchanged between client and server for functions such as session management.</p></div></details>
+
+<details class="qa" id="q26-20" data-level="Intermediate"><summary><span class="q-num">Q20</span><span class="q-text">What is a session?</span></summary><div class="ans"><p>A mechanism for maintaining applicable state and client configuration across requests.</p></div></details>
+
+<details class="qa" id="q26-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">What is connection pooling?</span></summary><div class="ans"><p>Reusing compatible network connections.</p></div></details>
+
+<details class="qa" id="q26-22" data-level="Intermediate"><summary><span class="q-num">Q22</span><span class="q-text">What is pagination?</span></summary><div class="ans"><p>Dividing a collection into smaller result sets.</p></div></details>
+
+<details class="qa" id="q26-23" data-level="Intermediate"><summary><span class="q-num">Q23</span><span class="q-text">What is cursor pagination?</span></summary><div class="ans"><p>Retrieving subsequent records using continuation identifiers.</p></div></details>
+
+<details class="qa" id="q26-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">What is rate limiting?</span></summary><div class="ans"><p>Restricting request frequency within a defined policy.</p></div></details>
+
+<details class="qa" id="q26-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">What is exponential backoff?</span></summary><div class="ans"><p>Increasing delays between retry attempts.</p></div></details>
+
+<details class="qa" id="q26-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">What is jitter?</span></summary><div class="ans"><p>Random variation in retry timing.</p></div></details>
+
+<details class="qa" id="q26-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">What is HTTP 429?</span></summary><div class="ans"><p>Too Many Requests, indicating a rate-limit condition.</p></div></details>
+
+<details class="qa" id="q26-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">What is HTTP 403?</span></summary><div class="ans"><p>The server refuses the requested access.</p></div></details>
+
+<details class="qa" id="q26-29" data-level="Advanced"><summary><span class="q-num">Q29</span><span class="q-text">Does HTTP 200 guarantee valid data?</span></summary><div class="ans"><p>No. The response content must also be validated.</p></div></details>
+
+<details class="qa" id="q26-30" data-level="Intermediate"><summary><span class="q-num">Q30</span><span class="q-text">What is robots.txt?</span></summary><div class="ans"><p>A mechanism for publishing crawler directives.</p></div></details>
+
+<details class="qa" id="q26-31" data-level="Intermediate"><summary><span class="q-num">Q31</span><span class="q-text">What is CAPTCHA?</span></summary><div class="ans"><p>A mechanism intended to distinguish human interactions from automation.</p></div></details>
+
+<details class="qa" id="q26-32" data-level="Intermediate"><summary><span class="q-num">Q32</span><span class="q-text">What is a headless browser?</span></summary><div class="ans"><p>A browser running without an ordinary visible graphical window.</p></div></details>
+
+<details class="qa" id="q26-33" data-level="Intermediate"><summary><span class="q-num">Q33</span><span class="q-text">What is an explicit wait?</span></summary><div class="ans"><p>Waiting for a specified browser condition.</p></div></details>
+
+<details class="qa" id="q26-34" data-level="Intermediate"><summary><span class="q-num">Q34</span><span class="q-text">What is incremental scraping?</span></summary><div class="ans"><p>Discovering and processing new or modified information.</p></div></details>
+
+<details class="qa" id="q26-35" data-level="Intermediate"><summary><span class="q-num">Q35</span><span class="q-text">What is ETag?</span></summary><div class="ans"><p>An HTTP validator representing a selected resource representation.</p></div></details>
+
+<details class="qa" id="q26-36" data-level="Intermediate"><summary><span class="q-num">Q36</span><span class="q-text">What is HTTP 304?</span></summary><div class="ans"><p>Not Modified, generally used with conditional requests.</p></div></details>
+
+<details class="qa" id="q26-37" data-level="Advanced"><summary><span class="q-num">Q37</span><span class="q-text">Why stream PDF downloads?</span></summary><div class="ans"><p>To control memory usage when downloading large files.</p></div></details>
+
+<details class="qa" id="q26-38" data-level="Advanced"><summary><span class="q-num">Q38</span><span class="q-text">How do you detect duplicate files?</span></summary><div class="ans"><p>Use cryptographic content hashes and additional metadata for logical duplicates.</p></div></details>
+
+<details class="qa" id="q26-39" data-level="Advanced"><summary><span class="q-num">Q39</span><span class="q-text">What is scraper schema drift?</span></summary><div class="ans"><p>Changes in source structure or expected data representation.</p></div></details>
+
+<details class="qa" id="q26-40" data-level="Advanced"><summary><span class="q-num">Q40</span><span class="q-text">How do you test a scraper?</span></summary><div class="ans"><p>Use representative fixtures, parser tests, integration tests and validation checks.</p></div></details>
+
+<details class="qa" id="q26-41" data-level="Advanced"><summary><span class="q-num">Q41</span><span class="q-text">How do you scale web scraping?</span></summary><div class="ans"><p>Use bounded concurrency, source-specific adapters, queues and independent workers.</p></div></details>
+
+<details class="qa" id="q26-42" data-level="Advanced"><summary><span class="q-num">Q42</span><span class="q-text">Why use AI for extraction?</span></summary><div class="ans"><p>To interpret complex or inconsistent semantic content.</p></div></details>
+
+<details class="qa" id="q26-43" data-level="Advanced"><summary><span class="q-num">Q43</span><span class="q-text">Why not use an LLM for every webpage?</span></summary><div class="ans"><p>Deterministic extraction is often cheaper, faster and more predictable.</p></div></details>
+
+<details class="qa" id="q26-44" data-level="Advanced"><summary><span class="q-num">Q44</span><span class="q-text">What is scraper idempotency?</span></summary><div class="ans"><p>Repeated processing does not create unintended duplicate records.</p></div></details>
+
+<details class="qa" id="q26-45" data-level="Advanced"><summary><span class="q-num">Q45</span><span class="q-text">How do you recover a failed scraper?</span></summary><div class="ans"><p>Persist progress, classify failures and selectively retry unfinished work.</p></div></details>
+
+
+<div class="ch-part" id="c26-pr"><span class="ch-part-label">Part R</span> Scenario-Based Interview Questions</div>
+
+<h2 id="s26-71"><span class="sec-num">26.71</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q26-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">You need to scrape one million court judgments</span></summary><div class="ans"><p><strong>Interviewer:</strong> How would you design a scalable scraping system?</p>
+<p>I would first evaluate authorized APIs and publicly provided bulk datasets to avoid unnecessary scraping.</p>
+<p>For permitted website extraction, I would implement source-specific adapters that discover documents and extract metadata.</p>
+<p>Documents would be submitted to a durable queue and downloaded by workers operating under source-specific concurrency and rate limits.</p>
+<p>Raw documents would be stored in S3, with metadata and processing state maintained in PostgreSQL.</p>
+<p>I would perform normalization and deduplication before OCR and LLM extraction to minimize processing costs.</p>
+<p>The system would include checkpoints, idempotent writes, retry policies, data validation and monitoring.</p></div></details>
+
+<details class="qa" id="q26-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Requests returns empty HTML, but the browser displays a table</span></summary><div class="ans"><p>I would investigate whether the table is rendered dynamically using JavaScript.</p>
+<p>I would inspect the authorized data interfaces and initial HTML response to determine how the table is populated.</p>
+<p>If direct permitted extraction is not available, I would use browser automation with Playwright or Selenium.</p>
+<p>I would avoid introducing browser execution when lightweight HTTP extraction is sufficient.</p></div></details>
+
+<details class="qa" id="q26-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">The scraper reports zero cases for every search</span></summary><div class="ans"><p>I would reproduce the search manually and compare the expected results with the scraper's actual responses.</p>
+<p>I would investigate request parameters, session validity, pagination, response structure and required HTML elements.</p>
+<p>I would distinguish legitimate empty results from extraction failures.</p>
+<p>Finally, I would add validation tests to prevent the system from silently marking failed searches as successful.</p></div></details>
+
+<details class="qa" id="q26-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Your scraper receives frequent HTTP 429 responses</span></summary><div class="ans"><p>I would reduce request frequency and concurrency and respect any server-provided retry instructions.</p>
+<p>I would review whether unnecessary repeated requests are being made and whether incremental synchronization or conditional requests could reduce the load.</p>
+<p>I would introduce appropriate rate limiting and deferred retries rather than repeatedly issuing immediate requests.</p></div></details>
+
+<details class="qa" id="q26-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">A website changes its structure frequently</span></summary><div class="ans"><p>I would isolate the website-specific parsing logic within a dedicated adapter.</p>
+<p>I would prefer stable semantic selectors and maintain representative HTML fixtures for regression testing.</p>
+<p>Unexpected response structures would trigger validation failures and monitoring alerts.</p>
+<p>For genuinely variable semantic content, I might evaluate LLM-assisted extraction, but its outputs would still require schema and evidence validation.</p></div></details>
+
+<details class="qa" id="q26-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Your scraper consumes 90% of server memory</span></summary><div class="ans"><p>I would investigate active browser instances, retained response objects, large file downloads, unbounded task creation and accumulated results.</p>
+<p>I would replace unnecessary browser execution with direct permitted HTTP requests, stream large downloads and introduce bounded queues.</p>
+<p>I would also reuse appropriate client resources and persist processed records incrementally.</p></div></details>
+
+<details class="qa" id="q26-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">You download the same document from five sources</span></summary><div class="ans"><p>I would preserve each source identifier and original URL.</p>
+<p>Exact file duplicates could be identified using SHA-256. Cross-format duplicates would require normalized metadata and document identity verification.</p>
+<p>After confirming duplication, I would select a canonical document and retain the source-to-canonical mapping.</p>
+<p>This would prevent unnecessary OCR and LLM processing without losing provenance.</p></div></details>
+
+<details class="qa" id="q26-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">Your scraping server crashes halfway through execution</span></summary><div class="ans"><p>I would maintain durable job records and checkpoints so that completed work is not lost.</p>
+<p>When the service restarts, unfinished jobs would become eligible for recovery.</p>
+<p>Idempotent writes and stable source identifiers would prevent duplicate persistence.</p>
+<p>I would not rely solely on in-memory task lists for long-running scraping workloads.</p></div></details>
+
+<details class="qa" id="q26-s9" data-level="Scenario-based"><summary><span class="q-num">S9</span><span class="q-text">Your manager asks you to scrape data that is updated daily</span></summary><div class="ans"><p>I would design an initial historical ingestion followed by scheduled incremental synchronization.</p>
+<p>I would use available source IDs, modification indicators, conditional requests and content hashes to identify changes.</p>
+<p>Periodic reconciliation would help detect older corrections or records missed by incremental discovery.</p>
+<p>The updated information would then flow through validation and persistence stages.</p></div></details>
+
+<details class="qa" id="q26-s10" data-level="Scenario-based"><summary><span class="q-num">S10</span><span class="q-text">How would you integrate web scraping with AI and MIS reporting?</span></summary><div class="ans"><p>I would use deterministic scraping to collect raw information and Python-based transformations to normalize and validate it.</p>
+<p>LLMs would be used selectively to extract semantic information from unstructured content.</p>
+<p>The processed data would be stored in a database, where SQL or Pandas would calculate verified operational KPIs.</p>
+<p>An AI reporting service could then interpret those metrics and generate management-friendly summaries for a dashboard or automated MIS report.</p></div></details>
+
+
+<div class="ch-part" id="c26-ps"><span class="ch-part-label">Part S</span> Relating this chapter to practical experience</div>
+
+<h2 id="s26-72"><span class="sec-num">26.72</span> Relating this chapter to practical experience</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>Project work gives you several practical examples to discuss during an interview.</p></aside>
+<div class="tbl"><table><thead><tr><th>Example project or feature</th><th>Concept demonstrated</th></tr></thead>
+<tbody>
+<tr><td>District court case scraping</td><td>Automated source extraction</td></tr>
+<tr><td>High Court party-name search</td><td>Search parameters and structured requests</td></tr>
+<tr><td>RBI press-release collection</td><td>Document discovery and downloading</td></tr>
+<tr><td>Multiple court sources</td><td>Source-specific adapters</td></tr>
+<tr><td>Supreme Court cause-list parsing</td><td>Complex table extraction</td></tr>
+<tr><td>Wrapped cause-list rows</td><td>Handling irregular source structures</td></tr>
+<tr><td>PDF downloads</td><td>Binary streaming and validation</td></tr>
+<tr><td>Scraper worker configuration</td><td>Concurrency management</td></tr>
+<tr><td>EC2 scraper deployment</td><td>Persistent workload execution</td></tr>
+<tr><td>Background scraping processes</td><td>Process lifecycle management</td></tr>
+<tr><td>Raw S3 buckets</td><td>Source preservation</td></tr>
+<tr><td>Judicial metadata normalization</td><td>ETL transformations</td></tr>
+<tr><td>Court and judge master data</td><td>Entity resolution</td></tr>
+<tr><td>Source-to-canonical mapping</td><td>Data provenance</td></tr>
+<tr><td>SQS-based case tracking</td><td>Durable job coordination</td></tr>
+<tr><td>Scheduled case updates</td><td>Incremental scraping</td></tr>
+<tr><td>Nemotron judicial analysis</td><td>AI-assisted semantic extraction</td></tr>
+<tr><td>OpenSearch synchronization</td><td>Downstream indexing</td></tr>
+</tbody></table></div>
+<h3>How to explain your experience in an interview</h3>
+<blockquote class="sample"><p>I have worked on automated judicial data collection involving multiple court websites, public datasets and unstructured legal documents.</p>
+<p>My experience includes extracting case information, collecting PDFs and metadata, working with different source structures, running scraping workloads on server infrastructure and handling extraction failures.</p>
+<p>For large-scale collection, I understand the importance of separating source-specific extraction logic from common processing infrastructure.</p>
+<p>I would use asynchronous HTTP requests or appropriate browser automation depending on the source, together with controlled concurrency, incremental loading, persistent job states and validation.</p>
+<p>The collected documents can then be normalized, deduplicated and processed using OCR and LLM-based extraction before being made available for search and analytics.</p></blockquote>
+<p>Present proposed architectural improvements separately from features you have already implemented.</p>
+<h2 id="s26-73"><span class="sec-num">26.73</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Concept</th><th>Remember it as</th></tr></thead>
+<tbody>
+<tr><td>Scraping</td><td>Extract information</td></tr>
+<tr><td>Crawling</td><td>Discover webpages</td></tr>
+<tr><td>HTTP</td><td>Client-server communication</td></tr>
+<tr><td>GET</td><td>Retrieve resource</td></tr>
+<tr><td>POST</td><td>Submit data</td></tr>
+<tr><td>HTML</td><td>Webpage structure</td></tr>
+<tr><td>DOM</td><td>Webpage object tree</td></tr>
+<tr><td>Requests</td><td>Synchronous HTTP</td></tr>
+<tr><td>HTTPX</td><td>Sync and async HTTP</td></tr>
+<tr><td>BeautifulSoup</td><td>HTML parser</td></tr>
+<tr><td>lxml</td><td>HTML/XML parsing and XPath</td></tr>
+<tr><td>CSS selector</td><td>Element selection pattern</td></tr>
+<tr><td>XPath</td><td>Document tree query</td></tr>
+<tr><td>Selenium</td><td>Browser automation</td></tr>
+<tr><td>Playwright</td><td>Browser automation with sync and async APIs</td></tr>
+<tr><td>Scrapy</td><td>Crawling and scraping framework</td></tr>
+<tr><td>Session</td><td>Maintained request state</td></tr>
+<tr><td>Cookie</td><td>Client-server state information</td></tr>
+<tr><td>Connection pool</td><td>Reusable connections</td></tr>
+<tr><td>Pagination</td><td>Retrieve results in sections</td></tr>
+<tr><td>Cursor</td><td>Continuation identifier</td></tr>
+<tr><td>Rate limiter</td><td>Control request frequency</td></tr>
+<tr><td>Semaphore</td><td>Control concurrent operations</td></tr>
+<tr><td>Backoff</td><td>Increase retry delays</td></tr>
+<tr><td>Jitter</td><td>Randomize retry timing</td></tr>
+<tr><td>CAPTCHA</td><td>Human verification mechanism</td></tr>
+<tr><td>robots.txt</td><td>Crawler directives</td></tr>
+<tr><td>ETag</td><td>Resource validator</td></tr>
+<tr><td>SHA-256</td><td>Content fingerprint</td></tr>
+<tr><td>HTTP 304</td><td>Resource not modified</td></tr>
+<tr><td>HTTP 429</td><td>Rate limited</td></tr>
+<tr><td>Streaming download</td><td>Incremental file retrieval</td></tr>
+<tr><td>Checkpoint</td><td>Saved processing progress</td></tr>
+<tr><td>Idempotency</td><td>Prevent duplicate effects</td></tr>
+<tr><td>Source adapter</td><td>Website-specific integration</td></tr>
+<tr><td>Schema drift</td><td>Unexpected structural changes</td></tr>
+<tr><td>AI extraction</td><td>Semantic information extraction</td></tr>
+</tbody></table></div>
+<h2 id="s26-74"><span class="sec-num">26.74</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead>
+<tbody>
+<tr><td>Web scraping vs crawling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>HTTP methods and status codes</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Requests and BeautifulSoup</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>HTML and DOM</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>CSS selectors and XPath</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Static vs dynamic websites</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Selenium vs Playwright</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Sessions and cookies</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Pagination</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Async scraping using HTTPX</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Rate limiting and concurrency</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Retry and backoff mechanisms</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Large PDF downloads</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Incremental scraping</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Scraper failure detection</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Production scraper architecture</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>AI-powered extraction</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Scrapy framework</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Connection pooling</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>ETag and conditional requests</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>CAPTCHA and access restrictions</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Source-specific adapters</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Parser regression testing</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Scraper monitoring</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Browser context management</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Advanced crawling algorithms</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<p>The code examples in this chapter are educational and have not been independently executed. The example URLs, source configurations, throughput figures and infrastructure choices are illustrative rather than verified production measurements.</p>
+<h2 id="s26-75"><span class="sec-num">26.75</span> The most important takeaway</h2>
+<p>For a reliable automated data extraction system, remember:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>REQUESTS / HTTPX
+    → Retrieve permitted source information
+
+BEAUTIFULSOUP / LXML
+    → Extract structured HTML information
+
+PLAYWRIGHT / SELENIUM
+    → Handle browser-dependent interactions
+
+SCRAPY
+    → Coordinate crawling and scraping
+
+ASYNCIO / WORKERS
+    → Control concurrent execution
+
+S3
+    → Preserve original documents
+
+PYDANTIC
+    → Validate extracted records
+
+PANDAS / SQL
+    → Transform and analyze information
+
+LLM
+    → Extract semantic information
+
+CRON / AIRFLOW
+    → Automate recurring workflows
+
+MONITORING
+    → Detect failures and data quality problems</code></pre>
+</figure>
+<aside class="callout remember"><p>A strong AI Engineer should be capable of building a reliable data acquisition pipeline, not merely extracting information from a single webpage.</p></aside>

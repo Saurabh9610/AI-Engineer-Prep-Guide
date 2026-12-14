@@ -1,0 +1,8 @@
+[
+  {"name": "Amazon Bedrock Knowledge Bases", "desc": "Managed AWS service connecting data sources to RAG applications, with Retrieve and RetrieveAndGenerate operations.", "cat": "Cloud AI services"},
+  {"name": "boto3", "desc": "The AWS SDK for Python, used here with the bedrock-agent-runtime client.", "cat": "Cloud AI services"},
+  {"name": "Amazon S3", "desc": "AWS object storage, commonly the document source for knowledge bases and raw ingestion data.", "cat": "Storage"},
+  {"name": "OpenSearch", "desc": "Search engine supporting keyword, vector and hybrid search; used for large-scale document indexing.", "cat": "Vector search"},
+  {"name": "RAGAS", "desc": "Framework for evaluating retrieval-augmented generation applications.", "cat": "Evaluation"},
+  {"name": "AWS IAM", "desc": "AWS identity and access management; required permissions for calling knowledge base APIs.", "cat": "Cloud AI services"}
+]

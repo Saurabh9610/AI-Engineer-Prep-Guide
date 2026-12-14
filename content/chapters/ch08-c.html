@@ -1,0 +1,149 @@
+<div class="ch-part" id="c8-pp"><span class="ch-part-label">Part P</span> Interview questions and answers</div>
+
+<h2 id="s8-52"><span class="sec-num">8.52</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q8-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is a multi-agent system?</span></summary><div class="ans"><p>A multi-agent system consists of multiple agents that interact, collaborate or coordinate to accomplish shared or individual objectives. Each agent can have specialized instructions, tools and responsibilities.</p></div></details>
+
+<details class="qa" id="q8-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is the difference between a single-agent and multi-agent system?</span></summary><div class="ans"><p>A single-agent system uses one primary decision-making component. A multi-agent system distributes responsibilities among multiple agents, allowing specialization and collaboration at the cost of increased coordination complexity.</p></div></details>
+
+<details class="qa" id="q8-3" data-level="Intermediate"><summary><span class="q-num">Q3</span><span class="q-text">When should you use multiple agents?</span></summary><div class="ans"><p>I would consider multiple agents when tasks require distinct expertise, independent permissions, context isolation, parallel execution or dynamic delegation.</p><p>I would avoid multiple agents when a single agent or deterministic workflow can meet the requirements reliably.</p></div></details>
+
+<details class="qa" id="q8-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is a supervisor agent?</span></summary><div class="ans"><p>A supervisor agent coordinates specialized agents, delegates work, evaluates returned results, determines whether additional work is necessary and consolidates final outcomes.</p></div></details>
+
+<details class="qa" id="q8-5" data-level="Intermediate"><summary><span class="q-num">Q5</span><span class="q-text">What is the difference between agent delegation and handoff?</span></summary><div class="ans"><p>Delegation assigns a subtask while the original agent generally retains control. A handoff transfers active responsibility to another agent, which may continue interacting directly with the user.</p></div></details>
+
+<details class="qa" id="q8-6" data-level="Intermediate"><summary><span class="q-num">Q6</span><span class="q-text">What does agents-as-tools mean?</span></summary><div class="ans"><p>It means exposing a specialized agent through a callable interface so that another agent can delegate a broader objective to it as if invoking a tool.</p></div></details>
+
+<details class="qa" id="q8-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">Can multiple agents use the same LLM?</span></summary><div class="ans"><p>Yes. Agents can use the same model while having different instructions, tools, execution contexts and permissions.</p></div></details>
+
+<details class="qa" id="q8-8" data-level="Intermediate"><summary><span class="q-num">Q8</span><span class="q-text">What is the A2A protocol?</span></summary><div class="ans"><p>A2A is an open protocol that enables independently developed agents to discover one another, exchange messages, delegate tasks and return results.</p></div></details>
+
+<details class="qa" id="q8-9" data-level="Intermediate"><summary><span class="q-num">Q9</span><span class="q-text">What is the difference between A2A and MCP?</span></summary><div class="ans"><p>MCP primarily standardizes access to external capabilities and context. A2A primarily standardizes task-oriented collaboration between independent agents.</p><p>They can be used together within the same system.</p></div></details>
+
+<details class="qa" id="q8-10" data-level="Intermediate"><summary><span class="q-num">Q10</span><span class="q-text">How do agents share information?</span></summary><div class="ans"><p>Agents can communicate using structured messages, shared state, databases, message queues, APIs or protocols such as A2A.</p></div></details>
+
+<details class="qa" id="q8-11" data-level="Advanced"><summary><span class="q-num">Q11</span><span class="q-text">What happens if two agents produce conflicting results?</span></summary><div class="ans"><p>I would compare their data sources, business definitions, reporting periods and filters. I would retrieve the authoritative information and reconcile the difference rather than arbitrarily selecting one result.</p></div></details>
+
+<details class="qa" id="q8-12" data-level="Advanced"><summary><span class="q-num">Q12</span><span class="q-text">How do you prevent circular delegation?</span></summary><div class="ans"><p>I would implement maximum delegation depth, global execution budgets, repeated-handoff detection, task ownership rules and explicit termination conditions.</p></div></details>
+
+<details class="qa" id="q8-13" data-level="Coding"><summary><span class="q-num">Q13</span><span class="q-text">How would you execute multiple agents in parallel?</span></summary><div class="ans"><p>Independent agents can execute concurrently using Python asyncio, asynchronous framework interfaces or distributed background workers. Their results can be consolidated after all required tasks complete.</p></div></details>
+
+<details class="qa" id="q8-14" data-level="Production"><summary><span class="q-num">Q14</span><span class="q-text">How do you handle failure of one agent?</span></summary><div class="ans"><p>I would persist task state, implement bounded retries, distinguish mandatory and optional subtasks, introduce authorized fallback paths and return partial results with explicit warnings when necessary.</p></div></details>
+
+<details class="qa" id="q8-15" data-level="Intermediate"><summary><span class="q-num">Q15</span><span class="q-text">What is context isolation?</span></summary><div class="ans"><p>Context isolation means supplying each agent only the information necessary for its assigned objective, reducing unnecessary token consumption and limiting information exposure.</p></div></details>
+
+<details class="qa" id="q8-16" data-level="Intermediate"><summary><span class="q-num">Q16</span><span class="q-text">What is a hierarchical agent architecture?</span></summary><div class="ans"><p>A hierarchical architecture organizes multiple levels of supervisors and specialized agents, allowing complex tasks to be decomposed across groups or business domains.</p></div></details>
+
+<details class="qa" id="q8-17" data-level="Advanced"><summary><span class="q-num">Q17</span><span class="q-text">Is a multi-agent system always more accurate?</span></summary><div class="ans"><p>No. Agents can propagate errors, produce conflicting results or make correlated mistakes. Additional agents should be introduced only when evaluation demonstrates improved outcomes.</p></div></details>
+
+<details class="qa" id="q8-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is CrewAI?</span></summary><div class="ans"><p>CrewAI is a Python framework for coordinating specialized agents and tasks through crews and structured application flows.</p></div></details>
+
+<details class="qa" id="q8-19" data-level="Intermediate"><summary><span class="q-num">Q19</span><span class="q-text">What is the difference between CrewAI and LangGraph?</span></summary><div class="ans"><p>CrewAI emphasizes role-based agent collaboration. LangGraph emphasizes explicit stateful workflow orchestration and fine-grained execution control.</p><p>Both can support multi-agent systems.</p></div></details>
+
+<details class="qa" id="q8-20" data-level="Advanced"><summary><span class="q-num">Q20</span><span class="q-text">How would you secure a distributed multi-agent system?</span></summary><div class="ans"><p>I would use authenticated agent identities, least-privilege tool permissions, tenant isolation, validated messages, trusted agent registration, human approval, audit logging and scoped execution policies.</p></div></details>
+
+<details class="qa" id="q8-21" data-level="Production"><summary><span class="q-num">Q21</span><span class="q-text">How would you reduce the cost of a multi-agent architecture?</span></summary><div class="ans"><p>I would minimize unnecessary delegation, use smaller models for simple tasks, avoid forwarding complete conversation histories, parallelize independent operations, cache verified results and use deterministic workers where appropriate.</p></div></details>
+
+<details class="qa" id="q8-22" data-level="Advanced"><summary><span class="q-num">Q22</span><span class="q-text">How do you evaluate multi-agent systems?</span></summary><div class="ans"><p>I would evaluate individual agent accuracy, delegation correctness, communication efficiency, overall task success, latency, token consumption, cost, conflict resolution and security compliance.</p></div></details>
+
+<details class="qa" id="q8-23" data-level="System design"><summary><span class="q-num">Q23</span><span class="q-text">How would you build a multi-agent system without any framework?</span></summary><div class="ans"><p>I would implement each agent as a Python service containing an LLM integration, tool registry and execution loop. A supervisor would delegate tasks through structured function calls or messages, while persistent state and execution limits would be managed by the application.</p></div></details>
+
+<details class="qa" id="q8-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">What is the difference between a worker and an agent?</span></summary><div class="ans"><p>A worker executes assigned operations according to its implementation. An agent can make model-guided decisions about how to achieve an objective.</p><p>An agent can run inside a background worker, but a background worker does not necessarily use AI.</p></div></details>
+
+<details class="qa" id="q8-25" data-level="System design"><summary><span class="q-num">Q25</span><span class="q-text">How would you design a multi-agent MIS reporting system?</span></summary><div class="ans"><p>I would create specialized sales, finance and operations agents with authorized business tools, coordinated through a supervisor. Python and SQL would calculate verified KPIs, while agents investigate anomalies and generate insights.</p><p>A reporting component would consolidate the findings, validate numerical accuracy and generate Excel or PDF reports for the management dashboard.</p></div></details>
+
+<div class="ch-part" id="c8-pq"><span class="ch-part-label">Part Q</span> Scenario-based interview questions</div>
+
+<h2 id="s8-53"><span class="sec-num">8.53</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q8-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Your company has 500 internal tools. Would you create 500 agents?</span></summary><div class="ans"><p><strong>No.</strong> I would group tools into business domains, implement dynamic tool routing and begin with a smaller number of specialized agents. I would introduce additional agents only when separate context, permissions or responsibilities justify them.</p></div></details>
+
+<details class="qa" id="q8-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Finance and sales agents disagree about revenue</span></summary><div class="ans"><p>I would investigate differences in source systems, reporting periods and metric definitions. For example, sales may report gross bookings while finance reports recognized revenue.</p><p>The system should maintain clearly defined business metrics and authoritative sources.</p></div></details>
+
+<details class="qa" id="q8-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Your multi-agent system consumes too many tokens</span></summary><div class="ans"><p>I would inspect execution traces, eliminate unnecessary delegation, isolate agent contexts, transfer compact structured results and route simpler requests through deterministic workflows or a single agent.</p></div></details>
+
+<details class="qa" id="q8-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">An HR agent accesses confidential financial information</span></summary><div class="ans"><p>This indicates an authorization or architecture failure. I would enforce permissions at the tool and data-access layer instead of relying on the agent's role prompt.</p></div></details>
+
+<details class="qa" id="q8-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">A worker agent fails halfway through a report</span></summary><div class="ans"><p>I would persist completed subtasks, retry the failed operation when appropriate, use authorized alternative sources if available and mark missing sections explicitly rather than inventing results.</p></div></details>
+
+<details class="qa" id="q8-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">You need to process 100,000 invoices</span></summary><div class="ans"><p>I would use a distributed deterministic extraction pipeline with queues, parallel workers, schema validation and batch processing.</p><p>Specialized agents would handle exceptions and investigations rather than allowing every invoice to trigger a complex multi-agent conversation.</p></div></details>
+
+<div class="ch-part" id="c8-pr"><span class="ch-part-label">Part R</span> Relating this chapter to your experience</div>
+
+<h2 id="s8-54"><span class="sec-num">8.54</span> How to relate this to your professional experience</h2>
+<p>An existing document analysis module can already contain several concepts that support a future multi-agent architecture.</p>
+<div class="tbl"><table><thead><tr><th>Existing implementation</th><th>Multi-agent application</th></tr></thead><tbody>
+<tr><td>Individual document analysis</td><td>Independent document analysis workers</td></tr>
+<tr><td>Overall document analysis</td><td>Consolidation agent</td></tr>
+<tr><td>Tabular tool calling</td><td>Structured agent communication</td></tr>
+<tr><td>Bedrock retrieval</td><td>Specialized knowledge retrieval tools</td></tr>
+<tr><td>Asynchronous LLM calls</td><td>Parallel specialist execution</td></tr>
+<tr><td>Batch processing</td><td>Large-scale worker execution</td></tr>
+<tr><td>Redis Streams</td><td>Inter-agent event communication</td></tr>
+<tr><td>PostgreSQL</td><td>Persistent task state</td></tr>
+<tr><td>Session IDs</td><td>Agent execution identifiers</td></tr>
+<tr><td>Cancellation APIs</td><td>Agent execution control</td></tr>
+<tr><td>Citation extraction</td><td>Evidence preservation</td></tr>
+</tbody></table></div>
+<h3>Suggested interview answer</h3>
+<blockquote class="sample"><p>In my existing document analysis project, I have implemented asynchronous LLM processing, structured tool calling, retrieval, batch execution and session management.</p><p>These components can be extended into a multi-agent architecture where specialized agents handle document extraction, legal risk analysis, citation validation and final reporting.</p><p>I would use a supervisor to coordinate these agents, structured outputs for communication, PostgreSQL for persistent execution state and Redis Streams for asynchronous task coordination and progress updates.</p><p>However, I would introduce multiple agents only where dynamic delegation and specialization provide measurable benefits over the existing deterministic workflow.</p></blockquote>
+<aside class="callout tip" data-title="Connect to your experience"><p>This connects real experience to multi-agent concepts without incorrectly presenting an existing document-processing pipeline as an autonomous multi-agent system.</p></aside>
+
+<h2 id="s8-55"><span class="sec-num">8.55</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Term</th><th>One-line explanation</th></tr></thead><tbody>
+<tr><td>Single-agent system</td><td>One primary decision-making agent</td></tr>
+<tr><td>Multi-agent system</td><td>Multiple collaborating agents</td></tr>
+<tr><td>Supervisor</td><td>Agent coordinating specialized workers</td></tr>
+<tr><td>Worker</td><td>Component executing an assigned task</td></tr>
+<tr><td>Delegation</td><td>Assign a subtask and receive its result</td></tr>
+<tr><td>Handoff</td><td>Transfer active responsibility</td></tr>
+<tr><td>Agents as tools</td><td>Expose specialized agents as callable capabilities</td></tr>
+<tr><td>Sequential architecture</td><td>Execute agents in a defined sequence</td></tr>
+<tr><td>Parallel architecture</td><td>Execute independent agents concurrently</td></tr>
+<tr><td>Hierarchical architecture</td><td>Multiple levels of supervisors</td></tr>
+<tr><td>Swarm architecture</td><td>Decentralized agent collaboration</td></tr>
+<tr><td>Debate architecture</td><td>Compare independent agent conclusions</td></tr>
+<tr><td>Shared state</td><td>Common execution information</td></tr>
+<tr><td>Isolated state</td><td>Separate agent-specific execution context</td></tr>
+<tr><td>Blackboard</td><td>Shared workspace for specialist contributions</td></tr>
+<tr><td>A2A</td><td>Agent-to-agent communication protocol</td></tr>
+<tr><td>MCP</td><td>Protocol for accessing tools and context</td></tr>
+<tr><td>Agent Card</td><td>Metadata describing an agent's capabilities</td></tr>
+<tr><td>Artifact</td><td>Output produced during task execution</td></tr>
+<tr><td>CrewAI</td><td>Role-based agent orchestration framework</td></tr>
+<tr><td>LangGraph</td><td>Stateful graph-based orchestration</td></tr>
+<tr><td>Race condition</td><td>Concurrent operations causing inconsistent results</td></tr>
+<tr><td>Deadlock</td><td>Components indefinitely waiting on each other</td></tr>
+<tr><td>Circular delegation</td><td>Agents repeatedly transferring the same task</td></tr>
+<tr><td>Context isolation</td><td>Restricting context to relevant information</td></tr>
+<tr><td>Error propagation</td><td>One component's error affecting subsequent components</td></tr>
+<tr><td>Coordination overhead</td><td>Extra resources required for collaboration</td></tr>
+<tr><td>Distributed agent</td><td>Agent operating as an independent service</td></tr>
+<tr><td>Idempotency</td><td>Preventing unintended duplicate operations</td></tr>
+</tbody></table></div>
+
+<h2 id="s8-56"><span class="sec-num">8.56</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead><tbody>
+<tr><td>Single-agent vs multi-agent</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Supervisor architecture</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Agents as tools</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Agent delegation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Agent handoffs</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Parallel agent execution</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>LangGraph multi-agent systems</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>MCP vs A2A</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Structured communication</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Shared state</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Context isolation</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>CrewAI</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Multi-agent security</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Distributed execution</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Agent evaluation</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Hierarchical architecture</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Swarm architecture</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>Debate architecture</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>Blackboard architecture</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<aside class="callout revision"><p><strong>The most important takeaway:</strong> start with the simplest architecture that reliably solves the business problem. Introduce multiple agents when specialization, context isolation, dynamic delegation or independent execution genuinely improves the system.</p></aside>

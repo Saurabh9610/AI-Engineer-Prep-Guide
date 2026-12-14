@@ -1,0 +1,721 @@
+<div class="ch-part" id="c22-pq"><span class="ch-part-label">Part Q</span> NumPy Performance Optimization</div>
+<h2 id="s22-76"><span class="sec-num">22.76</span> Benchmark Python lists vs NumPy</h2>
+<pre class="code" data-lang="python"><code>import time
+import numpy as np
+
+n = 1_000_000
+
+python_list = list(range(n))
+
+numpy_array = np.arange(
+    n,
+    dtype=np.int64
+)
+
+started = time.perf_counter()
+
+python_result = [
+    x * x
+    for x in python_list
+]
+
+python_time = (
+    time.perf_counter() - started
+)
+
+started = time.perf_counter()
+
+numpy_result = numpy_array ** 2
+
+numpy_time = (
+    time.perf_counter() - started
+)
+
+print("Python time:", python_time)
+
+print("NumPy time:", numpy_time)
+
+print(
+    "Speedup:",
+    python_time / numpy_time
+)</code></pre>
+<p>NumPy will generally perform this numerical workload more efficiently.</p>
+<p>Actual speedup depends on hardware, array size, dtype, implementation and memory bandwidth. Use repeated benchmark runs for reliable comparisons.</p>
+<h2 id="s22-77"><span class="sec-num">22.77</span> Does <code>np.vectorize()</code> make Python functions faster?</h2>
+<p>This is a tricky interview question.</p>
+<pre class="code" data-lang="python"><code>def square(x):
+
+    return x ** 2
+
+
+vectorized = np.vectorize(square)
+
+result = vectorized(
+    np.array([1, 2, 3, 4])
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[ 1  4  9 16]</code></pre>
+<p>Despite its name, <code>np.vectorize()</code> is primarily a convenience mechanism for applying a Python function to array elements.</p>
+<p>It does not generally convert the function into an optimized native numerical kernel.</p>
+<h3>Better approach</h3>
+<pre class="code" data-lang="python"><code>arr ** 2</code></pre>
+<p>This directly uses NumPy's numerical implementation.</p>
+<div class="tbl"><table><thead><tr><th>Native NumPy operation</th><th><code>np.vectorize()</code></th></tr></thead><tbody>
+<tr><td>Optimized native array operations</td><td>Applies an underlying callable repeatedly</td></tr>
+<tr><td>Generally faster for suitable numerical operations</td><td>Primarily improves interface convenience</td></tr>
+<tr><td>Avoids many Python-level operations</td><td>Can retain substantial Python overhead</td></tr>
+</tbody></table></div>
+<h2 id="s22-78"><span class="sec-num">22.78</span> In-place operations</h2>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    10, 20, 30
+])
+
+arr = arr * 2</code></pre>
+<p>This normally creates a new result array.</p>
+<p>An in-place alternative:</p>
+<pre class="code" data-lang="python"><code>arr *= 2</code></pre>
+<p>This modifies the existing array.</p>
+<p>In-place operations can reduce temporary allocations, but they also modify shared data and may be constrained by dtype compatibility.</p>
+<h2 id="s22-79"><span class="sec-num">22.79</span> Use the <code>out</code> parameter</h2>
+<p>Many NumPy functions allow you to supply an existing output array.</p>
+<pre class="code" data-lang="python"><code>a = np.array([1, 2, 3])
+
+b = np.array([4, 5, 6])
+
+result = np.empty_like(a)
+
+np.add(a, b, out=result)
+
+print(result)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[5 7 9]</code></pre>
+<p>This can be useful when repeatedly performing calculations using a reusable buffer.</p>
+<h2 id="s22-80"><span class="sec-num">22.80</span> <code>argsort()</code> vs <code>argpartition()</code></h2>
+<p>Suppose you have similarity scores for one million documents but need only the top ten.</p>
+<p>Sorting every score may perform unnecessary work.</p>
+<pre class="code" data-lang="python"><code>indices = np.argsort(scores)[-10:]</code></pre>
+<p>An alternative:</p>
+<pre class="code" data-lang="python"><code>k = 10
+
+indices = np.argpartition(
+    scores,
+    -k
+)[-k:]</code></pre>
+<p>The selected indices are not guaranteed to be internally sorted.</p>
+<p>Sort only the selected candidates:</p>
+<pre class="code" data-lang="python"><code>indices = indices[
+    np.argsort(scores[indices])[::-1]
+]</code></pre>
+<div class="tbl"><table><thead><tr><th><code>argsort()</code></th><th><code>argpartition()</code></th></tr></thead><tbody>
+<tr><td>Produces complete sorted indices</td><td>Partitions around specified positions</td></tr>
+<tr><td>Useful for complete rankings</td><td>Useful for Top-K selection</td></tr>
+<tr><td>More sorting work</td><td>Can avoid sorting the complete array</td></tr>
+</tbody></table></div>
+<p>This optimization is useful in retrieval systems, recommendations and ranking dashboards.</p>
+<h2 id="s22-81"><span class="sec-num">22.81</span> Memory-mapped NumPy arrays</h2>
+<p>Suppose you have an embedding matrix larger than your available RAM.</p>
+<p>NumPy provides <code>memmap</code> for file-backed array access.</p>
+<pre class="code" data-lang="python"><code>embeddings = np.memmap(
+
+    "embeddings.dat",
+
+    dtype=np.float32,
+
+    mode="r",
+
+    shape=(1_000_000, 768)
+)</code></pre>
+<p>Access only the required section:</p>
+<pre class="code" data-lang="python"><code>batch = embeddings[:1000]</code></pre>
+<p>Memory mapping allows the operating system to load relevant file-backed pages as needed.</p>
+<p>It does not eliminate memory requirements, and extensive random access may cause significant disk I/O.</p>
+<p>This can be useful for large-scale numerical datasets and local embedding storage.</p>
+<h2 id="s22-82"><span class="sec-num">22.82</span> NumPy performance optimization cheat sheet</h2>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Vectorization</td><td>Reduce Python-level loops</td></tr>
+<tr><td>Suitable dtype</td><td>Reduce memory and bandwidth consumption</td></tr>
+<tr><td>Broadcasting</td><td>Avoid unnecessary repeated input arrays</td></tr>
+<tr><td>Views</td><td>Avoid unnecessary copying</td></tr>
+<tr><td>Preallocation</td><td>Avoid repeated memory allocations</td></tr>
+<tr><td>In-place operations</td><td>Reduce temporary arrays</td></tr>
+<tr><td><code>out</code> parameter</td><td>Reuse output buffers</td></tr>
+<tr><td>Contiguous arrays</td><td>Improve suitable memory-access patterns</td></tr>
+<tr><td><code>argpartition()</code></td><td>Efficient candidate selection</td></tr>
+<tr><td>Memory mapping</td><td>Access large file-backed numerical datasets</td></tr>
+<tr><td>Optimized BLAS</td><td>Accelerate supported linear algebra operations</td></tr>
+<tr><td>Chunked operations</td><td>Control peak memory consumption</td></tr>
+</tbody></table></div>
+<p>Broadcasting can still produce very large output arrays. Always consider the resulting shape before executing an operation.</p>
+<div class="ch-part" id="c22-pr"><span class="ch-part-label">Part R</span> Practical Project — Business Performance Analysis Using NumPy</div>
+<p>This exercise is directly relevant to the target role's responsibilities for business analytics, automated reporting and MIS dashboards.</p>
+<h2 id="s22-83"><span class="sec-num">22.83</span> Problem statement</h2>
+<p>A company wants to analyze monthly revenue, expenses, targets and profitability.</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Revenue target</th></tr></thead><tbody>
+<tr><td>August</td><td class="num">₹40 lakh</td><td class="num">₹25 lakh</td><td class="num">₹45 lakh</td></tr>
+<tr><td>September</td><td class="num">₹45 lakh</td><td class="num">₹28 lakh</td><td class="num">₹48 lakh</td></tr>
+<tr><td>October</td><td class="num">₹50 lakh</td><td class="num">₹30 lakh</td><td class="num">₹52 lakh</td></tr>
+<tr><td>November</td><td class="num">₹35 lakh</td><td class="num">₹31 lakh</td><td class="num">₹55 lakh</td></tr>
+</tbody></table></div>
+<p>The company wants to understand its overall financial performance, revenue growth, profitability, target achievement and underperforming months.</p>
+<h2 id="s22-84"><span class="sec-num">22.84</span> Step 1: Create the dataset</h2>
+<pre class="code" data-lang="python"><code>import numpy as np
+
+months = np.array([
+    "August",
+    "September",
+    "October",
+    "November"
+])
+
+revenue = np.array([
+    4000000,
+    4500000,
+    5000000,
+    3500000
+], dtype=np.int64)
+
+expenses = np.array([
+    2500000,
+    2800000,
+    3000000,
+    3100000
+], dtype=np.int64)
+
+targets = np.array([
+    4500000,
+    4800000,
+    5200000,
+    5500000
+], dtype=np.int64)</code></pre>
+<p>Integer values are used for the original monetary amounts.</p>
+<h2 id="s22-85"><span class="sec-num">22.85</span> Step 2: Calculate monthly profit</h2>
+<pre class="code" data-lang="python"><code>profit = revenue - expenses
+
+print(profit)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1500000 1700000 2000000  400000]</code></pre>
+<div class="tbl"><table><thead><tr><th>Month</th><th class="num">Profit</th></tr></thead><tbody>
+<tr><td>August</td><td class="num">₹15 lakh</td></tr>
+<tr><td>September</td><td class="num">₹17 lakh</td></tr>
+<tr><td>October</td><td class="num">₹20 lakh</td></tr>
+<tr><td>November</td><td class="num">₹4 lakh</td></tr>
+</tbody></table></div>
+<h2 id="s22-86"><span class="sec-num">22.86</span> Step 3: Calculate profit margins</h2>
+<pre class="code" data-lang="python"><code>profit_margin = (
+    profit / revenue
+) * 100
+
+print(
+    np.round(profit_margin, 2)
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[37.5  37.78 40.   11.43]</code></pre>
+<p>November experienced a significant decline in profitability.</p>
+<h2 id="s22-87"><span class="sec-num">22.87</span> Step 4: Calculate month-over-month revenue growth</h2>
+<pre class="code" data-lang="python"><code>growth = (
+    np.diff(revenue)
+    / revenue[:-1]
+) * 100
+
+print(np.round(growth, 2))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[ 12.5   11.11 -30.  ]</code></pre>
+<p><code>np.diff()</code> calculates the difference between consecutive elements.</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th class="num">Revenue growth</th></tr></thead><tbody>
+<tr><td>September</td><td class="num">+12.50%</td></tr>
+<tr><td>October</td><td class="num">+11.11%</td></tr>
+<tr><td>November</td><td class="num">−30.00%</td></tr>
+</tbody></table></div>
+<h2 id="s22-88"><span class="sec-num">22.88</span> Step 5: Calculate target achievement</h2>
+<pre class="code" data-lang="python"><code>achievement = (
+    revenue / targets
+) * 100
+
+print(
+    np.round(achievement, 2)
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[88.89 93.75 96.15 63.64]</code></pre>
+<div class="tbl"><table><thead><tr><th>Month</th><th class="num">Target achievement</th></tr></thead><tbody>
+<tr><td>August</td><td class="num">88.89%</td></tr>
+<tr><td>September</td><td class="num">93.75%</td></tr>
+<tr><td>October</td><td class="num">96.15%</td></tr>
+<tr><td>November</td><td class="num">63.64%</td></tr>
+</tbody></table></div>
+<h2 id="s22-89"><span class="sec-num">22.89</span> Step 6: Identify best and worst-performing months</h2>
+<pre class="code" data-lang="python"><code>best_index = np.argmax(profit)
+
+worst_index = np.argmin(profit)
+
+print(
+    "Best month:",
+    months[best_index]
+)
+
+print(
+    "Worst month:",
+    months[worst_index]
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Best month: October
+Worst month: November</code></pre>
+<h2 id="s22-90"><span class="sec-num">22.90</span> Step 7: Flag underperforming months</h2>
+<p>Suppose management defines a month as underperforming when target achievement falls below 80% or profit margin falls below 20%.</p>
+<pre class="code" data-lang="python"><code>mask = (
+    (achievement &lt; 80)
+    | (profit_margin &lt; 20)
+)
+
+print(months[mask])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>['November']</code></pre>
+<p>This is rule-based performance monitoring rather than AI-based prediction.</p>
+<p>An LLM can explain these findings, but the threshold evaluation should remain deterministic.</p>
+<h2 id="s22-91"><span class="sec-num">22.91</span> Step 8: Calculate overall business KPIs</h2>
+<pre class="code" data-lang="python"><code>total_revenue = revenue.sum()
+
+total_expenses = expenses.sum()
+
+total_profit = profit.sum()
+
+overall_margin = (
+    total_profit / total_revenue
+) * 100
+
+overall_achievement = (
+    total_revenue / targets.sum()
+) * 100</code></pre>
+<p>Results:</p>
+<div class="tbl"><table><thead><tr><th>KPI</th><th class="num">Value</th></tr></thead><tbody>
+<tr><td>Total revenue</td><td class="num">₹170 lakh</td></tr>
+<tr><td>Total expenses</td><td class="num">₹114 lakh</td></tr>
+<tr><td>Total profit</td><td class="num">₹56 lakh</td></tr>
+<tr><td>Overall profit margin</td><td class="num">32.94%</td></tr>
+<tr><td>Total revenue target</td><td class="num">₹200 lakh</td></tr>
+<tr><td>Overall target achievement</td><td class="num">85.00%</td></tr>
+</tbody></table></div>
+<h3>Important interview question</h3>
+<p>Should you calculate overall profit margin using:</p>
+<pre class="code" data-lang="python"><code>profit_margin.mean()</code></pre>
+<p>Not necessarily.</p>
+<p>The correct company-wide margin is:</p>
+<pre class="code" data-lang="python"><code>profit.sum() / revenue.sum() * 100</code></pre>
+<p>The simple average of individual monthly margins gives each month equal weight regardless of its revenue.</p>
+<p>The aggregate calculation properly weights the months by their revenue.</p>
+<h2 id="s22-92"><span class="sec-num">22.92</span> Step 9: Prepare structured data for an LLM</h2>
+<pre class="code" data-lang="python"><code>metrics = {
+
+    "total_revenue": int(total_revenue),
+
+    "total_expenses": int(total_expenses),
+
+    "total_profit": int(total_profit),
+
+    "overall_profit_margin": round(
+        float(overall_margin),
+        2
+    ),
+
+    "target_achievement": round(
+        float(overall_achievement),
+        2
+    ),
+
+    "best_month": str(
+        months[best_index]
+    ),
+
+    "worst_month": str(
+        months[worst_index]
+    ),
+
+    "latest_revenue_growth": round(
+        float(growth[-1]),
+        2
+    ),
+
+    "underperforming_months": (
+        months[mask].tolist()
+    )
+}</code></pre>
+<p>Result:</p>
+<pre class="code" data-lang="json"><code>{
+  "total_revenue": 17000000,
+  "total_expenses": 11400000,
+  "total_profit": 5600000,
+  "overall_profit_margin": 32.94,
+  "target_achievement": 85.0,
+  "best_month": "October",
+  "worst_month": "November",
+  "latest_revenue_growth": -30.0,
+  "underperforming_months": [
+    "November"
+  ]
+}</code></pre>
+<h2 id="s22-93"><span class="sec-num">22.93</span> Step 10: Generate AI business insights</h2>
+<p>Supply these verified metrics to an LLM with instructions to explain the business performance without inventing additional facts.</p>
+<p>Example generated insight:</p>
+<blockquote class="sample"><p>The company achieved ₹170 lakh in total revenue and ₹56 lakh in profit, with an overall profit margin of 32.94%.</p><p>October was the most profitable month. November requires investigation because revenue declined by 30% compared with October and monthly profit fell to ₹4 lakh.</p><p>Further analysis of regional sales, customer demand and expense categories is recommended to identify the underlying causes.</p></blockquote>
+<p>The recommended architecture is:</p>
+<figure class="fig">
+<ol class="flow"><li>Business Data</li><li>NumPy / Pandas / SQL</li><li>Deterministic Calculations</li><li>Verified KPI Values</li><li>LLM Interpretation</li><li>Automated MIS Report</li><li>Dashboard</li></ol>
+</figure>
+<p><strong>Use Python to calculate the numbers and AI to interpret and communicate the findings.</strong></p>
+<div class="ch-part" id="c22-ps"><span class="ch-part-label">Part S</span> Tricky NumPy Output-Based Interview Questions</div>
+<h2 id="s22-94"><span class="sec-num">22.95</span> Tricky output-based questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q22-t1" data-level="Coding"><summary><span class="q-num">Q1</span><span class="q-text">List vs array multiplication</span></summary><div class="ans"><pre class="code" data-lang="python"><code>print([1, 2, 3] * 2)
+
+print(np.array([1, 2, 3]) * 2)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1, 2, 3, 1, 2, 3]
+[2 4 6]</code></pre>
+<p>Lists repeat; arrays perform element-wise multiplication.</p></div></details>
+<details class="qa" id="q22-t2" data-level="Coding"><summary><span class="q-num">Q2</span><span class="q-text">Slicing and memory sharing</span></summary><div class="ans"><pre class="code" data-lang="python"><code>a = np.array([1, 2, 3, 4])
+
+b = a[:2]
+
+b[0] = 100
+
+print(a)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[100   2   3   4]</code></pre>
+<p>Basic slicing creates a view.</p></div></details>
+<details class="qa" id="q22-t3" data-level="Coding"><summary><span class="q-num">Q3</span><span class="q-text">Fancy indexing</span></summary><div class="ans"><pre class="code" data-lang="python"><code>a = np.array([1, 2, 3, 4])
+
+b = a[[0, 1]]
+
+b[0] = 100
+
+print(a)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1 2 3 4]</code></pre>
+<p>Advanced integer indexing produces a copy.</p></div></details>
+<details class="qa" id="q22-t4" data-level="Coding"><summary><span class="q-num">Q4</span><span class="q-text">Broadcasting</span></summary><div class="ans"><pre class="code" data-lang="python"><code>a = np.ones((3, 1))
+
+b = np.ones((1, 4))
+
+print((a + b).shape)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>(3, 4)</code></pre>
+<p>Both size-one dimensions can broadcast.</p></div></details>
+<details class="qa" id="q22-t5" data-level="Coding"><summary><span class="q-num">Q5</span><span class="q-text">Axis</span></summary><div class="ans"><pre class="code" data-lang="python"><code>arr = np.array([
+    [1, 2],
+    [3, 4]
+])
+
+print(arr.sum(axis=0))
+
+print(arr.sum(axis=1))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[4 6]
+[3 7]</code></pre></div></details>
+<details class="qa" id="q22-t6" data-level="Coding"><summary><span class="q-num">Q6</span><span class="q-text">Reshape</span></summary><div class="ans"><pre class="code" data-lang="python"><code>arr = np.arange(24)
+
+print(arr.reshape(2, 3, -1).shape)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>(2, 3, 4)</code></pre>
+<p>Because:</p>
+<tex-block>2\times3\times4=24</tex-block></div></details>
+<details class="qa" id="q22-t7" data-level="Coding"><summary><span class="q-num">Q7</span><span class="q-text">NaN comparison</span></summary><div class="ans"><pre class="code" data-lang="python"><code>print(np.nan == np.nan)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>False</code></pre></div></details>
+<details class="qa" id="q22-t8" data-level="Coding"><summary><span class="q-num">Q8</span><span class="q-text">Boolean array indexing</span></summary><div class="ans"><pre class="code" data-lang="python"><code>a = np.array([
+    10, 20, 30, 40
+])
+
+print(a[a % 20 == 0])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[20 40]</code></pre></div></details>
+<details class="qa" id="q22-t9" data-level="Coding"><summary><span class="q-num">Q9</span><span class="q-text">Array truth value</span></summary><div class="ans"><pre class="code" data-lang="python"><code>arr = np.array([1, 2, 3])
+
+if arr:
+    print("True")</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>ValueError</code></pre>
+<p>An array containing multiple elements does not have an unambiguous scalar truth value.</p>
+<p>Depending on your intention, use:</p>
+<pre class="code" data-lang="python"><code>arr.any()</code></pre>
+<p>Or:</p>
+<pre class="code" data-lang="python"><code>arr.all()</code></pre>
+<p>Or:</p>
+<pre class="code" data-lang="python"><code>arr.size &gt; 0</code></pre></div></details>
+<details class="qa" id="q22-t10" data-level="Coding"><summary><span class="q-num">Q10</span><span class="q-text">In-place type conversion</span></summary><div class="ans"><pre class="code" data-lang="python"><code>arr = np.array(
+    [1, 2, 3],
+    dtype=np.int32
+)
+
+arr += 0.5</code></pre>
+<p>Result:</p>
+<pre class="code" data-lang="output"><code>A NumPy casting error</code></pre>
+<p>The floating-point result cannot ordinarily be written back to the integer array using the default in-place casting rules.</p>
+<p>Use:</p>
+<pre class="code" data-lang="python"><code>arr = arr.astype(float)
+
+arr += 0.5</code></pre></div></details>
+<details class="qa" id="q22-t11" data-level="Coding"><summary><span class="q-num">Q11</span><span class="q-text">Matrix multiplication</span></summary><div class="ans"><pre class="code" data-lang="python"><code>a = np.ones((2, 3))
+
+b = np.ones((3, 4))
+
+print(a @ b)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[3. 3. 3. 3.]
+ [3. 3. 3. 3.]]</code></pre>
+<p>Resulting shape:</p>
+<pre class="code" data-lang="text"><code>(2, 4)</code></pre></div></details>
+<details class="qa" id="q22-t12" data-level="Coding"><summary><span class="q-num">Q12</span><span class="q-text">One-dimensional transpose</span></summary><div class="ans"><pre class="code" data-lang="python"><code>a = np.array([1, 2, 3])
+
+print(a.T.shape)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>(3,)</code></pre>
+<p>A one-dimensional array has no second axis to exchange with the first.</p></div></details>
+<div class="ch-part" id="c22-pt"><span class="ch-part-label">Part T</span> Practical Coding Interview Questions</div>
+<h2 id="s22-95"><span class="sec-num">22.96</span> Reverse a NumPy array</h2>
+<pre class="code" data-lang="python"><code>arr = np.array([1, 2, 3, 4])
+
+result = arr[::-1]</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[4 3 2 1]</code></pre>
+<h2 id="s22-96"><span class="sec-num">22.97</span> Find unique values and frequencies</h2>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    1, 2, 2, 3, 3, 3
+])
+
+values, counts = np.unique(
+    arr,
+    return_counts=True
+)
+
+print(values)
+
+print(counts)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[1 2 3]
+[1 2 3]</code></pre>
+<p>Useful for categorical frequency analysis and duplicate detection.</p>
+<h2 id="s22-97"><span class="sec-num">22.98</span> Find common elements between arrays</h2>
+<pre class="code" data-lang="python"><code>a = np.array([1, 2, 3, 4])
+
+b = np.array([3, 4, 5, 6])
+
+print(np.intersect1d(a, b))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[3 4]</code></pre>
+<h2 id="s22-98"><span class="sec-num">22.99</span> Replace negative values with zero</h2>
+<pre class="code" data-lang="python"><code>arr = np.array([
+    -5, 10, -3, 20
+])
+
+result = np.maximum(arr, 0)
+
+print(result)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[ 0 10  0 20]</code></pre>
+<h2 id="s22-99"><span class="sec-num">22.100</span> Normalize every row of an embedding matrix</h2>
+<pre class="code" data-lang="python"><code>def normalize_embeddings(embeddings):
+
+    embeddings = np.asarray(
+        embeddings,
+        dtype=np.float32
+    )
+
+    norms = np.linalg.norm(
+        embeddings,
+        axis=1,
+        keepdims=True
+    )
+
+    result = np.zeros_like(
+        embeddings
+    )
+
+    np.divide(
+        embeddings,
+        norms,
+        out=result,
+        where=norms != 0
+    )
+
+    return result</code></pre>
+<p>This preserves zero vectors as zeros while normalizing nonzero vectors.</p>
+<p>A retrieval system should explicitly decide whether to reject or exclude zero embeddings because cosine similarity with a zero vector is undefined.</p>
+<h2 id="s22-100"><span class="sec-num">22.100</span> Calculate a moving average</h2>
+<pre class="code" data-lang="python"><code>revenue = np.array([
+    10, 20, 30, 40, 50
+])
+
+window = 3
+
+moving_average = np.convolve(
+
+    revenue,
+
+    np.ones(window) / window,
+
+    mode="valid"
+)
+
+print(moving_average)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[20. 30. 40.]</code></pre>
+<p>A moving average helps smooth short-term fluctuations in business data.</p>
+<div class="ch-part" id="c22-pu"><span class="ch-part-label">Part U</span> Important Interview Questions and Answers</div>
+<h2 id="s22-101"><span class="sec-num">22.101</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q22-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is NumPy?</span></summary><div class="ans"><p>A Python library for efficient numerical computing and multidimensional arrays.</p></div></details>
+<details class="qa" id="q22-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is ndarray?</span></summary><div class="ans"><p>NumPy's primary N-dimensional array data structure.</p></div></details>
+<details class="qa" id="q22-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">Why is NumPy faster than Python lists?</span></summary><div class="ans"><p>Compact numerical storage, optimized native operations and reduced Python interpreter overhead.</p></div></details>
+<details class="qa" id="q22-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is vectorization?</span></summary><div class="ans"><p>Expressing operations over arrays rather than using explicit element-by-element Python loops.</p></div></details>
+<details class="qa" id="q22-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is broadcasting?</span></summary><div class="ans"><p>Performing operations between arrays with compatible but different shapes.</p></div></details>
+<details class="qa" id="q22-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What are broadcasting rules?</span></summary><div class="ans"><p>Compare trailing dimensions; they must be equal or one must have size one.</p></div></details>
+<details class="qa" id="q22-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is dtype?</span></summary><div class="ans"><p>The representation used to store and interpret array elements.</p></div></details>
+<details class="qa" id="q22-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is shape?</span></summary><div class="ans"><p>The lengths of an array's dimensions.</p></div></details>
+<details class="qa" id="q22-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is ndim?</span></summary><div class="ans"><p>The number of array dimensions.</p></div></details>
+<details class="qa" id="q22-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is size?</span></summary><div class="ans"><p>The total number of array elements.</p></div></details>
+<details class="qa" id="q22-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is itemsize?</span></summary><div class="ans"><p>The number of bytes per array element.</p></div></details>
+<details class="qa" id="q22-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What are strides?</span></summary><div class="ans"><p>Byte offsets required to advance one position along each axis.</p></div></details>
+<details class="qa" id="q22-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is contiguous memory?</span></summary><div class="ans"><p>An uninterrupted regular array layout under a specified memory ordering.</p></div></details>
+<details class="qa" id="q22-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is a view?</span></summary><div class="ans"><p>An array that shares underlying memory with another array.</p></div></details>
+<details class="qa" id="q22-15" data-level="Intermediate"><summary><span class="q-num">Q15</span><span class="q-text">What is a copy?</span></summary><div class="ans"><p>An array with an independent data buffer.</p></div></details>
+<details class="qa" id="q22-16" data-level="Intermediate"><summary><span class="q-num">Q16</span><span class="q-text">Does slicing create a copy?</span></summary><div class="ans"><p>Basic NumPy slicing normally creates a view.</p></div></details>
+<details class="qa" id="q22-17" data-level="Intermediate"><summary><span class="q-num">Q17</span><span class="q-text">Does fancy indexing create a copy?</span></summary><div class="ans"><p>Yes, advanced integer indexing returns a copy when retrieving values.</p></div></details>
+<details class="qa" id="q22-18" data-level="Intermediate"><summary><span class="q-num">Q18</span><span class="q-text">What is Boolean masking?</span></summary><div class="ans"><p>Selecting array elements using Boolean conditions.</p></div></details>
+<details class="qa" id="q22-19" data-level="Intermediate"><summary><span class="q-num">Q19</span><span class="q-text">What is a ufunc?</span></summary><div class="ans"><p>A universal function supporting element-wise array operations and broadcasting.</p></div></details>
+<details class="qa" id="q22-20" data-level="Intermediate"><summary><span class="q-num">Q20</span><span class="q-text">What is the difference between flatten and ravel?</span></summary><div class="ans"><p>Flatten always copies; ravel returns a view when possible.</p></div></details>
+<details class="qa" id="q22-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">What is reshape?</span></summary><div class="ans"><p>Changing array dimensions without changing its total element count.</p></div></details>
+<details class="qa" id="q22-22" data-level="Intermediate"><summary><span class="q-num">Q22</span><span class="q-text">What does −1 mean in reshape?</span></summary><div class="ans"><p>Automatically infer that dimension's length.</p></div></details>
+<details class="qa" id="q22-23" data-level="Intermediate"><summary><span class="q-num">Q23</span><span class="q-text">What does axis=0 mean?</span></summary><div class="ans"><p>Reduce the first dimension. For a 2D matrix, aggregate down rows.</p></div></details>
+<details class="qa" id="q22-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">What does axis=1 mean?</span></summary><div class="ans"><p>Reduce the second dimension. For a 2D matrix, aggregate across columns.</p></div></details>
+<details class="qa" id="q22-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">What is keepdims?</span></summary><div class="ans"><p>Preserve reduced dimensions with size one.</p></div></details>
+<details class="qa" id="q22-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">What is NaN?</span></summary><div class="ans"><p>A special floating-point representation commonly used for undefined or missing numerical values.</p></div></details>
+<details class="qa" id="q22-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">How do you handle NaN?</span></summary><div class="ans"><p>Detect with <code>isnan()</code> and apply suitable missing-data policies or NaN-aware functions.</p></div></details>
+<details class="qa" id="q22-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">What is the difference between dot and element-wise multiplication?</span></summary><div class="ans"><p>Dot products contract dimensions; element-wise multiplication multiplies corresponding values.</p></div></details>
+<details class="qa" id="q22-29" data-level="Intermediate"><summary><span class="q-num">Q29</span><span class="q-text">What is cosine similarity?</span></summary><div class="ans"><p>The normalized dot product measuring directional similarity between nonzero vectors.</p></div></details>
+<details class="qa" id="q22-30" data-level="Intermediate"><summary><span class="q-num">Q30</span><span class="q-text">What is normalization?</span></summary><div class="ans"><p>Rescaling values or vectors according to a defined numerical rule.</p></div></details>
+<details class="qa" id="q22-31" data-level="Advanced"><summary><span class="q-num">Q31</span><span class="q-text">What is standardization?</span></summary><div class="ans"><p>Transforming values using the mean and standard deviation.</p></div></details>
+<details class="qa" id="q22-32" data-level="Advanced"><summary><span class="q-num">Q32</span><span class="q-text">What is a random seed?</span></summary><div class="ans"><p>A value used to initialize a pseudorandom generator's state.</p></div></details>
+<details class="qa" id="q22-33" data-level="Advanced"><summary><span class="q-num">Q33</span><span class="q-text">Does np.vectorize improve performance automatically?</span></summary><div class="ans"><p>No. It is primarily a convenience wrapper.</p></div></details>
+<details class="qa" id="q22-34" data-level="Advanced"><summary><span class="q-num">Q34</span><span class="q-text">What is integer overflow?</span></summary><div class="ans"><p>A numerical result exceeding a fixed-width integer representation's range.</p></div></details>
+<details class="qa" id="q22-35" data-level="Advanced"><summary><span class="q-num">Q35</span><span class="q-text">What is np.where?</span></summary><div class="ans"><p>An array operation for condition-based value selection.</p></div></details>
+<details class="qa" id="q22-36" data-level="Advanced"><summary><span class="q-num">Q36</span><span class="q-text">What is np.memmap?</span></summary><div class="ans"><p>A mechanism for accessing numerical arrays backed by files.</p></div></details>
+<details class="qa" id="q22-37" data-level="Advanced"><summary><span class="q-num">Q37</span><span class="q-text">What is SIMD?</span></summary><div class="ans"><p>Single Instruction, Multiple Data, a processor-level parallel operation mechanism.</p></div></details>
+<details class="qa" id="q22-38" data-level="Advanced"><summary><span class="q-num">Q38</span><span class="q-text">Does NumPy release the GIL?</span></summary><div class="ans"><p>Many native numerical operations release it, but not all operations do.</p></div></details>
+<details class="qa" id="q22-39" data-level="Advanced"><summary><span class="q-num">Q39</span><span class="q-text">Does NumPy use GPUs automatically?</span></summary><div class="ans"><p>Ordinary NumPy arrays and operations primarily execute on CPUs.</p></div></details>
+<details class="qa" id="q22-40" data-level="Advanced"><summary><span class="q-num">Q40</span><span class="q-text">How do you optimize NumPy applications?</span></summary><div class="ans"><p>Use vectorization, suitable dtypes, preallocation, memory-aware layouts and avoid unnecessary copies.</p></div></details>
+<div class="ch-part" id="c22-pv"><span class="ch-part-label">Part V</span> Scenario-Based Interview Questions</div>
+<h2 id="s22-102"><span class="sec-num">22.102</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q22-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Process 100 million numerical records with limited RAM</span></summary><div class="ans"><p><strong>Suggested answer:</strong></p>
+<p>I would estimate the dataset size based on its dtype and number of elements. I would select an appropriate numerical representation, avoid unnecessary copies and process records in bounded chunks.</p>
+<p>If the dataset exceeds available memory, I would consider memory mapping or an out-of-core analytical engine.</p>
+<p>I would also persist intermediate results rather than accumulating all transformed arrays in memory.</p></div></details>
+<details class="qa" id="q22-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your business reporting system calculates inaccurate profit margins</span></summary><div class="ans"><p>I would first verify the metric definition, denominator and treatment of missing or zero revenue.</p>
+<p>I would distinguish a simple average of individual margins from the correctly revenue-weighted aggregate margin.</p>
+<p>I would also examine dtype precision, overflow and rounding policies, and use deterministic tests to validate the calculations before supplying metrics to the LLM.</p></div></details>
+<details class="qa" id="q22-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">You need to search one million document embeddings</span></summary><div class="ans"><p>I would use NumPy to understand and validate the similarity calculation and establish an exact-search baseline.</p>
+<p>For scalable retrieval, I would evaluate FAISS, OpenSearch or another appropriate indexed vector-search system.</p>
+<p>I would select the embedding dtype based on memory and accuracy requirements, normalize vectors where necessary and evaluate retrieval quality against representative queries.</p></div></details>
+<details class="qa" id="q22-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">NumPy is consuming unexpectedly large amounts of memory</span></summary><div class="ans"><p>I would inspect the array shapes, dtypes and temporary allocations.</p>
+<p>Potential causes include unnecessary copies, repeated concatenation, accidental broadcasting into large multidimensional arrays and retaining intermediate results.</p>
+<p>I would introduce appropriate views, preallocation, smaller dtypes and bounded processing where suitable.</p></div></details>
+<details class="qa" id="q22-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Your neural network generates NaN values</span></summary><div class="ans"><p>I would check invalid inputs, division by zero, excessive numerical ranges, unstable exponential operations and unsuitable precision.</p>
+<p>I would use numerical stability techniques such as subtracting the maximum before softmax, validating inputs and handling zero denominators explicitly.</p></div></details>
+<details class="qa" id="q22-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Why not use NumPy for all AI computations instead of PyTorch?</span></summary><div class="ans"><p>NumPy provides efficient numerical computation and is excellent for preprocessing, mathematical experimentation and understanding model operations.</p>
+<p>PyTorch additionally provides automatic differentiation, GPU execution, neural network abstractions, optimized training and inference integrations.</p>
+<p>I would use each tool according to its purpose rather than implementing an entire deep learning framework from scratch using NumPy.</p></div></details>
+<div class="ch-part" id="c22-pw"><span class="ch-part-label">Part W</span> Connecting this chapter to real projects</div>
+<h2 id="s22-103"><span class="sec-num">22.103</span> Connecting this chapter to real projects</h2>
+<aside class="callout tip" data-title="Connect to your experience">
+<div class="tbl"><table><thead><tr><th>Your project or feature</th><th>Relevant NumPy concept</th></tr></thead><tbody>
+<tr><td>RAG document retrieval</td><td>Cosine similarity and vector operations</td></tr>
+<tr><td>Document embedding storage</td><td>dtype and memory estimation</td></tr>
+<tr><td>Judicial document analytics</td><td>Aggregations and statistical operations</td></tr>
+<tr><td>LLM usage dashboard</td><td>Mean, percentiles and trends</td></tr>
+<tr><td>API latency monitoring</td><td>P50, P95 and P99 calculations</td></tr>
+<tr><td>OfflineLM</td><td>Numerical precision and quantization</td></tr>
+<tr><td>Local document search</td><td>Matrix multiplication and similarity ranking</td></tr>
+<tr><td>Contract risk analytics</td><td>Boolean masking and categorical thresholds</td></tr>
+<tr><td>Token consumption analysis</td><td>Aggregations and moving averages</td></tr>
+<tr><td>Automated MIS reporting</td><td>Deterministic KPI calculations</td></tr>
+<tr><td>AI model evaluation</td><td>Numerical metrics and statistical comparisons</td></tr>
+<tr><td>Metadata processing</td><td>Filtering and batch transformations</td></tr>
+</tbody></table></div>
+<h3>How to explain NumPy during the interview</h3>
+<blockquote class="sample"><p>I understand NumPy as the foundation of numerical computing in Python. Its vectorized operations, broadcasting and compact numerical arrays make it particularly useful for large-scale data analysis and machine learning.</p><p>In AI applications, NumPy can be used for embedding normalization, cosine similarity, numerical transformations and performance evaluation.</p><p>For business analytics, I would use NumPy, Pandas or SQL to calculate verified metrics such as revenue, profitability, growth and operational performance. I would then use an LLM to generate business insights based on those verified values rather than relying on the model for exact arithmetic.</p><p>I also consider memory efficiency, dtype selection, numerical stability and appropriate processing strategies when working with large datasets.</p></blockquote>
+</aside>
+<div class="ch-part" id="c22-prev"><span class="ch-part-label">Review</span> Revision and priorities</div>
+<h2 id="s22-104"><span class="sec-num">22.104</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Concept</th><th>Remember it as</th></tr></thead><tbody>
+<tr><td>ndarray</td><td>N-dimensional array</td></tr>
+<tr><td>Shape</td><td>Length of each dimension</td></tr>
+<tr><td>dtype</td><td>Numerical representation</td></tr>
+<tr><td>ndim</td><td>Number of dimensions</td></tr>
+<tr><td>itemsize</td><td>Bytes per element</td></tr>
+<tr><td>nbytes</td><td>Logical element-storage size</td></tr>
+<tr><td>Vectorization</td><td>Array-based numerical operations</td></tr>
+<tr><td>Broadcasting</td><td>Compatible operations between different shapes</td></tr>
+<tr><td>Axis 0</td><td>Reduce first dimension</td></tr>
+<tr><td>Axis 1</td><td>Reduce second dimension</td></tr>
+<tr><td>View</td><td>Shared data buffer</td></tr>
+<tr><td>Copy</td><td>Independent data buffer</td></tr>
+<tr><td>Strides</td><td>Byte offsets along dimensions</td></tr>
+<tr><td>C-order</td><td>Row-major ordering</td></tr>
+<tr><td>Fortran-order</td><td>Column-major ordering</td></tr>
+<tr><td>Reshape</td><td>Change dimensions</td></tr>
+<tr><td>Flatten</td><td>One-dimensional copy</td></tr>
+<tr><td>Ravel</td><td>One-dimensional view where possible</td></tr>
+<tr><td>Transpose</td><td>Reorder axes</td></tr>
+<tr><td>Boolean masking</td><td>Condition-based filtering</td></tr>
+<tr><td>Ufunc</td><td>Universal array function</td></tr>
+<tr><td>NaN</td><td>Not a Number</td></tr>
+<tr><td>Dot product</td><td>Sum of corresponding products for vectors</td></tr>
+<tr><td>Matrix multiplication</td><td>Contract matching matrix dimensions</td></tr>
+<tr><td>Norm</td><td>Vector magnitude</td></tr>
+<tr><td>Cosine similarity</td><td>Directional similarity</td></tr>
+<tr><td>Mean</td><td>Arithmetic average</td></tr>
+<tr><td>Median</td><td>Middle ordered value</td></tr>
+<tr><td>Variance</td><td>Mean squared deviation for the population</td></tr>
+<tr><td>Standard deviation</td><td>Square root of variance</td></tr>
+<tr><td>Percentile</td><td>Position in a numerical distribution</td></tr>
+<tr><td>IQR</td><td>Q3 minus Q1</td></tr>
+<tr><td>Normalization</td><td>Rescale numerical values</td></tr>
+<tr><td>Standardization</td><td>Center and scale using mean and deviation</td></tr>
+<tr><td>SIMD</td><td>Single Instruction, Multiple Data</td></tr>
+<tr><td>BLAS</td><td>Basic Linear Algebra Subprograms</td></tr>
+<tr><td>Memmap</td><td>File-backed numerical array</td></tr>
+<tr><td>Softmax</td><td>Normalize logits into probabilities</td></tr>
+</tbody></table></div>
+<h2 id="s22-105"><span class="sec-num">22.105</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead><tbody>
+<tr><td>Python lists vs NumPy arrays</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Why NumPy is faster</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Shape, dtype and dimensions</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Indexing and slicing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Boolean masking</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Vectorization</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Broadcasting</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Axis 0 vs Axis 1</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Views vs copies</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Reshaping and transposing</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Statistical functions</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>NaN handling</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Matrix multiplication</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Cosine similarity</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Embedding normalization</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Business KPI calculations</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>NumPy memory optimization</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Numerical precision</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Correlation</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Standardization</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Softmax</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Strides and memory layout</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Random number generation</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>SIMD and BLAS</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Eigenvalues and eigenvectors</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>Singular value decomposition</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<p>The code examples are educational and have not been independently executed here. Performance comparisons, synthetic datasets and illustrative embeddings should not be presented as measured production results.</p>

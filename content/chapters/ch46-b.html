@@ -1,0 +1,325 @@
+<h2 id="s46-32"><span class="sec-num">46.32</span> Customer Acquisition Cost</h2>
+<tex-block>CAC=\frac{Sales\ and\ Marketing\ Acquisition\ Cost}{New\ Customers}</tex-block>
+<p>Suppose:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Value</th></tr></thead><tbody><tr><td>Acquisition expenditure</td><td class="num">₹2,00,000</td></tr><tr><td>New customers</td><td class="num">100</td></tr><tr><td>CAC</td><td class="num">₹2,000</td></tr></tbody></table></div>
+<p>A business must consistently define which expenses and new customers are included.</p>
+<h2 id="s46-33"><span class="sec-num">46.33</span> Customer churn rate</h2>
+<tex-block>ChurnRate=\frac{CustomersLostDuringPeriod}{CustomersAtStartOfPeriod}\times100</tex-block>
+<p>Suppose a company starts the month with 1,000 customers and loses 50 of those customers.</p>
+<tex-block>ChurnRate=\frac{50}{1000}\times100=5\%</tex-block>
+<p>Customer churn differs from revenue churn because different customers may pay different subscription amounts.</p>
+<h2 id="s46-34"><span class="sec-num">46.34</span> Customer Lifetime Value</h2>
+<p>A simplified subscription-business estimate is:</p>
+<tex-block>LTV=\frac{MonthlyARPU\times GrossMargin}{MonthlyChurnRate}</tex-block>
+<p>Suppose:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Value</th></tr></thead><tbody><tr><td>Monthly ARPU</td><td class="num">₹1,000</td></tr><tr><td>Gross margin</td><td class="num">70%</td></tr><tr><td>Monthly churn</td><td class="num">5%</td></tr><tr><td>Estimated LTV</td><td class="num">₹14,000</td></tr></tbody></table></div>
+<p>This simplified model assumes relatively stable customer churn, revenue and margins. More advanced LTV calculations incorporate cohort behavior, discounting and changing customer revenue.</p>
+<h2 id="s46-35"><span class="sec-num">46.35</span> Interactive customer economics calculator</h2>
+<h3>SaaS customer economics</h3>
+<div class="tbl"><table><thead><tr><th>Input</th><th class="num">Value</th></tr></thead><tbody><tr><td>Monthly revenue per customer</td><td class="num">₹1000</td></tr><tr><td>Gross margin</td><td class="num">70%</td></tr><tr><td>Monthly churn rate</td><td class="num">5%</td></tr><tr><td>Customer acquisition cost</td><td class="num">₹2,000</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Result</th><th>Value</th></tr></thead><tbody><tr><td>Estimated customer LTV</td><td>₹14,000</td></tr><tr><td>LTV-to-CAC ratio</td><td>7.00×</td></tr><tr><td>Estimated customer lifetime</td><td>20.0 months</td></tr><tr><td>Simple CAC payback</td><td>2.9 months</td></tr></tbody></table></div>
+<p>Illustrative unit economics using constant monthly churn and gross margin assumptions. Not a complete customer lifetime valuation model.</p>
+<h2 id="s46-36"><span class="sec-num">46.36</span> Net Revenue Retention</h2>
+<p>NRR measures recurring revenue retained from an existing customer cohort, including expansion, contraction and churn.</p>
+<tex-block>NRR=\frac{StartingMRR+Expansion-Contraction-Churn}{StartingMRR}\times100</tex-block>
+<p>Example:</p>
+<div class="tbl"><table><thead><tr><th>Component</th><th class="num">Amount</th></tr></thead><tbody><tr><td>Starting MRR</td><td class="num">₹10L</td></tr><tr><td>Expansion revenue</td><td class="num">₹2L</td></tr><tr><td>Contraction revenue</td><td class="num">₹0.5L</td></tr><tr><td>Churned revenue</td><td class="num">₹1L</td></tr><tr><td>Ending existing-customer MRR</td><td class="num">₹10.5L</td></tr><tr><td>NRR</td><td class="num">105%</td></tr></tbody></table></div>
+<p>New customer revenue is excluded from this calculation.</p>
+<p>Gross Revenue Retention excludes expansion revenue:</p>
+<tex-block>GRR=\frac{10-0.5-1}{10}\times100=85\%</tex-block>
+<div class="ch-part" id="c46-pj"><span class="ch-part-label">Part J</span> Cohort Analysis</div>
+<h2 id="s46-37"><span class="sec-num">46.37</span> What is a cohort?</h2>
+<p>A cohort is a group of customers or records that share a particular characteristic or starting event.</p>
+<p>For example, customers who purchased their first subscription in October form the October acquisition cohort.</p>
+<p>Cohort analysis tracks how these groups behave over time.</p>
+<h2 id="s46-38"><span class="sec-num">46.38</span> Customer retention heatmap</h2>
+<p>Customer retention by acquisition cohort:</p>
+<div class="tbl"><table><thead><tr><th>Joined</th><th class="num">M0</th><th>M1</th><th>M2</th><th>M3</th><th>M4</th></tr></thead><tbody><tr><td>July</td><td class="num">100%</td><td>85%</td><td>76%</td><td>70%</td><td>65%</td></tr><tr><td>Aug</td><td class="num">100%</td><td>90%</td><td>82%</td><td>75%</td><td>—</td></tr><tr><td>Sep</td><td class="num">100%</td><td>92%</td><td>86%</td><td>—</td><td>—</td></tr><tr><td>Oct</td><td class="num">100%</td><td>88%</td><td>—</td><td>—</td><td>—</td></tr><tr><td>Nov</td><td class="num">100%</td><td>—</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div>
+<p>Synthetic retention data. M0 is the acquisition month. Blank cells represent periods not yet observed, rather than zero retention.</p>
+<p>An AI insight engine might identify that the September cohort has stronger second-month retention than the July and August cohorts.</p>
+<p>It should then investigate differences in acquisition channels, product releases, pricing or onboarding.</p>
+<h2 id="s46-39"><span class="sec-num">46.39</span> Implement cohort analysis using Pandas</h2>
+<p>Assume activity contains customer IDs and timestamps of qualifying monthly activity.</p>
+<pre class="code" data-lang="python"><code>activity["activity_month"] = (
+    pd.to_datetime(activity["activity_date"])
+    .dt.to_period("M")
+)
+
+activity["cohort_month"] = (
+    activity.groupby("customer_id")
+    ["activity_month"]
+    .transform("min")
+)
+
+activity["month_index"] = (
+    (
+        activity["activity_month"].dt.year
+        - activity["cohort_month"].dt.year
+    ) * 12
+    + activity["activity_month"].dt.month
+    - activity["cohort_month"].dt.month
+)
+
+cohorts = (
+    activity.groupby(
+        ["cohort_month", "month_index"]
+    )["customer_id"]
+    .nunique()
+    .unstack()
+)
+
+retention = cohorts.div(
+    cohorts[0],
+    axis=0
+) * 100</code></pre>
+<p>This example measures monthly activity retention using the first observed activity month. For acquisition-based retention, use the authoritative customer signup or subscription start date.</p>
+<div class="ch-part" id="c46-pk"><span class="ch-part-label">Part K</span> Operational Intelligence</div>
+<h2 id="s46-40"><span class="sec-num">46.40</span> What is operational intelligence?</h2>
+<p>Operational intelligence focuses on monitoring and improving business processes as they execute.</p>
+<p>For an AI-powered document-processing platform, it might include:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Purpose</th></tr></thead><tbody><tr><td>Throughput</td><td>Documents processed per hour</td></tr><tr><td>Cycle time</td><td>Total time per document</td></tr><tr><td>Queue waiting time</td><td>Delay before processing</td></tr><tr><td>Backlog</td><td>Pending workload</td></tr><tr><td>Error rate</td><td>Processing reliability</td></tr><tr><td>Retry rate</td><td>Repeated processing overhead</td></tr><tr><td>First-pass success</td><td>Documents succeeding without retries</td></tr><tr><td>Cost per document</td><td>Processing efficiency</td></tr><tr><td>SLA compliance</td><td>Completion within agreed deadlines</td></tr><tr><td>Worker utilization</td><td>Resource usage</td></tr></tbody></table></div>
+<h2 id="s46-41"><span class="sec-num">46.41</span> Analyze a processing pipeline</h2>
+<p>Suppose a document-processing system contains the following stages.</p>
+<div class="tbl"><table><thead><tr><th>Stage</th><th>Processing time/document</th></tr></thead><tbody><tr><td>Metadata normalization</td><td>0.5 sec</td></tr><tr><td>Deduplication</td><td>0.3 sec</td></tr><tr><td>Text extraction and OCR</td><td>4 sec</td></tr><tr><td>LLM extraction</td><td>8 sec</td></tr><tr><td>JSON validation</td><td>0.2 sec</td></tr><tr><td>Indexing</td><td>1 sec</td></tr></tbody></table></div>
+<p>Sequential processing time:</p>
+<tex-block>0.5+0.3+4+8+0.2+1=14s</tex-block>
+<p>Sequential processing time: 14 seconds.</p>
+<p>LLM extraction consumes 57.14% of the sequential processing time.</p>
+<p>An operational intelligence agent should investigate that stage before recommending optimization of minor operations.</p>
+<p>Actual pipeline throughput also depends on the number of workers, concurrency, queues and provider rate limits.</p>
+<h2 id="s46-42"><span class="sec-num">46.42</span> Backlog forecasting</h2>
+<p>Suppose:</p>
+<ul><li>Incoming documents: 5,000 per hour.</li><li>Processing capacity: 4,000 per hour.</li><li>Existing backlog: 10,000 documents.</li></ul>
+<p>The backlog increases by 1,000 documents every hour.</p>
+<h3>Operational backlog simulator</h3>
+<div class="tbl"><table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody><tr><td>Incoming documents/hour</td><td>5,000</td></tr><tr><td>Processing capacity/hour</td><td>4,000</td></tr><tr><td>Current backlog</td><td>10,000</td></tr><tr><td>Projection window</td><td>12 hours</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Result</th><th class="num">Value</th></tr></thead><tbody><tr><td>Projected backlog</td><td class="num">22,000</td></tr><tr><td>Net hourly change</td><td class="num">1,000</td></tr></tbody></table></div>
+<p>Operational insight: Capacity is insufficient. At the assumed arrival and processing rates, the backlog grows by 1000 documents per hour.</p>
+<p>Simplified fluid model assuming constant arrival and processing rates and no additional downtime.</p>
+<p>This is a useful decision-support feature for your judicial ingestion and Nemotron extraction pipeline.</p>
+<div class="ch-part" id="c46-pl"><span class="ch-part-label">Part L</span> Statistical Insight Detection</div>
+<h2 id="s46-43"><span class="sec-num">46.43</span> Threshold-based detection</h2>
+<p>The simplest insight detector uses fixed business rules.</p>
+<pre class="code" data-lang="python"><code>def detect_business_alerts(metrics):
+    alerts = []
+
+    if metrics["revenue_growth_pct"] &lt; -10:
+        alerts.append({
+            "metric": "revenue_growth",
+            "severity": "high",
+            "message": "Revenue declined by more than 10%"
+        })
+
+    if metrics["profit_margin_pct"] &lt; 15:
+        alerts.append({
+            "metric": "profit_margin",
+            "severity": "high",
+            "message": "Profit margin is below 15%"
+        })
+
+    return alerts</code></pre>
+<p>The thresholds should come from approved business policy rather than being independently invented by an LLM.</p>
+<h2 id="s46-44"><span class="sec-num">46.44</span> Moving-average detection</h2>
+<p>A moving average provides a dynamic historical baseline.</p>
+<p>Suppose daily inference expenditure is:</p>
+<pre class="code" data-lang="python"><code>costs = pd.Series([
+    100, 110, 105, 98, 115,
+    120, 108, 112, 118, 250
+])
+
+baseline = (
+    costs.shift(1)
+    .rolling(window=5, min_periods=5)
+    .mean()
+)
+
+deviation = (
+    (costs - baseline)
+    / baseline
+    * 100
+)</code></pre>
+<p>The <code>shift(1)</code> ensures that the current observation is not included in its own historical baseline.</p>
+<p>The latest cost is approximately 118.15% above its preceding five-day average.</p>
+<p>This is a useful signal for investigation, but the increase could be legitimate if the application processed a substantially larger workload.</p>
+<h2 id="s46-45"><span class="sec-num">46.45</span> Z-score-based detection</h2>
+<tex-block>Z=\frac{x-\mu}{\sigma}</tex-block>
+<p>Where:</p>
+<div class="tbl"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody><tr><td><tex>x</tex></td><td>Current observation</td></tr><tr><td><tex>\mu</tex></td><td>Historical mean</td></tr><tr><td><tex>\sigma</tex></td><td>Historical standard deviation</td></tr></tbody></table></div>
+<p>A large absolute Z-score can indicate an unusual observation.</p>
+<pre class="code" data-lang="python"><code>import numpy as np
+
+historical = np.array([
+    100, 110, 105, 98, 115,
+    120, 108, 112, 118
+])
+
+current = 250
+
+mean = historical.mean()
+std = historical.std()
+
+z_score = (
+    (current - mean) / std
+    if std &gt; 0
+    else None
+)</code></pre>
+<p>A threshold such as an absolute Z-score above three is a common heuristic, but it may perform poorly on skewed, seasonal or heavy-tailed business data.</p>
+<h2 id="s46-46"><span class="sec-num">46.46</span> Statistical methods for business insights</h2>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Purpose</th></tr></thead><tbody><tr><td>Moving average</td><td>Identify changes against recent history</td></tr><tr><td>Z-score</td><td>Detect unusual standardized deviations</td></tr><tr><td>IQR</td><td>Detect potential outliers using quartiles</td></tr><tr><td>Median Absolute Deviation</td><td>Robust deviation detection</td></tr><tr><td>Seasonal decomposition</td><td>Separate trend and seasonality</td></tr><tr><td>Linear regression</td><td>Estimate relationships</td></tr><tr><td>Change-point detection</td><td>Identify structural changes</td></tr><tr><td>Isolation Forest</td><td>Identify unusual multivariate observations</td></tr><tr><td>Clustering</td><td>Discover similar business segments</td></tr><tr><td>Hypothesis testing</td><td>Evaluate evidence for differences</td></tr><tr><td>Forecast residuals</td><td>Detect deviations from expected future values</td></tr></tbody></table></div>
+<p>We will cover forecasting and anomaly detection in greater depth in <a class="xref" href="#ch47">Chapter 47</a>.</p>
+<div class="ch-part" id="c46-pm"><span class="ch-part-label">Part M</span> Insight Prioritization</div>
+<h2 id="s46-47"><span class="sec-num">46.47</span> Why rank insights?</h2>
+<p>Suppose an automated system generates 400 findings every morning.</p>
+<p>Management cannot investigate all 400.</p>
+<p>The system should prioritize findings according to business importance, reliability and actionability.</p>
+<h2 id="s46-48"><span class="sec-num">46.48</span> Insight scoring framework</h2>
+<p>A possible scoring formula is:</p>
+<tex-block>Score=0.40I+0.25U+0.20C+0.15A</tex-block>
+<p>Where:</p>
+<div class="tbl"><table><thead><tr><th>Factor</th><th>Meaning</th></tr></thead><tbody><tr><td>Impact (I)</td><td>Magnitude of business effect</td></tr><tr><td>Urgency (U)</td><td>How quickly attention is required</td></tr><tr><td>Confidence (C)</td><td>Strength and quality of supporting evidence</td></tr><tr><td>Actionability (A)</td><td>Whether a meaningful investigation or action is available</td></tr></tbody></table></div>
+<p>All factors should use a consistent scale.</p>
+<p>The weights are illustrative business-design choices.</p>
+<h2 id="s46-49"><span class="sec-num">46.49</span> Interactive insight priority calculator</h2>
+<h3>Business insight prioritization</h3>
+<div class="tbl"><table><thead><tr><th>Factor</th><th>Score</th></tr></thead><tbody><tr><td>Business impact · 40% weight</td><td>90/100</td></tr><tr><td>Urgency · 25% weight</td><td>85/100</td></tr><tr><td>Evidence confidence · 20% weight</td><td>95/100</td></tr><tr><td>Actionability · 15% weight</td><td>80/100</td></tr></tbody></table></div>
+<p>Weighted priority score: 88.3 / 100, which is Critical priority.</p>
+<p>Illustrative ranking policy. Confidence is an evidence-quality score, not a calibrated probability of correctness.</p>
+<h2 id="s46-50"><span class="sec-num">46.50</span> Insight deduplication</h2>
+<p>Multiple detectors may generate essentially the same finding.</p>
+<p>For example:</p>
+<ul><li>Revenue declined by 30%.</li><li>November sales decreased significantly.</li><li>Revenue is below the previous month's level.</li></ul>
+<p>Rather than sending three alerts, the insight engine should consolidate them into one finding.</p>
+<p>A practical insight identity may contain:</p>
+<pre class="code" data-lang="python"><code>insight_key = (
+    organization_id,
+    metric_id,
+    segment_id,
+    reporting_period,
+    insight_type,
+    direction
+)</code></pre>
+<p>Semantic similarity can assist deduplication, but different periods, metrics or business segments must not be merged incorrectly.</p>
+<h2 id="s46-51"><span class="sec-num">46.51</span> Insight lifecycle</h2>
+<div class="tbl"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody><tr><td>Detected</td><td>Statistical or business rule identified a finding</td></tr><tr><td>Validated</td><td>Supporting data passed verification</td></tr><tr><td>Prioritized</td><td>Finding received an importance ranking</td></tr><tr><td>Published</td><td>Finding is visible to authorized users</td></tr><tr><td>Acknowledged</td><td>Responsible person reviewed it</td></tr><tr><td>Investigating</td><td>Additional analysis is underway</td></tr><tr><td>Action approved</td><td>Management accepted an action</td></tr><tr><td>Resolved</td><td>The underlying issue has been addressed</td></tr><tr><td>Dismissed</td><td>Finding was not relevant or valid</td></tr></tbody></table></div>
+<p>This allows an AI insight engine to become a complete business workflow rather than simply a text-generation service.</p>
+<div class="ch-part" id="c46-pn"><span class="ch-part-label">Part N</span> Recommendation Engines and Decision Support</div>
+<h2 id="s46-52"><span class="sec-num">46.52</span> What is a recommendation engine?</h2>
+<p>A recommendation engine suggests potentially relevant actions, products, resources or strategies using data and defined objectives.</p>
+<div class="tbl"><table><thead><tr><th>Recommendation type</th><th>Example</th></tr></thead><tbody><tr><td>Rule-based</td><td>Investigate regions below 75% of target</td></tr><tr><td>Content-based</td><td>Recommend similar products</td></tr><tr><td>Collaborative filtering</td><td>Recommend items based on similar user behavior</td></tr><tr><td>Predictive</td><td>Prioritize customers with high predicted churn risk</td></tr><tr><td>Optimization-based</td><td>Allocate resources subject to constraints</td></tr><tr><td>LLM-assisted</td><td>Generate explanations and suggested investigations</td></tr><tr><td>Hybrid</td><td>Combine statistical scores, rules and LLM interpretation</td></tr></tbody></table></div>
+<p>For an AI Business Analyst, recommendations should reference actual business evidence.</p>
+<h2 id="s46-53"><span class="sec-num">46.53</span> What is a Decision Support System (DSS)?</h2>
+<p>A Decision Support System combines information, analytical models and business rules to help users evaluate choices.</p>
+<p>It may answer questions such as:</p>
+<p>"Should we add more document-processing workers, improve extraction performance or reduce the number of unnecessary LLM calls?"</p>
+<p>The system can evaluate scenarios, estimate costs and identify trade-offs. Management retains responsibility for important decisions.</p>
+<h2 id="s46-54"><span class="sec-num">46.54</span> What-if analysis</h2>
+<p>What-if analysis evaluates how changing assumptions affects an outcome.</p>
+<p>Suppose a business currently has:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Value</th></tr></thead><tbody><tr><td>Revenue</td><td class="num">₹35L</td></tr><tr><td>Expenses</td><td class="num">₹31L</td></tr><tr><td>Profit</td><td class="num">₹4L</td></tr><tr><td>Profit margin</td><td class="num">11.43%</td></tr></tbody></table></div>
+<p>Management wants to understand how profitability could change if revenue increases or expenses decrease.</p>
+<h3>Profitability what-if analysis</h3>
+<p>Baseline revenue ₹35L · Expenses ₹31L · Profit ₹4L.</p>
+<div class="tbl"><table><thead><tr><th>Input</th><th class="num">Value</th></tr></thead><tbody><tr><td>Revenue change</td><td class="num">+10%</td></tr><tr><td>Expense reduction</td><td class="num">5%</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Result</th><th class="num">Value</th></tr></thead><tbody><tr><td>Scenario revenue</td><td class="num">₹38.50L</td></tr><tr><td>Scenario expenses</td><td class="num">₹29.45L</td></tr><tr><td>Scenario profit</td><td class="num">₹9.05L</td></tr><tr><td>Scenario profit margin</td><td class="num">23.51%</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Baseline</th><th class="num">Scenario</th></tr></thead><tbody><tr><td>Revenue</td><td class="num">₹35L</td><td class="num">₹38.50L</td></tr><tr><td>Expenses</td><td class="num">₹31L</td><td class="num">₹29.45L</td></tr><tr><td>Profit</td><td class="num">₹4L</td><td class="num">₹9.05L</td></tr></tbody></table></div>
+<p>Estimated profit change: +₹5.05 lakh.</p>
+<p>Scenario calculation, not a forecast. Assumes revenue and expenses change independently and excludes implementation costs.</p>
+<h2 id="s46-55"><span class="sec-num">46.55</span> Sensitivity analysis</h2>
+<p>Sensitivity analysis measures how strongly an outcome changes when an input variable changes.</p>
+<p>For the simplified profit equation:</p>
+<tex-block>Profit=Revenue-Expenses</tex-block>
+<p>An additional ₹1 lakh in revenue increases profit by ₹1 lakh, assuming expenses remain unchanged.</p>
+<p>A ₹1 lakh expense reduction also increases profit by ₹1 lakh, assuming revenue remains unchanged.</p>
+<p>In real businesses, these variables can be interdependent. Increasing sales volume may also increase variable expenses.</p>
+<h2 id="s46-56"><span class="sec-num">46.56</span> Scenario planning</h2>
+<p>Scenario planning compares several possible future situations.</p>
+<div class="tbl"><table><thead><tr><th>Scenario</th><th class="num">Revenue</th><th class="num">Expenses</th><th>Profit</th></tr></thead><tbody><tr><td>Pessimistic</td><td class="num">₹30L</td><td class="num">₹32L</td><td>-₹2L</td></tr><tr><td>Current baseline</td><td class="num">₹35L</td><td class="num">₹31L</td><td>₹4L</td></tr><tr><td>Moderate improvement</td><td class="num">₹38.5L</td><td class="num">₹29.45L</td><td>₹9.05L</td></tr><tr><td>Optimistic</td><td class="num">₹45L</td><td class="num">₹29L</td><td>₹16L</td></tr></tbody></table></div>
+<p>The purpose is not to claim that one scenario will definitely occur. It is to help management understand the consequences of different assumptions.</p>
+<h2 id="s46-57"><span class="sec-num">46.57</span> Break-even analysis</h2>
+<p>Suppose a product sells for ₹1,000, costs ₹400 per unit to deliver and has fixed expenses of ₹3,00,000.</p>
+<tex-block>BreakEvenUnits=\frac{FixedCosts}{SellingPrice-VariableCostPerUnit}</tex-block>
+<tex-block>=\frac{300000}{1000-400}=500</tex-block>
+<p>The company must sell 500 units to cover these defined costs.</p>
+<p>This type of deterministic calculation can be exposed as an approved AI analytical tool.</p>
+<h2 id="s46-58"><span class="sec-num">46.58</span> Prescriptive optimization</h2>
+<p>Prescriptive analytics can also involve mathematical optimization.</p>
+<p>For example, suppose you have three document-processing worker configurations, different processing rates and a fixed infrastructure budget.</p>
+<p>The objective could be:</p>
+<pre class="code" data-lang="text"><code>Maximize documents processed per hour.
+
+Subject to:
+
+Total infrastructure cost &lt;= budget
+Memory usage &lt;= available RAM
+Token requests &lt;= provider TPM limit
+Number of workers &gt;= 0
+Minimum processing accuracy &gt;= threshold</code></pre>
+<p>Common optimization techniques include linear programming, integer programming, constraint programming, heuristics and simulation.</p>
+<p>Python libraries such as SciPy, PuLP and OR-Tools can support different optimization problems.</p>
+<p>The LLM can translate business requirements into a structured optimization request, but the actual optimization should use a suitable numerical solver.</p>
+<div class="ch-part" id="c46-po"><span class="ch-part-label">Part O</span> AI Agent-Based Business Investigation</div>
+<h2 id="s46-59"><span class="sec-num">46.59</span> Traditional workflow vs autonomous analytical agent</h2>
+<p>Traditional workflow:</p>
+<pre class="code" data-lang="text"><code>Calculate revenue
+Compare against target
+Generate report
+Send notification</code></pre>
+<p>Agentic workflow:</p>
+<pre class="code" data-lang="text"><code>Detect abnormal profitability
+        ↓
+Investigate revenue and expenses
+        ↓
+Identify underperforming regions
+        ↓
+Investigate order volume and order value
+        ↓
+Retrieve additional authorized information
+        ↓
+Evaluate supporting evidence
+        ↓
+Generate findings and recommendations</code></pre>
+<p>The agent selects its next analytical operation based on the previous tool results.</p>
+<h2 id="s46-60"><span class="sec-num">46.60</span> Multi-agent Business Analyst architecture</h2>
+<figure class="fig"><ol class="flow"><li><strong>Supervisor Agent</strong><br>Plans and coordinates the investigation</li><li><strong>Financial Agent</strong><br>Revenue, costs and profitability</li><li><strong>Sales Agent</strong><br>Orders, regions and sales targets</li><li><strong>Customer Agent</strong><br>Retention, churn and customer value</li><li><strong>Operations Agent</strong><br>Throughput, capacity and failures</li><li><strong>Evidence and Validation Agent</strong><br>Verify calculations, findings and supporting evidence</li><li><strong>Decision Support Agent</strong><br>Evaluate scenarios and propose appropriate actions</li><li><strong>Executive Reporting Agent</strong><br>Generate approved summary, charts and reports</li></ol></figure>
+<p>A multi-agent architecture is not automatically better than a single agent. Introduce multiple agents when specialization, isolation or parallel independent investigation provides a measurable benefit.</p>
+<h2 id="s46-61"><span class="sec-num">46.61</span> Analytical tools</h2>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Function</th></tr></thead><tbody><tr><td><code>calculate_kpis</code></td><td>Calculate approved financial and operational metrics</td></tr><tr><td><code>compare_periods</code></td><td>Identify historical changes</td></tr><tr><td><code>analyze_variance</code></td><td>Compare actual and expected performance</td></tr><tr><td><code>analyze_contribution</code></td><td>Identify segment-level contributors</td></tr><tr><td><code>analyze_drivers</code></td><td>Decompose changes into mathematical factors</td></tr><tr><td><code>analyze_cohort</code></td><td>Evaluate group behavior over time</td></tr><tr><td><code>detect_anomalies</code></td><td>Identify unusual observations</td></tr><tr><td><code>forecast_metric</code></td><td>Estimate future values</td></tr><tr><td><code>simulate_scenario</code></td><td>Evaluate what-if assumptions</td></tr><tr><td><code>rank_insights</code></td><td>Prioritize important findings</td></tr><tr><td><code>generate_chart</code></td><td>Visualize verified results</td></tr><tr><td><code>generate_report</code></td><td>Create management reports</td></tr><tr><td><code>propose_action</code></td><td>Produce a recommendation for review</td></tr></tbody></table></div>
+<p>These could be exposed through structured function calling, custom Python tools or MCP servers.</p>
+<h2 id="s46-62"><span class="sec-num">46.62</span> Parallel analytical execution</h2>
+<p>Independent analytical operations can execute concurrently.</p>
+<pre class="code" data-lang="python"><code>import asyncio
+
+async def investigate_business_performance(
+    organization_id,
+    period
+):
+    financial, sales, operations = (
+        await asyncio.gather(
+            analyze_financial_performance(
+                organization_id,
+                period
+            ),
+            analyze_sales_performance(
+                organization_id,
+                period
+            ),
+            analyze_operational_performance(
+                organization_id,
+                period
+            )
+        )
+    )
+
+    combined_evidence = {
+        "financial": financial,
+        "sales": sales,
+        "operations": operations
+    }
+
+    return await generate_validated_insights(
+        combined_evidence</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>If three independent operations take two, three and four seconds respectively, their ideal sequential duration is nine seconds. Concurrent execution may reduce it towards four seconds, excluding orchestration overhead and resource contention.</p>
+<p>In production, enforce database connection limits, provider rate limits, timeouts and appropriate failure policies.</p>
+<div class="ch-part" id="c46-pp"><span class="ch-part-label">Part P</span> Human-in-the-Loop Decision Support</div>
+

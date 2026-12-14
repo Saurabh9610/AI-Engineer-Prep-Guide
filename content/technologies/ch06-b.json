@@ -1,0 +1,10 @@
+[
+  {"name": "FAISS", "desc": "Vector similarity search library (Meta). IndexFlatIP performs exact inner-product search.", "cat": "Vector search"},
+  {"name": "Sentence Transformers", "desc": "Python library for sentence and document embedding models (e.g. all-MiniLM-L6-v2, 384 dimensions).", "cat": "Embeddings"},
+  {"name": "Anthropic Python SDK", "desc": "Official Python client for Claude (Anthropic().messages.create).", "cat": "LLM provider"},
+  {"name": "Microsoft GraphRAG", "desc": "Open-source GraphRAG implementation with entity extraction, community detection, community summaries and local/global search.", "cat": "RAG framework"},
+  {"name": "OpenSearch", "desc": "Search engine supporting keyword, vector and hybrid search.", "cat": "Vector search"},
+  {"name": "PostgreSQL", "desc": "Relational database, used as a structured data source for SQL-based retrieval.", "cat": "Database"},
+  {"name": "SQL", "desc": "Query language for structured data, preferred over vector search for numerical aggregation.", "cat": "Database"},
+  {"name": "Pandas", "desc": "Python data analysis library for tabular data and aggregation.", "cat": "Data"}
+]

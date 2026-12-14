@@ -1,0 +1,156 @@
+[
+ {
+  "term": "MIS",
+  "aliases": [],
+  "def": "A system that collects, processes and presents information to support management decision-making.",
+  "ref": "s35-1",
+  "cs": true
+ },
+ {
+  "term": "objective of MIS",
+  "aliases": [],
+  "def": "Improve business visibility, monitoring and decision-making.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "MIS report",
+  "aliases": [],
+  "def": "A structured report containing relevant business performance information.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "KPI",
+  "aliases": [],
+  "def": "A measurable indicator associated with an important business objective.",
+  "ref": "s35-1",
+  "cs": true
+ },
+ {
+  "term": "ERP",
+  "aliases": [],
+  "def": "Software integrating core organizational business processes.",
+  "ref": "s35-1",
+  "cs": true
+ },
+ {
+  "term": "CRM",
+  "aliases": [],
+  "def": "Software for managing customer relationships and sales activities.",
+  "ref": "s35-1",
+  "cs": true
+ },
+ {
+  "term": "operational MIS",
+  "aliases": [],
+  "def": "Reporting focused on daily business activities.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "strategic MIS",
+  "aliases": [],
+  "def": "Reporting supporting long-term executive decisions.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "Exception report",
+  "aliases": [],
+  "def": "A report highlighting records violating defined conditions.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "Ad hoc report",
+  "aliases": [],
+  "def": "A report created to answer a specific, unplanned question.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "Scorecard",
+  "aliases": [],
+  "def": "A representation of performance against defined objectives and targets.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "Variance",
+  "aliases": [],
+  "def": "The difference between actual and expected performance.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "Target achievement",
+  "aliases": [],
+  "def": "Actual performance divided by target, expressed as a percentage.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "MoM",
+  "aliases": [],
+  "def": "Month-over-month comparison.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "YoY",
+  "aliases": [],
+  "def": "Year-over-year comparison.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "RAG status in MIS",
+  "aliases": [],
+  "def": "Red, Amber and Green performance classification.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "Drill-down",
+  "aliases": [],
+  "def": "Moving from summarized information to detailed records.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "Roll-up",
+  "aliases": [],
+  "def": "Aggregating detailed information into higher-level summaries.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "Leading indicator",
+  "aliases": [],
+  "def": "A measure providing information about potential future outcomes.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "Lagging indicator",
+  "aliases": [],
+  "def": "A measure of outcomes that have already occurred.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "Single source of truth",
+  "aliases": [],
+  "def": "An authoritative representation or definition of important information.",
+  "ref": "s35-1",
+  "cs": false
+ },
+ {
+  "term": "KPI dictionary",
+  "aliases": [],
+  "def": "Documentation of KPI definitions, formulas, sources and targets.",
+  "ref": "s35-1",
+  "cs": false
+ }
+]

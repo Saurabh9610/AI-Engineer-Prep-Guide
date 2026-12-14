@@ -1,0 +1,993 @@
+<div class="ch-part" id="c7-pg"><span class="ch-part-label">Part G</span> Agent frameworks</div>
+
+<h2 id="s7-24"><span class="sec-num">7.24</span> Why do we need agent frameworks?</h2>
+<p>In <a class="xref" href="#ch5">Chapter 5</a>, we implemented function calling manually. A production agent may additionally require:</p>
+<ul>
+  <li>Tool execution loops.</li>
+  <li>Conversation state.</li>
+  <li>Persistence.</li>
+  <li>Conditional routing.</li>
+  <li>Checkpointing.</li>
+  <li>Parallel execution.</li>
+  <li>Human approval.</li>
+  <li>Monitoring.</li>
+  <li>Subagent coordination.</li>
+  <li>Error recovery.</li>
+</ul>
+<p>Agent frameworks provide abstractions for these responsibilities.</p>
+<aside class="callout remember">
+  <p>Frameworks are <strong>not mandatory</strong>. They package responsibilities you could implement yourself in Python.</p>
+</aside>
+
+<h2 id="s7-25"><span class="sec-num">7.25</span> Popular agent frameworks and automation tools</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Framework / Tool</th><th>Main purpose</th></tr></thead>
+  <tbody>
+    <tr><td>LangChain</td><td>Building LLM applications and tool-enabled agents</td></tr>
+    <tr><td>LangGraph</td><td>Stateful graph-based agent orchestration</td></tr>
+    <tr><td>OpenAI Agents SDK</td><td>Agent execution, tools, delegation and tracing</td></tr>
+    <tr><td>PydanticAI</td><td>Typed Python agent development</td></tr>
+    <tr><td>CrewAI</td><td>Role-based multi-agent workflows</td></tr>
+    <tr><td>AutoGen</td><td>Multi-agent interaction and orchestration</td></tr>
+    <tr><td>Microsoft Agent Framework</td><td>Agent and workflow development</td></tr>
+    <tr><td>Semantic Kernel</td><td>Integration of AI capabilities with application services</td></tr>
+    <tr><td>AWS Strands Agents</td><td>Model-driven agent development</td></tr>
+    <tr><td>LlamaIndex</td><td>Data-centric LLM applications and agents</td></tr>
+    <tr><td>n8n</td><td>Visual workflow and AI automation</td></tr>
+    <tr><td>Make</td><td>Visual business process automation</td></tr>
+    <tr><td>Zapier</td><td>Integration and business automation</td></tr>
+    <tr><td>Temporal</td><td>Durable workflow execution</td></tr>
+    <tr><td>Apache Airflow</td><td>Scheduled data pipeline orchestration</td></tr>
+  </tbody>
+</table></div>
+<p>These technologies belong to different categories. For example, Temporal is primarily a durable workflow engine, not an LLM agent framework.</p>
+<aside class="callout tip">
+  <p>Understand what each tool is <em>for</em> instead of attempting to learn every framework before the interview.</p>
+</aside>
+
+<div class="ch-part" id="c7-ph"><span class="ch-part-label">Part H</span> LangChain</div>
+
+<h2 id="s7-26"><span class="sec-num">7.26</span> What is LangChain?</h2>
+<aside class="callout key">
+  <p><strong>LangChain</strong> is a framework for developing applications powered by language models. It provides abstractions for combining models, tools, retrieval systems and agent logic.</p>
+</aside>
+<div class="compare">
+  <div class="card bad">
+    <h4>Without LangChain — you manually manage</h4>
+    <ol class="flow">
+      <li>Model API</li>
+      <li>Tool Schemas</li>
+      <li>Tool Calls</li>
+      <li>Execute Functions</li>
+      <li>Maintain Messages</li>
+      <li>Repeat Execution</li>
+    </ol>
+  </div>
+  <div class="card good">
+    <h4>With LangChain</h4>
+    <p>Many common integration and execution tasks are handled through framework abstractions.</p>
+  </div>
+</div>
+
+<h3>Conceptual architecture</h3>
+<figure class="fig">
+  <div class="chips-title">LangChain Application</div>
+  <ul class="chips">
+    <li>Chat Models</li>
+    <li>Prompt Templates</li>
+    <li>Tools</li>
+    <li>Retrievers</li>
+    <li>Structured Outputs</li>
+    <li>Agents</li>
+  </ul>
+  <figcaption>Building blocks of a LangChain application</figcaption>
+</figure>
+
+<h2 id="s7-27"><span class="sec-num">7.27</span> Build a simple LangChain agent</h2>
+<p>Install dependencies:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install langchain langchain-anthropic</code></pre>
+<p>Define business tools:</p>
+<pre class="code" data-lang="python" data-file="business_tools.py"><code>from langchain.tools import tool
+
+
+@tool
+def get_revenue(month: str) -&gt; int:
+    """Retrieve revenue in INR for a YYYY-MM month."""
+
+    revenue = {
+        "2026-10": 4000000,
+        "2026-11": 5000000
+    }
+
+    if month not in revenue:
+        raise ValueError("Revenue data unavailable")
+
+    return revenue[month]
+
+
+@tool
+def get_expenses(month: str) -&gt; int:
+    """Retrieve expenses in INR for a YYYY-MM month."""
+
+    expenses = {
+        "2026-10": 3000000,
+        "2026-11": 3500000
+    }
+
+    if month not in expenses:
+        raise ValueError("Expense data unavailable")
+
+    return expenses[month]
+
+
+@tool
+def calculate_profit(
+    revenue: int,
+    expenses: int
+) -&gt; int:
+    """Calculate profit from revenue and expenses."""
+
+    return revenue - expenses</code></pre>
+<p>Create the agent:</p>
+<pre class="code" data-lang="python" data-file="langchain_agent.py"><code>import os
+
+from langchain.agents import create_agent
+from langchain_anthropic import ChatAnthropic
+
+
+model = ChatAnthropic(
+    model=os.environ["ANTHROPIC_MODEL"]
+)
+
+agent = create_agent(
+    model=model,
+
+    tools=[
+        get_revenue,
+        get_expenses,
+        calculate_profit
+    ],
+
+    system_prompt=(
+        "You are a business analytics assistant. "
+        "Use tools to retrieve verified financial data. "
+        "Perform calculations using available tools. "
+        "Do not invent missing values."
+    )
+)</code></pre>
+<p>Execute:</p>
+<pre class="code" data-lang="python" data-file="run_agent.py"><code>result = agent.invoke({
+    "messages": [
+        {
+            "role": "user",
+            "content": (
+                "What was the company's profit "
+                "in November 2026?"
+            )
+        }
+    ]
+})
+
+print(result["messages"][-1].content)</code></pre>
+<figure class="fig">
+  <ol class="flow">
+    <li>User Request</li>
+    <li>get_revenue("2026-11")</li>
+    <li>5000000</li>
+    <li>get_expenses("2026-11")</li>
+    <li>3500000</li>
+    <li>calculate_profit(5000000, 3500000)</li>
+    <li>1500000</li>
+    <li>Final Answer: ₹15 lakh</li>
+  </ol>
+  <figcaption>Expected execution of the LangChain agent: tool calls alternate with their results</figcaption>
+</figure>
+<aside class="callout warn">
+  <p>This is an illustrative example using simulated business data. The examples in this chapter have not been executed against a live LLM API.</p>
+</aside>
+
+<div class="ch-part" id="c7-pi"><span class="ch-part-label">Part I</span> LangGraph</div>
+
+<h2 id="s7-28"><span class="sec-num">7.28</span> What is LangGraph?</h2>
+<aside class="callout key">
+  <p><strong>LangGraph</strong> is an orchestration framework for building stateful, long-running and controllable agent workflows. It represents workflows using nodes, edges and shared state.</p>
+</aside>
+<p>Its capabilities include execution persistence, streaming, durable execution and human intervention. <a class="src" href="https://langchain-ai.github.io/langgraph/" target="_blank" rel="noopener">Source: LangGraph docs</a></p>
+
+<h3>Why use LangGraph?</h3>
+<p>Suppose an agent must perform:</p>
+<figure class="fig">
+<pre class="code" data-lang="text" data-file="report workflow"><code>Retrieve Data
+      ↓
+Analyze Data
+      ↓
+Generate Report
+      ↓
+Validate Report
+      ↓
+Validation Passed?
+    /         \
+   No         Yes
+   ↓           ↓
+ Revise      Approval
+   ↓           ↓
+Validate    Publish</code></pre>
+  <figcaption>A reporting workflow with a validation loop and an approval branch</figcaption>
+</figure>
+<p>Implementing branching, loops, persistence and resumability manually becomes increasingly complex. LangGraph provides a graph-based approach.</p>
+
+<h2 id="s7-29"><span class="sec-num">7.29</span> LangGraph core concepts</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Concept</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>State</td><td>Shared information across workflow steps</td></tr>
+    <tr><td>Node</td><td>Function performing an operation</td></tr>
+    <tr><td>Edge</td><td>Connection between nodes</td></tr>
+    <tr><td>Conditional edge</td><td>Chooses the next node based on state</td></tr>
+    <tr><td><code>START</code></td><td>Workflow entry point</td></tr>
+    <tr><td><code>END</code></td><td>Workflow completion</td></tr>
+    <tr><td>Checkpointer</td><td>Persists workflow execution state</td></tr>
+    <tr><td>Thread ID</td><td>Identifies a persistent execution thread</td></tr>
+    <tr><td>Interrupt</td><td>Pauses execution for external input</td></tr>
+    <tr><td>Reducer</td><td>Determines how state updates are combined</td></tr>
+    <tr><td>Subgraph</td><td>Reusable nested workflow</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="s7-30"><span class="sec-num">7.30</span> Implement a simple LangGraph workflow</h2>
+<p>Install:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install langgraph</code></pre>
+
+<h3>Step 1: Define state</h3>
+<pre class="code" data-lang="python" data-file="report_graph.py"><code>from typing import TypedDict
+
+
+class ReportState(TypedDict, total=False):
+
+    month: str
+
+    revenue: int
+
+    expenses: int
+
+    profit: int
+
+    profit_margin: float
+
+    risk_level: str
+
+    report: str</code></pre>
+
+<h3>Step 2: Define nodes</h3>
+<pre class="code" data-lang="python" data-file="report_graph.py"><code>def retrieve_data(
+    state: ReportState
+) -&gt; dict:
+
+    return {
+        "revenue": 5000000,
+        "expenses": 3500000
+    }</code></pre>
+<pre class="code" data-lang="python" data-file="report_graph.py"><code>def calculate_metrics(
+    state: ReportState
+) -&gt; dict:
+
+    revenue = state["revenue"]
+
+    expenses = state["expenses"]
+
+    profit = revenue - expenses
+
+    margin = (
+        profit / revenue * 100
+        if revenue else 0
+    )
+
+    return {
+        "profit": profit,
+        "profit_margin": margin
+    }</code></pre>
+<pre class="code" data-lang="python" data-file="report_graph.py"><code>def assess_risk(
+    state: ReportState
+) -&gt; dict:
+
+    margin = state["profit_margin"]
+
+    if margin &lt; 10:
+        risk = "high"
+
+    elif margin &lt; 20:
+        risk = "medium"
+
+    else:
+        risk = "low"
+
+    return {
+        "risk_level": risk
+    }</code></pre>
+<p>The thresholds are illustrative business rules.</p>
+
+<h3>Step 3: Define report generation</h3>
+<pre class="code" data-lang="python" data-file="report_graph.py"><code>def generate_report(
+    state: ReportState
+) -&gt; dict:
+
+    report = (
+        f"Month: {state['month']}\n"
+        f"Revenue: {state['revenue']}\n"
+        f"Expenses: {state['expenses']}\n"
+        f"Profit: {state['profit']}\n"
+        f"Profit Margin: "
+        f"{state['profit_margin']:.2f}%\n"
+        f"Risk: {state['risk_level']}"
+    )
+
+    return {
+        "report": report
+    }</code></pre>
+
+<h3>Step 4: Construct the graph</h3>
+<pre class="code" data-lang="python" data-file="report_graph.py"><code>from langgraph.graph import (
+    StateGraph,
+    START,
+    END
+)
+
+
+builder = StateGraph(ReportState)
+
+builder.add_node(
+    "retrieve_data",
+    retrieve_data
+)
+
+builder.add_node(
+    "calculate_metrics",
+    calculate_metrics
+)
+
+builder.add_node(
+    "assess_risk",
+    assess_risk
+)
+
+builder.add_node(
+    "generate_report",
+    generate_report
+)
+
+builder.add_edge(
+    START,
+    "retrieve_data"
+)
+
+builder.add_edge(
+    "retrieve_data",
+    "calculate_metrics"
+)
+
+builder.add_edge(
+    "calculate_metrics",
+    "assess_risk"
+)
+
+builder.add_edge(
+    "assess_risk",
+    "generate_report"
+)
+
+builder.add_edge(
+    "generate_report",
+    END
+)
+
+graph = builder.compile()</code></pre>
+
+<h3>Step 5: Execute</h3>
+<pre class="code" data-lang="python" data-file="report_graph.py"><code>result = graph.invoke({
+    "month": "2026-11"
+})
+
+print(result["report"])</code></pre>
+<p>Expected output:</p>
+<pre class="code" data-lang="output"><code>Month: 2026-11
+Revenue: 5000000
+Expenses: 3500000
+Profit: 1500000
+Profit Margin: 30.00%
+Risk: low</code></pre>
+
+<h3>Is this an autonomous agent?</h3>
+<p>No. This example is a deterministic graph-based workflow. It becomes more agentic when an LLM dynamically determines the next node, required tool or investigation path.</p>
+<aside class="callout remember">
+  <p><strong>Using LangGraph does not automatically mean that you have built an AI agent.</strong></p>
+</aside>
+
+<h2 id="s7-31"><span class="sec-num">7.31</span> Conditional routing in LangGraph</h2>
+<p>Suppose high-risk business performance requires a detailed investigation.</p>
+<figure class="fig">
+  <svg viewBox="0 0 560 340" role="img" aria-labelledby="ch7-risk-t">
+    <title id="ch7-risk-t">Conditional routing: after assessing risk, high risk goes to investigation, low or medium goes to the standard report; both end in the final report</title>
+    <defs>
+      <marker id="ch7-risk-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker>
+    </defs>
+    <rect x="190" y="8" width="180" height="38" rx="10" style="fill:color-mix(in srgb, var(--teal) 10%, var(--bg));stroke:var(--teal)" stroke-width="1.5"/>
+    <text x="280" y="32" text-anchor="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">Calculate Metrics</text>
+    <line x1="280" y1="46" x2="280" y2="66" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ch7-risk-arrow)"/>
+    <rect x="190" y="68" width="180" height="38" rx="10" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="280" y="92" text-anchor="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">Assess Risk</text>
+    <line x1="280" y1="106" x2="280" y2="124" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ch7-risk-arrow)"/>
+    <polygon points="280,126 345,156 280,186 215,156" style="fill:color-mix(in srgb, var(--amber) 12%, var(--bg));stroke:var(--amber)" stroke-width="1.5"/>
+    <text x="280" y="161" text-anchor="middle" font-size="13" font-weight="650" style="fill:var(--navy)">Risk Level?</text>
+    <path d="M215 156 H110 V212" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ch7-risk-arrow)"/>
+    <text x="160" y="148" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--red)">High</text>
+    <path d="M345 156 H450 V212" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ch7-risk-arrow)"/>
+    <text x="400" y="148" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--green)">Low / Medium</text>
+    <rect x="30" y="214" width="160" height="40" rx="10" style="fill:color-mix(in srgb, var(--violet) 12%, var(--bg));stroke:var(--violet)" stroke-width="1.5"/>
+    <text x="110" y="239" text-anchor="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">Investigate</text>
+    <rect x="370" y="214" width="160" height="40" rx="10" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="450" y="239" text-anchor="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">Standard Report</text>
+    <path d="M110 254 V300 H190" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ch7-risk-arrow)"/>
+    <path d="M450 254 V300 H370" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#ch7-risk-arrow)"/>
+    <rect x="192" y="281" width="176" height="40" rx="10" style="fill:color-mix(in srgb, var(--green) 10%, var(--bg));stroke:var(--green)" stroke-width="1.5"/>
+    <text x="280" y="306" text-anchor="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">Final Report</text>
+  </svg>
+  <figcaption>Routing on the assessed risk level</figcaption>
+</figure>
+<p>Define a routing function:</p>
+<pre class="code" data-lang="python" data-file="report_graph.py"><code>def route_after_risk(
+    state: ReportState
+):
+
+    if state["risk_level"] == "high":
+        return "investigate"
+
+    return "generate_report"</code></pre>
+<p>Define the investigation node:</p>
+<pre class="code" data-lang="python" data-file="report_graph.py"><code>def investigate(state: ReportState):
+
+    return {
+        "risk_level": "high"
+    }</code></pre>
+<p>During graph construction:</p>
+<pre class="code" data-lang="python" data-file="report_graph.py"><code>builder.add_node(
+    "investigate",
+    investigate
+)
+
+builder.add_conditional_edges(
+    "assess_risk",
+    route_after_risk,
+    {
+        "investigate": "investigate",
+        "generate_report": "generate_report"
+    }
+)
+
+builder.add_edge(
+    "investigate",
+    "generate_report"
+)</code></pre>
+<aside class="callout warn">
+  <p>In this variant, replace the original unconditional edge from <code>assess_risk</code> to <code>generate_report</code> with the conditional routing.</p>
+</aside>
+<p>The investigation node could subsequently invoke an LLM-powered agent with access to authorized business tools.</p>
+
+<h2 id="s7-32"><span class="sec-num">7.32</span> Checkpointing and persistence</h2>
+<p>Imagine an agent has completed six out of ten operations, and then the server crashes.</p>
+<div class="compare">
+  <div class="card bad">
+    <h4>Without checkpointing</h4>
+    <ol class="flow h">
+      <li>Restart</li>
+      <li>Execute all ten operations again</li>
+    </ol>
+  </div>
+  <div class="card good">
+    <h4>With checkpointing</h4>
+    <ol class="flow h">
+      <li>Restart</li>
+      <li>Restore saved state</li>
+      <li>Resume remaining work</li>
+    </ol>
+  </div>
+</div>
+
+<h3>Example state checkpoint</h3>
+<pre class="code" data-lang="json" data-file="checkpoint.json"><code>{
+  "thread_id": "report_2026_11",
+  "current_node": "generate_report",
+  "completed_nodes": [
+    "retrieve_sales",
+    "retrieve_expenses",
+    "calculate_metrics"
+  ],
+  "state": {
+    "revenue": 5000000,
+    "expenses": 3500000,
+    "profit": 1500000
+  }
+}</code></pre>
+
+<h3>In-memory checkpointer</h3>
+<pre class="code" data-lang="python" data-file="report_graph.py"><code>from langgraph.checkpoint.memory import InMemorySaver
+
+checkpointer = InMemorySaver()
+
+graph = builder.compile(
+    checkpointer=checkpointer
+)</code></pre>
+<pre class="code" data-lang="python" data-file="report_graph.py"><code>config = {
+    "configurable": {
+        "thread_id": "report-101"
+    }
+}
+
+result = graph.invoke(
+    {"month": "2026-11"},
+    config=config
+)</code></pre>
+<aside class="callout prod">
+  <p>An in-memory checkpointer is suitable for development but will not survive a process restart. For production, use an appropriate persistent checkpointer.</p>
+</aside>
+
+<h2 id="s7-33"><span class="sec-num">7.33</span> Human-in-the-loop using interrupts</h2>
+<p>Suppose an agent generates a report that must be approved before external delivery.</p>
+<figure class="fig">
+  <ol class="flow">
+    <li>Generate Report</li>
+    <li>Pause Execution</li>
+    <li>Display Preview</li>
+    <li>Human Decision</li>
+    <li>Resume Workflow</li>
+  </ol>
+  <figcaption>Pausing a workflow for human approval</figcaption>
+</figure>
+<p>LangGraph interrupts can persist the execution state and allow a workflow to resume after external input is supplied. <a class="src" href="https://github.com/langchain-ai/docs/blob/main/src/oss/langgraph/interrupts.mdx" target="_blank" rel="noopener">Source: LangGraph interrupts docs</a></p>
+<p>Conceptual implementation:</p>
+<pre class="code" data-lang="python" data-file="approval.py"><code>from langgraph.types import interrupt
+
+
+def request_approval(state: ReportState):
+
+    approved = interrupt({
+        "message": "Approve the report?",
+        "report": state["report"]
+    })
+
+    return {
+        "approved": approved
+    }</code></pre>
+<p>Resume execution:</p>
+<pre class="code" data-lang="python" data-file="approval.py"><code>from langgraph.types import Command
+
+graph.invoke(
+    Command(resume=True),
+    config=config
+)</code></pre>
+<p>The state schema would also need an <code>approved</code> field, and the graph must include an approval node with conditional routing.</p>
+<aside class="callout note" data-title="Editor's note">
+  <p><code>interrupt()</code> only works when the graph is compiled with a checkpointer (as in <a href="#s7-32">Section 7.32</a>) and invoked with a <code>thread_id</code> in its config. Resuming with <code>Command(resume=…)</code> must use the same <code>thread_id</code>, and the interrupted node runs again from its beginning, with <code>interrupt()</code> returning the resume value.</p>
+</aside>
+<aside class="callout warn">
+  <p>A production application must independently verify that the approving user is authorized. Also, design interrupted nodes so that replaying them does not duplicate external actions.</p>
+</aside>
+
+<h2 id="s7-34"><span class="sec-num">7.34</span> LangChain vs LangGraph</h2>
+<div class="tbl plain"><table>
+  <thead><tr><th>LangChain</th><th>LangGraph</th></tr></thead>
+  <tbody>
+    <tr><td>Higher-level LLM application abstractions</td><td>Lower-level workflow orchestration</td></tr>
+    <tr><td>Convenient model and tool integrations</td><td>Explicit execution graphs</td></tr>
+    <tr><td>Quick agent development</td><td>Greater control over execution</td></tr>
+    <tr><td>Suitable for standard agents</td><td>Suitable for complex stateful workflows</td></tr>
+    <tr><td>Simplifies common use cases</td><td>Supports custom branching and loops</td></tr>
+    <tr><td>Can use LangGraph internally</td><td>Can be used independently</td></tr>
+  </tbody>
+</table></div>
+<p>They are complementary technologies rather than mutually exclusive alternatives.</p>
+
+<h3>Which should you learn first?</h3>
+<p>For your interview:</p>
+<ol>
+  <li>Understand raw Python function calling.</li>
+  <li>Understand the agent execution loop.</li>
+  <li>Build a simple LangChain agent.</li>
+  <li>Build a stateful LangGraph workflow.</li>
+  <li>Add persistence, validation and human approval.</li>
+</ol>
+<p>This sequence ensures that you understand the underlying architecture rather than only framework syntax.</p>
+
+<div class="ch-part" id="c7-pj"><span class="ch-part-label">Part J</span> OpenAI Agents SDK</div>
+
+<h2 id="s7-35"><span class="sec-num">7.35</span> What is the OpenAI Agents SDK?</h2>
+<aside class="callout key">
+  <p>The <strong>OpenAI Agents SDK</strong> is a framework for building tool-enabled agents and coordinating agent execution.</p>
+</aside>
+<p>Its core capabilities include agent instructions, tools, handoffs, guardrails and execution tracing. <a class="src" href="https://openai.github.io/openai-agents-python/" target="_blank" rel="noopener">Source: OpenAI Agents SDK docs</a></p>
+
+<h3>Basic implementation</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install openai-agents</code></pre>
+<pre class="code" data-lang="python" data-file="openai_agent.py"><code>import os
+
+from agents import (
+    Agent,
+    Runner,
+    function_tool
+)
+
+
+@function_tool
+def get_monthly_revenue(
+    month: str
+) -&gt; int:
+    """Retrieve monthly revenue in INR."""
+
+    data = {
+        "2026-10": 4000000,
+        "2026-11": 5000000
+    }
+
+    if month not in data:
+        raise ValueError("Data unavailable")
+
+    return data[month]
+
+
+agent = Agent(
+    name="Business Analytics Agent",
+
+    model=os.environ["OPENAI_MODEL"],
+
+    instructions=(
+        "Answer business questions using "
+        "verified data from available tools."
+    ),
+
+    tools=[
+        get_monthly_revenue
+    ]
+)
+
+
+result = Runner.run_sync(
+    agent,
+    "What was November 2026 revenue?",
+    max_turns=5
+)
+
+print(result.final_output)</code></pre>
+<p>Expected answer:</p>
+<pre class="code" data-lang="output"><code>November 2026 revenue was ₹50 lakh.</code></pre>
+
+<h3>LangGraph vs OpenAI Agents SDK</h3>
+<div class="tbl plain"><table>
+  <thead><tr><th>LangGraph</th><th>OpenAI Agents SDK</th></tr></thead>
+  <tbody>
+    <tr><td>Explicit graph-oriented architecture</td><td>Agent-oriented architecture</td></tr>
+    <tr><td>Fine-grained workflow control</td><td>Convenient agent execution</td></tr>
+    <tr><td>Custom state transitions</td><td>Built-in agent loop</td></tr>
+    <tr><td>Suitable for complex workflow graphs</td><td>Suitable for tool-enabled and delegated agents</td></tr>
+    <tr><td>Persistence through checkpointing</td><td>Agent sessions and runtime mechanisms</td></tr>
+    <tr><td>Graph-based routing</td><td>Agent handoffs and delegation</td></tr>
+  </tbody>
+</table></div>
+<p>The choice depends on your application's execution requirements.</p>
+
+<div class="ch-part" id="c7-pk"><span class="ch-part-label">Part K</span> Business automation platforms</div>
+
+<h2 id="s7-36"><span class="sec-num">7.36</span> What is n8n?</h2>
+<aside class="callout key">
+  <p><strong>n8n</strong> is a visual workflow automation platform that allows developers to connect different applications, APIs, databases and AI models.</p>
+</aside>
+<p>Instead of implementing every integration manually, you can configure interconnected workflow nodes.</p>
+
+<h3>Example: Daily AI-generated sales report</h3>
+<figure class="fig">
+  <ol class="flow">
+    <li>Schedule Trigger</li>
+    <li>PostgreSQL Node</li>
+    <li>Data Transformation Node</li>
+    <li>AI Analysis Node</li>
+    <li>Report Formatting Node</li>
+    <li>Email Node</li>
+  </ol>
+  <figcaption>An n8n workflow for a daily AI-generated sales report</figcaption>
+</figure>
+
+<h3>Example: Invoice processing</h3>
+<figure class="fig">
+  <ol class="flow">
+    <li>New Email Trigger</li>
+    <li>Download Attachment</li>
+    <li>Extract Invoice Text</li>
+    <li>LLM Structured Extraction</li>
+    <li>Validate Invoice</li>
+    <li>Duplicate Check</li>
+    <li>Approval</li>
+    <li>ERP Integration</li>
+  </ol>
+  <figcaption>An n8n workflow for invoice processing</figcaption>
+</figure>
+
+<h3>What is a webhook?</h3>
+<p>A <strong>webhook</strong> allows an external system to notify your application when an event occurs.</p>
+<figure class="fig">
+  <ol class="flow">
+    <li>Customer submits support ticket</li>
+    <li>CRM sends HTTP request</li>
+    <li>Webhook triggers workflow</li>
+    <li>AI agent classifies ticket</li>
+    <li>Assign appropriate department</li>
+  </ol>
+  <figcaption>A webhook-triggered support workflow</figcaption>
+</figure>
+<p>Unlike periodic polling, webhook-based workflows respond to incoming events.</p>
+
+<h2 id="s7-37"><span class="sec-num">7.37</span> n8n vs Python vs LangGraph</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Feature</th><th>n8n</th><th>Python</th><th>LangGraph</th></tr></thead>
+  <tbody>
+    <tr><td>Development style</td><td>Visual workflows</td><td>Custom code</td><td>Graph-based code</td></tr>
+    <tr><td>Integration speed</td><td>High</td><td>Depends on implementation</td><td>Medium to high</td></tr>
+    <tr><td>Custom business logic</td><td>Supported</td><td>Excellent</td><td>Excellent</td></tr>
+    <tr><td>Agent orchestration</td><td>Supported</td><td>Manual implementation</td><td>Strong</td></tr>
+    <tr><td>Testing flexibility</td><td>Platform-dependent</td><td>Excellent</td><td>Excellent</td></tr>
+    <tr><td>Infrastructure control</td><td>Deployment-dependent</td><td>High</td><td>High</td></tr>
+    <tr><td>Suitable for</td><td>Business integrations</td><td>Custom applications</td><td>Stateful agent workflows</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Interview answer</h3>
+<blockquote class="sample">
+  <p>For simple business integrations, I would consider a visual automation platform such as n8n to accelerate development. For custom data processing, complex validation and scalable backend services, I would use Python. For stateful agent workflows with dynamic routing, persistence and approval requirements, I would consider LangGraph or a similar framework.</p>
+</blockquote>
+
+<div class="ch-part" id="c7-pl"><span class="ch-part-label">Part L</span> Scheduling and autonomous agent execution</div>
+
+<h2 id="s7-38"><span class="sec-num">7.38</span> Can an AI agent run automatically?</h2>
+<p>Yes, but the LLM itself does not automatically wake up every morning. You need an external execution mechanism.</p>
+<figure class="fig">
+  <ol class="flow">
+    <li>Scheduler / Event / Webhook</li>
+    <li>Trigger Agent</li>
+    <li>Execute Workflow</li>
+    <li>Store Results</li>
+    <li>Notify Stakeholders</li>
+  </ol>
+  <figcaption>An external trigger starts every autonomous agent run</figcaption>
+</figure>
+
+<h3>Different trigger mechanisms</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Trigger</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>Scheduled</td><td>Generate report every morning</td></tr>
+    <tr><td>Event-driven</td><td>Process newly uploaded invoice</td></tr>
+    <tr><td>Webhook</td><td>Respond to a CRM event</td></tr>
+    <tr><td>Threshold-based</td><td>Investigate when revenue drops below target</td></tr>
+    <tr><td>User-triggered</td><td>Analyze a selected business report</td></tr>
+    <tr><td>Queue-based</td><td>Process pending document extraction tasks</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Technologies</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Technology</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td>Cron</td><td>Operating system scheduling</td></tr>
+    <tr><td>APScheduler</td><td>Python job scheduling</td></tr>
+    <tr><td>Celery Beat</td><td>Schedule distributed background tasks</td></tr>
+    <tr><td>AWS EventBridge Scheduler</td><td>Managed cloud scheduling</td></tr>
+    <tr><td>SQS</td><td>Queue-based execution</td></tr>
+    <tr><td>Redis Streams</td><td>Event and task processing</td></tr>
+    <tr><td>Airflow</td><td>Scheduled data pipeline orchestration</td></tr>
+    <tr><td>Temporal</td><td>Durable workflow execution</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="s7-39"><span class="sec-num">7.39</span> Scheduled agent using APScheduler</h2>
+<p>An illustrative APScheduler 3.x implementation:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install "apscheduler&gt;=3.10,&lt;4"</code></pre>
+<pre class="code" data-lang="python" data-file="daily_report_scheduler.py"><code>from apscheduler.schedulers.blocking import (
+    BlockingScheduler
+)
+
+
+scheduler = BlockingScheduler(
+    timezone="Asia/Kolkata"
+)
+
+
+def generate_daily_report():
+
+    result = run_business_agent(
+        "Generate yesterday's sales report."
+    )
+
+    print(result)
+
+
+scheduler.add_job(
+    generate_daily_report,
+    trigger="cron",
+    hour=9,
+    minute=0,
+    max_instances=1,
+    coalesce=True
+)
+
+
+scheduler.start()</code></pre>
+<p>Here, <code>run_business_agent</code> represents your agent implementation. This executes the job daily at 9 AM IST while the scheduler process is running.</p>
+<aside class="callout prod">
+  <p>For production, you would also need persistent job records, distributed execution control, failure monitoring and protection against duplicate report generation.</p>
+</aside>
+
+<h2 id="s7-40"><span class="sec-num">7.40</span> Event-driven agent architecture</h2>
+<p>Suppose an organization uploads thousands of invoices. Instead of processing them synchronously during the upload request:</p>
+<figure class="fig">
+  <ol class="flow">
+    <li>Invoice Uploaded</li>
+    <li>Store in S3</li>
+    <li>Publish Queue Message</li>
+    <li>Background Worker</li>
+    <li>Extract Invoice</li>
+    <li>Validate Data</li>
+    <li>Agent Handles Exceptions</li>
+    <li>Store Result</li>
+    <li>Notify User</li>
+  </ol>
+  <figcaption>Event-driven invoice processing with an agent for exceptions</figcaption>
+</figure>
+<p>This provides asynchronous processing and scalability.</p>
+
+<h3>Queue vs agent</h3>
+<div class="tbl plain"><table>
+  <thead><tr><th>Queue</th><th>Agent</th></tr></thead>
+  <tbody>
+    <tr><td>Manages pending work</td><td>Makes model-guided decisions</td></tr>
+    <tr><td>Handles message delivery</td><td>Selects appropriate actions</td></tr>
+    <tr><td>Supports distributed workers</td><td>Interacts with tools</td></tr>
+    <tr><td>Does not require AI</td><td>Uses an AI model</td></tr>
+  </tbody>
+</table></div>
+<aside class="callout remember">
+  <p>An agent framework does not replace a reliable background processing system. You may need both.</p>
+</aside>
+
+<div class="ch-part" id="c7-pm"><span class="ch-part-label">Part M</span> Agent production architecture</div>
+
+<h2 id="s7-41"><span class="sec-num">7.41</span> Designing a scalable enterprise agent platform</h2>
+<figure class="fig">
+  <ol class="flow">
+    <li>React / Streamlit UI</li>
+    <li>FastAPI API</li>
+    <li>Authentication / RBAC</li>
+    <li>Agent Manager</li>
+    <li>Task Queue / Scheduler</li>
+    <li>Agent Worker</li>
+    <li>LLM + Planning + Tool Router</li>
+    <li class="group"><span class="group-title">Tools → data systems</span>
+      <ul class="chips">
+        <li>SQL Tools → PostgreSQL</li>
+        <li>Document Tools → Knowledge Base</li>
+        <li>API Tools → ERP / CRM</li>
+      </ul></li>
+    <li>Execution Results</li>
+    <li>Validation Service</li>
+    <li>Human Approval if Needed</li>
+    <li>Report Storage</li>
+    <li>Dashboard / Notification</li>
+  </ol>
+  <figcaption>A scalable enterprise agent platform, from user interface to delivery</figcaption>
+</figure>
+
+<h3>Supporting infrastructure</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Component</th><th>Responsibility</th></tr></thead>
+  <tbody>
+    <tr><td>PostgreSQL</td><td>Persistent execution state</td></tr>
+    <tr><td>Redis</td><td>Cache and temporary execution information</td></tr>
+    <tr><td>Redis Streams / SQS</td><td>Task distribution</td></tr>
+    <tr><td>S3</td><td>Input documents and generated reports</td></tr>
+    <tr><td>FastAPI</td><td>API endpoints</td></tr>
+    <tr><td>WebSockets / SSE</td><td>Real-time execution updates</td></tr>
+    <tr><td>LangGraph</td><td>Agent and workflow orchestration</td></tr>
+    <tr><td>Pandas</td><td>Deterministic data analysis</td></tr>
+    <tr><td>Plotly</td><td>Interactive visualization</td></tr>
+    <tr><td>Docker</td><td>Deployment consistency</td></tr>
+  </tbody>
+</table></div>
+<aside class="callout tip" data-title="Connect to your experience">
+  <p>Your existing Django, FastAPI, Redis Streams, PostgreSQL and LLM streaming experience is highly transferable to this architecture.</p>
+</aside>
+
+<h2 id="s7-42"><span class="sec-num">7.42</span> Agent execution status</h2>
+<p>Long-running agents should expose clear execution states.</p>
+<pre class="code" data-lang="python" data-file="agent_status.py"><code>from enum import Enum
+
+
+class AgentStatus(str, Enum):
+
+    PENDING = "pending"
+
+    RUNNING = "running"
+
+    WAITING_APPROVAL = "waiting_approval"
+
+    COMPLETED = "completed"
+
+    FAILED = "failed"
+
+    CANCELLED = "cancelled"
+
+    TIMED_OUT = "timed_out"</code></pre>
+
+<h3>State transition</h3>
+<figure class="fig">
+<pre class="code" data-lang="text" data-file="state machine"><code>PENDING
+   ↓
+RUNNING ──────────────→ FAILED
+   ↓                    CANCELLED
+WAITING_APPROVAL        TIMED_OUT
+   ↓
+RUNNING
+   ↓
+COMPLETED</code></pre>
+  <figcaption>Agent status transitions: a running agent can pause for approval, finish, or end in a failed, cancelled or timed-out state</figcaption>
+</figure>
+
+<h3>Example execution record</h3>
+<pre class="code" data-lang="json" data-file="execution_record.json"><code>{
+  "session_id": "agent_session_101",
+  "status": "running",
+  "objective": "Generate monthly MIS report",
+  "current_step": "calculate_metrics",
+  "tools_executed": 4,
+  "input_tokens": 2500,
+  "output_tokens": 800,
+  "created_at": "2026-12-11T09:00:00+05:30"
+}</code></pre>
+<p>This enables monitoring, history, cancellation and recovery.</p>
+
+<h2 id="s7-43"><span class="sec-num">7.43</span> Streaming agent progress</h2>
+<p>For long-running tasks, the frontend should not simply display a loading spinner. An agent can provide structured execution updates.</p>
+<pre class="code" data-lang="json"><code>{
+  "event": "tool_started",
+  "tool": "retrieve_sales_data",
+  "message": "Retrieving November sales data."
+}</code></pre>
+<pre class="code" data-lang="json"><code>{
+  "event": "tool_completed",
+  "tool": "retrieve_sales_data",
+  "message": "Sales data retrieved successfully."
+}</code></pre>
+<pre class="code" data-lang="json"><code>{
+  "event": "step_completed",
+  "message": "Business KPIs calculated."
+}</code></pre>
+<pre class="code" data-lang="json"><code>{
+  "event": "approval_required",
+  "message": "Management report is ready for review."
+}</code></pre>
+
+<h3>Possible event types</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Event</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><code>agent_started</code></td><td>Execution began</td></tr>
+    <tr><td><code>planning_completed</code></td><td>Plan generated</td></tr>
+    <tr><td><code>tool_started</code></td><td>Tool invocation began</td></tr>
+    <tr><td><code>tool_completed</code></td><td>Tool invocation succeeded</td></tr>
+    <tr><td><code>tool_failed</code></td><td>Tool execution failed</td></tr>
+    <tr><td><code>step_completed</code></td><td>Workflow stage completed</td></tr>
+    <tr><td><code>approval_required</code></td><td>Human input required</td></tr>
+    <tr><td><code>report_generated</code></td><td>Artifact created</td></tr>
+    <tr><td><code>agent_completed</code></td><td>Objective completed</td></tr>
+    <tr><td><code>agent_failed</code></td><td>Execution terminated with failure</td></tr>
+  </tbody>
+</table></div>
+<p>You can stream these through SSE or WebSockets.</p>
+<aside class="callout tip" data-title="Connect to your experience">
+  <p>This is similar to the streaming and session-status concepts you already use in your Interact application.</p>
+</aside>

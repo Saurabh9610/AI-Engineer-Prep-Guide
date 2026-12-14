@@ -1,0 +1,791 @@
+<div class="ch-part" id="c25-ph"><span class="ch-part-label">Part H</span> Data Warehouse Modeling</div>
+
+<h2 id="s25-36"><span class="sec-num">25.36</span> What is a fact table?</h2>
+<p>A fact table stores measurable business events or observations.</p>
+<p>For an LLM usage dashboard:</p>
+<div class="tbl"><table><thead><tr><th>Request ID</th><th>User ID</th><th>Model ID</th><th>Date ID</th><th class="num">Input tokens</th><th class="num">Output tokens</th></tr></thead>
+<tbody>
+<tr><td>REQ101</td><td>U101</td><td>M01</td><td>D01</td><td class="num">10000</td><td class="num">2000</td></tr>
+<tr><td>REQ102</td><td>U102</td><td>M02</td><td>D01</td><td class="num">50000</td><td class="num">5000</td></tr>
+</tbody></table></div>
+<p>The table contains numerical measures and references to descriptive entities.</p>
+<h3>Examples of facts</h3>
+<p>Revenue, transaction amount, token consumption, request duration, document-processing cost and number of completed operations.</p>
+<h2 id="s25-37"><span class="sec-num">25.37</span> What is a dimension table?</h2>
+<p>A dimension table contains descriptive information used to categorize or filter facts.</p>
+<h3>Model dimension</h3>
+<div class="tbl"><table><thead><tr><th>Model ID</th><th>Model name</th><th>Provider</th></tr></thead>
+<tbody>
+<tr><td>M01</td><td>Model A</td><td>Anthropic</td></tr>
+<tr><td>M02</td><td>Model B</td><td>AWS</td></tr>
+</tbody></table></div>
+<h3>Module dimension</h3>
+<div class="tbl"><table><thead><tr><th>Module ID</th><th>Module name</th></tr></thead>
+<tbody>
+<tr><td>MD01</td><td>Ask</td></tr>
+<tr><td>MD02</td><td>document-analysis</td></tr>
+<tr><td>MD03</td><td>Draft</td></tr>
+</tbody></table></div>
+<h3>Date dimension</h3>
+<div class="tbl"><table><thead><tr><th>Date ID</th><th>Date</th><th>Month</th><th>Quarter</th><th>Year</th></tr></thead>
+<tbody>
+<tr><td>D01</td><td>2026-12-01</td><td>December</td><td>Q4</td><td>2026</td></tr>
+</tbody></table></div>
+<p>Dimensions allow management to analyze token consumption by provider, module, organization and reporting period.</p>
+<h2 id="s25-38"><span class="sec-num">25.38</span> Star schema</h2>
+<p>A star schema organizes a central fact table around related dimension tables.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                   DIM_DATE
+                       │
+DIM_USER ────── FACT_LLM_USAGE ────── DIM_MODEL
+                       │
+                  DIM_MODULE
+                       │
+               DIM_ORGANIZATION</code></pre>
+</figure>
+<h3>Advantages</h3>
+<p>Star schemas simplify analytical queries and make business reporting relationships easier to understand.</p>
+<p>Example:</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    m.module_name,
+    SUM(f.input_tokens + f.output_tokens)
+        AS total_tokens
+FROM fact_llm_usage f
+JOIN dim_module m
+    ON f.module_id = m.module_id
+GROUP BY m.module_name;</code></pre>
+<p>This could supply module-level usage statistics for an administrative dashboard.</p>
+<h2 id="s25-39"><span class="sec-num">25.39</span> Star schema vs snowflake schema</h2>
+<div class="tbl"><table><thead><tr><th>Star schema</th><th>Snowflake schema</th></tr></thead>
+<tbody>
+<tr><td>More denormalized dimensions</td><td>More normalized dimensions</td></tr>
+<tr><td>Simpler joins</td><td>More joins</td></tr>
+<tr><td>Convenient analytical queries</td><td>Reduces selected redundancy</td></tr>
+<tr><td>Easier for reporting users</td><td>More complex relationships</td></tr>
+</tbody></table></div>
+<p>Example snowflake structure:</p>
+<figure class="fig">
+<ol class="flow"><li>Fact Sales</li><li>Product Dimension</li><li>Product Category</li><li>Department</li></ol>
+</figure>
+<p>A star schema might retain category and department attributes directly in the product dimension.</p>
+<h2 id="s25-40"><span class="sec-num">25.40</span> What is data grain?</h2>
+<p>Data grain defines what one row represents.</p>
+<p>This is one of the most important data warehouse modeling decisions.</p>
+<div class="tbl"><table><thead><tr><th>Dataset</th><th>Grain</th></tr></thead>
+<tbody>
+<tr><td>LLM request table</td><td>One row per model request</td></tr>
+<tr><td>Document table</td><td>One row per canonical document</td></tr>
+<tr><td>Hearing table</td><td>One row per hearing</td></tr>
+<tr><td>Daily usage summary</td><td>One row per organization, module and day</td></tr>
+<tr><td>Monthly revenue summary</td><td>One row per region and month</td></tr>
+</tbody></table></div>
+<p>If the grain is undefined, aggregations may be incorrect.</p>
+<p>For example, a single document-analysis session can produce multiple LLM requests.</p>
+<p>Counting LLM request rows does not necessarily give you the number of user sessions.</p>
+
+<div class="ch-part" id="c25-pi"><span class="ch-part-label">Part I</span> Slowly Changing Dimensions (SCD)</div>
+
+<h2 id="s25-41"><span class="sec-num">25.41</span> What is a Slowly Changing Dimension?</h2>
+<p>A Slowly Changing Dimension is a dimension containing descriptive attributes that change over time.</p>
+<p>Suppose an employee moves from IT to Finance.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Employee 101
+
+January → IT
+
+June → Finance</code></pre>
+</figure>
+<p>How should historical reports handle this change?</p>
+<p>Different SCD strategies solve this problem.</p>
+<h2 id="s25-42"><span class="sec-num">25.42</span> SCD Type 0</h2>
+<p>Retain the original value permanently.</p>
+<div class="tbl"><table><thead><tr><th>Employee ID</th><th>Original department</th></tr></thead>
+<tbody>
+<tr><td>101</td><td>IT</td></tr>
+</tbody></table></div>
+<p>Future changes do not overwrite this attribute.</p>
+<p>Suitable for attributes intended to preserve their original value.</p>
+<h2 id="s25-43"><span class="sec-num">25.43</span> SCD Type 1</h2>
+<p>Overwrite the previous value.</p>
+<p>Before:</p>
+<div class="tbl"><table><thead><tr><th>Employee ID</th><th>Department</th></tr></thead>
+<tbody>
+<tr><td>101</td><td>IT</td></tr>
+</tbody></table></div>
+<p>After:</p>
+<div class="tbl"><table><thead><tr><th>Employee ID</th><th>Department</th></tr></thead>
+<tbody>
+<tr><td>101</td><td>Finance</td></tr>
+</tbody></table></div>
+<p>No department history is retained in this dimension.</p>
+<p>Suitable for correcting errors or maintaining current-state information.</p>
+<h2 id="s25-44"><span class="sec-num">25.44</span> SCD Type 2</h2>
+<p>Create a new dimension row whenever a tracked attribute changes.</p>
+<div class="tbl"><table><thead><tr><th>Dimension ID</th><th>Employee ID</th><th>Department</th><th>Valid from</th><th>Valid to</th><th>Current</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>101</td><td>IT</td><td>Jan 1</td><td>Jun 1</td><td class="no">No</td></tr>
+<tr><td>2</td><td>101</td><td>Finance</td><td>Jun 1</td><td>NULL</td><td class="ok">Yes</td></tr>
+</tbody></table></div>
+<p>Here, the validity intervals use an exclusive end boundary.</p>
+<p>Historical reports can identify which department the employee belonged to at a particular time.</p>
+<h3>Application to judicial master data</h3>
+<p>SCD Type 2 could help track historical judge postings, authority name changes or organizational structures when historical accuracy is required.</p>
+<p>The actual operational history of court cases may be better represented using dedicated event or history tables rather than treating every case status change as a dimension update.</p>
+<h2 id="s25-45"><span class="sec-num">25.45</span> SCD Type 3</h2>
+<p>Store the current and a limited number of previous values.</p>
+<div class="tbl"><table><thead><tr><th>Employee ID</th><th>Current department</th><th>Previous department</th></tr></thead>
+<tbody>
+<tr><td>101</td><td>Finance</td><td>IT</td></tr>
+</tbody></table></div>
+<p>This preserves limited historical information without creating additional rows for every change.</p>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th>SCD type</th><th>Behaviour</th><th>History</th></tr></thead>
+<tbody>
+<tr><td>Type 0</td><td>Preserve original value</td><td>Original only</td></tr>
+<tr><td>Type 1</td><td>Overwrite existing value</td><td class="no">No</td></tr>
+<tr><td>Type 2</td><td>Create versioned rows</td><td>Full tracked history</td></tr>
+<tr><td>Type 3</td><td>Store previous value in another column</td><td>Limited</td></tr>
+</tbody></table></div>
+<p><strong>SCD Type 2 is especially important for data warehouse interviews.</strong></p>
+
+<div class="ch-part" id="c25-pj"><span class="ch-part-label">Part J</span> Data Partitioning and File Formats</div>
+
+<h2 id="s25-46"><span class="sec-num">25.46</span> What is data partitioning?</h2>
+<p>Partitioning divides a large dataset into smaller logical or physical sections.</p>
+<p>Suppose you store 20 million judicial records.</p>
+<p>Instead of keeping all records together:</p>
+<pre class="code" data-lang="text"><code>judgments.parquet</code></pre>
+<p>Organize the dataset into partitions:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>judgments/
+├── year=2024/
+│   ├── court=SC/
+│   └── court=HC/
+├── year=2025/
+│   ├── court=SC/
+│   └── court=HC/
+└── year=2026/
+    ├── court=SC/
+    └── court=HC/</code></pre>
+</figure>
+<p>This resembles the year-and-court-based public judicial datasets you have worked with.</p>
+<h2 id="s25-47"><span class="sec-num">25.47</span> Partition pruning</h2>
+<p>Suppose your analytical query needs only Supreme Court judgments from 2025.</p>
+<p>An appropriately partition-aware engine can avoid reading unrelated partitions.</p>
+<pre class="code" data-lang="sql"><code>SELECT COUNT(*)
+FROM judgments
+WHERE
+    year = 2025
+    AND court = 'SC';</code></pre>
+<p>This is called partition pruning.</p>
+<p>It can significantly reduce data scanned, query duration and analytical processing cost.</p>
+<h2 id="s25-48"><span class="sec-num">25.48</span> Partitioning strategies</h2>
+<div class="tbl"><table><thead><tr><th>Strategy</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Range partitioning</td><td>Divide records by year</td></tr>
+<tr><td>List partitioning</td><td>Divide records by court</td></tr>
+<tr><td>Hash partitioning</td><td>Distribute records by document ID hash</td></tr>
+<tr><td>Time partitioning</td><td>Divide events by day or month</td></tr>
+<tr><td>Composite partitioning</td><td>Divide by year and court</td></tr>
+</tbody></table></div>
+<h3>Common mistake</h3>
+<p>Partitioning by a unique document ID could create millions of tiny partitions.</p>
+<p>This leads to excessive metadata and file-management overhead.</p>
+<p>Choose partition keys based on common query filters, data volume and distribution.</p>
+<h2 id="s25-49"><span class="sec-num">25.49</span> Partitioning vs indexing vs sharding</h2>
+<div class="tbl"><table><thead><tr><th>Partitioning</th><th>Indexing</th><th>Sharding</th></tr></thead>
+<tbody>
+<tr><td>Divides a dataset into sections</td><td>Creates lookup structures</td><td>Distributes data across independent nodes</td></tr>
+<tr><td>Improves data organization</td><td>Improves suitable query access</td><td>Distributes storage and workload</td></tr>
+<tr><td>May remain within one system</td><td>Additional index storage</td><td>Requires distributed coordination</td></tr>
+<tr><td>Example: Partition by year</td><td>Index on case number</td><td>Distribute organizations across database nodes</td></tr>
+</tbody></table></div>
+<p>They solve different problems and can coexist in the same architecture.</p>
+<h2 id="s25-50"><span class="sec-num">25.50</span> CSV vs JSONL vs Parquet vs Avro</h2>
+<div class="tbl"><table><thead><tr><th>Format</th><th>Best suited for</th></tr></thead>
+<tbody>
+<tr><td>CSV</td><td>Simple tabular exchange</td></tr>
+<tr><td>JSON</td><td>Flexible structured records</td></tr>
+<tr><td>JSONL</td><td>Incremental record processing</td></tr>
+<tr><td>Parquet</td><td>Column-oriented analytics</td></tr>
+<tr><td>Avro</td><td>Schema-based record serialization and streaming</td></tr>
+<tr><td>PDF</td><td>Original human-readable documents</td></tr>
+<tr><td>HTML</td><td>Original web content</td></tr>
+</tbody></table></div>
+<p>For a judicial pipeline, a sensible approach is to preserve original PDFs and HTML while storing large analytical metadata datasets in Parquet and operational records in PostgreSQL.</p>
+<h2 id="s25-51"><span class="sec-num">25.51</span> What is the small-file problem?</h2>
+<p>Suppose you write one small Parquet file for each document.</p>
+<pre class="code" data-lang="text"><code>DOC101.parquet
+DOC102.parquet
+DOC103.parquet
+...
+DOC1000000.parquet</code></pre>
+<p>Query engines may spend substantial time listing and opening files instead of processing their contents.</p>
+<p>A better analytical storage design often combines many records into reasonably sized Parquet files.</p>
+<p>This process is commonly called <strong>compaction</strong>.</p>
+<p>Original PDFs can remain separate objects because each PDF is independently retrieved. Analytical metadata has different access patterns and may benefit from consolidation.</p>
+
+<div class="ch-part" id="c25-pk"><span class="ch-part-label">Part K</span> Workflow Orchestration</div>
+
+<h2 id="s25-52"><span class="sec-num">25.52</span> What is orchestration?</h2>
+<p>Orchestration coordinates multiple tasks, ensuring they execute according to their dependencies and operational requirements.</p>
+<p>Suppose your pipeline consists of:</p>
+<figure class="fig">
+<ol class="flow"><li>Scrape Website</li><li>Download Documents</li><li>Normalize Metadata</li><li>Deduplicate</li><li>OCR</li><li>LLM Extraction</li><li>Store Results</li></ol>
+</figure>
+<p>OCR should not begin before its required document becomes available.</p>
+<p>An orchestration system manages such dependencies, retries, scheduling, execution state and monitoring.</p>
+<h2 id="s25-53"><span class="sec-num">25.53</span> Scheduler vs orchestrator vs queue</h2>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Responsibility</th></tr></thead>
+<tbody>
+<tr><td>Scheduler</td><td>Decide when work should start</td></tr>
+<tr><td>Orchestrator</td><td>Coordinate workflow dependencies</td></tr>
+<tr><td>Queue</td><td>Hold work awaiting execution</td></tr>
+<tr><td>Worker</td><td>Execute the work</td></tr>
+<tr><td>Database</td><td>Persist state and results</td></tr>
+</tbody></table></div>
+<h3>Example architecture</h3>
+<figure class="fig">
+<ol class="flow"><li>CRON / AIRFLOW</li><li>Start Daily Synchronization</li><li>Discover New Documents</li><li>SQS Job Queue</li><li>ECS Workers</li><li>Process Documents</li><li>PostgreSQL / S3</li></ol>
+</figure>
+<p>A scheduler is not necessarily a queue, and a queue is not necessarily a workflow orchestrator.</p>
+<h2 id="s25-54"><span class="sec-num">25.54</span> What is Apache Airflow?</h2>
+<p>Apache Airflow is a workflow orchestration platform used to define, schedule and monitor data workflows.</p>
+<p>It is particularly useful when a pipeline contains multiple stages with dependencies.</p>
+<figure class="fig">
+<ol class="flow"><li>Extract Sales</li><li>Clean Sales</li><li>Calculate KPIs</li><li>Generate AI Insights</li><li>Publish MIS Report</li></ol>
+</figure>
+<p>Airflow coordinates the execution of these stages.</p>
+<p>It does not need to perform the heavy numerical computation or LLM processing itself; tasks can delegate those operations to appropriate external services.</p>
+<h2 id="s25-55"><span class="sec-num">25.55</span> What is a DAG?</h2>
+<p>DAG stands for <strong>Directed Acyclic Graph</strong>.</p>
+<div class="tbl"><table><thead><tr><th>Word</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Directed</td><td>Dependencies have a defined direction</td></tr>
+<tr><td>Acyclic</td><td>Dependencies do not form cycles</td></tr>
+<tr><td>Graph</td><td>Tasks are represented as connected nodes</td></tr>
+</tbody></table></div>
+<p>Example:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>        EXTRACT
+           │
+     ┌─────┴─────┐
+     ↓           ↓
+ CLEAN SALES   CLEAN HR
+     │           │
+     └─────┬─────┘
+           ↓
+     COMBINE DATA
+           ↓
+     GENERATE MIS</code></pre>
+</figure>
+<p>The two cleaning tasks may execute concurrently, but the combination stage must wait for both required tasks.</p>
+<h3>Why can't DAGs contain cycles?</h3>
+<p>A dependency such as:</p>
+<pre class="code" data-lang="text"><code>Task A waits for Task B
+
+Task B waits for Task A</code></pre>
+<p>would make execution ordering impossible.</p>
+<p>Retries may repeat individual tasks, but they are managed by the orchestration system rather than creating cyclic task dependencies.</p>
+<h2 id="s25-56"><span class="sec-num">25.56</span> Basic Airflow DAG example</h2>
+<p>The following uses the Airflow 3-style public SDK imports.</p>
+<pre class="code" data-lang="python"><code>from datetime import datetime, timedelta, timezone
+
+from airflow.sdk import dag, task
+
+
+@dag(
+    dag_id="daily_business_mis",
+    schedule="0 1 * * *",
+    start_date=datetime(
+        2026, 1, 1,
+        tzinfo=timezone.utc
+    ),
+    catchup=False,
+    max_active_runs=1,
+    default_args={
+        "retries": 3,
+        "retry_delay": timedelta(minutes=5)
+    }
+)
+def daily_business_mis():
+
+    @task
+    def extract():
+        return {
+            "raw_data_path":
+                "s3://example-bucket/raw/sales.csv"
+        }
+
+    @task
+    def transform(extracted):
+        return {
+            "clean_data_path":
+                "s3://example-bucket/clean/sales.parquet"
+        }
+
+    @task
+    def generate_report(transformed):
+        print(
+            "Generate report from:",
+            transformed["clean_data_path"]
+        )
+
+    generate_report(
+        transform(
+            extract()
+        )
+    )
+
+
+daily_business_mis()</code></pre>
+<h3>Important parameters</h3>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>dag_id</code></td><td>Workflow identifier</td></tr>
+<tr><td><code>schedule</code></td><td>Scheduling configuration</td></tr>
+<tr><td><code>start_date</code></td><td>Scheduling starting boundary</td></tr>
+<tr><td><code>catchup</code></td><td>Whether eligible missed intervals should be scheduled automatically</td></tr>
+<tr><td><code>max_active_runs</code></td><td>Limits concurrent DAG runs</td></tr>
+<tr><td><code>retries</code></td><td>Number of retry attempts after failure</td></tr>
+<tr><td><code>retry_delay</code></td><td>Waiting period between retries</td></tr>
+</tbody></table></div>
+<p>This DAG demonstrates orchestration and dependency definition. The task functions contain placeholder operations rather than actual S3 transformations.</p>
+<h2 id="s25-57"><span class="sec-num">25.57</span> What is an Airflow data interval?</h2>
+<p>A data interval represents the period of data a workflow execution is intended to process.</p>
+<p>For example, a daily report may run after December 10 ends and process:</p>
+<pre class="code" data-lang="text"><code>Start: December 10, 00:00
+
+End: December 11, 00:00</code></pre>
+<p>A well-designed historical pipeline should use its assigned interval rather than always querying data relative to the current time.</p>
+<p>Airflow scheduling distinguishes workflow execution timing from the logical data period associated with the run. <a class="src" href="https://airflow.apache.org/docs/apache-airflow/stable/dag-run.html?trk=article-ssr-frontend-pulse_little-text-block\&utm_source=chatgpt.com" target="_blank" rel="noopener">Apache Airflow</a></p>
+<p>This distinction is essential when rerunning historical reports.</p>
+<h2 id="s25-58"><span class="sec-num">25.58</span> What is backfilling?</h2>
+<p>Backfilling means running a pipeline for historical periods that were not previously processed or need to be reprocessed.</p>
+<h3>Example</h3>
+<p>A judicial database contains:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>2020 → Completed
+
+2021 → Completed
+
+2022 → Missing
+
+2023 → Completed
+
+2024 → Completed</code></pre>
+</figure>
+<p>Running the ingestion pipeline specifically for 2022 is a backfill.</p>
+<p>Other backfill scenarios include introducing a new metadata field, correcting an extraction bug and rebuilding historical financial reports.</p>
+<h2 id="s25-59"><span class="sec-num">25.59</span> Catchup vs backfill vs retry</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Retry</td><td>Repeat a failed task attempt</td></tr>
+<tr><td>Rerun</td><td>Execute an existing workflow or task again</td></tr>
+<tr><td>Catchup</td><td>Schedule eligible historical intervals missed by a scheduled workflow</td></tr>
+<tr><td>Backfill</td><td>Explicitly process a selected historical date range</td></tr>
+</tbody></table></div>
+<p>Airflow provides mechanisms for both interval-based scheduling and historical backfill execution. <a class="src" href="https://airflow.apache.org/docs/apache-airflow/stable/dag-run.html?utm_source=chatgpt.com" target="_blank" rel="noopener">Apache Airflow</a></p>
+<h2 id="s25-60"><span class="sec-num">25.60</span> What is XCom in Airflow?</h2>
+<p>XCom is a mechanism for exchanging small pieces of information between tasks.</p>
+<p>For example:</p>
+<pre class="code" data-lang="python"><code>{
+    "document_id": "DOC101",
+    "s3_key": "raw/DOC101.pdf",
+    "status": "downloaded"
+}</code></pre>
+<p>Avoid transferring entire multi-gigabyte DataFrames or large document contents through task metadata.</p>
+<p>Instead:</p>
+<figure class="fig">
+<ol class="flow"><li>Task A saves large dataset to S3</li><li>Task A passes S3 reference</li><li>Task B retrieves the dataset</li></ol>
+</figure>
+<p>This keeps orchestration metadata relatively lightweight.</p>
+<h2 id="s25-61"><span class="sec-num">25.61</span> Airflow vs Prefect vs Dagster vs Celery vs Cron</h2>
+<div class="tbl"><table><thead><tr><th>Technology</th><th>Primary purpose</th></tr></thead>
+<tbody>
+<tr><td>Cron</td><td>Simple time-based scheduling</td></tr>
+<tr><td>Airflow</td><td>Scheduled data workflow orchestration</td></tr>
+<tr><td>Prefect</td><td>Python-oriented workflow orchestration</td></tr>
+<tr><td>Dagster</td><td>Data-asset-oriented orchestration</td></tr>
+<tr><td>Celery</td><td>Distributed task execution</td></tr>
+<tr><td>AWS Step Functions</td><td>Managed state-machine orchestration</td></tr>
+<tr><td>AWS EventBridge</td><td>Event routing and scheduling</td></tr>
+<tr><td>AWS SQS</td><td>Message queue</td></tr>
+<tr><td>n8n</td><td>Integration and visual workflow automation</td></tr>
+</tbody></table></div>
+<h3>Which would you choose?</h3>
+<p>For a simple Singapore source synchronization job running once a day, Cron may be sufficient initially.</p>
+<p>For a pipeline involving many sources, dependencies, historical backfills, retries and monitoring, an orchestration platform may be more suitable.</p>
+<p>For millions of independently executable document-processing tasks, a durable queue with scalable workers may be preferable to representing every document as a separate orchestration task.</p>
+
+<div class="ch-part" id="c25-pl"><span class="ch-part-label">Part L</span> Reliability and Fault Tolerance</div>
+
+<h2 id="s25-62"><span class="sec-num">25.62</span> What is checkpointing?</h2>
+<p>Checkpointing saves processing progress so that a pipeline can resume after interruption.</p>
+<p>Suppose you need to process one million documents.</p>
+<pre class="code" data-lang="text"><code>Total records: 1,000,000
+
+Successfully processed: 650,000
+
+Server crashed.</code></pre>
+<p>Without checkpoints:</p>
+<pre class="code" data-lang="text"><code>Restart from document 1.</code></pre>
+<p>With checkpoints:</p>
+<pre class="code" data-lang="text"><code>Resume from the last durably committed progress.</code></pre>
+<h3>Example checkpoint record</h3>
+<pre class="code" data-lang="json"><code>{
+  "pipeline_id": "judicial_ingestion",
+  "source": "high_court",
+  "partition": "year=2025",
+  "processed_count": 650000,
+  "last_processed_cursor": "cursor-650000",
+  "status": "interrupted"
+}</code></pre>
+<p>For independently processed concurrent jobs, a single maximum processed ID may be unsafe because lower-ID jobs could still be incomplete.</p>
+<p>Maintain per-job state or contiguous committed progress where appropriate.</p>
+<h2 id="s25-63"><span class="sec-num">25.63</span> What is idempotency in ETL?</h2>
+<p>A pipeline is idempotent when repeating the same logical operation does not produce unintended duplicate effects.</p>
+<p>Suppose the daily pipeline loads:</p>
+<pre class="code" data-lang="text"><code>DOC101
+DOC102
+DOC103</code></pre>
+<p>If it runs again, the database should not contain six logical records.</p>
+<h3>Example</h3>
+<pre class="code" data-lang="sql"><code>CREATE UNIQUE INDEX unique_source_document
+ON documents (
+    source,
+    source_document_id
+);</code></pre>
+<p>Then:</p>
+<pre class="code" data-lang="sql"><code>INSERT INTO documents (
+    source,
+    source_document_id,
+    content
+)
+VALUES (
+    'source_a',
+    'DOC101',
+    'Document content'
+)
+ON CONFLICT (
+    source,
+    source_document_id
+)
+DO NOTHING;</code></pre>
+<p>This prevents repeated insertion of the same logical source record.</p>
+<p>For documents that can change, use version-aware upsert rules rather than always ignoring conflicts.</p>
+<h2 id="s25-64"><span class="sec-num">25.64</span> Idempotency in LLM processing</h2>
+<p>Suppose you have already analyzed a judgment using:</p>
+<pre class="code" data-lang="text"><code>Document: DOC101
+
+Content hash: HASH001
+
+Prompt version: V3
+
+Schema version: V2
+
+Model configuration: M1</code></pre>
+<p>You can generate a processing identity from these values.</p>
+<pre class="code" data-lang="python"><code>import hashlib
+import json
+
+
+def processing_key(
+    document_id,
+    content_hash,
+    prompt_version,
+    schema_version,
+    model_config
+):
+
+    payload = json.dumps(
+        {
+            "document_id": document_id,
+            "content_hash": content_hash,
+            "prompt_version": prompt_version,
+            "schema_version": schema_version,
+            "model_config": model_config
+        },
+        sort_keys=True
+    )
+
+    return hashlib.sha256(
+        payload.encode("utf-8")
+    ).hexdigest()</code></pre>
+<p>If the same processing identity has a valid completed result, the pipeline may reuse it.</p>
+<p>If the document content or extraction configuration changes, the identity changes and the document becomes eligible for reprocessing.</p>
+<p>Job claiming and uniqueness constraints are still needed to prevent multiple workers from executing the same expensive request simultaneously.</p>
+<h2 id="s25-65"><span class="sec-num">25.65</span> What is a Dead Letter Queue?</h2>
+<p>A Dead Letter Queue, or DLQ, holds messages that cannot be successfully processed through the normal retry policy.</p>
+<figure class="fig">
+<ol class="flow"><li>Main Queue</li><li>Worker</li><li>Processing Failed</li><li>Retry</li><li>Retry Limit Reached</li><li>Dead Letter Queue</li><li>Investigation / Correction / Replay</li></ol>
+</figure>
+<h3>Example failed message</h3>
+<pre class="code" data-lang="json"><code>{
+  "job_id": "JOB101",
+  "document_id": "DOC101",
+  "stage": "ocr",
+  "attempt_count": 3,
+  "error": "Unsupported PDF structure"
+}</code></pre>
+<p>The DLQ prevents repeatedly failing messages from indefinitely consuming normal processing capacity.</p>
+<p>After resolving the underlying issue, eligible messages can be replayed.</p>
+<h2 id="s25-66"><span class="sec-num">25.66</span> What is a poison message?</h2>
+<p>A poison message is a job that repeatedly fails because of its content or another persistent condition.</p>
+<p>Examples include an unreadable PDF, permanently invalid metadata, unsupported file type or malformed job payload.</p>
+<p>Retrying it indefinitely will not necessarily help.</p>
+<p>A reliable pipeline classifies errors:</p>
+<div class="tbl"><table><thead><tr><th>Error</th><th>Handling</th></tr></thead>
+<tbody>
+<tr><td>Network timeout</td><td>Retry with backoff</td></tr>
+<tr><td>Provider rate limit</td><td>Delay and retry according to policy</td></tr>
+<tr><td>Invalid schema</td><td>Quarantine or correct</td></tr>
+<tr><td>Corrupted file</td><td>Investigate or reacquire</td></tr>
+<tr><td>Authentication failure</td><td>Alert and resolve configuration</td></tr>
+<tr><td>Unsupported document</td><td>Route to alternative processing or review</td></tr>
+</tbody></table></div>
+<h2 id="s25-67"><span class="sec-num">25.67</span> What is visibility timeout in SQS?</h2>
+<p>When an SQS worker receives a message, the message normally becomes temporarily hidden from competing consumers.</p>
+<p>If the worker successfully completes processing, it deletes the message.</p>
+<p>If processing does not finish before the visibility timeout expires, the message may become available again.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Receive Message
+      ↓
+Message Temporarily Hidden
+      ↓
+Process Document
+      │
+      ├── Success → Delete Message
+      │
+      └── Failure / Crash → Eligible for Redelivery</code></pre>
+</figure>
+<p>Standard SQS queues use at-least-once delivery, so duplicate processing remains possible even with visibility timeout configured. <a class="src" href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html?utm_source=chatgpt.com" target="_blank" rel="noopener">AWS Documentation</a></p>
+<p>For long OCR or LLM tasks, workers may need to extend message visibility while processing remains active.</p>
+
+<div class="ch-part" id="c25-pm"><span class="ch-part-label">Part M</span> AWS Data Engineering Architecture</div>
+
+<h2 id="s25-68"><span class="sec-num">25.68</span> Important AWS services</h2>
+<div class="tbl"><table><thead><tr><th>AWS service</th><th>Responsibility</th></tr></thead>
+<tbody>
+<tr><td>S3</td><td>Store raw and processed documents</td></tr>
+<tr><td>EC2</td><td>Virtual server infrastructure</td></tr>
+<tr><td>ECS</td><td>Run and manage containerized applications</td></tr>
+<tr><td>ECR</td><td>Store container images</td></tr>
+<tr><td>SQS</td><td>Queue processing jobs</td></tr>
+<tr><td>RDS</td><td>Managed relational database</td></tr>
+<tr><td>Lambda</td><td>Event-driven short-duration execution</td></tr>
+<tr><td>EventBridge</td><td>Scheduling and event routing</td></tr>
+<tr><td>Step Functions</td><td>Workflow coordination</td></tr>
+<tr><td>Glue</td><td>Data integration and cataloging</td></tr>
+<tr><td>Athena</td><td>SQL analytics over supported S3 datasets</td></tr>
+<tr><td>Redshift</td><td>Analytical data warehouse</td></tr>
+<tr><td>OpenSearch</td><td>Search and analytical indexing</td></tr>
+<tr><td>CloudWatch</td><td>Logs, metrics and alerts</td></tr>
+<tr><td>Bedrock</td><td>Managed foundation-model capabilities</td></tr>
+</tbody></table></div>
+<h2 id="s25-69"><span class="sec-num">25.69</span> EC2 vs ECS vs Lambda</h2>
+<div class="tbl"><table><thead><tr><th>EC2</th><th>ECS</th><th>Lambda</th></tr></thead>
+<tbody>
+<tr><td>Virtual machines</td><td>Container orchestration</td><td>Managed function execution</td></tr>
+<tr><td>Greater server control</td><td>Container lifecycle management</td><td>Event-driven execution</td></tr>
+<tr><td>Suitable for persistent workloads</td><td>Suitable for scalable worker services</td><td>Suitable for bounded event-handling jobs</td></tr>
+<tr><td>Manage infrastructure and processes</td><td>Manage container configuration</td><td>Manage function code and configuration</td></tr>
+</tbody></table></div>
+<h3>Practical application</h3>
+<p>Your scraping servers may require persistent execution environments, browser dependencies and controlled concurrency.</p>
+<p>ECS or EC2 may be suitable depending on those requirements.</p>
+<p>Lightweight tasks such as processing object-storage notifications or submitting jobs may be suitable for Lambda.</p>
+<h2 id="s25-70"><span class="sec-num">25.70</span> Proposed architecture for judicial data ingestion</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>             COURT / REGULATOR WEBSITES
+                         ↓
+               EVENTBRIDGE / SCHEDULER
+                         ↓
+                 SCRAPER SERVICE
+                         ↓
+                    RAW S3
+                         ↓
+             NORMALIZATION SERVICE
+                         ↓
+             ENTITY RESOLUTION / DEDUP
+                         ↓
+                     CLEAN S3
+                         ↓
+                       SQS
+                         ↓
+        ┌────────────────┼────────────────┐
+        ↓                ↓                ↓
+    ECS Worker 1     ECS Worker 2     ECS Worker 3
+        │                │                │
+        └────────────────┼────────────────┘
+                         ↓
+               OCR / LLM EXTRACTION
+                         ↓
+                VALIDATED RESULTS
+                         ↓
+              ┌──────────┴──────────┐
+              ↓                     ↓
+          PostgreSQL            OpenSearch
+              │                     │
+              └──────────┬──────────┘
+                         ↓
+                     WEB APP</code></pre>
+</figure>
+<p>CloudWatch can monitor the AWS processing infrastructure, while application-level execution records support detailed business monitoring.</p>
+<p>This is a proposed architecture based on judicial and case-tracking requirements.</p>
+<h2 id="s25-71"><span class="sec-num">25.71</span> Separate scraper infrastructure from the web application</h2>
+<p>A common requirement is that scrapers run on a different server, while the web application manages the frontend and backend application experience.</p>
+<p>A suitable separation would be:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>SCRAPER INFRASTRUCTURE
+│
+├── Source Discovery
+├── Scheduled Scraping
+├── Document Downloads
+├── Metadata Extraction
+├── Retry Mechanisms
+└── Datahouse Synchronization
+
+             ↓
+
+       DATA ACCESS APIs
+
+             ↓
+
+WEB APP INFRASTRUCTURE
+│
+├── Django / FastAPI Backend
+├── User Authentication
+├── Case Registration
+├── Case Tracking
+├── Notification Management
+├── Dashboard
+└── Next.js Frontend</code></pre>
+</figure>
+<h3>Why separate them?</h3>
+<p>Scraping workloads can consume substantial network, CPU and memory resources.</p>
+<p>Separating them from user-facing infrastructure improves fault isolation and allows the two environments to scale independently.</p>
+<p>A scraper failure should not necessarily make the web application unavailable.</p>
+
+<div class="ch-part" id="c25-pn"><span class="ch-part-label">Part N</span> Practical Project — Incremental Business ETL Pipeline</div>
+
+<p>This is a useful interview project because it demonstrates Python, SQL, automation, data validation, incremental loading and MIS reporting.</p>
+<h2 id="s25-72"><span class="sec-num">25.72</span> Problem statement</h2>
+<p>A company receives daily transaction data from an ERP system.</p>
+<p>The application must:</p>
+<ul><li>Load historical transactions initially.</li><li>Process new and modified transactions incrementally.</li><li>Validate transaction data.</li><li>Update PostgreSQL without duplicate records.</li><li>Calculate monthly business KPIs.</li><li>Supply verified metrics to an AI reporting service.</li><li>Track processing success and failures.</li></ul>
+<h3>Technology stack</h3>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Technology</th></tr></thead>
+<tbody>
+<tr><td>Extraction</td><td>Python</td></tr>
+<tr><td>Transformation</td><td>Pandas</td></tr>
+<tr><td>Validation</td><td>Pydantic</td></tr>
+<tr><td>Storage</td><td>PostgreSQL</td></tr>
+<tr><td>Scheduling</td><td>Cron or Airflow</td></tr>
+<tr><td>Reporting</td><td>Pandas and SQL</td></tr>
+<tr><td>AI insights</td><td>LLM</td></tr>
+<tr><td>Dashboard</td><td>Streamlit or Next.js</td></tr>
+</tbody></table></div>
+<h2 id="s25-73"><span class="sec-num">25.73</span> Step 1: Define source data</h2>
+<pre class="code" data-lang="python"><code>records = [
+    {
+        "transaction_id": "TXN001",
+        "region": "West",
+        "revenue": "2500000",
+        "expenses": "1500000",
+        "updated_at": "2026-10-01T10:00:00Z"
+    },
+    {
+        "transaction_id": "TXN002",
+        "region": "South",
+        "revenue": "1500000",
+        "expenses": "900000",
+        "updated_at": "2026-10-01T11:00:00Z"
+    }
+]</code></pre>
+<p>This illustrative source contains structured transaction records.</p>
+<p>In production, it could be replaced by an API, CSV file or database query.</p>
+<h2 id="s25-74"><span class="sec-num">25.74</span> Step 2: Validate the records</h2>
+<pre class="code" data-lang="python"><code>from datetime import datetime
+from decimal import Decimal
+
+from pydantic import BaseModel, Field
+
+
+class Transaction(BaseModel):
+
+    transaction_id: str = Field(
+        min_length=1
+    )
+
+    region: str = Field(
+        min_length=1
+    )
+
+    revenue: Decimal
+
+    expenses: Decimal
+
+    updated_at: datetime</code></pre>
+<pre class="code" data-lang="python"><code>validated = []
+
+for record in records:
+
+    transaction = Transaction.model_validate(
+        record
+    )
+
+    validated.append(transaction)</code></pre>
+<p>Using <code>Decimal</code> helps preserve decimal monetary representations.</p>
+<p>Actual financial validation should also define currency, permitted negative adjustments and accounting precision.</p>
+<h2 id="s25-75"><span class="sec-num">25.75</span> Step 3: Define PostgreSQL tables</h2>
+<h3>Transactions table</h3>
+<pre class="code" data-lang="sql"><code>CREATE TABLE transactions (
+
+    transaction_id TEXT PRIMARY KEY,
+
+    region TEXT NOT NULL,
+
+    revenue NUMERIC(18, 2) NOT NULL,
+
+    expenses NUMERIC(18, 2) NOT NULL,
+
+    updated_at TIMESTAMPTZ NOT NULL
+
+);</code></pre>
+<h3>Pipeline checkpoints</h3>
+<pre class="code" data-lang="sql"><code>CREATE TABLE pipeline_checkpoints (
+
+    pipeline_name TEXT PRIMARY KEY,
+
+    last_successful_update TIMESTAMPTZ,
+
+    last_processed_id TEXT,
+
+    updated_at TIMESTAMPTZ NOT NULL
+        DEFAULT CURRENT_TIMESTAMP
+
+);</code></pre>
+<h3>Pipeline execution logs</h3>
+<pre class="code" data-lang="sql"><code>CREATE TABLE pipeline_runs (
+
+    run_id UUID PRIMARY KEY,
+
+    pipeline_name TEXT NOT NULL,
+
+    status TEXT NOT NULL,
+
+    records_extracted INTEGER DEFAULT 0,
+
+    records_loaded INTEGER DEFAULT 0,
+
+    records_failed INTEGER DEFAULT 0,
+
+    started_at TIMESTAMPTZ NOT NULL,
+
+    completed_at TIMESTAMPTZ,
+
+    error_message TEXT
+
+);</code></pre>
+<p>The checkpoint tracks source progress, while the execution log records what happened during each run.</p>

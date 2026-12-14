@@ -1,0 +1,18 @@
+[
+  {"name": "AWS S3", "desc": "Amazon object storage, commonly used for raw document storage in RAG pipelines.", "cat": "Cloud storage"},
+  {"name": "Azure Blob Storage", "desc": "Microsoft Azure object storage for documents and files.", "cat": "Cloud storage"},
+  {"name": "PyMuPDF", "desc": "Fast Python library for PDF text, layout and image extraction.", "cat": "Document processing"},
+  {"name": "pdfplumber", "desc": "Python library for detailed PDF text and table extraction.", "cat": "Document processing"},
+  {"name": "Tesseract", "desc": "Open-source OCR engine for scanned documents and images.", "cat": "OCR"},
+  {"name": "AWS Textract", "desc": "Managed AWS service for OCR and form/table extraction.", "cat": "OCR"},
+  {"name": "Docling", "desc": "Document parsing toolkit that converts PDFs and office files into structured representations.", "cat": "Document processing"},
+  {"name": "Unstructured", "desc": "Library for partitioning diverse document types into structured elements for ingestion.", "cat": "Document processing"},
+  {"name": "Sentence Transformers", "desc": "Python library for embedding models (bi-encoders) and cross-encoder rerankers.", "cat": "Embeddings"},
+  {"name": "Elasticsearch", "desc": "Search engine supporting BM25 keyword search and vector search.", "cat": "Search"},
+  {"name": "LangChain", "desc": "Framework for building LLM applications, retrieval pipelines and agents.", "cat": "Orchestration"},
+  {"name": "LangGraph", "desc": "Graph-based orchestration framework for stateful LLM workflows and agents.", "cat": "Orchestration"},
+  {"name": "LlamaIndex", "desc": "Framework for indexing data and building retrieval-augmented LLM applications.", "cat": "Orchestration"},
+  {"name": "Redis", "desc": "In-memory data store often used for caching queries, embeddings and responses.", "cat": "Caching"},
+  {"name": "Next.js", "desc": "React framework for building web front ends.", "cat": "Frontend"},
+  {"name": "Django", "desc": "Full-featured Python web framework.", "cat": "Backend"}
+]

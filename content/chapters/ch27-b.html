@@ -1,0 +1,878 @@
+<div class="ch-part" id="c27-pg"><span class="ch-part-label">Part G</span> Django REST Framework</div>
+
+<h2 id="s27-37"><span class="sec-num">27.37</span> What is Django REST Framework?</h2>
+<p>Django REST Framework, commonly called DRF, is a toolkit for building APIs using Django.</p>
+<p>It provides serializers, authentication, permissions, views, viewsets, routers and pagination.</p>
+<h3>Installation</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install djangorestframework</code></pre>
+<h3>Basic serializer</h3>
+<pre class="code" data-lang="python"><code>from rest_framework import serializers
+
+from .models import Document
+
+
+class DocumentSerializer(
+    serializers.ModelSerializer
+):
+
+    class Meta:
+
+        model = Document
+
+        fields = [
+            "id",
+            "name",
+            "created_at"
+        ]</code></pre>
+<p>A serializer converts model objects into API-friendly representations and validates incoming data.</p>
+<h2 id="s27-38"><span class="sec-num">27.38</span> APIView</h2>
+<pre class="code" data-lang="python"><code>from rest_framework.views import APIView
+
+from rest_framework.response import Response
+
+from rest_framework.permissions import (
+    IsAuthenticated
+)
+
+
+class DocumentListView(APIView):
+
+    permission_classes = [
+        IsAuthenticated
+    ]
+
+    def get(self, request):
+
+        documents = Document.objects.filter(
+            created_by=request.user
+        )
+
+        serializer = DocumentSerializer(
+            documents,
+            many=True
+        )
+
+        return Response(
+            serializer.data
+        )</code></pre>
+<p>This example scopes documents to their creator.</p>
+<p>An actual team-based or organization-based system would implement its complete access policy rather than relying exclusively on <code>created_by</code>.</p>
+<h2 id="s27-39"><span class="sec-num">27.39</span> APIView vs GenericAPIView vs ViewSet</h2>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>APIView</td><td>Explicit endpoint implementation</td></tr>
+<tr><td>GenericAPIView</td><td>Reusable model-oriented API behavior</td></tr>
+<tr><td>ViewSet</td><td>Groups related resource operations</td></tr>
+<tr><td>ModelViewSet</td><td>Provides standard model CRUD operations</td></tr>
+<tr><td>Router</td><td>Generates URL routes for viewsets</td></tr>
+</tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>from rest_framework.viewsets import (
+    ModelViewSet
+)
+
+
+class DocumentViewSet(ModelViewSet):
+
+    serializer_class = DocumentSerializer
+
+    permission_classes = [
+        IsAuthenticated
+    ]
+
+    def get_queryset(self):
+
+        return Document.objects.filter(
+            created_by=self.request.user
+        )
+
+    def perform_create(self, serializer):
+
+        serializer.save(
+            created_by=self.request.user
+        )</code></pre>
+<p>This provides a more concise resource-oriented CRUD implementation.</p>
+<h2 id="s27-40"><span class="sec-num">27.40</span> Django REST Framework vs FastAPI</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Django REST Framework</th><th>FastAPI</th></tr></thead>
+<tbody>
+<tr><td>Framework ecosystem</td><td>Django</td><td>ASGI ecosystem</td></tr>
+<tr><td>ORM</td><td>Django ORM</td><td>ORM selected by developer</td></tr>
+<tr><td>Admin panel</td><td>Django admin available</td><td>Not built in</td></tr>
+<tr><td>Request validation</td><td>DRF serializers</td><td>Pydantic</td></tr>
+<tr><td>Authentication</td><td>Django and DRF mechanisms</td><td>Dependencies and selected libraries</td></tr>
+<tr><td>CRUD development</td><td>Highly convenient</td><td>Flexible</td></tr>
+<tr><td>Async-oriented API workloads</td><td>Requires appropriate stack and implementation</td><td>Designed with ASGI and async support</td></tr>
+<tr><td>Typical usage</td><td>Business applications</td><td>Microservices and AI inference APIs</td></tr>
+</tbody></table></div>
+<h3>Why use both?</h3>
+<p>A typical architecture is a good example:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>DJANGO
+│
+├── User management
+├── Organizations and teams
+├── Permissions
+├── Billing
+├── Document management
+└── Application database
+
+           ↓
+
+FASTAPI
+│
+├── LLM requests
+├── RAG retrieval
+├── Document analysis
+├── Async streaming
+└── Batch inference coordination</code></pre>
+</figure>
+<h3>Interview-ready answer</h3>
+<blockquote class="sample"><p>I would use Django REST Framework for business-oriented functionality requiring user management, ORM integration, permissions and administrative capabilities. FastAPI is particularly useful for asynchronous AI microservices, model integration and streaming responses. Both can coexist in a service-oriented architecture.</p></blockquote>
+
+<div class="ch-part" id="c27-ph"><span class="ch-part-label">Part H</span> ASGI, WSGI and Middleware</div>
+
+<h2 id="s27-41"><span class="sec-num">27.41</span> What is WSGI?</h2>
+<p>WSGI stands for <strong>Web Server Gateway Interface</strong>.</p>
+<p>It defines a standard interface between Python web applications and compatible web servers.</p>
+<p>Traditional synchronous Django deployments commonly use WSGI.</p>
+<figure class="fig">
+<ol class="flow"><li>HTTP Request</li><li>WSGI Server</li><li>Django Application</li><li>HTTP Response</li></ol>
+</figure>
+<h2 id="s27-42"><span class="sec-num">27.42</span> What is ASGI?</h2>
+<p>ASGI stands for <strong>Asynchronous Server Gateway Interface</strong>.</p>
+<p>It supports asynchronous communication patterns and different protocol types, including HTTP and WebSockets.</p>
+<figure class="fig">
+<ol class="flow"><li>HTTP / WebSocket Request</li><li>ASGI Server</li><li>Asynchronous Application</li></ol>
+</figure>
+<div class="tbl"><table><thead><tr><th>WSGI</th><th>ASGI</th></tr></thead>
+<tbody>
+<tr><td>Primarily synchronous interface</td><td>Asynchronous-capable interface</td></tr>
+<tr><td>Traditional HTTP request-response</td><td>HTTP and WebSocket support</td></tr>
+<tr><td>Common traditional Python deployment</td><td>Common modern async deployment</td></tr>
+<tr><td>Example: Gunicorn WSGI workers</td><td>Example: Uvicorn or Daphne</td></tr>
+</tbody></table></div>
+<p>Django supports both WSGI and ASGI deployment.</p>
+<h2 id="s27-43"><span class="sec-num">27.43</span> What is middleware?</h2>
+<p>Middleware intercepts requests and responses to perform shared operations.</p>
+<figure class="fig">
+<ol class="flow"><li>Client Request</li><li>Authentication Middleware</li><li>Logging Middleware</li><li>Application Endpoint</li><li>Response Processing</li><li>Client Response</li></ol>
+</figure>
+<p>Typical responsibilities include:</p>
+<div class="tbl"><table><thead><tr><th>Middleware</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Logging</td><td>Record request information</td></tr>
+<tr><td>Authentication</td><td>Establish request identity</td></tr>
+<tr><td>CORS</td><td>Apply cross-origin browser policies</td></tr>
+<tr><td>Request tracing</td><td>Attach correlation identifiers</td></tr>
+<tr><td>Compression</td><td>Reduce suitable response sizes</td></tr>
+<tr><td>Security headers</td><td>Apply response security policies</td></tr>
+<tr><td>Error handling</td><td>Standardize unexpected errors</td></tr>
+</tbody></table></div>
+<h3>FastAPI middleware example</h3>
+<pre class="code" data-lang="python"><code>import time
+import uuid
+
+
+@app.middleware("http")
+async def request_tracking(
+    request,
+    call_next
+):
+
+    request_id = str(uuid.uuid4())
+
+    start = time.perf_counter()
+
+    response = await call_next(request)
+
+    duration = (
+        time.perf_counter() - start
+    )
+
+    response.headers[
+        "X-Request-ID"
+    ] = request_id
+
+    response.headers[
+        "X-Process-Time"
+    ] = str(duration)
+
+    return response</code></pre>
+<p>For streaming responses, this simple timer does not necessarily measure the entire stream lifetime. You should separately measure time to first token and total streaming duration.</p>
+<h2 id="s27-44"><span class="sec-num">27.44</span> Middleware vs dependency injection</h2>
+<div class="tbl"><table><thead><tr><th>Middleware</th><th>Dependency</th></tr></thead>
+<tbody>
+<tr><td>Applies broadly across request processing</td><td>Applies to endpoints declaring the dependency</td></tr>
+<tr><td>Useful for request-wide concerns</td><td>Useful for endpoint-specific resources</td></tr>
+<tr><td>Request logging and tracing</td><td>Database sessions and permission checks</td></tr>
+<tr><td>Usually wraps the application</td><td>Usually executes as part of endpoint preparation</td></tr>
+</tbody></table></div>
+<p>Both mechanisms can participate in authentication and authorization, depending on framework design.</p>
+
+<div class="ch-part" id="c27-pi"><span class="ch-part-label">Part I</span> CORS and Browser Security</div>
+
+<h2 id="s27-45"><span class="sec-num">27.45</span> What is CORS?</h2>
+<p>CORS stands for <strong>Cross-Origin Resource Sharing</strong>.</p>
+<p>Suppose your frontend runs at:</p>
+<pre class="code" data-lang="text"><code>https://frontend.example.com</code></pre>
+<p>Your backend runs at:</p>
+<pre class="code" data-lang="text"><code>https://api.example.com</code></pre>
+<p>These represent different origins.</p>
+<p>Browsers apply same-origin security policies. CORS headers allow servers to specify which other origins may read appropriate responses through browser scripts. <a class="src" href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS?utm_source=chatgpt.com" target="_blank" rel="noopener">MDN Web Docs</a></p>
+<h2 id="s27-46"><span class="sec-num">27.46</span> Configure CORS in FastAPI</h2>
+<pre class="code" data-lang="python"><code>from fastapi.middleware.cors import (
+    CORSMiddleware
+)
+
+app.add_middleware(
+
+    CORSMiddleware,
+
+    allow_origins=[
+        "http://localhost:3000",
+        "https://frontend.example.com"
+    ],
+
+    allow_credentials=True,
+
+    allow_methods=[
+        "GET",
+        "POST",
+        "PATCH",
+        "DELETE"
+    ],
+
+    allow_headers=[
+        "Authorization",
+        "Content-Type"
+    ]
+)</code></pre>
+<p>Use explicit trusted origins for authenticated production applications.</p>
+<h2 id="s27-47"><span class="sec-num">27.47</span> What is a preflight request?</h2>
+<p>For certain cross-origin requests, the browser first sends an <code>OPTIONS</code> request.</p>
+<figure class="fig">
+<ol class="flow"><li>Browser</li><li>OPTIONS Request</li><li>Server Returns CORS Policy</li><li>Browser Evaluates Policy</li><li>Actual Request</li></ol>
+</figure>
+<h3>Important interview question</h3>
+<p><strong>Is CORS an authentication mechanism?</strong></p>
+<p>No.</p>
+<p>CORS governs certain browser cross-origin interactions. It does not prevent arbitrary non-browser clients from calling your API.</p>
+<p>You still need backend authentication, authorization, validation and appropriate CSRF protection.</p>
+
+<div class="ch-part" id="c27-pj"><span class="ch-part-label">Part J</span> Third-Party API Integration</div>
+
+<h2 id="s27-48"><span class="sec-num">27.48</span> How should you integrate an external API?</h2>
+<p>A reliable third-party integration should isolate external service behavior behind a dedicated client or service layer.</p>
+<figure class="fig">
+<ol class="flow"><li>Application Endpoint</li><li>Business Service</li><li>External API Client</li><li>Third-Party Provider</li><li>Response Validation</li><li>Business Logic</li></ol>
+</figure>
+<p>For example, rather than invoking Claude independently throughout your application, you can maintain a reusable model integration layer.</p>
+<h2 id="s27-49"><span class="sec-num">27.49</span> Build a reusable asynchronous API client</h2>
+<pre class="code" data-lang="python"><code>import httpx
+
+
+class ExternalAPIClient:
+
+    def __init__(
+        self,
+        base_url,
+        api_key
+    ):
+
+        self.client = httpx.AsyncClient(
+
+            base_url=base_url,
+
+            headers={
+                "Authorization":
+                    f"Bearer {api_key}"
+            },
+
+            timeout=httpx.Timeout(
+                30.0,
+                connect=5.0
+            )
+        )
+
+    async def get(self, endpoint, params=None):
+
+        response = await self.client.get(
+            endpoint,
+            params=params
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+
+    async def post(self, endpoint, data):
+
+        response = await self.client.post(
+            endpoint,
+            json=data
+        )
+
+        response.raise_for_status()
+
+        return response.json()
+
+    async def close(self):
+
+        await self.client.aclose()</code></pre>
+<h3>Advantages</h3>
+<p>This centralizes authentication headers, timeout policies, connection reuse, error handling and response processing.</p>
+<p>The caller must manage the client's lifecycle. Retry policies and schema validation would be additional production features.</p>
+<h2 id="s27-50"><span class="sec-num">27.50</span> What is timeout configuration?</h2>
+<p>External API operations can wait for several different resources.</p>
+<div class="tbl"><table><thead><tr><th>Timeout</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Connect timeout</td><td>Limit waiting to establish a connection</td></tr>
+<tr><td>Read timeout</td><td>Limit waiting for incoming data</td></tr>
+<tr><td>Write timeout</td><td>Limit waiting to send outgoing data</td></tr>
+<tr><td>Pool timeout</td><td>Limit waiting for a pooled connection</td></tr>
+<tr><td>Overall deadline</td><td>Limit the complete logical operation</td></tr>
+</tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>timeout = httpx.Timeout(
+
+    connect=5.0,
+
+    read=60.0,
+
+    write=30.0,
+
+    pool=10.0
+)</code></pre>
+<p>For LLM streaming, the appropriate read timeout depends on expected gaps between incoming events.</p>
+<p>A read timeout is not necessarily an overall request deadline.</p>
+<h2 id="s27-51"><span class="sec-num">27.51</span> How should you handle API errors?</h2>
+<div class="tbl"><table><thead><tr><th>Error</th><th>Recommended handling</th></tr></thead>
+<tbody>
+<tr><td>HTTP 400</td><td>Correct request</td></tr>
+<tr><td>HTTP 401</td><td>Check or renew authorized credentials</td></tr>
+<tr><td>HTTP 403</td><td>Investigate permission issue</td></tr>
+<tr><td>HTTP 404</td><td>Verify resource identity</td></tr>
+<tr><td>HTTP 429</td><td>Respect rate limits and retry instructions</td></tr>
+<tr><td>HTTP 500</td><td>Consider bounded retry</td></tr>
+<tr><td>HTTP 503</td><td>Backoff and retry where appropriate</td></tr>
+<tr><td>Network timeout</td><td>Retry only if the operation is safe to repeat</td></tr>
+<tr><td>Invalid JSON</td><td>Validate upstream response</td></tr>
+<tr><td>Schema mismatch</td><td>Reject or quarantine response</td></tr>
+</tbody></table></div>
+<p>For an LLM API, automatically retrying a failed request can sometimes duplicate inference work and expenditure.</p>
+<p>This makes retry design particularly important in AI applications.</p>
+<h2 id="s27-52"><span class="sec-num">27.52</span> What is a circuit breaker?</h2>
+<p>A circuit breaker prevents an application from repeatedly calling an unhealthy external service.</p>
+<h3>Three states</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>CLOSED
+  ↓
+Repeated Failures
+  ↓
+OPEN
+  ↓
+Recovery Period
+  ↓
+HALF-OPEN
+  │
+  ├── Successful Probe → CLOSED
+  │
+  └── Failed Probe → OPEN</code></pre>
+</figure>
+<div class="tbl"><table><thead><tr><th>State</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td>Closed</td><td>Requests proceed normally</td></tr>
+<tr><td>Open</td><td>Requests fail fast or use an approved fallback</td></tr>
+<tr><td>Half-open</td><td>Limited requests test whether the service has recovered</td></tr>
+</tbody></table></div>
+<h3>Example</h3>
+<p>Your Claude integration receives repeated service-unavailable responses.</p>
+<p>Without a circuit breaker, every incoming user request may trigger another failing operation.</p>
+<p>With a circuit breaker, the application temporarily stops sending ordinary requests to the unhealthy provider and can communicate service unavailability or use an appropriate fallback.</p>
+<h3>Retry vs circuit breaker</h3>
+<div class="tbl"><table><thead><tr><th>Retry</th><th>Circuit breaker</th></tr></thead>
+<tbody>
+<tr><td>Attempts recovery of an individual operation</td><td>Protects the application from persistent dependency failures</td></tr>
+<tr><td>Repeats selected operations</td><td>Temporarily stops ordinary operations</td></tr>
+<tr><td>Useful for transient errors</td><td>Useful for sustained outages</td></tr>
+</tbody></table></div>
+<h2 id="s27-53"><span class="sec-num">27.53</span> What is the bulkhead pattern?</h2>
+<p>The bulkhead pattern isolates resources so that failure or excessive demand in one component does not overwhelm the entire system.</p>
+<p>For example:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Interactive LLM Requests
+        ↓
+Dedicated Worker Pool A
+
+
+Bulk Document Processing
+        ↓
+Dedicated Worker Pool B
+
+
+Embedding Requests
+        ↓
+Dedicated Worker Pool C</code></pre>
+</figure>
+<p>If bulk document processing consumes all its allocated capacity, interactive users still retain their reserved execution capacity.</p>
+<p>This pattern is relevant to narrative, tabular and batch document-analysis workloads.</p>
+
+<div class="ch-part" id="c27-pk"><span class="ch-part-label">Part K</span> Webhooks and Polling</div>
+
+<h2 id="s27-54"><span class="sec-num">27.54</span> What is polling?</h2>
+<p>Polling means repeatedly requesting information from an external service to check whether its state has changed.</p>
+<p>Suppose you submit an asynchronous LLM batch.</p>
+<figure class="fig">
+<ol class="flow"><li>Submit Batch</li><li>Receive Batch ID</li><li>Check Status</li><li>Still Processing</li><li>Check Again Later</li><li>Completed</li><li>Retrieve Results</li></ol>
+</figure>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+async def poll_batch(
+    client,
+    batch_id
+):
+
+    async with asyncio.timeout(1800):
+
+        while True:
+
+            result = await client.get(
+                f"/batches/{batch_id}"
+            )
+
+            if result["status"] in {
+                "completed",
+                "failed",
+                "cancelled"
+            }:
+
+                return result
+
+            await asyncio.sleep(30)</code></pre>
+<p>The endpoint and status values are illustrative. Actual providers use their own batch interfaces and status contracts.</p>
+<p>For long-running durable operations, scheduled status checks with persisted job state are generally preferable to keeping an individual application task alive indefinitely.</p>
+<h2 id="s27-55"><span class="sec-num">27.55</span> What is a webhook?</h2>
+<p>A webhook allows an external service to notify your application when an event occurs.</p>
+<p>Instead of your application repeatedly asking:</p>
+<pre class="code" data-lang="text"><code>Has the payment completed?
+Has the payment completed?
+Has the payment completed?</code></pre>
+<p>The payment provider sends an event when the payment completes.</p>
+<figure class="fig">
+<ol class="flow"><li>Payment Provider</li><li>Payment Completed</li><li>POST /webhooks/payment</li><li>Your Backend</li><li>Validate Event</li><li>Update Subscription</li></ol>
+</figure>
+<h3>Example webhook payload</h3>
+<pre class="code" data-lang="json"><code>{
+  "event_id": "EVT101",
+  "event_type": "payment.completed",
+  "payment_id": "PAY501",
+  "amount": 5000
+}</code></pre>
+<p>The actual payload depends on the provider's documentation.</p>
+<h2 id="s27-56"><span class="sec-num">27.56</span> Polling vs webhook</h2>
+<div class="tbl"><table><thead><tr><th>Polling</th><th>Webhook</th></tr></thead>
+<tbody>
+<tr><td>Client repeatedly checks status</td><td>Provider pushes an event</td></tr>
+<tr><td>Creates recurring requests</td><td>Usually fewer unnecessary requests</td></tr>
+<tr><td>Detection latency depends on interval</td><td>Potentially near-real-time notification</td></tr>
+<tr><td>Easy when status API exists</td><td>Requires provider webhook support</td></tr>
+<tr><td>No public callback necessarily required</td><td>Requires a reachable authorized endpoint</td></tr>
+<tr><td>Example: Batch-status polling</td><td>Example: Payment completion event</td></tr>
+</tbody></table></div>
+<h3>Which should you choose?</h3>
+<p>If the provider supports reliable signed webhooks, event-driven integration can be more efficient.</p>
+<p>If it only provides status retrieval, polling is appropriate.</p>
+<p>A periodic reconciliation job can also help recover missed webhook events.</p>
+<h2 id="s27-57"><span class="sec-num">27.57</span> Webhook signature verification</h2>
+<p>A public webhook endpoint should not trust every incoming request.</p>
+<p>Otherwise, an unauthorized request could attempt to trigger a payment or subscription update.</p>
+<p>A typical provider may sign webhook content using a shared secret.</p>
+<h3>Educational HMAC example</h3>
+<pre class="code" data-lang="python"><code>import hmac
+import hashlib
+
+
+def verify_signature(
+    payload,
+    received_signature,
+    secret
+):
+
+    expected = hmac.new(
+
+        secret.encode("utf-8"),
+
+        payload,
+
+        hashlib.sha256
+
+    ).hexdigest()
+
+    return hmac.compare_digest(
+        expected,
+        received_signature
+    )</code></pre>
+<p>Production implementations must follow the provider's exact signature format, timestamp rules, secret rotation mechanism and replay-protection requirements.</p>
+<p>For payment providers, prefer their official webhook-verification SDKs where available.</p>
+<h2 id="s27-58"><span class="sec-num">27.58</span> Webhook idempotency</h2>
+<p>A provider might deliver the same event more than once.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Webhook EVT101 → Delivered
+
+Webhook EVT101 → Delivered Again</code></pre>
+</figure>
+<p>Without idempotency, the subscription might be updated or credited twice.</p>
+<p>A suitable database constraint:</p>
+<pre class="code" data-lang="sql"><code>CREATE TABLE processed_webhook_events (
+
+    provider TEXT NOT NULL,
+
+    event_id TEXT NOT NULL,
+
+    processed_at TIMESTAMPTZ NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (
+        provider,
+        event_id
+    )
+);</code></pre>
+<p>The event-processing marker and corresponding business change should be persisted atomically where possible.</p>
+<p>This is particularly relevant to billing integrations involving payment confirmation, subscription activation and quota allocation.</p>
+
+<div class="ch-part" id="c27-pl"><span class="ch-part-label">Part L</span> REST vs WebSockets vs SSE</div>
+
+<p>This is especially important for an interview because you already work with streaming AI responses.</p>
+<h2 id="s27-59"><span class="sec-num">27.59</span> Traditional HTTP request-response</h2>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Client ─── Request ───→ Server
+
+Client ←── Response ─── Server</code></pre>
+</figure>
+<p>Suitable for retrieving documents, creating contracts, updating user details and fetching dashboard data.</p>
+<p>However, repeatedly polling to obtain small real-time updates may be inefficient.</p>
+<h2 id="s27-60"><span class="sec-num">27.60</span> What is SSE?</h2>
+<p>SSE stands for <strong>Server-Sent Events</strong>.</p>
+<p>It allows a server to send a sequence of events to a client over an HTTP connection.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Client ───── Connect ─────→ Server
+
+Client ←──── Event 1 ───── Server
+
+Client ←──── Event 2 ───── Server
+
+Client ←──── Event 3 ───── Server</code></pre>
+</figure>
+<p>Communication is primarily server-to-client over that event stream.</p>
+<h3>Example LLM events</h3>
+<pre class="code" data-lang="text"><code>data: {"text":"The"}
+
+data: {"text":" agreement"}
+
+data: {"text":" expires"}
+
+data: {"text":" next month."}</code></pre>
+<p>SSE uses the <code>text/event-stream</code> media type.</p>
+<h2 id="s27-61"><span class="sec-num">27.61</span> Implement SSE using FastAPI</h2>
+<pre class="code" data-lang="python"><code>import asyncio
+import json
+
+from fastapi.responses import (
+    StreamingResponse
+)
+
+
+async def generate_events():
+
+    tokens = [
+        "Revenue",
+        " declined",
+        " by",
+        " 30%."
+    ]
+
+    for token in tokens:
+
+        payload = json.dumps({
+            "text": token
+        })
+
+        yield f"data: {payload}\n\n"
+
+        await asyncio.sleep(0.2)
+
+    yield (
+        "event: completed\n"
+        "data: {}\n\n"
+    )
+
+
+@app.get("/stream")
+async def stream():
+
+    return StreamingResponse(
+
+        generate_events(),
+
+        media_type="text/event-stream"
+    )</code></pre>
+<p>This example demonstrates SSE framing using simulated tokens rather than a real LLM request.</p>
+<h2 id="s27-62"><span class="sec-num">27.62</span> What are SSE event IDs?</h2>
+<p>SSE events can contain fields such as:</p>
+<pre class="code" data-lang="text"><code>id: 101
+event: progress
+data: {"completed":25,"total":100}</code></pre>
+<div class="tbl"><table><thead><tr><th>Field</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>Event identifier</td></tr>
+<tr><td><code>event</code></td><td>Event type</td></tr>
+<tr><td><code>data</code></td><td>Event payload</td></tr>
+<tr><td><code>retry</code></td><td>Suggested reconnection delay in milliseconds</td></tr>
+</tbody></table></div>
+<p>Event identifiers can support resuming an interrupted stream if the server maintains a replayable event history.</p>
+<p>This is useful for restoring long-running AI sessions after a user refreshes the browser.</p>
+<h2 id="s27-63"><span class="sec-num">27.63</span> SSE vs HTTP streaming</h2>
+<p>Not every streaming HTTP response is SSE.</p>
+<div class="tbl"><table><thead><tr><th>HTTP streaming</th><th>SSE</th></tr></thead>
+<tbody>
+<tr><td>Sends a response incrementally</td><td>Sends events using a defined text format</td></tr>
+<tr><td>Can transmit various formats</td><td>Uses <code>text/event-stream</code></td></tr>
+<tr><td>May send raw text or JSONL</td><td>Supports named events and event IDs</td></tr>
+<tr><td>General response mechanism</td><td>Specific server-to-client event protocol</td></tr>
+</tbody></table></div>
+<p>Your FastAPI <code>StreamingResponse</code> can deliver SSE, but the actual yielded content must follow SSE formatting to behave as an SSE stream.</p>
+<h2 id="s27-64"><span class="sec-num">27.64</span> What are WebSockets?</h2>
+<p>WebSockets provide a persistent bidirectional communication channel.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Client ←──────────────→ Server
+
+Both sides can send messages
+over the established connection.</code></pre>
+</figure>
+<p>Typical use cases include live chat, collaborative document editing, interactive notifications and real-time multiplayer applications.</p>
+<h3>FastAPI example</h3>
+<pre class="code" data-lang="python"><code>from fastapi import WebSocket
+
+
+@app.websocket("/ws")
+async def websocket_endpoint(
+    websocket: WebSocket
+):
+
+    await websocket.accept()
+
+    try:
+
+        while True:
+
+            message = await websocket.receive_text()
+
+            await websocket.send_json({
+                "received": message
+            })
+
+    finally:
+
+        # Perform connection cleanup.
+        pass</code></pre>
+<p>This is a minimal echo example. Production WebSocket endpoints require authentication, connection cleanup, disconnect handling and message validation.</p>
+<h2 id="s27-65"><span class="sec-num">27.65</span> REST vs SSE vs WebSockets</h2>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>REST-style HTTP</th><th>SSE</th><th>WebSockets</th></tr></thead>
+<tbody>
+<tr><td>Communication</td><td>Request-response</td><td>Server-to-client events</td><td>Bidirectional</td></tr>
+<tr><td>Connection</td><td>Request-oriented</td><td>Long-lived HTTP response</td><td>Persistent upgraded connection</td></tr>
+<tr><td>Reconnection</td><td>Client-managed</td><td>Native EventSource can reconnect</td><td>Application-managed</td></tr>
+<tr><td>Binary support</td><td class="ok">Yes</td><td>Text-based events</td><td class="ok">Yes</td></tr>
+<tr><td>Best use</td><td>CRUD and ordinary queries</td><td>LLM tokens and progress updates</td><td>Interactive collaboration</td></tr>
+</tbody></table></div>
+<h3>Practical selection for a legal AI application</h3>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Recommended mechanism</th></tr></thead>
+<tbody>
+<tr><td>Create contract</td><td>REST</td></tr>
+<tr><td>Fetch case details</td><td>REST</td></tr>
+<tr><td>Stream Claude output</td><td>SSE or another HTTP streaming format</td></tr>
+<tr><td>Document processing progress</td><td>SSE</td></tr>
+<tr><td>Batch completion notifications</td><td>SSE or WebSockets</td></tr>
+<tr><td>Collaborative OnlyOffice editing</td><td>WebSocket-based integration where supported</td></tr>
+<tr><td>Stop LLM generation</td><td>REST cancellation endpoint</td></tr>
+<tr><td>Payment notification</td><td>Webhook</td></tr>
+</tbody></table></div>
+<h2 id="s27-66"><span class="sec-num">27.66</span> Can SSE be used with POST requests?</h2>
+<p>Yes, a server can return an SSE-formatted streaming response to a POST request.</p>
+<p>However, the browser's native <code>EventSource</code> interface does not allow specifying a POST request body.</p>
+<p>For an LLM endpoint receiving a user question and document IDs, you could use JavaScript <code>fetch()</code> and consume the response stream.</p>
+<p>Alternatively:</p>
+<figure class="fig">
+<ol class="flow"><li>POST /analysis/jobs</li><li>Receive Session ID</li><li>GET /analysis/jobs/{session_id}/events</li><li>Subscribe using EventSource</li></ol>
+</figure>
+<p>Both designs are possible.</p>
+<p>The second separates job creation from event delivery, which can simplify reconnection and session recovery.</p>
+<h2 id="s27-67"><span class="sec-num">27.67</span> Streaming architecture using Redis Streams</h2>
+<p>A typical technology stack can support a design like this:</p>
+<figure class="fig">
+<ol class="flow"><li>Frontend</li><li>Django / FastAPI</li><li>Create Analysis Session</li><li>LLM Processing Worker</li><li>Redis Stream</li><li>SSE Endpoint</li><li>Frontend Receives Events</li></ol>
+</figure>
+<p>Example event:</p>
+<pre class="code" data-lang="json"><code>{
+  "session_id": "SESSION101",
+  "sequence": 15,
+  "event_type": "text_delta",
+  "data": {
+    "text": "The agreement..."
+  }
+}</code></pre>
+<h3>Why introduce Redis Streams?</h3>
+<p>It can decouple model execution from frontend connections, support distributed event delivery and provide replayable events when retention and persistence are configured appropriately.</p>
+<p>If the frontend disconnects, processing may continue according to the application's policy.</p>
+<p>On reconnection, the frontend can request events after its last received event identifier.</p>
+
+<div class="ch-part" id="c27-pm"><span class="ch-part-label">Part M</span> API Pagination, Filtering and Versioning</div>
+
+<h2 id="s27-68"><span class="sec-num">27.68</span> API pagination</h2>
+<p>Suppose a judicial database contains five million judgments.</p>
+<p>Returning all records in one API response would create excessive database, network and client memory usage.</p>
+<p>Use pagination instead.</p>
+<pre class="code" data-lang="http"><code>GET /api/judgments?limit=100&amp;offset=0</code></pre>
+<p>Response:</p>
+<pre class="code" data-lang="json"><code>{
+  "count": 5000000,
+  "next_offset": 100,
+  "results": []
+}</code></pre>
+<p>The empty results array is a shortened representation for demonstration.</p>
+<h3>Pagination approaches</h3>
+<div class="tbl"><table><thead><tr><th>Approach</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Page-based</td><td><code>?page=2</code></td></tr>
+<tr><td>Offset-based</td><td><code>?offset=100&amp;limit=50</code></td></tr>
+<tr><td>Cursor-based</td><td><code>?cursor=abc123</code></td></tr>
+<tr><td>Keyset-based</td><td><code>?after_id=101</code></td></tr>
+</tbody></table></div>
+<p>Cursor or keyset pagination is often advantageous for large, consistently ordered datasets.</p>
+<h2 id="s27-69"><span class="sec-num">27.69</span> Filtering and sorting</h2>
+<pre class="code" data-lang="http"><code>GET /api/contracts?status=executed&amp;year=2026&amp;sort=-created_at</code></pre>
+<p>The backend should validate supported filter and sort fields.</p>
+<p>Do not directly insert arbitrary user-provided column names or expressions into SQL queries.</p>
+<h2 id="s27-70"><span class="sec-num">27.70</span> What is API versioning?</h2>
+<p>API versioning allows the interface to evolve without immediately breaking existing clients.</p>
+<pre class="code" data-lang="http"><code>/api/v1/documents
+/api/v2/documents</code></pre>
+<h3>Common strategies</h3>
+<div class="tbl"><table><thead><tr><th>Strategy</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>URL versioning</td><td><code>/api/v2/documents</code></td></tr>
+<tr><td>Header versioning</td><td><code>API-Version: 2</code></td></tr>
+<tr><td>Media-type versioning</td><td>Versioned Accept media type</td></tr>
+</tbody></table></div>
+<h3>Backward compatibility</h3>
+<p>Adding an optional response field is often backward-compatible.</p>
+<p>Renaming required fields, changing data types or changing the meaning of an existing field can break clients.</p>
+<p>For your document-processing microservices, versioning is useful when changing extraction schemas, citation formats or streaming event structures.</p>
+<h2 id="s27-71"><span class="sec-num">27.71</span> What are idempotency keys?</h2>
+<p>Idempotency keys allow a server to recognize repeated requests representing the same logical operation.</p>
+<pre class="code" data-lang="http"><code>POST /api/analysis/jobs
+Idempotency-Key: 8a37f501-unique-key</code></pre>
+<p>If the client retries with the same key and equivalent payload, a correctly implemented server can return the previously created job rather than starting a duplicate operation.</p>
+<p>This requires explicit server-side support; simply supplying the header does not guarantee idempotency. <a class="src" href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Idempotency-Key?utm_source=chatgpt.com" target="_blank" rel="noopener">MDN Web Docs</a></p>
+<h3>Suggested storage</h3>
+<pre class="code" data-lang="sql"><code>CREATE TABLE idempotency_records (
+
+    user_id UUID NOT NULL,
+
+    endpoint TEXT NOT NULL,
+
+    idempotency_key TEXT NOT NULL,
+
+    request_hash TEXT NOT NULL,
+
+    response_data JSONB,
+
+    created_at TIMESTAMPTZ NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (
+        user_id,
+        endpoint,
+        idempotency_key
+    )
+);</code></pre>
+<p>If the same key is reused with a different request payload, the application should reject the conflict according to its API contract.</p>
+
+<div class="ch-part" id="c27-pn"><span class="ch-part-label">Part N</span> API Gateway and Microservice Architecture</div>
+
+<h2 id="s27-72"><span class="sec-num">27.72</span> What is an API Gateway?</h2>
+<p>An API Gateway provides a centralized entry point for accessing backend services.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                     FRONTEND
+                         ↓
+                    API GATEWAY
+                         │
+       ┌─────────────────┼─────────────────┐
+       ↓                 ↓                 ↓
+ User Service      AI Service       Billing Service
+       ↓                 ↓                 ↓
+ PostgreSQL          LLM APIs         Payments</code></pre>
+</figure>
+<p>An API Gateway may provide routing, authentication integration, rate limiting, request logging, TLS termination and response handling.</p>
+<p>It does not eliminate the need for service-level authorization and business validation.</p>
+<h2 id="s27-73"><span class="sec-num">27.73</span> API Gateway vs load balancer vs reverse proxy</h2>
+<div class="tbl"><table><thead><tr><th>API Gateway</th><th>Load balancer</th><th>Reverse proxy</th></tr></thead>
+<tbody>
+<tr><td>API access management</td><td>Distributes traffic</td><td>Forwards requests</td></tr>
+<tr><td>Can enforce API policies</td><td>Supports workload availability</td><td>Hides backend network structure</td></tr>
+<tr><td>Request-level routing</td><td>Routes to available instances</td><td>Can terminate TLS and route requests</td></tr>
+<tr><td>Rate limits and API credentials</td><td>Health checks and balancing</td><td>Headers, caching and compression</td></tr>
+</tbody></table></div>
+<p>These responsibilities can overlap depending on the technology.</p>
+<h2 id="s27-74"><span class="sec-num">27.74</span> What is service-to-service authentication?</h2>
+<p>Suppose Django calls your internal FastAPI AI service.</p>
+<figure class="fig">
+<ol class="flow"><li>Frontend</li><li>Django</li><li>FastAPI</li><li>Claude / Bedrock</li></ol>
+</figure>
+<p>FastAPI should not assume every request is trustworthy merely because the service is intended for internal use.</p>
+<p>Possible controls include:</p>
+<div class="tbl"><table><thead><tr><th>Mechanism</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Service credentials</td><td>Authenticate calling service</td></tr>
+<tr><td>OAuth Client Credentials</td><td>Obtain machine-to-machine tokens</td></tr>
+<tr><td>mTLS</td><td>Authenticate communicating systems using certificates</td></tr>
+<tr><td>Private network controls</td><td>Restrict network accessibility</td></tr>
+<tr><td>Signed identity claims</td><td>Convey verified user or tenant context</td></tr>
+<tr><td>Permission checks</td><td>Authorize requested operations</td></tr>
+</tbody></table></div>
+<p>Do not blindly trust organization IDs or user IDs supplied in ordinary request headers without verifying their provenance.</p>
+<h2 id="s27-75"><span class="sec-num">27.75</span> Synchronous vs asynchronous microservice communication</h2>
+<div class="tbl"><table><thead><tr><th>Synchronous communication</th><th>Asynchronous communication</th></tr></thead>
+<tbody>
+<tr><td>Caller waits for response</td><td>Caller submits work or publishes event</td></tr>
+<tr><td>Commonly HTTP or RPC</td><td>Commonly queues or event streams</td></tr>
+<tr><td>Suitable for immediate queries</td><td>Suitable for long-running jobs</td></tr>
+<tr><td>Direct dependency on service availability</td><td>Better execution decoupling</td></tr>
+</tbody></table></div>
+<h3>Practical example</h3>
+<p>For fetching contract details:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Django → FastAPI → Immediate Response</code></pre>
+</figure>
+<p>For processing one million documents:</p>
+<figure class="fig">
+<ol class="flow"><li>Django</li><li>Submit Job</li><li>SQS / Redis Streams</li><li>Workers Process Independently</li><li>Persist Results</li><li>Notify Client</li></ol>
+</figure>
+<p>A production AI platform will often use both approaches.</p>
+
+<div class="ch-part" id="c27-po"><span class="ch-part-label">Part O</span> API Security</div>
+
+<h2 id="s27-76"><span class="sec-num">27.76</span> Common API security vulnerabilities</h2>
+<div class="tbl"><table><thead><tr><th>Vulnerability</th><th>Example</th><th>Prevention</th></tr></thead>
+<tbody>
+<tr><td>Broken object-level authorization</td><td>User retrieves another organization's document</td><td>Object-level permission checks</td></tr>
+<tr><td>Broken authentication</td><td>Invalid or expired tokens accepted</td><td>Proper token verification</td></tr>
+<tr><td>SQL injection</td><td>User input changes SQL structure</td><td>Parameterized queries</td></tr>
+<tr><td>Excessive data exposure</td><td>API returns password hashes or internal metadata</td><td>Explicit response schemas</td></tr>
+<tr><td>Unrestricted resource consumption</td><td>User submits thousands of expensive requests</td><td>Quotas and rate limits</td></tr>
+<tr><td>SSRF</td><td>Backend fetches arbitrary internal URLs</td><td>Validate permitted destinations</td></tr>
+<tr><td>Improper inventory management</td><td>Old insecure APIs remain accessible</td><td>Version and endpoint management</td></tr>
+<tr><td>Unsafe external API consumption</td><td>Blindly trust third-party responses</td><td>Validate upstream data</td></tr>
+</tbody></table></div>

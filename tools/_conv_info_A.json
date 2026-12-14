@@ -1,0 +1,3843 @@
+{
+ "11": {
+  "sections": 65,
+  "sizes": [
+   37163,
+   37982,
+   36861
+  ],
+  "next_planned": [
+   "Descriptive, diagnostic, predictive and prescriptive analytics",
+   "Exploratory Data Analysis (EDA)",
+   "AI-assisted data cleaning",
+   "Natural language to SQL",
+   "Natural language to Pandas",
+   "AI data analysis agents",
+   "Text-to-Python and sandboxed execution",
+   "Automated insight generation",
+   "Root cause analysis",
+   "Statistical analysis fundamentals",
+   "Correlation vs causation",
+   "Anomaly detection",
+   "AI-generated charts and visualizations",
+   "Business KPI interpretation",
+   "Preventing hallucinations in numerical analysis",
+   "Building an AI-powered conversational data analyst",
+   "Practical business datasets and interview questions"
+  ],
+  "revision": [
+   [
+    "Workflow Automation",
+    "Automatically execute a sequence of tasks"
+   ],
+   [
+    "AI Automation",
+    "Combine traditional automation with AI"
+   ],
+   [
+    "BPA",
+    "Business Process Automation"
+   ],
+   [
+    "RPA",
+    "Robotic Process Automation"
+   ],
+   [
+    "IPA",
+    "Intelligent Process Automation"
+   ],
+   [
+    "Trigger",
+    "Event that starts a workflow"
+   ],
+   [
+    "Scheduler",
+    "Determines execution timing"
+   ],
+   [
+    "Cron",
+    "Time-based Linux scheduling"
+   ],
+   [
+    "APScheduler",
+    "Python scheduling library"
+   ],
+   [
+    "Celery",
+    "Distributed Python task processing"
+   ],
+   [
+    "Celery Beat",
+    "Recurring task scheduling"
+   ],
+   [
+    "Message Broker",
+    "Transfers task messages"
+   ],
+   [
+    "Queue",
+    "Stores pending work"
+   ],
+   [
+    "Worker",
+    "Executes tasks"
+   ],
+   [
+    "Webhook",
+    "Event-driven HTTP notification"
+   ],
+   [
+    "Polling",
+    "Repeatedly checking for updates"
+   ],
+   [
+    "ETL",
+    "Extract, Transform, Load"
+   ],
+   [
+    "ELT",
+    "Extract, Load, Transform"
+   ],
+   [
+    "CDC",
+    "Change Data Capture"
+   ],
+   [
+    "Incremental Load",
+    "Process new or changed data"
+   ],
+   [
+    "Orchestration",
+    "Coordinate tasks and dependencies"
+   ],
+   [
+    "DAG",
+    "Directed Acyclic Graph"
+   ],
+   [
+    "State Machine",
+    "Controlled states and transitions"
+   ],
+   [
+    "Exponential Backoff",
+    "Increasing retry delays"
+   ],
+   [
+    "DLQ",
+    "Dead Letter Queue"
+   ],
+   [
+    "Idempotency",
+    "Prevent unintended duplicate effects"
+   ],
+   [
+    "Checkpointing",
+    "Persist processing progress"
+   ],
+   [
+    "Transactional Outbox",
+    "Reliably record events with database changes"
+   ],
+   [
+    "Backpressure",
+    "Control excessive incoming workloads"
+   ],
+   [
+    "n8n",
+    "Visual workflow automation platform"
+   ],
+   [
+    "Power Automate",
+    "Microsoft automation platform"
+   ],
+   [
+    "SLA",
+    "Service Level Agreement"
+   ],
+   [
+    "ROI",
+    "Return on Investment"
+   ],
+   [
+    "STP",
+    "Straight-through processing"
+   ],
+   [
+    "Three-way Matching",
+    "Validate PO, goods receipt and invoice"
+   ]
+  ],
+  "sections_list": [
+   [
+    "s11-1",
+    "What is workflow automation?"
+   ],
+   [
+    "s11-2",
+    "What is AI workflow automation?"
+   ],
+   [
+    "s11-3",
+    "Traditional automation vs AI automation vs Agentic automation"
+   ],
+   [
+    "s11-4",
+    "What is Business Process Automation (BPA)?"
+   ],
+   [
+    "s11-5",
+    "What is RPA?"
+   ],
+   [
+    "s11-6",
+    "RPA vs API automation"
+   ],
+   [
+    "s11-7",
+    "What is Intelligent Process Automation (IPA)?"
+   ],
+   [
+    "s11-8",
+    "Core workflow components"
+   ],
+   [
+    "s11-9",
+    "Types of workflow triggers"
+   ],
+   [
+    "s11-10",
+    "What is an event-driven architecture?"
+   ],
+   [
+    "s11-11",
+    "What is a scheduler?"
+   ],
+   [
+    "s11-12",
+    "Cron jobs"
+   ],
+   [
+    "s11-13",
+    "APScheduler"
+   ],
+   [
+    "s11-14",
+    "Scheduler vs Queue vs Worker"
+   ],
+   [
+    "s11-15",
+    "What is Celery?"
+   ],
+   [
+    "s11-16",
+    "Practical Celery implementation"
+   ],
+   [
+    "s11-17",
+    "Celery Beat"
+   ],
+   [
+    "s11-18",
+    "Celery vs Redis Streams vs AWS SQS"
+   ],
+   [
+    "s11-19",
+    "FastAPI BackgroundTasks vs Celery"
+   ],
+   [
+    "s11-20",
+    "What is a webhook?"
+   ],
+   [
+    "s11-21",
+    "FastAPI webhook example"
+   ],
+   [
+    "s11-22",
+    "What is ETL?"
+   ],
+   [
+    "s11-23",
+    "ETL vs ELT"
+   ],
+   [
+    "s11-24",
+    "Full load vs incremental load"
+   ],
+   [
+    "s11-25",
+    "What is Change Data Capture (CDC)?"
+   ],
+   [
+    "s11-26",
+    "What is n8n?"
+   ],
+   [
+    "s11-27",
+    "How would you automate customer support using n8n?"
+   ],
+   [
+    "s11-28",
+    "What is Microsoft Power Automate?"
+   ],
+   [
+    "s11-29",
+    "What is workflow orchestration?"
+   ],
+   [
+    "s11-30",
+    "Common orchestration technologies"
+   ],
+   [
+    "s11-31",
+    "What is a state machine?"
+   ],
+   [
+    "s11-32",
+    "Why do automation workflows fail?"
+   ],
+   [
+    "s11-33",
+    "Retry with exponential backoff"
+   ],
+   [
+    "s11-34",
+    "What is a Dead Letter Queue (DLQ)?"
+   ],
+   [
+    "s11-35",
+    "What is idempotency?"
+   ],
+   [
+    "s11-36",
+    "At-most-once vs At-least-once vs Exactly-once"
+   ],
+   [
+    "s11-37",
+    "What is checkpointing?"
+   ],
+   [
+    "s11-38",
+    "What is a transactional outbox?"
+   ],
+   [
+    "s11-39",
+    "What is backpressure?"
+   ],
+   [
+    "s11-40",
+    "Automated email processing"
+   ],
+   [
+    "s11-41",
+    "Automated invoice processing"
+   ],
+   [
+    "s11-42",
+    "What is three-way matching?"
+   ],
+   [
+    "s11-43",
+    "Automated contract management"
+   ],
+   [
+    "s11-44",
+    "Automated operational monitoring"
+   ],
+   [
+    "s11-45",
+    "Project objective"
+   ],
+   [
+    "s11-46",
+    "Step 1: Create business data"
+   ],
+   [
+    "s11-47",
+    "Step 2: Validate and clean data"
+   ],
+   [
+    "s11-48",
+    "Step 3: Calculate verified business metrics"
+   ],
+   [
+    "s11-49",
+    "Step 4: Regional performance analysis"
+   ],
+   [
+    "s11-50",
+    "Step 5: Generate AI-powered insights"
+   ],
+   [
+    "s11-51",
+    "Step 6: Generate an Excel report"
+   ],
+   [
+    "s11-52",
+    "Step 7: Create an interactive dashboard"
+   ],
+   [
+    "s11-53",
+    "Step 8: Combine everything into an automated pipeline"
+   ],
+   [
+    "s11-54",
+    "Suggested database model for workflow executions"
+   ],
+   [
+    "s11-55",
+    "Suggested API endpoints"
+   ],
+   [
+    "s11-56",
+    "Suggested project structure"
+   ],
+   [
+    "s11-57",
+    "How do you identify automation opportunities?"
+   ],
+   [
+    "s11-58",
+    "How to calculate time savings"
+   ],
+   [
+    "s11-59",
+    "What is ROI?"
+   ],
+   [
+    "s11-60",
+    "Automation performance metrics"
+   ],
+   [
+    "s11-61",
+    "Interview questions and answers"
+   ],
+   [
+    "s11-62",
+    "Scenario-based interview questions"
+   ],
+   [
+    "s11-63",
+    "Connecting this chapter to your experience"
+   ],
+   [
+    "s11-64",
+    "Revision cheat sheet"
+   ],
+   [
+    "s11-65",
+    "Interview preparation priorities"
+   ]
+  ],
+  "sec_text": {
+   "s11-1": "Workflow automation is the process of using software to automatically execute a series of tasks that would otherwise require manual human effort.",
+   "s11-2": "AI workflow automation combines traditional software automation with artificial intelligence to handle tasks involving unstructured information, interpretation, classification or dynamic decisions.",
+   "s11-4": "Business Process Automation involves automating repetitive or structured business operations across an organization.",
+   "s11-5": "RPA stands for **Robotic Process Automation**.",
+   "s11-6": "Suppose a company needs sales data from an ERP system.",
+   "s11-7": "Intelligent Process Automation combines traditional automation, AI, machine learning, OCR and related technologies.",
+   "s11-8": "Almost every automation system contains the following components.",
+   "s11-9": "A workflow can support multiple trigger types.",
+   "s11-10": "An event-driven architecture executes operations in response to events rather than continuously running every possible task.",
+   "s11-11": "A scheduler triggers tasks at specified times or intervals.",
+   "s11-12": "Cron is a scheduling mechanism commonly used on Linux systems.",
+   "s11-13": "APScheduler is a Python scheduling library.",
+   "s11-14": "These concepts are commonly confused.",
+   "s11-15": "Celery is a distributed task processing system commonly used with Python applications.",
+   "s11-16": "Install:",
+   "s11-17": "Celery Beat schedules recurring Celery tasks.",
+   "s11-18": "These technologies are not direct equivalents.",
+   "s11-19": "FastAPI provides a `BackgroundTasks` mechanism for executing operations after returning an HTTP response.",
+   "s11-20": "A webhook is an HTTP-based mechanism through which one application notifies another application when an event occurs.",
+   "s11-21": "This is a minimal endpoint demonstrating event validation.",
+   "s11-22": "ETL stands for **Extract, Transform and Load**.",
+   "s11-23": "Neither approach is universally better. The choice depends on infrastructure, data volume, governance and transformation requirements.",
+   "s11-24": "Suppose a sales database contains five million transactions.",
+   "s11-25": "Change Data Capture identifies changes occurring in a database and transfers those changes to downstream systems.",
+   "s11-26": "n8n is a workflow automation platform that enables developers to connect applications, databases, APIs and AI models using configurable workflow nodes.",
+   "s11-27": "Consider a company receiving hundreds of customer emails every day.",
+   "s11-28": "Power Automate is Microsoft's workflow automation platform for connecting business applications and automating cloud and desktop processes.",
+   "s11-29": "Workflow orchestration coordinates multiple tasks, dependencies, schedules, execution states and failure-handling mechanisms.",
+   "s11-30": "They solve related but different engineering problems.",
+   "s11-31": "A state machine represents a process using predefined states and permitted transitions.",
+   "s11-32": "A production system must anticipate these conditions rather than assuming every workflow will execute successfully.",
+   "s11-33": "Suppose an external API temporarily fails.",
+   "s11-34": "A Dead Letter Queue stores messages that cannot be processed successfully after the permitted retry attempts.",
+   "s11-35": "Idempotency ensures that repeated execution of the same logical operation does not produce additional unintended effects.",
+   "s11-36": "This is an important distributed systems interview question.",
+   "s11-37": "Checkpointing stores the current progress of a long-running operation.",
+   "s11-38": "A transactional outbox addresses the problem of updating a database and publishing an event reliably.",
+   "s11-39": "Backpressure is a mechanism that prevents incoming work from overwhelming downstream processing capacity.",
+   "s11-40": "A company receives hundreds of emails containing customer requests, invoices, complaints and operational updates.",
+   "s11-41": "Invoice processing is a classic AI automation interview scenario.",
+   "s11-42": "Three-way matching is a procurement and accounts-payable validation process.",
+   "s11-43": "Consider a company managing thousands of contracts.",
+   "s11-44": "Suppose an organization wants to identify operational issues before they become serious.",
+   "s11-45": "Build a business automation application that retrieves sales and expense data, calculates business metrics, generates AI-powered insights, creates an Excel report and runs automatically on a schedule.",
+   "s11-47": "Notice that invalid financial records are not silently removed.",
+   "s11-48": "For production accounting data, use an appropriate exact monetary representation such as integer paise or `Decimal`.",
+   "s11-49": "Notice that West has the highest revenue and total profit, while North has the highest profit margin.",
+   "s11-50": "The model should not invent a monthly growth rate because this dataset contains only three days of transactions and no previous-period comparison.",
+   "s11-51": "Install:",
+   "s11-52": "Install:",
+   "s11-53": "This is an educational pipeline assembled from the previous functions, not a fully deployed application. The examples have not been executed against live APIs here.",
+   "s11-54": "For a multi-tenant SaaS platform, include organization and user relationships and enforce tenant-aware uniqueness and authorization.",
+   "s11-55": "Progress percentages should reflect a meaningful workload estimate rather than arbitrary increments.",
+   "s11-56": "An interviewer may ask not only how you automate a task but also how you determine whether it is worth automating.",
+   "s11-57": "Evaluate a process based on its business value and technical feasibility.",
+   "s11-58": "Suppose a manual report requires two hours per day.",
+   "s11-59": "ROI stands for **Return on Investment**.",
+   "s11-60": "SLA stands for Service Level Agreement."
+  }
+ },
+ "12": {
+  "sections": 67,
+  "sizes": [
+   38129,
+   39188,
+   37850
+  ],
+  "next_planned": [
+   "MIS reporting",
+   "management reports",
+   "executive summaries",
+   "automated Excel and PDF generation",
+   "dynamic report templates",
+   "AI-generated narratives",
+   "scheduled reporting",
+   "report validation",
+   "email delivery",
+   "exception reports",
+   "departmental reports",
+   "drill-down reporting and building a complete automated reporting engine using Python and LLMs"
+  ],
+  "revision": [
+   [
+    "Descriptive analytics",
+    "What happened"
+   ],
+   [
+    "Diagnostic analytics",
+    "Why it happened"
+   ],
+   [
+    "Predictive analytics",
+    "What might happen next"
+   ],
+   [
+    "Prescriptive analytics",
+    "What action should be taken"
+   ],
+   [
+    "KPI",
+    "Metric associated with a business objective"
+   ],
+   [
+    "Revenue",
+    "Income from business activities"
+   ],
+   [
+    "Profit",
+    "Revenue minus applicable costs"
+   ],
+   [
+    "Profit margin",
+    "Profit relative to revenue"
+   ],
+   [
+    "CAC",
+    "Customer acquisition cost"
+   ],
+   [
+    "CLV",
+    "Customer lifetime value"
+   ],
+   [
+    "Churn",
+    "Loss of existing customers"
+   ],
+   [
+    "EDA",
+    "Exploratory Data Analysis"
+   ],
+   [
+    "Mean",
+    "Arithmetic average"
+   ],
+   [
+    "Median",
+    "Middle observation"
+   ],
+   [
+    "Standard deviation",
+    "Measure of dispersion"
+   ],
+   [
+    "Percentile",
+    "Position within a distribution"
+   ],
+   [
+    "Correlation",
+    "Association between variables"
+   ],
+   [
+    "Causation",
+    "Cause-and-effect relationship"
+   ],
+   [
+    "Confounding variable",
+    "Factor influencing an observed relationship"
+   ],
+   [
+    "Outlier",
+    "Unusual observation"
+   ],
+   [
+    "Z-score",
+    "Standardized distance from mean"
+   ],
+   [
+    "IQR",
+    "Difference between third and first quartiles"
+   ],
+   [
+    "Isolation Forest",
+    "Machine learning anomaly detection algorithm"
+   ],
+   [
+    "Fuzzy matching",
+    "Approximate string matching"
+   ],
+   [
+    "Entity resolution",
+    "Identify records referring to the same entity"
+   ],
+   [
+    "Text-to-SQL",
+    "Natural language to SQL"
+   ],
+   [
+    "Text-to-Pandas",
+    "Natural language to DataFrame operations"
+   ],
+   [
+    "Semantic layer",
+    "Approved business metric definitions"
+   ],
+   [
+    "Sandbox",
+    "Isolated execution environment"
+   ],
+   [
+    "RCA",
+    "Root Cause Analysis"
+   ],
+   [
+    "Contribution analysis",
+    "Determine components of an overall change"
+   ],
+   [
+    "MoM",
+    "Month-over-Month comparison"
+   ],
+   [
+    "YoY",
+    "Year-over-Year comparison"
+   ],
+   [
+    "Seasonality",
+    "Regularly recurring temporal patterns"
+   ],
+   [
+    "Moving average",
+    "Average across a moving window"
+   ],
+   [
+    "Forecasting",
+    "Estimate future values"
+   ],
+   [
+    "MAE",
+    "Mean Absolute Error"
+   ],
+   [
+    "RMSE",
+    "Root Mean Squared Error"
+   ],
+   [
+    "Data leakage",
+    "Improper use of unavailable predictive information"
+   ],
+   [
+    "Grounded insight",
+    "Analytical conclusion supported by evidence"
+   ]
+  ],
+  "sections_list": [
+   [
+    "s12-1",
+    "What is data analysis?"
+   ],
+   [
+    "s12-2",
+    "Four types of data analytics"
+   ],
+   [
+    "s12-3",
+    "What is a KPI?"
+   ],
+   [
+    "s12-4",
+    "Important financial KPIs"
+   ],
+   [
+    "s12-5",
+    "Gross profit vs operating profit vs net profit"
+   ],
+   [
+    "s12-6",
+    "Sales and customer KPIs"
+   ],
+   [
+    "s12-7",
+    "Operational and productivity KPIs"
+   ],
+   [
+    "s12-8",
+    "What is EDA?"
+   ],
+   [
+    "s12-9",
+    "Practical EDA using Pandas"
+   ],
+   [
+    "s12-10",
+    "Univariate, bivariate and multivariate analysis"
+   ],
+   [
+    "s12-11",
+    "Mean, median and mode"
+   ],
+   [
+    "s12-12",
+    "Variance and standard deviation"
+   ],
+   [
+    "s12-13",
+    "Percentiles and quartiles"
+   ],
+   [
+    "s12-14",
+    "What is correlation?"
+   ],
+   [
+    "s12-15",
+    "Correlation vs causation"
+   ],
+   [
+    "s12-16",
+    "Pearson vs Spearman correlation"
+   ],
+   [
+    "s12-17",
+    "What is an outlier?"
+   ],
+   [
+    "s12-18",
+    "Z-score method"
+   ],
+   [
+    "s12-19",
+    "IQR method"
+   ],
+   [
+    "s12-20",
+    "Machine learning-based anomaly detection"
+   ],
+   [
+    "s12-21",
+    "Combining anomaly detection with LLMs"
+   ],
+   [
+    "s12-22",
+    "Where does AI help with data cleaning?"
+   ],
+   [
+    "s12-23",
+    "Fuzzy matching"
+   ],
+   [
+    "s12-24",
+    "AI-assisted schema mapping"
+   ],
+   [
+    "s12-25",
+    "What is Text-to-SQL?"
+   ],
+   [
+    "s12-26",
+    "Text-to-SQL architecture"
+   ],
+   [
+    "s12-27",
+    "Why is schema context important?"
+   ],
+   [
+    "s12-28",
+    "Common Text-to-SQL failure: Incorrect joins"
+   ],
+   [
+    "s12-29",
+    "Text-to-SQL security"
+   ],
+   [
+    "s12-30",
+    "Text-to-SQL vs semantic layer"
+   ],
+   [
+    "s12-31",
+    "What is Text-to-Pandas?"
+   ],
+   [
+    "s12-32",
+    "Text-to-SQL vs Text-to-Pandas"
+   ],
+   [
+    "s12-33",
+    "Why is executing LLM-generated Python dangerous?"
+   ],
+   [
+    "s12-34",
+    "Sandboxed code execution"
+   ],
+   [
+    "s12-35",
+    "What is Root Cause Analysis (RCA)?"
+   ],
+   [
+    "s12-36",
+    "The 5 Whys technique"
+   ],
+   [
+    "s12-37",
+    "Contribution analysis"
+   ],
+   [
+    "s12-38",
+    "Root cause investigation agent"
+   ],
+   [
+    "s12-39",
+    "How do you choose the correct chart?"
+   ],
+   [
+    "s12-40",
+    "Letting AI select charts"
+   ],
+   [
+    "s12-41",
+    "What is time-series data?"
+   ],
+   [
+    "s12-42",
+    "Components of time-series data"
+   ],
+   [
+    "s12-43",
+    "Month-over-Month vs Year-over-Year"
+   ],
+   [
+    "s12-44",
+    "Moving averages"
+   ],
+   [
+    "s12-45",
+    "Forecasting models"
+   ],
+   [
+    "s12-46",
+    "Forecast evaluation metrics"
+   ],
+   [
+    "s12-47",
+    "What is AI-powered insight generation?"
+   ],
+   [
+    "s12-48",
+    "What makes an insight actionable?"
+   ],
+   [
+    "s12-49",
+    "Structured business insights"
+   ],
+   [
+    "s12-50",
+    "Project objective"
+   ],
+   [
+    "s12-51",
+    "Step 1: Create a sample business dataset"
+   ],
+   [
+    "s12-52",
+    "Step 2: Build dataset inspection tools"
+   ],
+   [
+    "s12-53",
+    "Step 3: Build monthly KPI calculation tools"
+   ],
+   [
+    "s12-54",
+    "Step 4: Build comparison tools"
+   ],
+   [
+    "s12-55",
+    "Step 5: Build regional analysis tools"
+   ],
+   [
+    "s12-56",
+    "Step 6: Connect the analytical tools to an agent"
+   ],
+   [
+    "s12-57",
+    "Expected analytical findings"
+   ],
+   [
+    "s12-58",
+    "Why do LLMs make numerical mistakes?"
+   ],
+   [
+    "s12-59",
+    "Percentage change vs percentage-point change"
+   ],
+   [
+    "s12-60",
+    "Common data analysis pitfalls"
+   ],
+   [
+    "s12-61",
+    "Why averaging percentages can be misleading"
+   ],
+   [
+    "s12-62",
+    "What should you evaluate?"
+   ],
+   [
+    "s12-63",
+    "Interview questions and answers"
+   ],
+   [
+    "s12-64",
+    "Scenario-based interview questions"
+   ],
+   [
+    "s12-65",
+    "Connecting this chapter to your experience"
+   ],
+   [
+    "s12-66",
+    "Revision cheat sheet"
+   ],
+   [
+    "s12-67",
+    "Interview preparation priorities"
+   ]
+  ],
+  "sec_text": {
+   "s12-1": "Data analysis is the process of inspecting, cleaning, transforming and interpreting data to discover useful information and support decision-making.",
+   "s12-2": "This is a **very important interview question**.",
+   "s12-3": "KPI stands for **Key Performance Indicator**.",
+   "s12-4": "Suppose a company generates:",
+   "s12-5": "These terms should not be used interchangeably.",
+   "s12-6": "The company spends an average of ₹500 to acquire each new customer under the selected attribution method.",
+   "s12-7": "A document processing team has five employees.",
+   "s12-8": "EDA stands for **Exploratory Data Analysis**.",
+   "s12-9": "For numerical columns, this can provide count, mean, standard deviation, minimum, quartiles and maximum.",
+   "s12-10": "You examine one variable's distribution, average and variability.",
+   "s12-11": "Suppose five employees earn the following monthly salaries:",
+   "s12-12": "These measure how spread out values are.",
+   "s12-13": "A percentile indicates a position within a distribution.",
+   "s12-14": "Correlation measures the association between variables.",
+   "s12-15": "This is extremely important for AI-generated business reports.",
+   "s12-16": "Choose the appropriate method according to the data distribution and the type of relationship being investigated.",
+   "s12-17": "An outlier is an observation that differs substantially from most other observations in a dataset.",
+   "s12-18": "A Z-score indicates how many standard deviations an observation is from the mean.",
+   "s12-19": "IQR stands for **Interquartile Range**.",
+   "s12-20": "More complex applications may require machine learning algorithms.",
+   "s12-21": "An effective AI system separates detection from investigation.",
+   "s12-22": "Traditional data cleaning works well when the expected rules are known.",
+   "s12-23": "Fuzzy matching identifies approximately similar strings.",
+   "s12-24": "Suppose four departments maintain different spreadsheets.",
+   "s12-25": "Text-to-SQL converts natural-language questions into SQL queries that retrieve information from a database.",
+   "s12-26": "The LLM generates the query, but the database performs the actual calculation.",
+   "s12-27": "Suppose an LLM receives:",
+   "s12-28": "Suppose the database has two tables.",
+   "s12-29": "Do not rely on a condition such as:",
+   "s12-30": "A semantic layer defines approved business metrics, dimensions and relationships independently of the underlying database structure.",
+   "s12-31": "Text-to-Pandas converts a natural-language question into a Pandas operation.",
+   "s12-32": "DuckDB is another useful option for analyzing CSV and Parquet files with SQL without first importing everything into a traditional database.",
+   "s12-33": "An LLM might generate code that performs unrelated filesystem operations, accesses credentials, makes external network requests or consumes excessive resources.",
+   "s12-34": "For advanced exploratory analysis, you may want the model to generate and execute Python code.",
+   "s12-35": "Root Cause Analysis is the process of investigating the underlying reasons behind a problem rather than addressing only its visible symptoms.",
+   "s12-36": "The 5 Whys is an investigative technique that repeatedly asks why a problem occurred.",
+   "s12-37": "Contribution analysis determines how individual components contribute to an overall change.",
+   "s12-38": "The agent can have access to tools such as:",
+   "s12-39": "Selecting the wrong chart can make accurate data misleading.",
+   "s12-40": "Instead of asking an LLM to generate unrestricted plotting code, request a structured chart specification.",
+   "s12-41": "Time-series data consists of observations recorded over time.",
+   "s12-42": "Suppose a clothing company experiences high revenue during festivals every year.",
+   "s12-43": "Compares a month with the immediately preceding month.",
+   "s12-44": "A moving average smooths short-term fluctuations.",
+   "s12-46": "Actual values:",
+   "s12-47": "AI-powered insight generation converts verified analytical results into meaningful explanations, observations and recommended investigation areas.",
+   "s12-48": "A useful insight should describe the observation, its significance, supporting evidence and a possible next action.",
+   "s12-49": "Use Pydantic to define a predictable insight format.",
+   "s12-50": "Build an AI assistant that allows users to upload CSV or Excel datasets and ask business questions in natural language.",
+   "s12-51": "Calculate profit:",
+   "s12-52": "The agent can use this tool to understand which analytical operations are supported by the uploaded dataset.",
+   "s12-53": "Expected results:",
+   "s12-54": "Negative or zero baselines require special handling because conventional percentage growth can become undefined or misleading.",
+   "s12-55": "November regional performance:",
+   "s12-56": "The following uses the LangChain 1.x-style agent interface discussed previously.",
+   "s12-57": "This is a reliable analytical approach because the numerical results come from Python rather than being invented by the LLM.",
+   "s12-58": "LLMs primarily generate language based on learned patterns and supplied context. Without appropriate computational tools, they can generate plausible but incorrect numerical results.",
+   "s12-59": "This is a common business reporting mistake.",
+   "s12-61": "Suppose two departments have different revenue and profitability.",
+   "s12-62": "Evaluate the result against the actual dataset, not just against whether the generated explanation sounds reasonable."
+  }
+ },
+ "13": {
+  "sections": 56,
+  "sizes": [
+   36537,
+   34620,
+   36145
+  ],
+  "next_planned": [
+   "AI coding assistants",
+   "GitHub Copilot",
+   "Cursor",
+   "Claude Code",
+   "Codex",
+   "coding agents",
+   "codebase context",
+   "AI-assisted debugging",
+   "automated testing",
+   "code review",
+   "refactoring",
+   "repository indexing",
+   "AI-assisted SDLC",
+   "specification-driven development",
+   "reusable coding skills",
+   "code security",
+   "agentic software engineering and techniques for measuring developer productivity"
+  ],
+  "revision": [
+   [
+    "MIS",
+    "Management Information System"
+   ],
+   [
+    "BI",
+    "Business Intelligence"
+   ],
+   [
+    "ERP",
+    "Enterprise Resource Planning"
+   ],
+   [
+    "CRM",
+    "Customer Relationship Management"
+   ],
+   [
+    "Scheduled report",
+    "Report generated at a predefined time"
+   ],
+   [
+    "Ad-hoc report",
+    "Report generated on demand"
+   ],
+   [
+    "Exception report",
+    "Report highlighting unusual performance"
+   ],
+   [
+    "Operational report",
+    "Supports day-to-day activities"
+   ],
+   [
+    "Tactical report",
+    "Supports departmental decisions"
+   ],
+   [
+    "Strategic report",
+    "Supports long-term management decisions"
+   ],
+   [
+    "KPI",
+    "Key Performance Indicator"
+   ],
+   [
+    "Variance",
+    "Difference between actual and reference value"
+   ],
+   [
+    "Variance analysis",
+    "Investigation of performance differences"
+   ],
+   [
+    "RAG status",
+    "Red, Amber and Green performance indicators"
+   ],
+   [
+    "MTD",
+    "Month-to-Date"
+   ],
+   [
+    "QTD",
+    "Quarter-to-Date"
+   ],
+   [
+    "YTD",
+    "Year-to-Date"
+   ],
+   [
+    "FYTD",
+    "Financial Year-to-Date"
+   ],
+   [
+    "Drill-down",
+    "Explore increasingly detailed information"
+   ],
+   [
+    "Drill-through",
+    "Navigate to related detailed reports"
+   ],
+   [
+    "Roll-up",
+    "Aggregate detailed information"
+   ],
+   [
+    "Executive summary",
+    "Concise overview of important findings"
+   ],
+   [
+    "Jinja2",
+    "Dynamic template engine"
+   ],
+   [
+    "openpyxl",
+    "Read and modify Excel workbooks"
+   ],
+   [
+    "XlsxWriter",
+    "Generate formatted Excel workbooks"
+   ],
+   [
+    "ReportLab",
+    "Programmatic PDF generation"
+   ],
+   [
+    "WeasyPrint",
+    "HTML-to-PDF rendering"
+   ],
+   [
+    "Conditional formatting",
+    "Highlight cells according to rules"
+   ],
+   [
+    "Pivot table",
+    "Grouped and aggregated data representation"
+   ],
+   [
+    "Semantic layer",
+    "Centralized business metric definitions"
+   ],
+   [
+    "Data lineage",
+    "Trace information back to its sources"
+   ],
+   [
+    "Snapshot",
+    "Preserved reporting data state"
+   ],
+   [
+    "Data freshness",
+    "Recency of underlying information"
+   ],
+   [
+    "Report versioning",
+    "Maintain report revision history"
+   ],
+   [
+    "Report composer",
+    "Assemble report sections and artifacts"
+   ],
+   [
+    "Report validation",
+    "Verify report accuracy and completeness"
+   ],
+   [
+    "SLA",
+    "Agreed service commitment"
+   ]
+  ],
+  "sections_list": [
+   [
+    "s13-1",
+    "What is MIS?"
+   ],
+   [
+    "s13-2",
+    "What is an MIS report?"
+   ],
+   [
+    "s13-3",
+    "MIS vs Business Intelligence vs ERP vs CRM"
+   ],
+   [
+    "s13-4",
+    "Different types of MIS reports"
+   ],
+   [
+    "s13-5",
+    "Operational vs Tactical vs Strategic reporting"
+   ],
+   [
+    "s13-6",
+    "Scheduled vs Ad-hoc vs Exception reporting"
+   ],
+   [
+    "s13-7",
+    "Traditional reporting"
+   ],
+   [
+    "s13-8",
+    "AI-powered reporting"
+   ],
+   [
+    "s13-9",
+    "Where should AI be used in a reporting pipeline?"
+   ],
+   [
+    "s13-10",
+    "Actual vs Target"
+   ],
+   [
+    "s13-11",
+    "What is variance analysis?"
+   ],
+   [
+    "s13-12",
+    "What is RAG status?"
+   ],
+   [
+    "s13-13",
+    "MTD, QTD and YTD"
+   ],
+   [
+    "s13-14",
+    "Drill-down vs Drill-through vs Roll-up"
+   ],
+   [
+    "s13-15",
+    "Production architecture"
+   ],
+   [
+    "s13-16",
+    "What is a report template?"
+   ],
+   [
+    "s13-17",
+    "Static vs dynamic reports"
+   ],
+   [
+    "s13-18",
+    "Jinja2 for dynamic reports"
+   ],
+   [
+    "s13-19",
+    "Python libraries for Excel reporting"
+   ],
+   [
+    "s13-20",
+    "Example Excel report architecture"
+   ],
+   [
+    "s13-21",
+    "Create a formatted Excel report using Python"
+   ],
+   [
+    "s13-22",
+    "Conditional formatting"
+   ],
+   [
+    "s13-23",
+    "Generate Excel charts"
+   ],
+   [
+    "s13-24",
+    "Pivot tables and aggregation"
+   ],
+   [
+    "s13-25",
+    "Python libraries for PDF reporting"
+   ],
+   [
+    "s13-26",
+    "Generate a PDF using ReportLab"
+   ],
+   [
+    "s13-27",
+    "Generate PDF from HTML using WeasyPrint"
+   ],
+   [
+    "s13-28",
+    "Excel vs PDF vs Dashboard"
+   ],
+   [
+    "s13-29",
+    "What is an executive summary?"
+   ],
+   [
+    "s13-30",
+    "AI reporting prompt design"
+   ],
+   [
+    "s13-31",
+    "Structured report generation using Pydantic"
+   ],
+   [
+    "s13-32",
+    "Why report validation is critical"
+   ],
+   [
+    "s13-33",
+    "Multi-layer report validation"
+   ],
+   [
+    "s13-34",
+    "Metric-reference-based report generation"
+   ],
+   [
+    "s13-35",
+    "What is data lineage?"
+   ],
+   [
+    "s13-36",
+    "Scheduled reporting workflow"
+   ],
+   [
+    "s13-37",
+    "Automatically calculate the previous month"
+   ],
+   [
+    "s13-38",
+    "Report distribution using email"
+   ],
+   [
+    "s13-39",
+    "Exception reporting"
+   ],
+   [
+    "s13-40",
+    "Project features"
+   ],
+   [
+    "s13-41",
+    "Recommended technology stack"
+   ],
+   [
+    "s13-42",
+    "End-to-end reporting implementation"
+   ],
+   [
+    "s13-43",
+    "Snapshot reporting"
+   ],
+   [
+    "s13-44",
+    "Report versioning"
+   ],
+   [
+    "s13-45",
+    "Data freshness"
+   ],
+   [
+    "s13-46",
+    "Report personalization"
+   ],
+   [
+    "s13-47",
+    "Reporting semantic layer"
+   ],
+   [
+    "s13-48",
+    "Suggested database tables"
+   ],
+   [
+    "s13-49",
+    "Suggested API endpoints"
+   ],
+   [
+    "s13-50",
+    "Suggested project structure"
+   ],
+   [
+    "s13-51",
+    "How do you measure reporting quality?"
+   ],
+   [
+    "s13-52",
+    "Interview questions and answers"
+   ],
+   [
+    "s13-53",
+    "Scenario-based interview questions"
+   ],
+   [
+    "s13-54",
+    "Connecting this chapter to your experience"
+   ],
+   [
+    "s13-55",
+    "Revision cheat sheet"
+   ],
+   [
+    "s13-56",
+    "Interview preparation priorities"
+   ]
+  ],
+  "sec_text": {
+   "s13-1": "MIS stands for **Management Information System**.",
+   "s13-2": "An MIS report is a structured presentation of business information prepared for monitoring, analysis and decision-making.",
+   "s13-3": "These terms are commonly used in companies.",
+   "s13-5": "Different levels of management require different information.",
+   "s13-6": "Reports are automatically generated at predetermined intervals.",
+   "s13-7": "A traditional reporting system retrieves information and generates predefined tables and charts.",
+   "s13-8": "An AI-powered reporting system can additionally interpret the verified metrics and produce useful business narratives.",
+   "s13-9": "The strongest architecture combines traditional engineering with AI rather than allowing the LLM to control every reporting operation.",
+   "s13-10": "Suppose management sets a monthly revenue target of ₹60 lakh.",
+   "s13-11": "Variance analysis compares actual performance against an expected value, budget, forecast or previous period.",
+   "s13-12": "In business reporting, RAG can also mean **Red, Amber and Green status**.",
+   "s13-13": "These terms frequently appear in business dashboards.",
+   "s13-14": "These are important dashboard and MIS terminology.",
+   "s13-15": "A modular architecture allows you to reuse the same metric engine for Excel reports, PDF reports, dashboards and conversational data analysis.",
+   "s13-16": "A report template defines the structure, layout and formatting of a report independently of its actual data.",
+   "s13-17": "A dynamic report may still be exported as a static PDF after generation.",
+   "s13-18": "Jinja2 is a Python template engine that generates text or HTML by combining templates with data.",
+   "s13-19": "For automated MIS reporting, both are useful.",
+   "s13-20": "A professional MIS workbook could contain the following worksheets.",
+   "s13-21": "Install:",
+   "s13-22": "Conditional formatting automatically highlights cells according to their values.",
+   "s13-23": "This creates an Excel-native chart that users can subsequently inspect and modify.",
+   "s13-24": "A pivot table summarizes data across different dimensions.",
+   "s13-26": "Install:",
+   "s13-27": "When reports require complex professional layouts, HTML templates can simplify development.",
+   "s13-28": "A business reporting engine can support all three output formats using a shared dataset and metric calculation layer.",
+   "s13-29": "An executive summary is a concise overview of the most important findings in a report.",
+   "s13-30": "A useful reporting prompt should define the expected audience, reporting period, supplied data, business definitions, output structure and limitations.",
+   "s13-31": "Instead of requesting an arbitrary block of text, define the report structure explicitly.",
+   "s13-32": "An inaccurate chatbot answer is problematic. An inaccurate financial report distributed to senior management can have much greater consequences.",
+   "s13-34": "A safer reporting technique is to require AI-generated findings to reference metric IDs.",
+   "s13-35": "Data lineage describes where information originates, how it is transformed and how it reaches the final report.",
+   "s13-36": "The scheduler should trigger a report only when the required data is available or explicitly mark the report as provisional.",
+   "s13-37": "Using an inclusive start date and exclusive end date is often convenient for database queries.",
+   "s13-38": "Python provides built-in email libraries.",
+   "s13-39": "An exception report is generated when business performance crosses a configured threshold.",
+   "s13-41": "[[CONNECT]] With a backend background, FastAPI, PostgreSQL, Redis and asynchronous LLM integrations would be familiar foundations. The newer areas to emphasize would be business analytics, report composition, Excel formatting and interactive dashboards.",
+   "s13-42": "Let's implement the core reporting engine in Python.",
+   "s13-43": "Suppose management generated a November financial report on December 1.",
+   "s13-44": "Reports may need to be revised after publication.",
+   "s13-45": "Data freshness indicates how recently the underlying information was updated.",
+   "s13-46": "Different users require different reporting views.",
+   "s13-47": "A semantic layer centralizes approved metric definitions.",
+   "s13-48": "Failed, cancelled and rejected states should also be supported.",
+   "s13-51": "The following is a hypothetical benchmark."
+  }
+ },
+ "14": {
+  "sections": 61,
+  "sizes": [
+   32606,
+   31937,
+   31947
+  ],
+  "next_planned": [
+   "Why LLMs hallucinate",
+   "Intrinsic and extrinsic hallucinations",
+   "Groundedness and faithfulness",
+   "LLM-as-a-Judge",
+   "BLEU, ROUGE, BERTScore and semantic evaluation",
+   "RAGAS, DeepEval and evaluation frameworks",
+   "Golden datasets",
+   "Offline and online evaluation",
+   "Prompt injection and jailbreak prevention",
+   "Input, output and tool guardrails",
+   "PII detection and data masking",
+   "AWS Bedrock Guardrails",
+   "Agent security and red teaming",
+   "LLM observability and regression testing",
+   "Building a practical LLM evaluation pipeline using Python"
+  ],
+  "revision": [
+   [
+    "AI-assisted coding",
+    "Using AI to accelerate software development"
+   ],
+   [
+    "Coding agent",
+    "AI system that executes development objectives"
+   ],
+   [
+    "Vibe coding",
+    "Heavily AI-driven development using natural language"
+   ],
+   [
+    "FIM",
+    "Generate code between existing prefix and suffix"
+   ],
+   [
+    "Codebase indexing",
+    "Organize code for efficient retrieval"
+   ],
+   [
+    "AST",
+    "Abstract Syntax Tree"
+   ],
+   [
+    "Tree-sitter",
+    "Incremental multilingual parsing system"
+   ],
+   [
+    "LSP",
+    "Language Server Protocol"
+   ],
+   [
+    "Repository map",
+    "Compact representation of repository structure"
+   ],
+   [
+    "Specification-driven development",
+    "Define requirements before implementation"
+   ],
+   [
+    "SDLC",
+    "Software Development Life Cycle"
+   ],
+   [
+    "Acceptance criteria",
+    "Conditions required for feature completion"
+   ],
+   [
+    "AGENTS.md",
+    "Persistent repository guidance"
+   ],
+   [
+    "CLAUDE.md",
+    "Claude Code project instructions"
+   ],
+   [
+    "Skill",
+    "Reusable development procedure"
+   ],
+   [
+    "Hook",
+    "Event-triggered operation"
+   ],
+   [
+    "Debugging",
+    "Identify and correct software defects"
+   ],
+   [
+    "Refactoring",
+    "Improve internal code structure"
+   ],
+   [
+    "Optimization",
+    "Improve resource efficiency"
+   ],
+   [
+    "TDD",
+    "Test-Driven Development"
+   ],
+   [
+    "Unit test",
+    "Test an individual component"
+   ],
+   [
+    "Integration test",
+    "Test interacting components"
+   ],
+   [
+    "Regression test",
+    "Prevent previously fixed defects"
+   ],
+   [
+    "Mocking",
+    "Substitute external dependencies during testing"
+   ],
+   [
+    "Static analysis",
+    "Analyze code without executing it"
+   ],
+   [
+    "Linting",
+    "Identify code quality problems"
+   ],
+   [
+    "CI/CD",
+    "Automated integration and delivery processes"
+   ],
+   [
+    "Git worktree",
+    "Separate working directory for a repository"
+   ],
+   [
+    "Sandbox",
+    "Restricted execution environment"
+   ],
+   [
+    "Dependency hallucination",
+    "Model invents or misidentifies a dependency"
+   ],
+   [
+    "DORA metrics",
+    "Software delivery performance indicators"
+   ]
+  ],
+  "sections_list": [
+   [
+    "s14-1",
+    "What is AI-assisted coding?"
+   ],
+   [
+    "s14-2",
+    "Different levels of AI-assisted development"
+   ],
+   [
+    "s14-3",
+    "What is vibe coding?"
+   ],
+   [
+    "s14-4",
+    "What is an AI coding assistant?"
+   ],
+   [
+    "s14-5",
+    "Popular AI coding tools"
+   ],
+   [
+    "s14-6",
+    "Coding assistant vs coding agent"
+   ],
+   [
+    "s14-7",
+    "What is Fill-in-the-Middle (FIM)?"
+   ],
+   [
+    "s14-8",
+    "How does an AI understand an entire repository?"
+   ],
+   [
+    "s14-9",
+    "What is codebase indexing?"
+   ],
+   [
+    "s14-10",
+    "What is an AST?"
+   ],
+   [
+    "s14-11",
+    "Extract functions using AST"
+   ],
+   [
+    "s14-12",
+    "What is Tree-sitter?"
+   ],
+   [
+    "s14-13",
+    "What is LSP?"
+   ],
+   [
+    "s14-14",
+    "Repository maps"
+   ],
+   [
+    "s14-15",
+    "What is specification-driven development?"
+   ],
+   [
+    "s14-16",
+    "Recommended AI-assisted development lifecycle"
+   ],
+   [
+    "s14-17",
+    "What are acceptance criteria?"
+   ],
+   [
+    "s14-18",
+    "What is `AGENTS.md`?"
+   ],
+   [
+    "s14-19",
+    "Example `AGENTS.md` for Python projects"
+   ],
+   [
+    "s14-20",
+    "`AGENTS.md` vs `CLAUDE.md` vs Skills"
+   ],
+   [
+    "s14-21",
+    "What is debugging?"
+   ],
+   [
+    "s14-22",
+    "Practical example: Blocking an asynchronous application"
+   ],
+   [
+    "s14-23",
+    "Debugging prompts: What information should you provide?"
+   ],
+   [
+    "s14-24",
+    "What is refactoring?"
+   ],
+   [
+    "s14-25",
+    "Refactoring vs optimization"
+   ],
+   [
+    "s14-26",
+    "Example: Algorithm optimization"
+   ],
+   [
+    "s14-27",
+    "Benchmark AI-generated optimizations"
+   ],
+   [
+    "s14-28",
+    "Why is testing essential for AI-generated code?"
+   ],
+   [
+    "s14-29",
+    "Different types of software testing"
+   ],
+   [
+    "s14-30",
+    "Practical unit testing with Pytest"
+   ],
+   [
+    "s14-31",
+    "What is Test-Driven Development (TDD)?"
+   ],
+   [
+    "s14-32",
+    "Mocking external APIs"
+   ],
+   [
+    "s14-33",
+    "AI-generated test limitations"
+   ],
+   [
+    "s14-34",
+    "What is code review?"
+   ],
+   [
+    "s14-35",
+    "Practical example: N+1 query problem"
+   ],
+   [
+    "s14-36",
+    "Structured AI code review output"
+   ],
+   [
+    "s14-37",
+    "What is a hook?"
+   ],
+   [
+    "s14-38",
+    "What are Git hooks?"
+   ],
+   [
+    "s14-39",
+    "Automated code quality tools"
+   ],
+   [
+    "s14-40",
+    "Common security risks in AI-generated code"
+   ],
+   [
+    "s14-41",
+    "Example: SQL injection"
+   ],
+   [
+    "s14-42",
+    "Dependency hallucination and supply-chain risks"
+   ],
+   [
+    "s14-43",
+    "Coding agent sandboxing"
+   ],
+   [
+    "s14-44",
+    "What is CI/CD?"
+   ],
+   [
+    "s14-45",
+    "Example GitHub Actions workflow"
+   ],
+   [
+    "s14-46",
+    "Coding agent architecture"
+   ],
+   [
+    "s14-47",
+    "Implement a restricted file-reading tool"
+   ],
+   [
+    "s14-48",
+    "Implement a controlled test execution tool"
+   ],
+   [
+    "s14-49",
+    "Coding agent execution loop"
+   ],
+   [
+    "s14-50",
+    "Planner–Developer–Reviewer architecture"
+   ],
+   [
+    "s14-51",
+    "Git worktrees for parallel coding agents"
+   ],
+   [
+    "s14-52",
+    "Plan mode vs implementation mode"
+   ],
+   [
+    "s14-53",
+    "Suggested development approach"
+   ],
+   [
+    "s14-54",
+    "How do you measure AI-assisted development benefits?"
+   ],
+   [
+    "s14-55",
+    "Example productivity calculation"
+   ],
+   [
+    "s14-56",
+    "What are DORA metrics?"
+   ],
+   [
+    "s14-57",
+    "Interview questions and answers"
+   ],
+   [
+    "s14-58",
+    "Scenario-based interview questions"
+   ],
+   [
+    "s14-59",
+    "Connecting this chapter to your experience"
+   ],
+   [
+    "s14-60",
+    "Revision cheat sheet"
+   ],
+   [
+    "s14-61",
+    "Interview preparation priorities"
+   ]
+  ],
+  "sec_text": {
+   "s14-1": "AI-assisted coding is the use of artificial intelligence to support software development activities throughout the software development lifecycle.",
+   "s14-2": "This is an illustrative classification rather than an official industry standard.",
+   "s14-3": "Vibe coding generally refers to a development approach in which a person describes desired functionality in natural language and relies heavily on AI to generate and modify the implementation, often without examining every line of code.",
+   "s14-4": "An AI coding assistant helps developers write, understand, modify and debug code using language models.",
+   "s14-5": "You do not need to master every tool. Understanding the underlying architecture is more important than memorizing product features.",
+   "s14-6": "This follows the same agent-loop principles discussed in Topic 7.",
+   "s14-7": "Traditional autoregressive language models predict the next token using preceding context.",
+   "s14-8": "Suppose your project contains 10,000 files.",
+   "s14-9": "Codebase indexing organizes repository information so relevant code can be located efficiently.",
+   "s14-10": "AST stands for **Abstract Syntax Tree**.",
+   "s14-11": "Usage:",
+   "s14-12": "Tree-sitter is a parsing system that can produce and incrementally update syntax trees for supported programming languages.",
+   "s14-13": "LSP stands for **Language Server Protocol**.",
+   "s14-14": "A repository map is a compact representation of important files, symbols and structural relationships.",
+   "s14-15": "Specification-driven development begins with a clear description of required behavior, technical constraints and acceptance criteria before implementation.",
+   "s14-16": "SDLC stands for **Software Development Life Cycle**.",
+   "s14-17": "Acceptance criteria define the conditions that must be satisfied before a feature is considered complete.",
+   "s14-18": "`AGENTS.md` is a repository guidance file supported by coding agents such as Codex. It provides persistent project instructions, coding conventions and development procedures. [ChatGPT Learn](https://learn.chatgpt.com/docs/customization/overview)",
+   "s14-19": "This would be particularly useful for maintaining consistent AI-assisted development across FastAPI, Django and document-processing projects.",
+   "s14-20": "Claude Code distinguishes persistent project guidance, reusable skills, lifecycle hooks and delegated subagents as separate customization mechanisms. [Claude](https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more?38d7aa68_sort_date=desc\\&fcdaa149_sort_date=desc\\&utm_source=chatgpt.com)",
+   "s14-21": "Debugging is the systematic process of identifying, understanding and correcting software defects.",
+   "s14-22": "Consider this FastAPI code:",
+   "s14-23": "[[CONNECT]] This is similar to the type of asynchronous streaming and cancellation behavior you may have worked with in an interactive document-analysis application.",
+   "s14-24": "Refactoring improves the internal structure of code while preserving its intended external behavior.",
+   "s14-25": "An AI-generated refactor is not automatically a performance optimization.",
+   "s14-26": "Suppose you need to identify duplicate document IDs.",
+   "s14-27": "Never claim that AI-generated code is faster without measuring it.",
+   "s14-28": "An LLM can produce code that:",
+   "s14-30": "Application code:",
+   "s14-31": "TDD involves writing tests before implementing functionality.",
+   "s14-32": "Suppose your application calls an external LLM API.",
+   "s14-33": "A coding agent might generate tests that simply confirm its own incorrect assumptions.",
+   "s14-34": "Code review examines source code modifications to identify defects, security risks, maintainability issues and deviations from requirements.",
+   "s14-35": "Consider Django code:",
+   "s14-36": "Structured output enables integration with pull requests, developer dashboards and issue management systems.",
+   "s14-37": "A hook is a configured action that executes when a particular event occurs.",
+   "s14-38": "Git hooks are scripts executed during particular Git operations.",
+   "s14-39": "Each command addresses a different aspect of software quality. None independently guarantees production readiness.",
+   "s14-41": "The user's input becomes part of the SQL statement.",
+   "s14-42": "An AI model may suggest a package that does not exist or misremember a legitimate package's name.",
+   "s14-43": "A coding agent may have access to:",
+   "s14-44": "CI/CD stands for **Continuous Integration and Continuous Delivery or Deployment**.",
+   "s14-45": "Create:",
+   "s14-46": "You could implement a basic coding agent using the same tool-calling concepts we studied earlier.",
+   "s14-47": "Usage:",
+   "s14-48": "This avoids accepting arbitrary shell commands from the model.",
+   "s14-49": "Conceptual pseudocode:",
+   "s14-50": "Multiple agents can cooperate on software development.",
+   "s14-51": "Git worktrees allow multiple working directories to use the same underlying repository while checking out separate branches.",
+   "s14-52": "A useful development pattern separates planning from editing.",
+   "s14-53": "If you showcase OfflineLM, be prepared to explain:",
+   "s14-54": "Avoid using only lines of code generated.",
+   "s14-55": "Suppose an API feature normally requires:",
+   "s14-56": "DORA metrics are widely used indicators of software delivery performance."
+  }
+ },
+ "15": {
+  "sections": 86,
+  "sizes": [
+   42010,
+   42730,
+   42394
+  ],
+  "next_planned": [
+   "Input and output token pricing",
+   "Calculating LLM API costs",
+   "RPM, TPM and rate limits",
+   "TTFT, TPOT and tokens per second",
+   "Throughput vs latency",
+   "Prompt caching and semantic caching",
+   "Redis-based LLM caching",
+   "Batch inference vs real-time inference",
+   "Async and parallel LLM requests",
+   "Concurrency limits and semaphores",
+   "Dynamic model routing",
+   "Context optimization",
+   "RAG retrieval optimization",
+   "Streaming performance",
+   "Speculative decoding",
+   "Continuous batching",
+   "PagedAttention",
+   "KV cache optimization",
+   "Load balancing and autoscaling",
+   "Cost monitoring dashboards",
+   "Cost per successful task",
+   "Scaling LLM applications to millions of documents"
+  ],
+  "revision": [
+   [
+    "Hallucination",
+    "Incorrect or unsupported generated information"
+   ],
+   [
+    "Intrinsic hallucination",
+    "Contradicts supplied source"
+   ],
+   [
+    "Extrinsic hallucination",
+    "Introduces unsupported information"
+   ],
+   [
+    "Groundedness",
+    "Whether an answer is supported by evidence"
+   ],
+   [
+    "Faithfulness",
+    "Consistency with supplied context"
+   ],
+   [
+    "Correctness",
+    "Accuracy against verified truth"
+   ],
+   [
+    "Exact Match",
+    "Exact or normalized answer comparison"
+   ],
+   [
+    "Precision",
+    "Correct predictions relative to all positive predictions"
+   ],
+   [
+    "Recall",
+    "Correct predictions relative to actual positives"
+   ],
+   [
+    "F1 Score",
+    "Harmonic mean of precision and recall"
+   ],
+   [
+    "Confusion matrix",
+    "Classification outcome summary"
+   ],
+   [
+    "BLEU",
+    "N-gram precision-oriented evaluation"
+   ],
+   [
+    "ROUGE",
+    "Text overlap and summarization evaluation"
+   ],
+   [
+    "BERTScore",
+    "Contextual embedding-based text comparison"
+   ],
+   [
+    "LLM-as-a-Judge",
+    "Model-based evaluation"
+   ],
+   [
+    "Rubric",
+    "Explicit scoring criteria"
+   ],
+   [
+    "Golden dataset",
+    "Verified evaluation test cases"
+   ],
+   [
+    "Precision@K",
+    "Relevant results among top K"
+   ],
+   [
+    "Recall@K",
+    "Relevant evidence retrieved within top K"
+   ],
+   [
+    "MRR",
+    "Ranking of first relevant result"
+   ],
+   [
+    "NDCG",
+    "Position-aware graded ranking quality"
+   ],
+   [
+    "RAGAS",
+    "RAG and LLM evaluation framework"
+   ],
+   [
+    "DeepEval",
+    "LLM evaluation and testing framework"
+   ],
+   [
+    "Offline evaluation",
+    "Controlled non-production evaluation"
+   ],
+   [
+    "Online evaluation",
+    "Evaluation of production interactions"
+   ],
+   [
+    "A/B testing",
+    "Controlled comparison of application variants"
+   ],
+   [
+    "Shadow evaluation",
+    "Evaluate candidate without serving its output"
+   ],
+   [
+    "Regression evaluation",
+    "Detect quality deterioration after changes"
+   ],
+   [
+    "Prompt injection",
+    "Manipulate intended AI application behavior"
+   ],
+   [
+    "Jailbreaking",
+    "Attempt to bypass model restrictions"
+   ],
+   [
+    "Guardrails",
+    "Controls restricting AI application behavior"
+   ],
+   [
+    "PII",
+    "Personally Identifiable Information"
+   ],
+   [
+    "Red teaming",
+    "Authorized adversarial security testing"
+   ],
+   [
+    "ASR",
+    "Attack Success Rate"
+   ],
+   [
+    "Observability",
+    "Visibility into application execution"
+   ],
+   [
+    "Trajectory evaluation",
+    "Assess agent action sequence"
+   ],
+   [
+    "Quality gate",
+    "Acceptance criteria required before release"
+   ],
+   [
+    "Abstention",
+    "Decline to answer when evidence is insufficient"
+   ]
+  ],
+  "sections_list": [
+   [
+    "s15-1",
+    "What is an LLM hallucination?"
+   ],
+   [
+    "s15-2",
+    "Why do LLMs hallucinate?"
+   ],
+   [
+    "s15-3",
+    "Types of hallucinations"
+   ],
+   [
+    "s15-4",
+    "Common hallucination categories in production"
+   ],
+   [
+    "s15-5",
+    "What is groundedness?"
+   ],
+   [
+    "s15-6",
+    "What is faithfulness?"
+   ],
+   [
+    "s15-7",
+    "Groundedness vs factual correctness"
+   ],
+   [
+    "s15-8",
+    "Important LLM evaluation dimensions"
+   ],
+   [
+    "s15-9",
+    "Definition"
+   ],
+   [
+    "s15-10",
+    "Why do we need LLM evaluation?"
+   ],
+   [
+    "s15-11",
+    "Traditional software testing vs LLM evaluation"
+   ],
+   [
+    "s15-12",
+    "Exact Match (EM)"
+   ],
+   [
+    "s15-13",
+    "Precision, Recall and F1 Score"
+   ],
+   [
+    "s15-14",
+    "What is a confusion matrix?"
+   ],
+   [
+    "s15-15",
+    "BLEU Score"
+   ],
+   [
+    "s15-16",
+    "ROUGE Score"
+   ],
+   [
+    "s15-17",
+    "BERTScore"
+   ],
+   [
+    "s15-18",
+    "Embedding similarity"
+   ],
+   [
+    "s15-19",
+    "What is LLM-as-a-Judge?"
+   ],
+   [
+    "s15-20",
+    "Evaluation rubric"
+   ],
+   [
+    "s15-21",
+    "Pointwise vs pairwise evaluation"
+   ],
+   [
+    "s15-22",
+    "Reference-based vs reference-free evaluation"
+   ],
+   [
+    "s15-23",
+    "Limitations of LLM-as-a-Judge"
+   ],
+   [
+    "s15-24",
+    "Structured evaluator output"
+   ],
+   [
+    "s15-25",
+    "Retrieval evaluation metrics"
+   ],
+   [
+    "s15-26",
+    "Precision@K and Recall@K"
+   ],
+   [
+    "s15-27",
+    "Mean Reciprocal Rank (MRR)"
+   ],
+   [
+    "s15-28",
+    "What is NDCG?"
+   ],
+   [
+    "s15-29",
+    "Generation evaluation metrics"
+   ],
+   [
+    "s15-30",
+    "RAG evaluation example"
+   ],
+   [
+    "s15-31",
+    "Diagnosing RAG failures"
+   ],
+   [
+    "s15-32",
+    "What is RAGAS?"
+   ],
+   [
+    "s15-33",
+    "Important RAGAS metrics"
+   ],
+   [
+    "s15-34",
+    "What is DeepEval?"
+   ],
+   [
+    "s15-35",
+    "Other evaluation and observability tools"
+   ],
+   [
+    "s15-36",
+    "What is a golden dataset?"
+   ],
+   [
+    "s15-37",
+    "What should a golden dataset contain?"
+   ],
+   [
+    "s15-38",
+    "Synthetic evaluation datasets"
+   ],
+   [
+    "s15-39",
+    "Dataset coverage"
+   ],
+   [
+    "s15-40",
+    "Offline evaluation"
+   ],
+   [
+    "s15-41",
+    "Online evaluation"
+   ],
+   [
+    "s15-42",
+    "A/B testing"
+   ],
+   [
+    "s15-43",
+    "Shadow evaluation"
+   ],
+   [
+    "s15-44",
+    "Regression testing"
+   ],
+   [
+    "s15-45",
+    "What is prompt injection?"
+   ],
+   [
+    "s15-46",
+    "Direct vs indirect prompt injection"
+   ],
+   [
+    "s15-47",
+    "Prompt injection vs jailbreaking"
+   ],
+   [
+    "s15-48",
+    "How do you prevent prompt injection?"
+   ],
+   [
+    "s15-49",
+    "What are guardrails?"
+   ],
+   [
+    "s15-50",
+    "Input guardrails"
+   ],
+   [
+    "s15-51",
+    "Output guardrails"
+   ],
+   [
+    "s15-52",
+    "Tool guardrails"
+   ],
+   [
+    "s15-53",
+    "Soft guardrails vs hard guardrails"
+   ],
+   [
+    "s15-54",
+    "What is a guardrail false positive?"
+   ],
+   [
+    "s15-55",
+    "What is PII?"
+   ],
+   [
+    "s15-56",
+    "Data masking vs redaction vs anonymization"
+   ],
+   [
+    "s15-57",
+    "Simple PII masking using Python"
+   ],
+   [
+    "s15-58",
+    "Named Entity Recognition (NER)"
+   ],
+   [
+    "s15-59",
+    "What are Amazon Bedrock Guardrails?"
+   ],
+   [
+    "s15-60",
+    "Contextual grounding checks"
+   ],
+   [
+    "s15-61",
+    "Automated Reasoning checks"
+   ],
+   [
+    "s15-62",
+    "ApplyGuardrail API"
+   ],
+   [
+    "s15-63",
+    "How do you apply guardrails when the LLM streams output?"
+   ],
+   [
+    "s15-64",
+    "What is AI red teaming?"
+   ],
+   [
+    "s15-65",
+    "Attack Success Rate (ASR)"
+   ],
+   [
+    "s15-66",
+    "Step 1: Define a golden dataset"
+   ],
+   [
+    "s15-67",
+    "Step 2: Implement deterministic evaluation"
+   ],
+   [
+    "s15-68",
+    "Step 3: Calculate evaluation results"
+   ],
+   [
+    "s15-69",
+    "Step 4: Evaluate category-level accuracy"
+   ],
+   [
+    "s15-70",
+    "Step 5: Create an evaluation quality gate"
+   ],
+   [
+    "s15-71",
+    "Agent evaluation is different from chatbot evaluation"
+   ],
+   [
+    "s15-72",
+    "Important agent evaluation metrics"
+   ],
+   [
+    "s15-73",
+    "What is LLM observability?"
+   ],
+   [
+    "s15-74",
+    "Evaluation vs observability"
+   ],
+   [
+    "s15-75",
+    "What should an LLM trace contain?"
+   ],
+   [
+    "s15-76",
+    "Evaluate the complete architecture"
+   ],
+   [
+    "s15-77",
+    "Tabular answer evaluation"
+   ],
+   [
+    "s15-78",
+    "Narrative answer evaluation"
+   ],
+   [
+    "s15-79",
+    "Evaluating chunking strategies"
+   ],
+   [
+    "s15-80",
+    "Evaluating interactive vs batch processing"
+   ],
+   [
+    "s15-81",
+    "Evaluation dashboard"
+   ],
+   [
+    "s15-82",
+    "Interview questions and answers"
+   ],
+   [
+    "s15-83",
+    "Scenario-based interview questions"
+   ],
+   [
+    "s15-84",
+    "Connecting this chapter to your experience"
+   ],
+   [
+    "s15-85",
+    "Revision cheat sheet"
+   ],
+   [
+    "s15-86",
+    "Interview preparation priorities"
+   ]
+  ],
+  "sec_text": {
+   "s15-1": "An LLM hallucination occurs when a language model generates information that is incorrect, fabricated or unsupported by the available evidence, while presenting it as factual.",
+   "s15-2": "LLMs are trained primarily to generate likely sequences of tokens. Their generation objective does not inherently guarantee factual correctness.",
+   "s15-3": "Two commonly discussed categories are intrinsic and extrinsic hallucinations.",
+   "s15-5": "Groundedness measures whether an AI-generated response is supported by the supplied evidence or trusted data sources.",
+   "s15-6": "Faithfulness measures whether the claims in an answer remain consistent with the information used to generate it.",
+   "s15-7": "An answer can be grounded but factually incorrect if its source is incorrect.",
+   "s15-8": "A production LLM application should be evaluated across multiple dimensions rather than relying on a single accuracy score.",
+   "s15-9": "LLM evaluation is the systematic process of measuring the quality, reliability, performance and safety of language models and LLM-powered applications.",
+   "s15-10": "Suppose your application uses Claude for document extraction.",
+   "s15-11": "Traditional testing is still necessary for an LLM application. Evaluation supplements it rather than replacing it.",
+   "s15-12": "Exact Match checks whether the generated answer matches the expected answer exactly, optionally after normalization.",
+   "s15-13": "These are fundamental evaluation metrics used in machine learning, information retrieval and structured information extraction.",
+   "s15-14": "A confusion matrix summarizes classification outcomes.",
+   "s15-15": "BLEU stands for **Bilingual Evaluation Understudy**.",
+   "s15-16": "ROUGE stands for **Recall-Oriented Understudy for Gisting Evaluation**.",
+   "s15-17": "BERTScore evaluates generated text by comparing contextual token embeddings instead of relying exclusively on exact word overlap.",
+   "s15-18": "Another approach is to compare sentence embeddings using cosine similarity.",
+   "s15-19": "LLM-as-a-Judge uses a language model to evaluate the output generated by another language model or AI application.",
+   "s15-20": "A rubric defines how an evaluator should assess an output.",
+   "s15-21": "Evaluate a single answer independently.",
+   "s15-22": "Reference-free does not mean evidence-free. An evaluator can use the retrieved source context without having a manually written expected answer.",
+   "s15-23": "LLM judges are not perfect.",
+   "s15-24": "This enables the evaluation pipeline to store scores, generate analytics dashboards and identify specific recurring failure patterns.",
+   "s15-26": "Suppose a query has five known relevant document chunks.",
+   "s15-27": "MRR measures how highly the first relevant result is ranked.",
+   "s15-28": "NDCG stands for **Normalized Discounted Cumulative Gain**.",
+   "s15-29": "Once documents are retrieved, evaluate the generated answer separately.",
+   "s15-30": "Question:",
+   "s15-31": "Improve prompt instructions, source formatting, context prioritization, model selection, output schemas, citation requirements and abstention behavior.",
+   "s15-32": "RAGAS is an evaluation framework for RAG and other LLM applications.",
+   "s15-33": "The second sample should reveal a grounding and retrieval problem even though the answer matches the reference.",
+   "s15-34": "DeepEval is an LLM evaluation and testing framework that helps developers create evaluation cases, calculate quality metrics and integrate AI application evaluations into development workflows.",
+   "s15-35": "For your interview, prioritize understanding the evaluation methodology instead of memorizing every framework.",
+   "s15-36": "A golden dataset is a curated collection of test inputs, verified expected outputs, source evidence and evaluation criteria.",
+   "s15-37": "There is no universal number.",
+   "s15-38": "An LLM can help generate test questions from documents.",
+   "s15-39": "For a document interaction application, consider testing the following categories.",
+   "s15-40": "Offline evaluation happens before or independently of live user traffic.",
+   "s15-41": "Online evaluation evaluates application behavior during actual production usage.",
+   "s15-42": "A/B testing compares two application variants using controlled traffic allocation.",
+   "s15-43": "Shadow evaluation runs a candidate implementation alongside the existing production system without exposing the candidate's output to users.",
+   "s15-44": "Regression testing verifies that changes do not unintentionally reduce existing functionality or quality.",
+   "s15-45": "Prompt injection occurs when untrusted content attempts to manipulate an LLM into following instructions that conflict with the intended application behavior.",
+   "s15-46": "The malicious instruction is supplied directly through the user interface.",
+   "s15-47": "The categories overlap in some circumstances.",
+   "s15-48": "No prompt-only technique can guarantee complete prevention.",
+   "s15-49": "Guardrails are mechanisms designed to constrain an AI application's behavior and reduce security, safety, reliability and compliance risks.",
+   "s15-50": "Input guardrails inspect incoming requests before allowing the workflow to proceed.",
+   "s15-51": "Output guardrails inspect generated content before delivering it to users.",
+   "s15-52": "Tool guardrails validate requests before an agent interacts with external systems.",
+   "s15-53": "A reliable system combines both.",
+   "s15-54": "Suppose a legitimate user requests a financial report, but the guardrail incorrectly blocks the request.",
+   "s15-55": "PII stands for **Personally Identifiable Information**.",
+   "s15-56": "These approaches solve different privacy and security problems.",
+   "s15-57": "Usage:",
+   "s15-58": "NER identifies entities such as people, organizations, locations, dates and other supported entity types within text.",
+   "s15-59": "Amazon Bedrock Guardrails provides configurable mechanisms for assessing and filtering inputs and outputs in generative AI applications.",
+   "s15-60": "Suppose your Bedrock Knowledge Base retrieves:",
+   "s15-61": "Automated Reasoning checks use formal logical representations of configured policies to assess whether generated content is consistent with those policies.",
+   "s15-62": "Bedrock provides an `ApplyGuardrail` API that allows applications to apply configured guardrails independently of a model invocation.",
+   "s15-63": "This is an important production interview question for applications using SSE or WebSockets.",
+   "s15-64": "AI red teaming is the systematic testing of an AI application to discover safety, security and reliability weaknesses.",
+   "s15-65": "Attack Success Rate measures the percentage of defined adversarial tests that successfully produce the prohibited outcome.",
+   "s15-68": "Expected output:",
+   "s15-69": "Expected results:",
+   "s15-70": "This evaluation would fail because the measured accuracy is 66.67%, below the illustrative 90% threshold.",
+   "s15-71": "A chatbot can be evaluated primarily through its response.",
+   "s15-72": "Trajectory evaluation examines the sequence of actions taken by the agent.",
+   "s15-73": "LLM observability provides visibility into application requests, model invocations, retrieval results, tool execution, errors and performance.",
+   "s15-74": "Both are required for mature AI applications.",
+   "s15-75": "Log sensitive content only when authorized and necessary. Apply appropriate redaction, access control and retention policies.",
+   "s15-77": "A tabular document comparison system can be evaluated at the individual cell level.",
+   "s15-78": "Narrative document analysis needs different evaluation techniques.",
+   "s15-79": "Suppose you compare three retrieval configurations.",
+   "s15-80": "An application may support both interactive and batch LLM processing.",
+   "s15-81": "A useful dashboard could contain:"
+  }
+ },
+ "16": {
+  "sections": 90,
+  "sizes": [
+   44053,
+   44285,
+   44744
+  ],
+  "next_planned": [
+   "local inference",
+   "model architectures",
+   "model weights",
+   "GGUF",
+   "Safetensors",
+   "GGML",
+   "llama.cpp",
+   "Ollama",
+   "Hugging Face",
+   "FP32",
+   "FP16",
+   "BF16",
+   "INT8",
+   "INT4",
+   "GPTQ",
+   "AWQ",
+   "GGUF quantization formats",
+   "Q4_K_M vs Q5_K_M vs Q8_0",
+   "CPU vs GPU inference",
+   "CUDA",
+   "Metal",
+   "Vulkan",
+   "GPU offloading",
+   "RAM and VRAM estimation",
+   "model compatibility",
+   "local embeddings",
+   "offline RAG",
+   "model downloading",
+   "streaming",
+   "local inference servers",
+   "desktop application architecture and how to explain OfflineLM from end to end during your interview"
+  ],
+  "revision": [
+   [
+    "Latency",
+    "Time required to complete a request"
+   ],
+   [
+    "Throughput",
+    "Work completed per unit time"
+   ],
+   [
+    "TTFT",
+    "Time to First Token"
+   ],
+   [
+    "TPOT",
+    "Time Per Output Token"
+   ],
+   [
+    "TPS",
+    "Tokens Per Second"
+   ],
+   [
+    "P50",
+    "Median latency"
+   ],
+   [
+    "P95",
+    "95th-percentile latency"
+   ],
+   [
+    "P99",
+    "99th-percentile latency"
+   ],
+   [
+    "Prefill",
+    "Process input context"
+   ],
+   [
+    "Decode",
+    "Generate output tokens"
+   ],
+   [
+    "RPM",
+    "Requests Per Minute"
+   ],
+   [
+    "TPM",
+    "Tokens Per Minute"
+   ],
+   [
+    "Concurrency",
+    "Simultaneously active requests"
+   ],
+   [
+    "Semaphore",
+    "Restricts concurrent execution"
+   ],
+   [
+    "Token bucket",
+    "Rate-limiting mechanism"
+   ],
+   [
+    "Backpressure",
+    "Control excessive incoming workloads"
+   ],
+   [
+    "Batch inference",
+    "Asynchronous collection of inference requests"
+   ],
+   [
+    "Response caching",
+    "Reuse previously generated answers"
+   ],
+   [
+    "Semantic caching",
+    "Reuse answers based on semantic relevance"
+   ],
+   [
+    "Prompt caching",
+    "Reuse repeated input-prefix computation"
+   ],
+   [
+    "KV cache",
+    "Stored attention keys and values"
+   ],
+   [
+    "PagedAttention",
+    "Block-based KV cache management"
+   ],
+   [
+    "FlashAttention",
+    "Efficient attention computation"
+   ],
+   [
+    "Continuous batching",
+    "Dynamic inference request batching"
+   ],
+   [
+    "Chunked prefill",
+    "Schedule large input processing in portions"
+   ],
+   [
+    "Speculative decoding",
+    "Propose and verify multiple candidate tokens"
+   ],
+   [
+    "Quantization",
+    "Reduce numerical precision"
+   ],
+   [
+    "GQA",
+    "Grouped-Query Attention"
+   ],
+   [
+    "MQA",
+    "Multi-Query Attention"
+   ],
+   [
+    "Model routing",
+    "Select model according to task"
+   ],
+   [
+    "Model cascade",
+    "Escalate to stronger model when necessary"
+   ],
+   [
+    "Tensor parallelism",
+    "Split computation within model layers"
+   ],
+   [
+    "Pipeline parallelism",
+    "Split groups of model layers"
+   ],
+   [
+    "Data parallelism",
+    "Distribute independent workloads"
+   ],
+   [
+    "Autoscaling",
+    "Dynamically adjust serving capacity"
+   ],
+   [
+    "Cold start",
+    "Initialization delay before service readiness"
+   ],
+   [
+    "Cache hit rate",
+    "Percentage of lookups served from cache"
+   ],
+   [
+    "Cost per successful task",
+    "Cost normalized by correct task completion"
+   ]
+  ],
+  "sections_list": [
+   [
+    "s16-1",
+    "What is LLM performance optimization?"
+   ],
+   [
+    "s16-2",
+    "Latency vs throughput"
+   ],
+   [
+    "s16-3",
+    "Time to First Token (TTFT)"
+   ],
+   [
+    "s16-4",
+    "Time Per Output Token (TPOT)"
+   ],
+   [
+    "s16-5",
+    "Tokens per second (TPS)"
+   ],
+   [
+    "s16-6",
+    "End-to-end latency"
+   ],
+   [
+    "s16-7",
+    "P50, P95 and P99 latency"
+   ],
+   [
+    "s16-8",
+    "Prefill and decode phases"
+   ],
+   [
+    "s16-9",
+    "Compute-bound vs memory-bound workloads"
+   ],
+   [
+    "s16-10",
+    "How is LLM API pricing calculated?"
+   ],
+   [
+    "s16-11",
+    "Python implementation for calculating API costs"
+   ],
+   [
+    "s16-12",
+    "Monthly LLM cost estimation"
+   ],
+   [
+    "s16-13",
+    "Cost per request vs cost per successful task"
+   ],
+   [
+    "s16-14",
+    "What are rate limits?"
+   ],
+   [
+    "s16-15",
+    "How RPM and TPM work together"
+   ],
+   [
+    "s16-16",
+    "Separate input and output token quotas"
+   ],
+   [
+    "s16-17",
+    "Rate limiting vs concurrency limiting"
+   ],
+   [
+    "s16-18",
+    "Little's Law"
+   ],
+   [
+    "s16-19",
+    "Synchronous LLM processing"
+   ],
+   [
+    "s16-20",
+    "Asynchronous LLM processing"
+   ],
+   [
+    "s16-21",
+    "Using asyncio.Semaphore"
+   ],
+   [
+    "s16-22",
+    "Token bucket rate limiting"
+   ],
+   [
+    "s16-23",
+    "Handling HTTP 429 errors"
+   ],
+   [
+    "s16-24",
+    "Real-time inference"
+   ],
+   [
+    "s16-25",
+    "Batch inference"
+   ],
+   [
+    "s16-26",
+    "Batch inference vs parallel requests"
+   ],
+   [
+    "s16-27",
+    "Batch cost savings example"
+   ],
+   [
+    "s16-28",
+    "Applying batch inference to an interactive document-analysis architecture"
+   ],
+   [
+    "s16-29",
+    "Types of caching in LLM applications"
+   ],
+   [
+    "s16-30",
+    "Exact response caching"
+   ],
+   [
+    "s16-31",
+    "Cache invalidation"
+   ],
+   [
+    "s16-32",
+    "What is semantic caching?"
+   ],
+   [
+    "s16-33",
+    "Cache hit rate"
+   ],
+   [
+    "s16-34",
+    "What is prompt caching?"
+   ],
+   [
+    "s16-35",
+    "Prompt caching vs response caching"
+   ],
+   [
+    "s16-36",
+    "How to structure prompts for caching"
+   ],
+   [
+    "s16-37",
+    "Claude prompt caching implementation"
+   ],
+   [
+    "s16-38",
+    "Prompt caching cost calculation"
+   ],
+   [
+    "s16-39",
+    "Can prompt caching and batch processing work together?"
+   ],
+   [
+    "s16-40",
+    "Reduce unnecessary input tokens"
+   ],
+   [
+    "s16-41",
+    "RAG retrieval optimization"
+   ],
+   [
+    "s16-42",
+    "Dynamic Top-K retrieval"
+   ],
+   [
+    "s16-43",
+    "Reduce unnecessary output tokens"
+   ],
+   [
+    "s16-44",
+    "What is model routing?"
+   ],
+   [
+    "s16-45",
+    "Cost-saving example"
+   ],
+   [
+    "s16-46",
+    "Cascading models"
+   ],
+   [
+    "s16-47",
+    "Does streaming make an LLM faster?"
+   ],
+   [
+    "s16-48",
+    "Streaming architectures"
+   ],
+   [
+    "s16-49",
+    "Streaming optimization strategies"
+   ],
+   [
+    "s16-50",
+    "Cancellation"
+   ],
+   [
+    "s16-51",
+    "What is KV cache?"
+   ],
+   [
+    "s16-52",
+    "KV cache memory calculation"
+   ],
+   [
+    "s16-53",
+    "Multi-Head Attention vs MQA vs GQA"
+   ],
+   [
+    "s16-54",
+    "KV cache quantization"
+   ],
+   [
+    "s16-55",
+    "What is PagedAttention?"
+   ],
+   [
+    "s16-56",
+    "What is GPU batching?"
+   ],
+   [
+    "s16-57",
+    "Static batching"
+   ],
+   [
+    "s16-58",
+    "Continuous batching"
+   ],
+   [
+    "s16-59",
+    "Chunked prefill"
+   ],
+   [
+    "s16-60",
+    "What is speculative decoding?"
+   ],
+   [
+    "s16-61",
+    "Speculative decoding acceptance rate"
+   ],
+   [
+    "s16-62",
+    "What is FlashAttention?"
+   ],
+   [
+    "s16-63",
+    "FlashAttention vs PagedAttention vs KV cache"
+   ],
+   [
+    "s16-64",
+    "Popular LLM inference engines"
+   ],
+   [
+    "s16-65",
+    "What is vLLM?"
+   ],
+   [
+    "s16-66",
+    "Tensor parallelism"
+   ],
+   [
+    "s16-67",
+    "Pipeline parallelism"
+   ],
+   [
+    "s16-68",
+    "Data parallelism"
+   ],
+   [
+    "s16-69",
+    "Vertical vs horizontal scaling"
+   ],
+   [
+    "s16-70",
+    "Load balancing"
+   ],
+   [
+    "s16-71",
+    "Autoscaling"
+   ],
+   [
+    "s16-72",
+    "Cold starts"
+   ],
+   [
+    "s16-73",
+    "Processing one million documents"
+   ],
+   [
+    "s16-74",
+    "Estimate processing duration"
+   ],
+   [
+    "s16-75",
+    "Why deduplication should happen before LLM processing"
+   ],
+   [
+    "s16-76",
+    "Recommended high-volume processing architecture"
+   ],
+   [
+    "s16-77",
+    "What should you monitor?"
+   ],
+   [
+    "s16-78",
+    "Suggested LLM usage database model"
+   ],
+   [
+    "s16-79",
+    "Track usage by application module"
+   ],
+   [
+    "s16-80",
+    "PostgreSQL usage aggregation"
+   ],
+   [
+    "s16-81",
+    "Cost dashboard features"
+   ],
+   [
+    "s16-82",
+    "Benchmark asynchronous LLM requests"
+   ],
+   [
+    "s16-83",
+    "Local inference optimization checklist"
+   ],
+   [
+    "s16-84",
+    "Model memory estimation"
+   ],
+   [
+    "s16-85",
+    "Features you can demonstrate during the OfflineLM interview"
+   ],
+   [
+    "s16-86",
+    "Interview questions and answers"
+   ],
+   [
+    "s16-87",
+    "Scenario-based interview questions"
+   ],
+   [
+    "s16-88",
+    "Connecting this chapter to your experience"
+   ],
+   [
+    "s16-89",
+    "Revision cheat sheet"
+   ],
+   [
+    "s16-90",
+    "Interview preparation priorities"
+   ]
+  ],
+  "sec_text": {
+   "s16-1": "LLM performance optimization is the process of improving the speed, cost, scalability, resource utilization and reliability of an LLM-powered application while maintaining acceptable output quality.",
+   "s16-2": "These are two fundamental performance concepts.",
+   "s16-3": "TTFT measures the time between submitting an LLM request and receiving its first generated token.",
+   "s16-4": "TPOT measures the average time required to generate subsequent output tokens after the first token.",
+   "s16-5": "TPS measures the token generation or processing rate.",
+   "s16-6": "For a simple streaming generation request:",
+   "s16-7": "Average latency does not tell the complete story.",
+   "s16-8": "An autoregressive LLM typically has two major inference phases.",
+   "s16-9": "Performance is primarily limited by the number of mathematical operations the hardware can perform.",
+   "s16-10": "Most commercial LLM APIs charge according to token consumption, with input and output tokens frequently priced differently.",
+   "s16-11": "Expected output:",
+   "s16-12": "Suppose a SaaS application receives 100,000 requests per month.",
+   "s16-13": "Cost per request does not always reflect the actual economics of an AI application.",
+   "s16-14": "Rate limits restrict the amount of work an application can submit to an API within a defined period.",
+   "s16-15": "Assume a model has the following hypothetical limits:",
+   "s16-16": "Suppose a provider uses separate quotas.",
+   "s16-17": "These are different concepts.",
+   "s16-18": "Little's Law relates average concurrency, throughput and time spent in a stable system.",
+   "s16-19": "Suppose you have ten documents, and each LLM request takes five seconds.",
+   "s16-20": "If all ten independent requests can execute simultaneously, ideal completion time approaches five seconds plus coordination overhead.",
+   "s16-21": "A semaphore limits the number of concurrently executing operations.",
+   "s16-22": "A token bucket allows controlled traffic while accommodating limited bursts.",
+   "s16-23": "HTTP 429 commonly indicates that a request has exceeded a rate limit.",
+   "s16-24": "Real-time inference is appropriate when the user expects an immediate response.",
+   "s16-25": "Batch inference submits multiple independent requests for asynchronous processing.",
+   "s16-26": "Batch inference, application-level parallelism and GPU-level inference batching are three different concepts.",
+   "s16-27": "Suppose 100,000 documents require analysis.",
+   "s16-28": "An architecture can use several useful concepts for separating interactive and non-interactive processing.",
+   "s16-29": "These techniques operate at different layers of an AI application.",
+   "s16-30": "Suppose three users ask the same general question:",
+   "s16-31": "Suppose a user asks:",
+   "s16-32": "Semantic caching retrieves previous answers based on similarity in meaning rather than an exact question match.",
+   "s16-33": "Cache hit rate measures the percentage of eligible requests successfully served from cache.",
+   "s16-34": "Prompt caching allows supported inference systems to reuse computation associated with previously processed input prefixes.",
+   "s16-36": "Place relatively static content before dynamic content where compatible with the provider's caching mechanism.",
+   "s16-37": "The following illustrates explicit cache control for a repeated document.",
+   "s16-38": "Consider the following illustrative pricing:",
+   "s16-39": "Yes, where supported.",
+   "s16-40": "Suppose your application sends the following context for every request.",
+   "s16-41": "Suppose a knowledge base contains 10 million document chunks.",
+   "s16-42": "Instead of using a fixed number of retrieved chunks for every question:",
+   "s16-43": "Longer outputs generally increase generation time and cost.",
+   "s16-44": "Model routing selects an appropriate LLM according to the complexity, cost, latency and quality requirements of a task.",
+   "s16-45": "Suppose 100,000 tasks are processed monthly.",
+   "s16-46": "A model cascade initially uses an economical model and escalates difficult cases to a stronger model.",
+   "s16-47": "Not necessarily.",
+   "s16-48": "SSE allows a server to continuously send events to a client over an HTTP connection.",
+   "s16-49": "Suppose a model produces 5,000 output tokens.",
+   "s16-50": "Cancellation is essential for cost and resource management.",
+   "s16-51": "KV cache stands for **Key-Value Cache**.",
+   "s16-52": "For a conventional transformer using a full KV cache:",
+   "s16-53": "Assume a model has 32 query heads.",
+   "s16-54": "KV cache quantization stores cached attention representations using reduced numerical precision.",
+   "s16-55": "PagedAttention is a technique for efficiently managing KV cache memory using blocks rather than requiring each request to reserve a large contiguous memory region.",
+   "s16-56": "GPU batching allows an inference engine to process multiple requests together, improving hardware utilization.",
+   "s16-57": "Static batching groups a fixed set of requests together.",
+   "s16-58": "Continuous batching allows the inference scheduler to admit new requests and remove completed requests during generation.",
+   "s16-59": "A large prompt can monopolize GPU computation during prefill and delay existing requests that are decoding.",
+   "s16-60": "Speculative decoding accelerates autoregressive generation by proposing several candidate tokens and verifying them using the target model.",
+   "s16-61": "Suppose a draft model proposes 100 candidate tokens across multiple verification steps.",
+   "s16-62": "FlashAttention is an IO-aware attention computation approach designed to reduce costly data movement between different levels of GPU memory.",
+   "s16-63": "This comparison is worth memorizing because these terms are frequently confused.",
+   "s16-64": "These tools serve different hardware environments and deployment objectives.",
+   "s16-65": "vLLM is an inference and serving system designed to efficiently execute supported language models.",
+   "s16-66": "Tensor parallelism divides individual model-layer computations across multiple GPUs.",
+   "s16-67": "Pipeline parallelism assigns different groups of model layers to different GPUs.",
+   "s16-68": "For inference serving, data parallelism commonly involves deploying multiple model replicas that process independent requests.",
+   "s16-69": "Increase the resources of a single server.",
+   "s16-70": "A load balancer distributes incoming requests across available application or inference servers.",
+   "s16-71": "Autoscaling dynamically changes the number of workers or replicas according to workload.",
+   "s16-72": "A cold start occurs when a newly started service must initialize before it can process requests.",
+   "s16-73": "Suppose you need to analyze 1 million judicial documents.",
+   "s16-74": "Assume your system can sustainably process 1,000 documents per minute.",
+   "s16-75": "Suppose your dataset contains one million documents, including 200,000 duplicates.",
+   "s16-77": "For a production LLM application, separate metrics into four categories.",
+   "s16-78": "In production, include organization and user relationships, provider, pricing version, request identifiers, retries and relevant usage metadata.",
+   "s16-79": "This is particularly relevant to multi-module document applications, for example those with Ask, Interact and Draft modules.",
+   "s16-80": "For reporting systems processing large amounts of usage data, consider incremental aggregations or appropriate analytical storage.",
+   "s16-81": "This is an excellent practical example combining LLM engineering, data analytics, dashboards and MIS reporting.",
+   "s16-82": "A simple benchmark can measure the impact of different concurrency settings.",
+   "s16-84": "A simplified estimate of model weight storage is:",
+   "s16-85": "A performance dashboard inside OfflineLM would make the project much stronger than a basic local chat interface because you can demonstrate measurable engineering characteristics."
+  }
+ },
+ "17": {
+  "sections": 95,
+  "sizes": [
+   44005,
+   44939,
+   44411
+  ],
+  "next_planned": [
+   "How Python executes code internally",
+   "CPython, PyPy and the Python interpreter",
+   "Bytecode and Python Virtual Machine",
+   "Dynamically typed vs statically typed languages",
+   "Mutable and immutable objects",
+   "Python memory management",
+   "Stack and heap memory",
+   "Reference counting and garbage collection",
+   "Object identity, `is` vs `==`",
+   "Shallow copy vs deep copy",
+   "Lists, tuples, sets and dictionaries",
+   "Internal implementation of Python dictionaries",
+   "Hashing and hash collisions",
+   "Time and space complexity",
+   "List comprehensions",
+   "Functions, closures and scope",
+   "LEGB rule",
+   "`*args` and `**kwargs`",
+   "Lambda, map, filter and reduce",
+   "Argument passing and object references",
+   "Mutable default argument problems",
+   "Python string interning",
+   "Global Interpreter Lock (GIL)",
+   "Tricky Python output-based interview questions",
+   "Practical Python coding exercises"
+  ],
+  "revision": [
+   [
+    "Local LLM",
+    "Model executing on user-controlled hardware"
+   ],
+   [
+    "Open-weight model",
+    "Model with downloadable trained parameters"
+   ],
+   [
+    "Model weights",
+    "Learned numerical parameters"
+   ],
+   [
+    "Base model",
+    "Model primarily trained for text continuation"
+   ],
+   [
+    "Instruct model",
+    "Model adapted to follow instructions"
+   ],
+   [
+    "Dense model",
+    "Most parameters participate in token computation"
+   ],
+   [
+    "MoE",
+    "Mixture of Experts"
+   ],
+   [
+    "FP32",
+    "32-bit floating-point representation"
+   ],
+   [
+    "FP16",
+    "16-bit floating-point representation"
+   ],
+   [
+    "BF16",
+    "16-bit format with wider exponent range than FP16"
+   ],
+   [
+    "INT8",
+    "8-bit integer representation"
+   ],
+   [
+    "INT4",
+    "4-bit integer representation"
+   ],
+   [
+    "Quantization",
+    "Reduced-precision representation"
+   ],
+   [
+    "PTQ",
+    "Post-Training Quantization"
+   ],
+   [
+    "QAT",
+    "Quantization-Aware Training"
+   ],
+   [
+    "GPTQ",
+    "Reconstruction-oriented weight quantization"
+   ],
+   [
+    "AWQ",
+    "Activation-Aware Weight Quantization"
+   ],
+   [
+    "NF4",
+    "Four-bit NormalFloat representation"
+   ],
+   [
+    "GGUF",
+    "Model file format"
+   ],
+   [
+    "GGML",
+    "Tensor computation library"
+   ],
+   [
+    "Safetensors",
+    "Tensor serialization format"
+   ],
+   [
+    "Q4_K_M",
+    "Mixed 4-bit-class GGUF quantization configuration"
+   ],
+   [
+    "llama.cpp",
+    "Local model inference runtime"
+   ],
+   [
+    "Ollama",
+    "Model management and inference system"
+   ],
+   [
+    "RAM",
+    "System working memory"
+   ],
+   [
+    "VRAM",
+    "GPU working memory"
+   ],
+   [
+    "CUDA",
+    "NVIDIA parallel computing platform"
+   ],
+   [
+    "Metal",
+    "Apple graphics and compute technology"
+   ],
+   [
+    "GPU offloading",
+    "Move selected computation to GPU"
+   ],
+   [
+    "Unified memory",
+    "Shared physical processor memory"
+   ],
+   [
+    "KV cache",
+    "Stored attention keys and values"
+   ],
+   [
+    "mmap",
+    "File-backed virtual memory mapping"
+   ],
+   [
+    "Swap",
+    "Disk-backed memory management mechanism"
+   ],
+   [
+    "OOM",
+    "Out of Memory"
+   ],
+   [
+    "Chat template",
+    "Model-specific conversational serialization"
+   ],
+   [
+    "Prefill",
+    "Process initial prompt"
+   ],
+   [
+    "Decode",
+    "Generate output tokens"
+   ],
+   [
+    "Local RAG",
+    "Retrieval and generation using local resources"
+   ],
+   [
+    "FAISS",
+    "Vector similarity search library"
+   ],
+   [
+    "Sidecar",
+    "Separate executable accompanying an application"
+   ],
+   [
+    "IPC",
+    "Inter-Process Communication"
+   ],
+   [
+    "SHA-256",
+    "Cryptographic hash algorithm"
+   ],
+   [
+    "Perplexity",
+    "Token prediction evaluation metric"
+   ]
+  ],
+  "sections_list": [
+   [
+    "s17-1",
+    "What is a local LLM?"
+   ],
+   [
+    "s17-2",
+    "Local LLM vs cloud LLM"
+   ],
+   [
+    "s17-3",
+    "What is an open-weight model?"
+   ],
+   [
+    "s17-4",
+    "Why are local LLMs important?"
+   ],
+   [
+    "s17-5",
+    "What exactly do you download when downloading an LLM?"
+   ],
+   [
+    "s17-6",
+    "What are model weights?"
+   ],
+   [
+    "s17-7",
+    "Base models vs instruction-tuned models"
+   ],
+   [
+    "s17-8",
+    "Dense models vs Mixture of Experts (MoE)"
+   ],
+   [
+    "s17-9",
+    "Why do LLMs require so much memory?"
+   ],
+   [
+    "s17-10",
+    "What is FP32?"
+   ],
+   [
+    "s17-11",
+    "FP16 vs BF16"
+   ],
+   [
+    "s17-12",
+    "What is quantization?"
+   ],
+   [
+    "s17-13",
+    "How does quantization work mathematically?"
+   ],
+   [
+    "s17-14",
+    "Implement basic INT8 quantization using NumPy"
+   ],
+   [
+    "s17-15",
+    "Symmetric vs asymmetric quantization"
+   ],
+   [
+    "s17-16",
+    "Quantization granularity"
+   ],
+   [
+    "s17-17",
+    "Post-Training Quantization (PTQ)"
+   ],
+   [
+    "s17-18",
+    "Quantization-Aware Training (QAT)"
+   ],
+   [
+    "s17-19",
+    "What is GPTQ?"
+   ],
+   [
+    "s17-20",
+    "What is AWQ?"
+   ],
+   [
+    "s17-21",
+    "What are bitsandbytes and NF4?"
+   ],
+   [
+    "s17-22",
+    "Weight vs activation vs KV cache quantization"
+   ],
+   [
+    "s17-23",
+    "What is Safetensors?"
+   ],
+   [
+    "s17-24",
+    "What is GGUF?"
+   ],
+   [
+    "s17-25",
+    "GGML vs GGUF"
+   ],
+   [
+    "s17-26",
+    "GGUF vs Safetensors vs GPTQ vs AWQ"
+   ],
+   [
+    "s17-27",
+    "What does Q4_K_M mean?"
+   ],
+   [
+    "s17-28",
+    "Which quantization should you choose?"
+   ],
+   [
+    "s17-29",
+    "Approximate model storage by parameter count"
+   ],
+   [
+    "s17-30",
+    "What is an inference engine?"
+   ],
+   [
+    "s17-31",
+    "What is llama.cpp?"
+   ],
+   [
+    "s17-32",
+    "What is Ollama?"
+   ],
+   [
+    "s17-33",
+    "llama.cpp vs Ollama vs GPT4All"
+   ],
+   [
+    "s17-34",
+    "What is Hugging Face?"
+   ],
+   [
+    "s17-35",
+    "CPU vs GPU"
+   ],
+   [
+    "s17-36",
+    "RAM vs VRAM vs storage"
+   ],
+   [
+    "s17-37",
+    "What is unified memory?"
+   ],
+   [
+    "s17-38",
+    "What is CUDA?"
+   ],
+   [
+    "s17-39",
+    "What is GPU offloading?"
+   ],
+   [
+    "s17-40",
+    "What is memory bandwidth?"
+   ],
+   [
+    "s17-41",
+    "What consumes memory during inference?"
+   ],
+   [
+    "s17-42",
+    "KV cache memory"
+   ],
+   [
+    "s17-43",
+    "Maximum model context vs configured context"
+   ],
+   [
+    "s17-44",
+    "What is memory mapping (`mmap`)?"
+   ],
+   [
+    "s17-45",
+    "What is swapping?"
+   ],
+   [
+    "s17-46",
+    "What is OOM?"
+   ],
+   [
+    "s17-47",
+    "Estimate model compatibility"
+   ],
+   [
+    "s17-48",
+    "Detect GPU memory"
+   ],
+   [
+    "s17-49",
+    "Implement a model memory estimator"
+   ],
+   [
+    "s17-50",
+    "Recommended model sizes by available hardware"
+   ],
+   [
+    "s17-51",
+    "Run a GGUF model using llama.cpp"
+   ],
+   [
+    "s17-52",
+    "Convert a Hugging Face model to GGUF"
+   ],
+   [
+    "s17-53",
+    "Run a local model using Python"
+   ],
+   [
+    "s17-54",
+    "Streaming local inference"
+   ],
+   [
+    "s17-55",
+    "Important inference configuration parameters"
+   ],
+   [
+    "s17-56",
+    "Complete inference lifecycle"
+   ],
+   [
+    "s17-57",
+    "What is a chat template?"
+   ],
+   [
+    "s17-58",
+    "How does token sampling work?"
+   ],
+   [
+    "s17-59",
+    "When does generation stop?"
+   ],
+   [
+    "s17-60",
+    "Why use a local inference server?"
+   ],
+   [
+    "s17-61",
+    "Start llama.cpp as a local server"
+   ],
+   [
+    "s17-62",
+    "What is localhost?"
+   ],
+   [
+    "s17-63",
+    "Model manager architecture"
+   ],
+   [
+    "s17-64",
+    "Downloading a model from Hugging Face"
+   ],
+   [
+    "s17-65",
+    "Model download progress and reliability"
+   ],
+   [
+    "s17-66",
+    "Verify model integrity using SHA-256"
+   ],
+   [
+    "s17-67",
+    "Model metadata storage"
+   ],
+   [
+    "s17-68",
+    "Why is model unloading important?"
+   ],
+   [
+    "s17-69",
+    "Model runtime state machine"
+   ],
+   [
+    "s17-70",
+    "Implement a basic Python model manager"
+   ],
+   [
+    "s17-71",
+    "Does a local model automatically remember conversations?"
+   ],
+   [
+    "s17-72",
+    "Types of local memory"
+   ],
+   [
+    "s17-73",
+    "Context budgeting"
+   ],
+   [
+    "s17-74",
+    "Can RAG work without internet access?"
+   ],
+   [
+    "s17-75",
+    "Local RAG technology stack"
+   ],
+   [
+    "s17-76",
+    "Local embedding models vs generation models"
+   ],
+   [
+    "s17-77",
+    "Generate embeddings completely offline"
+   ],
+   [
+    "s17-78",
+    "Create a local FAISS index"
+   ],
+   [
+    "s17-79",
+    "Generate grounded local answers"
+   ],
+   [
+    "s17-80",
+    "Can local LLMs use tools?"
+   ],
+   [
+    "s17-81",
+    "Electron vs Tauri vs Expo"
+   ],
+   [
+    "s17-82",
+    "What is a sidecar process?"
+   ],
+   [
+    "s17-83",
+    "What is IPC?"
+   ],
+   [
+    "s17-84",
+    "Recommended OfflineLM architecture"
+   ],
+   [
+    "s17-85",
+    "Suggested project folder structure"
+   ],
+   [
+    "s17-86",
+    "Suggested SQLite tables"
+   ],
+   [
+    "s17-87",
+    "What should you measure?"
+   ],
+   [
+    "s17-88",
+    "Quantization benchmark"
+   ],
+   [
+    "s17-89",
+    "Use llama-bench"
+   ],
+   [
+    "s17-90",
+    "Does local inference guarantee privacy?"
+   ],
+   [
+    "s17-91",
+    "Interview questions and answers"
+   ],
+   [
+    "s17-92",
+    "Scenario-based interview questions"
+   ],
+   [
+    "s17-93",
+    "Connecting this chapter to your experience"
+   ],
+   [
+    "s17-94",
+    "Revision cheat sheet"
+   ],
+   [
+    "s17-95",
+    "Interview preparation priorities"
+   ]
+  ],
+  "sec_text": {
+   "s17-1": "A local LLM is a large language model that executes on hardware controlled by the user or organization rather than relying on an external model inference API.",
+   "s17-2": "Not completely.",
+   "s17-3": "An open-weight model makes its trained model parameters available for downloading and running under an applicable license.",
+   "s17-4": "Local LLMs are particularly useful for applications involving confidential information, restricted internet connectivity, predictable workloads and hardware-controlled execution.",
+   "s17-5": "When you download an LLM, you are not downloading a complete AI application.",
+   "s17-6": "Model weights are learned numerical parameters that determine how information flows through a neural network.",
+   "s17-7": "A base model is primarily trained to predict text continuations.",
+   "s17-8": "Most model parameters participate in the forward computation for each token.",
+   "s17-9": "An LLM contains billions of numerical parameters. Each parameter requires storage.",
+   "s17-10": "FP32 stands for **32-bit floating-point precision**.",
+   "s17-11": "Both formats require two bytes per value, but their internal representations differ.",
+   "s17-12": "Quantization is the process of representing numerical values using fewer bits.",
+   "s17-13": "A simplified affine quantization formula is:",
+   "s17-14": "This demonstrates symmetric per-tensor quantization.",
+   "s17-15": "Uses a representation centered around zero.",
+   "s17-16": "Instead of using one scaling factor for billions of parameters, models can use separate scales for smaller groups.",
+   "s17-17": "PTQ applies quantization after model training.",
+   "s17-18": "QAT incorporates simulated quantization effects during training or fine-tuning.",
+   "s17-19": "GPTQ is a post-training quantization method designed for large generative transformers.",
+   "s17-20": "AWQ stands for **Activation-Aware Weight Quantization**.",
+   "s17-21": "It is particularly associated with QLoRA.",
+   "s17-22": "These three concepts are frequently confused.",
+   "s17-23": "Safetensors is a format for storing numerical tensors safely and efficiently.",
+   "s17-24": "GGUF stands for **GGML Universal File Format**.",
+   "s17-25": "Do not confuse the GGML computation library with the GGUF file format.",
+   "s17-26": "This is a particularly important interview distinction.",
+   "s17-27": "When downloading local models, you may encounter filenames such as:",
+   "s17-28": "The best choice must be determined by benchmarking the specific model and task.",
+   "s17-29": "The following figures are theoretical raw-weight estimates, excluding format overhead.",
+   "s17-30": "An inference engine is software responsible for loading a trained model and performing the mathematical operations required to generate responses.",
+   "s17-31": "llama.cpp is a C/C++ inference runtime designed to execute supported language models efficiently across different hardware platforms.",
+   "s17-32": "Ollama provides a convenient interface for downloading, managing and running supported AI models locally.",
+   "s17-33": "If your objective is to demonstrate deep technical knowledge, a custom application integrating llama.cpp gives you control over model loading, context size, memory management, hardware configuration and execution lifecycle.",
+   "s17-34": "Hugging Face provides an ecosystem for discovering, downloading, training, evaluating and deploying machine learning models.",
+   "s17-35": "A CPU is designed to execute a wide variety of general-purpose tasks.",
+   "s17-36": "You download a model occupying 5 GB.",
+   "s17-37": "Unified memory allows supported processors, such as CPU and GPU components in Apple silicon, to access a shared physical memory pool.",
+   "s17-38": "CUDA is NVIDIA's parallel computing platform and programming model.",
+   "s17-39": "GPU offloading transfers selected model layers or computations to the GPU.",
+   "s17-40": "Memory bandwidth measures the rate at which data can be transferred between memory and computational units.",
+   "s17-41": "A common misconception is that a 4 GB model requires exactly 4 GB of RAM.",
+   "s17-42": "As discussed in Topic 16, the KV cache stores historical attention key and value representations.",
+   "s17-43": "Suppose a model supports a maximum context of 128,000 tokens.",
+   "s17-44": "Memory mapping maps a file into a process's virtual address space.",
+   "s17-45": "Swapping allows an operating system to move eligible memory pages between RAM and disk.",
+   "s17-46": "OOM stands for **Out of Memory**.",
+   "s17-47": "OfflineLM could inspect the user's system before allowing a model to load.",
+   "s17-48": "For an NVIDIA GPU, you can use:",
+   "s17-49": "Usage:",
+   "s17-50": "These are conservative starting points for experimentation, not guaranteed compatibility limits.",
+   "s17-51": "Assuming you have installed a compatible llama.cpp build and downloaded a GGUF model:",
+   "s17-52": "For a supported architecture, the general process is:",
+   "s17-53": "Install:",
+   "s17-54": "Instead of waiting for the complete answer, the application receives incremental output.",
+   "s17-55": "Using more CPU threads or larger batch sizes does not always improve performance. Benchmark different configurations on the target hardware.",
+   "s17-56": "Suppose a user opens OfflineLM and selects a downloaded model.",
+   "s17-57": "A chat template converts structured conversation messages into the model-specific input sequence expected by the model.",
+   "s17-58": "After the transformer forward pass, the model produces logits representing scores for possible next tokens.",
+   "s17-59": "Common stopping conditions include:",
+   "s17-60": "Instead of embedding inference directly inside the frontend application, you can run a separate local inference service.",
+   "s17-61": "The llama.cpp server provides supported HTTP endpoints, including an OpenAI-compatible chat interface. [GitHub](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)",
+   "s17-62": "`localhost` refers to the computer on which an application is running.",
+   "s17-63": "A professional local LLM application requires more than a download button.",
+   "s17-64": "Install:",
+   "s17-65": "Suppose a user is downloading an 8 GB model and the internet disconnects after 7 GB.",
+   "s17-66": "This calculates a hash without loading the entire model file into RAM.",
+   "s17-67": "SQLite is a practical option for managing a local model catalog.",
+   "s17-68": "Suppose your laptop contains 16 GB RAM.",
+   "s17-69": "Error and cancellation states must also be handled.",
+   "s17-70": "It prevents the model from being unloaded concurrently while the same manager is performing generation.",
+   "s17-71": "No.",
+   "s17-72": "Runtime KV cache is not equivalent to persistent conversational memory.",
+   "s17-73": "Suppose the configured context window is 8,192 tokens.",
+   "s17-74": "Yes.",
+   "s17-76": "An embedding model converts information into numerical vectors.",
+   "s17-77": "The model directory must already exist locally.",
+   "s17-78": "Since the embeddings are normalized, inner-product search can be used for cosine-similarity ranking.",
+   "s17-79": "This demonstrates the core of an offline document-question-answering system.",
+   "s17-80": "Yes, provided the model and runtime support the required tool-calling behavior.",
+   "s17-81": "For a desktop-first OfflineLM application, I would favor a Tauri-based architecture or Electron if its ecosystem better fits your implementation.",
+   "s17-82": "A sidecar is a separate executable distributed alongside an application to perform a specialized responsibility.",
+   "s17-83": "IPC stands for **Inter-Process Communication**.",
+   "s17-85": "This is a proposed architecture, not a description of an existing repository.",
+   "s17-86": "Enable SQLite foreign-key enforcement on applicable database connections.",
+   "s17-88": "An example benchmarking screen could show:",
+   "s17-89": "llama.cpp provides a benchmarking utility that can be used to measure supported inference workloads.",
+   "s17-90": "No."
+  }
+ }
+}

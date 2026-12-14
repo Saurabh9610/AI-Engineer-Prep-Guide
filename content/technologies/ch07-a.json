@@ -1,0 +1,6 @@
+[
+  {"name": "Pydantic", "desc": "Python data validation library; used here for structured routing decisions.", "cat": "Python library"},
+  {"name": "PostgreSQL", "desc": "Open-source relational database.", "cat": "Database"},
+  {"name": "ERP", "desc": "Enterprise resource planning system — a source of finance, inventory and operations data for agents.", "cat": "Business system"},
+  {"name": "CRM", "desc": "Customer relationship management system — a source of customer and sales data for agents.", "cat": "Business system"}
+]

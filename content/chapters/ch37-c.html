@@ -1,0 +1,354 @@
+<h2 id="s37-51"><span class="sec-num">37.51</span> Other supply chain metrics</h2>
+<div class="tbl"><table><thead><tr><th>KPI</th><th>Meaning</th></tr></thead><tbody><tr><td>Stockout rate</td><td>Proportion of relevant demand events encountering unavailable stock</td></tr><tr><td>Fill rate</td><td>Proportion of requested demand fulfilled under the chosen definition</td></tr><tr><td>Order accuracy</td><td>Correct orders / Eligible orders</td></tr><tr><td>On-time delivery</td><td>On-time deliveries / Eligible deliveries</td></tr><tr><td>OTIF</td><td>Orders delivered on time and in full</td></tr><tr><td>Lead time</td><td>Time between defined ordering and delivery milestones</td></tr><tr><td>Inventory carrying cost</td><td>Cost of holding inventory</td></tr><tr><td>Dead stock</td><td>Inventory with no meaningful expected demand</td></tr></tbody></table></div>
+<p>For AI applications, predictive models can estimate demand and identify potential stock shortages.</p>
+<div class="ch-part" id="c37-pk"><span class="ch-part-label">Part K</span> AI and LLM Performance KPIs</div>
+<p>This is where your AI engineering experience gives you relevant examples for a business reporting interview.</p>
+<h2 id="s37-52"><span class="sec-num">37.52</span> Technical LLM metrics</h2>
+<div class="tbl"><table><thead><tr><th>KPI</th><th>Full form or meaning</th></tr></thead><tbody><tr><td>RPM</td><td>Requests per minute</td></tr><tr><td>TPM</td><td>Tokens per minute</td></tr><tr><td>TTFT</td><td>Time to first token</td></tr><tr><td>TPOT</td><td>Time per output token</td></tr><tr><td>TPS</td><td>Tokens per second</td></tr><tr><td>P50 latency</td><td>Median request latency</td></tr><tr><td>P95 latency</td><td>95th percentile of request latency</td></tr><tr><td>P99 latency</td><td>99th percentile of request latency</td></tr><tr><td>Cache hit rate</td><td>Proportion of eligible requests served from cache</td></tr><tr><td>Error rate</td><td>Failed requests relative to eligible requests</td></tr><tr><td>Context utilization</td><td>Used context relative to available context capacity</td></tr></tbody></table></div>
+<h2 id="s37-53"><span class="sec-num">37.53</span> Calculate RPM and TPM</h2>
+<p>Suppose a service processes the following workload.</p>
+<div class="tbl"><table><thead><tr><th>Time</th><th class="num">Requests</th><th class="num">Tokens</th></tr></thead><tbody><tr><td>10:00–10:01</td><td class="num">30</td><td class="num">50,000</td></tr><tr><td>10:01–10:02</td><td class="num">40</td><td class="num">80,000</td></tr><tr><td>10:02–10:03</td><td class="num">20</td><td class="num">50,000</td></tr></tbody></table></div>
+<p>Average RPM:</p>
+<tex-block>RPM=\frac{90}{3}=30</tex-block>
+<p>Average TPM:</p>
+<tex-block>TPM=\frac{180000}{3}=60000</tex-block>
+<p>However:</p>
+<p>Peak observed RPM = 40.</p>
+<p>Peak observed TPM = 80,000.</p>
+<p>Average utilization can hide short-term rate-limit problems.</p>
+<h2 id="s37-54"><span class="sec-num">37.54</span> LLM inference cost</h2>
+<p>For a provider pricing input and output tokens separately:</p>
+<tex-block>Cost= \frac{Input\ Tokens}{10^6}\times Input\ Price + \frac{Output\ Tokens}{10^6}\times Output\ Price</tex-block>
+<p>Additional charges may apply for cached tokens, tools, retrieval and other provider services.</p>
+<p>Consider hypothetical pricing of $3 per million input tokens and $15 per million output tokens.</p>
+<p>LLM inference expenditure calculator</p>
+<div class="tbl plain"><table><thead><tr><th>Item</th><th class="num">Value</th></tr></thead><tbody><tr><td>Input tokens per request</td><td class="num">20,000</td></tr><tr><td>Output tokens per request</td><td class="num">2,000</td></tr><tr><td>Input price / million tokens</td><td class="num">$3</td></tr><tr><td>Output price / million tokens</td><td class="num">$15</td></tr><tr><td>Monthly requests</td><td class="num">10,000</td></tr></tbody></table></div>
+<div class="tbl plain"><table><thead><tr><th>Item</th><th class="num">Value</th></tr></thead><tbody><tr><td>Input cost / request</td><td class="num">$0.0600</td></tr><tr><td>Output cost / request</td><td class="num">$0.0300</td></tr><tr><td>Total cost / request</td><td class="num">$0.0900</td></tr><tr><td>Monthly inference cost</td><td class="num">$900</td></tr></tbody></table></div>
+<p>Hypothetical prices, not current Claude, Bedrock or other provider quotations. Excludes retries, caching and additional service costs.</p>
+<h2 id="s37-55"><span class="sec-num">37.55</span> AI quality KPIs</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Formula or meaning</th></tr></thead><tbody><tr><td>Extraction accuracy</td><td>Correct extracted fields / Evaluated fields</td></tr><tr><td>Schema validity rate</td><td>Schema-valid responses / Evaluated responses</td></tr><tr><td>Citation accuracy</td><td>Correct supporting citations / Evaluated citations</td></tr><tr><td>Groundedness</td><td>Degree to which claims are supported by evidence</td></tr><tr><td>Retrieval recall</td><td>Relevant items retrieved / Known relevant items</td></tr><tr><td>Task success rate</td><td>Successfully completed tasks / Evaluated tasks</td></tr><tr><td>Tool-call accuracy</td><td>Correct evaluated tool invocations / Evaluated invocations</td></tr><tr><td>Human intervention rate</td><td>Tasks requiring human intervention / Eligible tasks</td></tr><tr><td>Hallucination rate</td><td>Unsupported or incorrect claims relative to evaluated claims, under a defined rubric</td></tr></tbody></table></div>
+<h2 id="s37-56"><span class="sec-num">37.56</span> Cost per successful AI task</h2>
+<p>Suppose two models are evaluated using the same 1,000-document dataset.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Model A</th><th class="num">Model B</th></tr></thead><tbody><tr><td>Total expenditure</td><td class="num">₹500</td><td class="num">₹800</td></tr><tr><td>Successful documents</td><td class="num">600</td><td class="num">980</td></tr><tr><td>Cost per attempted document</td><td class="num">₹0.50</td><td class="num">₹0.80</td></tr><tr><td>Cost per successful document</td><td class="num">₹0.83</td><td class="num">₹0.82</td></tr><tr><td>Success rate</td><td class="num">60%</td><td class="num">98%</td></tr></tbody></table></div>
+<p>Although Model A is cheaper per attempted document, Model B produces successful results at a slightly lower effective cost in this example.</p>
+<p>This is a particularly strong interview point:</p>
+<p>Optimize cost per successful task, not simply cost per API call.</p>
+<h2 id="s37-57"><span class="sec-num">37.57</span> AI platform business dashboard metrics</h2>
+<p>For your existing super-admin LLM usage dashboard, a comprehensive KPI layer could include:</p>
+<div class="tbl"><table><thead><tr><th>Category</th><th>KPIs</th></tr></thead><tbody><tr><td>Consumption</td><td>Input tokens, output tokens, total tokens</td></tr><tr><td>Usage</td><td>Sessions, provider requests, active users</td></tr><tr><td>Financial</td><td>Inference expenditure, revenue, cost per organization</td></tr><tr><td>Quotas</td><td>Allocated tokens, consumed tokens, utilization rate</td></tr><tr><td>Performance</td><td>TTFT, P95 latency, throughput</td></tr><tr><td>Reliability</td><td>Error rate, retry rate, cancellation rate</td></tr><tr><td>Quality</td><td>Extraction accuracy, citation accuracy</td></tr><tr><td>Module analytics</td><td>Ask, Interact, Draft and Mira usage</td></tr><tr><td>Model analytics</td><td>Model-wise requests, consumption and cost</td></tr><tr><td>Customer analytics</td><td>Organization adoption and usage trends</td></tr></tbody></table></div>
+<p>You should also distinguish tokens consumed by the user-facing logical session from provider requests triggered internally through retries, chunking and batch execution.</p>
+<div class="ch-part" id="c37-pl"><span class="ch-part-label">Part L</span> Automation and Investment Return Metrics</div>
+<h2 id="s37-58"><span class="sec-num">37.58</span> ROI — Return on Investment</h2>
+<p>ROI measures the economic return relative to the investment made.</p>
+<tex-block>ROI=\frac{Total\ Benefits-Total\ Costs}{Total\ Costs}\times100</tex-block>
+<p>Suppose an organization develops an AI reporting automation system.</p>
+<div class="tbl"><table><thead><tr><th>Parameter</th><th class="num">Amount</th></tr></thead><tbody><tr><td>One-time development cost</td><td class="num">₹1,00,000</td></tr><tr><td>Monthly operating cost</td><td class="num">₹5,000</td></tr><tr><td>Monthly productivity benefit</td><td class="num">₹25,000</td></tr><tr><td>Annual productivity benefit</td><td class="num">₹3,00,000</td></tr><tr><td>Total first-year cost</td><td class="num">₹1,60,000</td></tr><tr><td>First-year net benefit</td><td class="num">₹1,40,000</td></tr></tbody></table></div>
+<tex-block>First\ Year\ ROI=\frac{140000}{160000}\times100=87.5\%</tex-block>
+<h2 id="s37-59"><span class="sec-num">37.59</span> Payback period</h2>
+<p>Payback period estimates how long it takes to recover an initial investment through net benefits.</p>
+<tex-block>Payback=\frac{Initial\ Investment}{Monthly\ Net\ Benefit}</tex-block>
+<p>For the previous example:</p>
+<tex-block>Payback=\frac{100000}{25000-5000}=5\ months</tex-block>
+<h2 id="s37-60"><span class="sec-num">37.60</span> Automation ROI calculator</h2>
+<p>AI automation business case</p>
+<div class="tbl plain"><table><thead><tr><th>Item</th><th class="num">Value</th></tr></thead><tbody><tr><td>Initial development investment</td><td class="num">₹1,00,000</td></tr><tr><td>Monthly productivity benefit</td><td class="num">₹25,000</td></tr><tr><td>Monthly operating expenditure</td><td class="num">₹5,000</td></tr></tbody></table></div>
+<div class="tbl plain"><table><thead><tr><th>Item</th><th class="num">Value</th></tr></thead><tbody><tr><td>Monthly net benefit</td><td class="num">₹20,000</td></tr><tr><td>First-year ROI</td><td class="num">87.5%</td></tr><tr><td>Payback period</td><td class="num">5.0 months</td></tr><tr><td>First-year net benefit</td><td class="num">₹1,40,000</td></tr></tbody></table></div>
+<p>Assumes constant monthly benefits and expenditure. Productivity gains do not necessarily translate into direct cash savings.</p>
+<h2 id="s37-61"><span class="sec-num">37.61</span> Important AI automation business metrics</h2>
+<div class="tbl"><table><thead><tr><th>KPI</th><th>Formula</th></tr></thead><tbody><tr><td>Hours saved</td><td>Manual effort − Automated human effort</td></tr><tr><td>Time reduction</td><td>Hours saved / Original hours × 100</td></tr><tr><td>Cost reduction</td><td>Cost saved / Original cost × 100</td></tr><tr><td>Automation coverage</td><td>Automated eligible tasks / Total eligible tasks</td></tr><tr><td>Straight-through processing rate</td><td>Tasks completed without human intervention / Eligible tasks</td></tr><tr><td>Human intervention rate</td><td>Tasks requiring review / Eligible tasks</td></tr><tr><td>Error reduction</td><td>Reduction in errors / Original errors × 100</td></tr><tr><td>ROI</td><td>Net benefit / Investment × 100</td></tr><tr><td>Payback period</td><td>Initial investment / Periodic net benefit</td></tr></tbody></table></div>
+<p>These metrics help demonstrate the actual business value of an AI automation project.</p>
+<div class="ch-part" id="c37-pm"><span class="ch-part-label">Part M</span> Advanced KPI Engineering Concepts</div>
+<h2 id="s37-62"><span class="sec-num">37.62</span> Cohort analysis</h2>
+<p>A cohort is a group of users sharing a common characteristic or starting event.</p>
+<p>For example, customers who subscribed in August form the August acquisition cohort.</p>
+<p>Customer retention cohort analysis</p>
+<div class="tbl"><table><thead><tr><th>Cohort</th><th class="num">M0</th><th>M1</th><th>M2</th><th>M3</th><th>M4</th></tr></thead><tbody><tr><td>Aug</td><td class="num">100%</td><td>90%</td><td>82%</td><td>75%</td><td>70%</td></tr><tr><td>Sep</td><td class="num">100%</td><td>93%</td><td>85%</td><td>80%</td><td>—</td></tr><tr><td>Oct</td><td class="num">100%</td><td>95%</td><td>88%</td><td>—</td><td>—</td></tr><tr><td>Nov</td><td class="num">100%</td><td>96%</td><td>—</td><td>—</td><td>—</td></tr><tr><td>Dec</td><td class="num">100%</td><td>—</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div>
+<p>Synthetic data. M0 represents acquisition month; subsequent columns represent completed months since acquisition. Unobserved periods are blank, not zero.</p>
+<p>Cohort analysis helps distinguish whether newer customers are retaining better than older customers.</p>
+<p>You could apply cohort analysis to subscriptions, feature adoption, customer retention and trial conversion.</p>
+<h2 id="s37-63"><span class="sec-num">37.63</span> Segmentation</h2>
+<p>Segmentation divides data into meaningful groups.</p>
+<p>For an AI SaaS platform, possible segments include subscription plan, organization size, geographical region, AI module, model provider and document type.</p>
+<p>Instead of reporting only overall customer churn, management can investigate churn separately for Basic, Professional and Enterprise subscribers.</p>
+<h2 id="s37-64"><span class="sec-num">37.64</span> Weighted averages</h2>
+<p>Suppose:</p>
+<div class="tbl"><table><thead><tr><th>Module</th><th class="num">Requests</th><th>Average latency</th></tr></thead><tbody><tr><td>Ask</td><td class="num">1,000</td><td>2 seconds</td></tr><tr><td>Interact</td><td class="num">100</td><td>10 seconds</td></tr></tbody></table></div>
+<p>Incorrect overall average:</p>
+<tex-block>\frac{2+10}{2}=6s</tex-block>
+<p>Correct request-weighted average:</p>
+<tex-block>\frac{1000\times2+100\times10}{1100}=2.73s</tex-block>
+<p>This is particularly important when aggregating precomputed dashboard metrics.</p>
+<p>However, percentiles such as P95 cannot generally be combined through an ordinary weighted average. You need the underlying observations or an appropriate mergeable distribution representation.</p>
+<h2 id="s37-65"><span class="sec-num">37.65</span> Simpson's paradox</h2>
+<p>Simpson's paradox occurs when a pattern observed within separate groups reverses after combining the groups.</p>
+<p>Consider two document extraction models.</p>
+<div class="tbl"><table><thead><tr><th>Document type</th><th>Model A success</th><th>Model B success</th></tr></thead><tbody><tr><td>Digital PDFs</td><td>95/100 = 95%</td><td>900/1,000 = 90%</td></tr><tr><td>Scanned PDFs</td><td>700/1,000 = 70%</td><td>60/100 = 60%</td></tr><tr><td>Overall</td><td>795/1,100 = 72.27%</td><td>960/1,100 = 87.27%</td></tr></tbody></table></div>
+<p>Model A performs better within both document categories but worse overall because it processes a much larger proportion of difficult scanned documents.</p>
+<p>This demonstrates why model comparisons should use matched evaluation datasets or appropriately stratified analysis.</p>
+<h2 id="s37-66"><span class="sec-num">37.66</span> Vanity metrics vs actionable metrics</h2>
+<div class="tbl"><table><thead><tr><th>Vanity metric</th><th>More actionable metric</th></tr></thead><tbody><tr><td>Total registered users</td><td>Active paying users</td></tr><tr><td>Total downloads</td><td>Activated and retained users</td></tr><tr><td>Total LLM calls</td><td>Successfully completed user tasks</td></tr><tr><td>Total tokens consumed</td><td>Cost per successful task</td></tr><tr><td>Total documents discovered</td><td>Unique validated documents ingested</td></tr><tr><td>Website impressions</td><td>Qualified leads and conversion</td></tr><tr><td>Total employee activity</td><td>Quality-adjusted business outcomes</td></tr></tbody></table></div>
+<p>A large number is not necessarily evidence of good business performance.</p>
+<h2 id="s37-67"><span class="sec-num">37.67</span> KPI aggregation mistakes</h2>
+<div class="tbl"><table><thead><tr><th>Mistake</th><th>Correct approach</th></tr></thead><tbody><tr><td>Averaging profit margins</td><td>Divide aggregate profit by aggregate revenue</td></tr><tr><td>Adding daily closing balances</td><td>Use the appropriate period-end balance</td></tr><tr><td>Counting provider calls as user sessions</td><td>Count distinct session IDs</td></tr><tr><td>Comparing incomplete and complete months</td><td>Compare equivalent reporting periods</td></tr><tr><td>Treating missing data as zero</td><td>Preserve missingness unless zero is justified</td></tr><tr><td>Comparing unmatched customer cohorts</td><td>Align cohort definitions</td></tr><tr><td>Summing amounts after a one-to-many join</td><td>Aggregate at the correct grain</td></tr><tr><td>Averaging P95 values</td><td>Calculate from appropriate combined distribution data</td></tr><tr><td>Combining multiple currencies</td><td>Convert using a defined exchange-rate policy</td></tr></tbody></table></div>
+<div class="ch-part" id="c37-pn"><span class="ch-part-label">Part N</span> Implementing a KPI Calculation Engine in Python</div>
+<h2 id="s37-68"><span class="sec-num">37.68</span> Create reusable financial KPI functions</h2>
+<pre class="code" data-lang="python"><code>from decimal import Decimal
+def safe_ratio(numerator, denominator):
+    numerator = Decimal(str(numerator))
+    denominator = Decimal(str(denominator))
+    if denominator == 0:
+        return None
+    return numerator / denominator
+def percentage(numerator, denominator):
+    ratio = safe_ratio(numerator, denominator)
+    return ratio * 100 if ratio is not None else None
+def growth_rate(current, previous):
+    if previous &lt;= 0:
+        return None
+    return percentage(
+        current - previous,
+        previous
+    )
+d
+e
+f calculate_financial_kpis(
+    revenue,
+    expenses,
+    target,</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>result = calculate_financial_kpis(
+    revenue=3500000,
+    expenses=3100000,
+    target=5500000,
+    previous_revenue=5000000)
+print(result)</code></pre>
+<p>Expected results, rounded for display:</p>
+<div class="tbl"><table><thead><tr><th>KPI</th><th>Result</th></tr></thead><tbody><tr><td>Revenue</td><td>₹35,00,000</td></tr><tr><td>Expenses</td><td>₹31,00,000</td></tr><tr><td>Profit</td><td>₹4,00,000</td></tr><tr><td>Profit margin</td><td>11.43%</td></tr><tr><td>Target achievement</td><td>63.64%</td></tr><tr><td>Revenue growth</td><td>'-30%</td></tr><tr><td>Target variance</td><td>'-₹20,00,000</td></tr></tbody></table></div>
+<p>The growth function deliberately returns None for a nonpositive baseline. Businesses should define how growth is represented when the previous value is zero or negative.</p>
+<h2 id="s37-69"><span class="sec-num">37.69</span> Implement a SaaS KPI calculator</h2>
+<pre class="code" data-lang="python"><code>def calculate_saas_kpis(
+    starting_customers,
+    churned_customers,
+    starting_mrr,
+    new_mrr,
+    expansion_mrr,
+    contraction_mrr,
+    churned_mrr,
+    reactivation_mrr=0):
+    ending_mrr = (
+        starting_mrr
+        + new_mrr
+        + expansion_mrr
+        + reactivation_mrr
+        - contraction_mrr
+        - churned_mrr
+    )
+    gross_retained_mrr = (
+        starting_mrr
+        - contraction_mrr
+        - churned_mrr
+    )
+    net_retained_mrr = (
+        gross_retained_mrr
+        + expansion_mrr
+    )
+    return {
+        "mrr": ending_mrr,
+        "arr": ending_mrr * 12,
+        "customer_churn": p
+ercentage(
+            churned_customers,</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>This example assumes expansion, contraction and churn are measured for the starting subscription cohort.</p>
+<h2 id="s37-70"><span class="sec-num">37.70</span> Calculate business KPIs using SQL</h2>
+<p>Suppose PostgreSQL contains a sales table with revenue, expenses, region and transaction date.</p>
+<pre class="code" data-lang="sql"><code>SELECT
+    region,
+
+    SUM(revenue) AS total_revenue,
+
+    SUM(expenses) AS total_expenses,
+
+    SUM(revenue) - SUM(expenses)
+        AS total_profit,
+
+    ROUND(
+        100.0 *
+        (SUM(revenue) - SUM(expenses))
+        / NULLIF(SUM(revenue), 0),
+        2
+    ) AS profit_margin
+
+FROM sales
+
+WHERE transaction_date &gt;= '2026-11-01'
+  AND transaction_date &lt; '2026-12-01'
+
+GROUP BY region
+
+ORDER BY total_profit DESC;</code></pre>
+<p>Important concepts used here include aggregation, filtering, grouping, handling zero denominators and calculating ratios after aggregation.</p>
+<h2 id="s37-71"><span class="sec-num">37.71</span> Calculate MoM growth using SQL window functions</h2>
+<pre class="code" data-lang="sql"><code>WITH monthly_sales AS (
+
+    SELECT
+        DATE_TRUNC(
+            'month',
+            transaction_date
+        ) AS month,
+
+        SUM(revenue) AS revenue
+
+    FROM sales
+
+    GROUP BY 1
+),
+
+comparison AS (
+
+    SELECT
+        month,
+
+        revenue,
+
+        LAG(revenue) OVER (
+            ORDER BY month
+        ) AS previous_revenue
+
+    FROM monthly_sales
+)
+
+SELECT
+    month,
+    revenue,
+    previous_revenue,
+
+    CASE
+        WHEN previous_revenue &gt; 0
+        THEN ROUND(
+            100.0 *
+            (revenue - previous_revenue)
+            / previous_revenue,
+            2
+        )
+        ELSE NULL
+    END AS growth_pct
+
+FROM comparison
+
+ORDER BY month;</code></pre>
+<p>If a month has no transactions, it may be absent from this result. A production implementation should use a complete calendar dimension or generate missing reporting periods so that LAG() compares consecutive calendar months rather than merely consecutive available records.</p>
+<div class="ch-part" id="c37-po"><span class="ch-part-label">Part O</span> Practical Project — Comprehensive Business KPI Dashboard</div>
+<h2 id="s37-72"><span class="sec-num">37.72</span> Design a multi-department dashboard</h2>
+<p>Management should be able to select a department and view its relevant KPIs rather than navigating through unrelated information.</p>
+<p>Executive KPI Dashboard</p>
+<p>November 2026 · Illustrative business data</p>
+<p>FinanceSaaSOperationsAI Usage</p>
+<div class="tbl plain"><table><thead><tr><th>Item</th><th class="num">Value</th></tr></thead><tbody><tr><td>Revenue₹35L</td><td class="num">−30% MoM</td></tr><tr><td>Net profit₹4L</td><td class="num">−80% MoM</td></tr><tr><td>Profit margin11.43%</td><td class="num">−28.57 pp</td></tr></tbody></table></div>
+<p>Target achievement63.64%</p>
+<p>Below target</p>
+<p>Monthly revenue</p>
+<p>Unit: ₹ lakh</p>
+<p>Management insight</p>
+<p>Revenue and profitability declined in November. Investigate regional sales and operating expenses.</p>
+<p>Switch departments to explore different KPI categories. The insights are predefined educational examples, not live AI-generated analyses.</p>
+<h2 id="s37-73"><span class="sec-num">37.73</span> Design a central KPI registry</h2>
+<p>Rather than implementing different business formulas independently in every API and dashboard, create a centralized registry.</p>
+<pre class="code" data-lang="python"><code>from dataclasses import dataclass
+from typing import Callable
+@dataclass(frozen=True)
+class MetricDefinition:
+    name: str
+    description: str
+    unit: str
+    direction: str
+    calculate: CallableMETRICS = {
+    "profit_margin": MetricDefinition(
+        name="Profit Margin",
+        description="Profit relative to revenue",
+        unit="percentage",
+        direction="higher_is_better",
+        calculate=lambda data: percentage(
+            data["revenue"] - data["expenses"],
+            data["revenue"]
+        )
+    ),
+    "failure_rate": M
+etricDefinition(
+        name="Processing Failure Rate",
+        description="Failed terminal jobs",
+        unit="percentage",
+        direction="lower_is_better",
+        calculate=lambda data: percentage(
+            data["failed"],
+            data["completed"] + data["failed"]
+        )</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>This allows your dashboards, AI agents and automated reports to reuse the same approved business definitions.</p>
+<h2 id="s37-74"><span class="sec-num">37.74</span> Integrate the KPI engine with an AI agent</h2>
+<figure class="fig"><ol class="flow"><li><strong>User asks a business question</strong><br>Why did profitability decline?</li><li><strong>LLM identifies analytical intent</strong><br>Profit margin and period comparison</li><li><strong>KPI registry selects approved metrics</strong><br>Revenue, expenses, profit and growth</li><li><strong>SQL / Python calculates metrics</strong><br>Deterministic and validated calculations</li><li><strong>Analytical tools investigate contributors</strong><br>Regional and product-level breakdown</li><li><strong>LLM generates explanation</strong><br>Verified findings and investigation suggestions</li><li><strong>Dashboard displays results</strong><br>Charts, tables, alerts and report exports</li></ol></figure>
+<p>This architecture would be particularly useful for your proposed AI business analyst portfolio project.</p>
+<div class="ch-part" id="c37-pp"><span class="ch-part-label">Part P</span> Important Interview Questions and Answers</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q37-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is a KPI?</span></summary><div class="ans"><p>A measurable indicator connected to an important business objective.</p></div></details>
+<details class="qa" id="q37-2" data-level="Intermediate"><summary><span class="q-num">Q2</span><span class="q-text">Metric vs KPI?</span></summary><div class="ans"><p>A metric measures a value; a KPI measures performance against an important objective.</p></div></details>
+<details class="qa" id="q37-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is revenue?</span></summary><div class="ans"><p>Income earned from business activities under applicable recognition rules.</p></div></details>
+<details class="qa" id="q37-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is gross profit?</span></summary><div class="ans"><p>Revenue minus cost of goods sold or applicable cost of revenue.</p></div></details>
+<details class="qa" id="q37-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is EBITDA?</span></summary><div class="ans"><p>Earnings before interest, taxes, depreciation and amortization.</p></div></details>
+<details class="qa" id="q37-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is net profit?</span></summary><div class="ans"><p>Earnings remaining after applicable expenses, interest and taxes.</p></div></details>
+<details class="qa" id="q37-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is profit margin?</span></summary><div class="ans"><p>Profit divided by revenue, expressed as a percentage.</p></div></details>
+<details class="qa" id="q37-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is cash flow?</span></summary><div class="ans"><p>Actual cash inflows and outflows.</p></div></details>
+<details class="qa" id="q37-9" data-level="Intermediate"><summary><span class="q-num">Q9</span><span class="q-text">CAPEX vs OPEX?</span></summary><div class="ans"><p>Investment in qualifying long-term assets versus ongoing operational expenditure.</p></div></details>
+<details class="qa" id="q37-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is working capital?</span></summary><div class="ans"><p>Current assets minus current liabilities.</p></div></details>
+<details class="qa" id="q37-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is MRR?</span></summary><div class="ans"><p>Normalized monthly recurring subscription revenue.</p></div></details>
+<details class="qa" id="q37-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is ARR?</span></summary><div class="ans"><p>Annualized recurring revenue run rate.</p></div></details>
+<details class="qa" id="q37-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is ARPU?</span></summary><div class="ans"><p>Average revenue per user.</p></div></details>
+<details class="qa" id="q37-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is churn?</span></summary><div class="ans"><p>Loss of customers or recurring revenue over a defined period.</p></div></details>
+<details class="qa" id="q37-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is retention?</span></summary><div class="ans"><p>Proportion of a starting cohort retained.</p></div></details>
+<details class="qa" id="q37-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is GRR?</span></summary><div class="ans"><p>Recurring revenue retention excluding expansion.</p></div></details>
+<details class="qa" id="q37-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is NRR?</span></summary><div class="ans"><p>Recurring revenue retention including expansion from existing customers.</p></div></details>
+<details class="qa" id="q37-18" data-level="Intermediate"><summary><span class="q-num">Q18</span><span class="q-text">Can NRR exceed 100%?</span></summary><div class="ans"><p>Yes, when expansion exceeds contraction and churn.</p></div></details>
+<details class="qa" id="q37-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is CAC?</span></summary><div class="ans"><p>Cost of acquiring a new customer.</p></div></details>
+<details class="qa" id="q37-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is LTV?</span></summary><div class="ans"><p>Estimated lifetime economic value of a customer.</p></div></details>
+<details class="qa" id="q37-21" data-level="Beginner"><summary><span class="q-num">Q21</span><span class="q-text">What is AOV?</span></summary><div class="ans"><p>Average order value.</p></div></details>
+<details class="qa" id="q37-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is CTR?</span></summary><div class="ans"><p>Clicks divided by impressions.</p></div></details>
+<details class="qa" id="q37-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is CPC?</span></summary><div class="ans"><p>Advertising spend divided by clicks.</p></div></details>
+<details class="qa" id="q37-24" data-level="Beginner"><summary><span class="q-num">Q24</span><span class="q-text">What is CPA?</span></summary><div class="ans"><p>Advertising spend divided by attributed acquisitions.</p></div></details>
+<details class="qa" id="q37-25" data-level="Beginner"><summary><span class="q-num">Q25</span><span class="q-text">What is ROAS?</span></summary><div class="ans"><p>Attributed revenue divided by advertising spend.</p></div></details>
+<details class="qa" id="q37-26" data-level="Beginner"><summary><span class="q-num">Q26</span><span class="q-text">What is ROI?</span></summary><div class="ans"><p>Net economic benefit relative to investment.</p></div></details>
+<details class="qa" id="q37-27" data-level="Beginner"><summary><span class="q-num">Q27</span><span class="q-text">What is CAGR?</span></summary><div class="ans"><p>Equivalent compounded annual growth rate.</p></div></details>
+<details class="qa" id="q37-28" data-level="Beginner"><summary><span class="q-num">Q28</span><span class="q-text">What is attrition?</span></summary><div class="ans"><p>Employee departures relative to a defined workforce base.</p></div></details>
+<details class="qa" id="q37-29" data-level="Beginner"><summary><span class="q-num">Q29</span><span class="q-text">What is throughput?</span></summary><div class="ans"><p>Completed work per unit of time.</p></div></details>
+<details class="qa" id="q37-30" data-level="Beginner"><summary><span class="q-num">Q30</span><span class="q-text">What is TAT?</span></summary><div class="ans"><p>Total elapsed turnaround time for an operation.</p></div></details>
+<details class="qa" id="q37-31" data-level="Beginner"><summary><span class="q-num">Q31</span><span class="q-text">What is CSAT?</span></summary><div class="ans"><p>Customer satisfaction score.</p></div></details>
+<details class="qa" id="q37-32" data-level="Beginner"><summary><span class="q-num">Q32</span><span class="q-text">What is NPS?</span></summary><div class="ans"><p>Percentage of promoters minus percentage of detractors.</p></div></details>
+<details class="qa" id="q37-33" data-level="Beginner"><summary><span class="q-num">Q33</span><span class="q-text">What is inventory turnover?</span></summary><div class="ans"><p>Cost of goods sold divided by average inventory.</p></div></details>
+<details class="qa" id="q37-34" data-level="Beginner"><summary><span class="q-num">Q34</span><span class="q-text">What is RPM?</span></summary><div class="ans"><p>Requests per minute.</p></div></details>
+<details class="qa" id="q37-35" data-level="Beginner"><summary><span class="q-num">Q35</span><span class="q-text">What is TPM?</span></summary><div class="ans"><p>Tokens per minute.</p></div></details>
+<details class="qa" id="q37-36" data-level="Beginner"><summary><span class="q-num">Q36</span><span class="q-text">What is TTFT?</span></summary><div class="ans"><p>Time to first token.</p></div></details>
+<details class="qa" id="q37-37" data-level="Beginner"><summary><span class="q-num">Q37</span><span class="q-text">What is cost per successful task?</span></summary><div class="ans"><p>Total relevant expenditure divided by successfully completed tasks.</p></div></details>
+<details class="qa" id="q37-38" data-level="Beginner"><summary><span class="q-num">Q38</span><span class="q-text">What is cohort analysis?</span></summary><div class="ans"><p>Analysis of groups sharing a common starting event or characteristic.</p></div></details>
+<details class="qa" id="q37-39" data-level="Beginner"><summary><span class="q-num">Q39</span><span class="q-text">What is a vanity metric?</span></summary><div class="ans"><p>A metric that appears impressive but has limited decision-making value.</p></div></details>
+<details class="qa" id="q37-40" data-level="Beginner"><summary><span class="q-num">Q40</span><span class="q-text">What is a KPI registry?</span></summary><div class="ans"><p>A centralized collection of approved metric definitions and calculations.</p></div></details>
+<div class="ch-part" id="c37-pq"><span class="ch-part-label">Part Q</span> Scenario-Based Interview Questions</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q37-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Revenue increased, but profit decreased. Why?</span></summary><div class="ans"><p>Suggested answer:</p><p>I would investigate whether cost of revenue, operating expenses, discounts or customer acquisition costs increased faster than revenue. I would compare gross margin, operating margin and net margin across periods and then perform a departmental or product-level breakdown.</p><p>Revenue growth alone does not guarantee profitability.</p></div></details>
+<details class="qa" id="q37-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your SaaS application has growing MRR but high customer churn</span></summary><div class="ans"><p>New subscriptions may be compensating for losses from existing customers. I would analyze new MRR separately from expansion, contraction and churned MRR.</p><p>I would also calculate GRR, NRR and cohort retention to understand whether the business is dependent on continually acquiring new customers.</p></div></details>
+<details class="qa" id="q37-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">LLM usage increased by 50%. Is that good or bad?</span></summary><div class="ans"><p>It depends on the associated business outcomes. Higher usage could indicate increased customer adoption, but it could also result from inefficient prompts, retries, excessive context or duplicate processing.</p><p>I would examine active users, successful tasks, revenue, token consumption per task and inference costs together.</p></div></details>
+<details class="qa" id="q37-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Management asks which AI model is the cheapest</span></summary><div class="ans"><p>I would compare more than token prices. I would evaluate extraction accuracy, success rate, latency, retry frequency and cost per successful task using the same representative dataset.</p><p>The model with the lowest token price may not be the most economical overall.</p></div></details>
+<details class="qa" id="q37-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Two dashboards display different success rates</span></summary><div class="ans"><p>I would investigate the numerator, denominator, time window, cancellation handling and underlying fact-table grain.</p><p>I would establish a centralized KPI definition so that both dashboards calculate the same metric consistently.</p></div></details>
+<details class="qa" id="q37-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">An AI agent claims that marketing expenditure caused revenue growth</span></summary><div class="ans"><p>I would distinguish correlation from causation. Historical analytics can identify an association, but establishing causal impact may require controlled experiments, appropriate attribution methods or further statistical analysis.</p><p>The AI should describe the evidence and its limitations.</p></div></details>
+<details class="qa" id="q37-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">How would you demonstrate the business value of your AI automation project?</span></summary><div class="ans"><p>I would measure the manual process baseline, processing time, human effort, error rates and operating costs.</p><p>After automation, I would compare equivalent workloads and calculate time saved, cost per successful task, quality improvements, ROI and payback period.</p><p>I would distinguish potential productivity gains from realized financial savings.</p></div></details>
+<details class="qa" id="q37-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">How would you build a dashboard for senior management?</span></summary><div class="ans"><p>I would first understand the organization's objectives and identify the KPIs associated with those objectives.</p><p>I would implement standardized metric definitions, validated data pipelines and appropriate reporting dimensions. The dashboard would provide executive summaries, period comparisons, target tracking, exception alerts and drill-down capabilities.</p><p>AI could provide explanations and natural-language interaction using verified underlying data.</p></div></details>
+<div class="ch-part" id="c37-pr"><span class="ch-part-label">Part R</span> Relating KPIs to Your Professional Experience</div>
+<div class="tbl"><table><thead><tr><th>Your project or feature</th><th>Relevant KPIs</th></tr></thead><tbody><tr><td>LLM usage dashboard</td><td>RPM, TPM, average tokens per request</td></tr><tr><td>Ask, Interact and Draft</td><td>Feature adoption and module-wise consumption</td></tr><tr><td>Billing system</td><td>MRR, ARR, churn, subscription utilization</td></tr><tr><td>Organization token pool</td><td>Quota utilization and consumption</td></tr><tr><td>Claude batch processing</td><td>Completion rate and cost per successful request</td></tr><tr><td>Interact streaming</td><td>TTFT, TPOT, P95 latency</td></tr><tr><td>Judicial data ingestion</td><td>Throughput and completion rate</td></tr><tr><td>Judicial deduplication</td><td>Duplicate rate and inference savings</td></tr><tr><td>OCR benchmarks</td><td>CER, WER and cost per page</td></tr><tr><td>Nemotron extraction</td><td>Field accuracy and schema validity</td></tr><tr><td>JSON repair</td><td>Parsing failure and recovery rates</td></tr><tr><td>OpenSearch synchronization</td><td>Indexing success and data freshness</td></tr><tr><td>Contract lifecycle management</td><td>Approval TAT, renewal rate, overdue contracts</td></tr><tr><td>Litigation management</td><td>Pending cases, hearing compliance and case aging</td></tr><tr><td>OfflineLM</td><td>Tokens per second, RAM usage and model loading time</td></tr></tbody></table></div>
+<p>Interview-ready explanation</p>
+<p>My background is in AI engineering, where I have worked with usage analytics, document-processing metrics, token consumption, batch processing and large-scale judicial data workflows.</p>
+<p>I understand how technical metrics can be converted into meaningful business KPIs, including processing efficiency, success rates, resource utilization and cost per successful task.</p>
+<p>I can implement deterministic KPI calculations using Python and SQL, build interactive dashboards and integrate LLMs to generate management insights.</p>
+<p>I would maintain standardized metric definitions, appropriate aggregation logic and data validation to ensure that management receives accurate and actionable information.</p>
+<p>Distinguish the analytics you have already implemented from proposed dashboard enhancements when discussing your experience.</p>
+<h2 id="s37-rev"><span class="sec-num">★</span> Revision Cheat Sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Category</th><th>Must-know KPIs</th></tr></thead><tbody><tr><td>Finance</td><td>Revenue, gross profit, EBITDA, net profit, cash flow</td></tr><tr><td>Growth</td><td>MoM, YoY, QoQ, CAGR</td></tr><tr><td>SaaS</td><td>MRR, ARR, ARPU, GRR, NRR</td></tr><tr><td>Customers</td><td>CAC, LTV, churn, retention</td></tr><tr><td>Sales</td><td>Conversion, AOV, win rate, target achievement</td></tr><tr><td>Marketing</td><td>CTR, CPC, CPA, ROAS</td></tr><tr><td>HR</td><td>Attrition, attendance, utilization, productivity</td></tr><tr><td>Operations</td><td>Throughput, TAT, success rate, backlog</td></tr><tr><td>Support</td><td>CSAT, NPS, FCR, SLA compliance</td></tr><tr><td>Inventory</td><td>Turnover, stockout rate, DIO</td></tr><tr><td>AI</td><td>RPM, TPM, TTFT, TPS, P95 latency</td></tr><tr><td>AI quality</td><td>Accuracy, groundedness, task success</td></tr><tr><td>Automation</td><td>ROI, payback period, hours saved</td></tr></tbody></table></div>
+<p>All financial figures, thresholds, pricing assumptions and dashboards in this lesson are illustrative. The Python and SQL examples have not been independently executed here. Actual business KPI definitions should be agreed upon with the relevant stakeholders.</p>

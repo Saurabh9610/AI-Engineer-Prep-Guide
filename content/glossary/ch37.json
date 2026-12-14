@@ -1,0 +1,261 @@
+[
+ {
+  "term": "KPI",
+  "aliases": [],
+  "def": "A measurable indicator connected to an important business objective.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "Revenue",
+  "aliases": [],
+  "def": "Income earned from business activities under applicable recognition rules.",
+  "ref": "s37-1",
+  "cs": false
+ },
+ {
+  "term": "Gross profit",
+  "aliases": [],
+  "def": "Revenue minus cost of goods sold or applicable cost of revenue.",
+  "ref": "s37-1",
+  "cs": false
+ },
+ {
+  "term": "EBITDA",
+  "aliases": [],
+  "def": "Earnings before interest, taxes, depreciation and amortization.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "Net profit",
+  "aliases": [],
+  "def": "Earnings remaining after applicable expenses, interest and taxes.",
+  "ref": "s37-1",
+  "cs": false
+ },
+ {
+  "term": "Profit margin",
+  "aliases": [],
+  "def": "Profit divided by revenue, expressed as a percentage.",
+  "ref": "s37-1",
+  "cs": false
+ },
+ {
+  "term": "Cash flow",
+  "aliases": [],
+  "def": "Actual cash inflows and outflows.",
+  "ref": "s37-1",
+  "cs": false
+ },
+ {
+  "term": "Working capital",
+  "aliases": [],
+  "def": "Current assets minus current liabilities.",
+  "ref": "s37-1",
+  "cs": false
+ },
+ {
+  "term": "MRR",
+  "aliases": [],
+  "def": "Normalized monthly recurring subscription revenue.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "ARR",
+  "aliases": [],
+  "def": "Annualized recurring revenue run rate.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "ARPU",
+  "aliases": [],
+  "def": "Average revenue per user.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "Churn",
+  "aliases": [],
+  "def": "Loss of customers or recurring revenue over a defined period.",
+  "ref": "s37-1",
+  "cs": false
+ },
+ {
+  "term": "Retention",
+  "aliases": [],
+  "def": "Proportion of a starting cohort retained.",
+  "ref": "s37-1",
+  "cs": false
+ },
+ {
+  "term": "GRR",
+  "aliases": [],
+  "def": "Recurring revenue retention excluding expansion.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "NRR",
+  "aliases": [],
+  "def": "Recurring revenue retention including expansion from existing customers.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "CAC",
+  "aliases": [],
+  "def": "Cost of acquiring a new customer.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "LTV",
+  "aliases": [],
+  "def": "Estimated lifetime economic value of a customer.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "AOV",
+  "aliases": [],
+  "def": "Average order value.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "CTR",
+  "aliases": [],
+  "def": "Clicks divided by impressions.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "CPC",
+  "aliases": [],
+  "def": "Advertising spend divided by clicks.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "CPA",
+  "aliases": [],
+  "def": "Advertising spend divided by attributed acquisitions.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "ROAS",
+  "aliases": [],
+  "def": "Attributed revenue divided by advertising spend.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "ROI",
+  "aliases": [],
+  "def": "Net economic benefit relative to investment.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "CAGR",
+  "aliases": [],
+  "def": "Equivalent compounded annual growth rate.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "Attrition",
+  "aliases": [],
+  "def": "Employee departures relative to a defined workforce base.",
+  "ref": "s37-1",
+  "cs": false
+ },
+ {
+  "term": "Throughput",
+  "aliases": [],
+  "def": "Completed work per unit of time.",
+  "ref": "s37-1",
+  "cs": false
+ },
+ {
+  "term": "TAT",
+  "aliases": [],
+  "def": "Total elapsed turnaround time for an operation.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "CSAT",
+  "aliases": [],
+  "def": "Customer satisfaction score.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "NPS",
+  "aliases": [],
+  "def": "Percentage of promoters minus percentage of detractors.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "Inventory turnover",
+  "aliases": [],
+  "def": "Cost of goods sold divided by average inventory.",
+  "ref": "s37-1",
+  "cs": false
+ },
+ {
+  "term": "RPM",
+  "aliases": [],
+  "def": "Requests per minute.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "TPM",
+  "aliases": [],
+  "def": "Tokens per minute.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "TTFT",
+  "aliases": [],
+  "def": "Time to first token.",
+  "ref": "s37-1",
+  "cs": true
+ },
+ {
+  "term": "Cost per successful task",
+  "aliases": [],
+  "def": "Total relevant expenditure divided by successfully completed tasks.",
+  "ref": "s37-1",
+  "cs": false
+ },
+ {
+  "term": "Cohort analysis",
+  "aliases": [],
+  "def": "Analysis of groups sharing a common starting event or characteristic.",
+  "ref": "s37-1",
+  "cs": false
+ },
+ {
+  "term": "Vanity metric",
+  "aliases": [],
+  "def": "A metric that appears impressive but has limited decision-making value.",
+  "ref": "s37-1",
+  "cs": false
+ },
+ {
+  "term": "KPI registry",
+  "aliases": [],
+  "def": "A centralized collection of approved metric definitions and calculations.",
+  "ref": "s37-1",
+  "cs": false
+ }
+]

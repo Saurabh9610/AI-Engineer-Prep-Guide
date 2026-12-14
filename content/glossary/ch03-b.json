@@ -1,0 +1,22 @@
+[
+  {"term": "Attention", "aliases": ["attention mechanism"], "def": "A mechanism that lets a model weight and combine information from relevant tokens when building contextual representations.", "ref": "s3-21", "cs": false},
+  {"term": "Query", "aliases": [], "def": "In attention, a learned projection of a token representing what information that token is looking for.", "ref": "s3-22", "cs": false},
+  {"term": "Key", "aliases": [], "def": "In attention, a learned projection of a token that is matched against queries to compute compatibility scores.", "ref": "s3-22", "cs": false},
+  {"term": "Value", "aliases": [], "def": "In attention, a learned projection of a token containing the information that is combined according to the attention weights.", "ref": "s3-22", "cs": false},
+  {"term": "Scaled dot-product attention", "aliases": [], "def": "Attention computed as softmax(QKᵀ/√d_k)·V: query-key scores, scaled by the square root of the key dimension, normalized with softmax and used to weight the values.", "ref": "s3-23", "cs": false},
+  {"term": "Softmax", "aliases": [], "def": "A function that converts a vector of scores into nonnegative weights that sum to 1; used in attention and to turn logits into token probabilities.", "ref": "s3-26", "cs": false},
+  {"term": "Self-attention", "aliases": [], "def": "Attention in which queries, keys and values all come from the same sequence, so tokens can draw on other tokens in that sequence.", "ref": "s3-27", "cs": false},
+  {"term": "Cross-attention", "aliases": [], "def": "Attention in which queries come from one sequence and keys and values from another, as in encoder-decoder and multimodal models.", "ref": "s3-27", "cs": false},
+  {"term": "Multi-head attention", "aliases": ["MHA"], "def": "Running several attention operations in parallel with separate learned projections, then concatenating and projecting their outputs.", "ref": "s3-28", "cs": false},
+  {"term": "MQA", "aliases": ["Multi-Query Attention"], "def": "Multi-Query Attention: all query heads share a single key head and value head, greatly reducing KV cache memory.", "ref": "s3-29", "cs": true},
+  {"term": "GQA", "aliases": ["Grouped-Query Attention"], "def": "Grouped-Query Attention: groups of query heads share key-value heads, a compromise between MHA quality and MQA memory efficiency.", "ref": "s3-29", "cs": true},
+  {"term": "Causal mask", "aliases": ["causal masking", "causal attention mask"], "def": "A mask added to attention scores before softmax that blocks attention to future positions during autoregressive generation.", "ref": "s3-30", "cs": false},
+  {"term": "FFN", "aliases": ["Feed-forward network"], "def": "The per-token feed-forward network in each Transformer block that applies nonlinear transformations after attention.", "ref": "s3-31", "cs": true},
+  {"term": "Residual connection", "aliases": ["skip connection"], "def": "Adding a layer's input to its output (x + F(x)) to preserve information and improve gradient flow in deep networks.", "ref": "s3-32", "cs": false},
+  {"term": "Layer normalization", "aliases": ["LayerNorm"], "def": "Normalization that centers and scales activations using their mean and variance.", "ref": "s3-33", "cs": false},
+  {"term": "RMSNorm", "aliases": [], "def": "Root mean square normalization: scales activations by their root mean square without subtracting the mean; common in modern LLMs.", "ref": "s3-33", "cs": true},
+  {"term": "FlashAttention", "aliases": [], "def": "An exact attention algorithm that uses tiling and kernel fusion to reduce memory transfers on GPUs; it improves speed and memory use but not the quadratic complexity.", "ref": "s3-35", "cs": true},
+  {"term": "Sliding window attention", "aliases": [], "def": "Attention restricted to a fixed window of recent tokens, reducing cost to roughly O(n·w) at the expense of direct long-range access.", "ref": "s3-36", "cs": false},
+  {"term": "PagedAttention", "aliases": [], "def": "A technique for managing KV cache memory efficiently by storing it in non-contiguous blocks (pages).", "ref": "s3-36", "cs": true},
+  {"term": "KV cache", "aliases": ["Key-Value Cache"], "def": "Stored key and value representations of previously processed tokens, reused during generation to avoid recomputation at the cost of memory.", "ref": "s3-37", "cs": false}
+]

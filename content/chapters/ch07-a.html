@@ -1,0 +1,923 @@
+<p>AI agents are arguably the most important topic for an AI Engineer interview in an automation-focused role.</p>
+<aside class="callout tip" data-title="Target role">
+  <p>The target role explicitly lists this responsibility:</p>
+  <blockquote><p>Set AI agents to automate routine processes.</p></blockquote>
+  <p>You should be able to explain what agents are, how they work internally, how to build them from scratch, when to use agent frameworks and how to deploy reliable agents for business automation.</p>
+</aside>
+
+<div class="ch-part" id="c7-pa"><span class="ch-part-label">Part A</span> AI agent fundamentals</div>
+
+<h2 id="s7-1"><span class="sec-num">7.1</span> What is an AI agent?</h2>
+<aside class="callout key">
+  <p>An <strong>AI agent</strong> is a software system that uses an AI model to make decisions, interact with its environment through tools and perform actions toward a defined objective.</p>
+</aside>
+<p>A traditional LLM generates a response. An agent can use that response to determine what action to perform next.</p>
+
+<h3>Layman's example</h3>
+<p>Imagine you employ a business analyst and give them the following instruction:</p>
+<blockquote><p>Every morning, check yesterday's sales, identify significant performance issues, prepare a report and notify management.</p></blockquote>
+<p>The analyst would:</p>
+<ol>
+  <li>Understand the objective.</li>
+  <li>Collect information from relevant systems.</li>
+  <li>Analyze the information.</li>
+  <li>Identify problems.</li>
+  <li>Prepare a report.</li>
+  <li>Verify the report.</li>
+  <li>Deliver it to management.</li>
+</ol>
+<p>An AI agent can automate much of this process using an LLM, Python functions, databases, APIs and an execution controller.</p>
+
+<h3>Basic agent architecture</h3>
+<figure class="fig">
+  <svg viewBox="0 0 640 400" role="img" aria-labelledby="c7a-loop-t">
+    <title id="c7a-loop-t">Basic agent loop: user objective, AI agent, determine next action, select tool, execute tool, observe result, then check whether the objective is completed; if not, continue the loop, if yes, return the final result</title>
+    <defs><marker id="c7a-ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+    <rect x="210" y="8" width="220" height="36" rx="8" style="fill:color-mix(in srgb, var(--teal) 10%, var(--bg));stroke:var(--teal)" stroke-width="1.5"/>
+    <text x="320" y="26" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">User Objective</text>
+    <path d="M320 44V62" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar1)"/>
+    <rect x="210" y="64" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="82" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">AI Agent / LLM</text>
+    <path d="M320 100V118" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar1)"/>
+    <rect x="210" y="120" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="138" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Determine Next Action</text>
+    <path d="M320 156V174" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar1)"/>
+    <rect x="210" y="176" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="194" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Select Tool</text>
+    <path d="M320 212V230" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar1)"/>
+    <rect x="210" y="232" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="250" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Execute Tool</text>
+    <path d="M320 268V286" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar1)"/>
+    <rect x="210" y="288" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="306" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Observe Result</text>
+    <path d="M320 324V342" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar1)"/>
+    <rect x="210" y="344" width="220" height="44" rx="10" style="fill:var(--bg-soft);stroke:var(--teal)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="320" y="366" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">Is Objective Completed?</text>
+    <path d="M430 366H478" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar1)"/>
+    <text x="454" y="356" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--green)">Yes</text>
+    <rect x="480" y="348" width="140" height="36" rx="8" style="fill:color-mix(in srgb, var(--green) 10%, var(--bg));stroke:var(--green)" stroke-width="1.5"/>
+    <text x="550" y="366" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Final Result</text>
+    <path d="M210 366H120V138H208" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar1)"/>
+    <text x="165" y="356" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--red)">No</text>
+    <text x="112" y="254" text-anchor="end" font-size="12" font-weight="600" style="fill:var(--muted)">Continue loop</text>
+  </svg>
+  <figcaption>Basic agent architecture: the agent repeats decide → act → observe until the objective is completed</figcaption>
+</figure>
+<aside class="callout remember">
+  <p>An agent does not need to be completely autonomous. Its autonomy can be restricted according to business requirements.</p>
+</aside>
+
+<h2 id="s7-2"><span class="sec-num">7.2</span> Chatbot vs AI Assistant vs AI Agent</h2>
+<p>Consider three applications built for a company's finance department.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Feature</th><th>Chatbot</th><th>AI Assistant</th><th>AI Agent</th></tr></thead>
+  <tbody>
+    <tr><td>Answers questions</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Understands context</td><td>Limited to advanced</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Retrieves information</td><td>Sometimes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Executes tools</td><td>Sometimes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Determines next actions</td><td>Limited</td><td>Sometimes</td><td>Yes</td></tr>
+    <tr><td>Handles multi-step objectives</td><td>Limited</td><td>Sometimes</td><td>Yes</td></tr>
+    <tr><td>Can operate on a schedule</td><td>With external automation</td><td>With external automation</td><td>With external automation</td></tr>
+    <tr><td>Autonomy</td><td>Low</td><td>Low to medium</td><td>Configurable</td></tr>
+  </tbody>
+</table></div>
+<p>These categories overlap and do not have universally enforced definitions.</p>
+
+<h3>Chatbot</h3>
+<p>User:</p>
+<pre class="code" data-lang="text"><code>What is a profit margin?</code></pre>
+<p>The chatbot explains the definition.</p>
+
+<h3>AI Assistant</h3>
+<p>User:</p>
+<pre class="code" data-lang="text"><code>What was our company's profit margin in November?</code></pre>
+<p>The assistant retrieves company financial information and answers.</p>
+
+<h3>AI Agent</h3>
+<p>User:</p>
+<pre class="code" data-lang="text"><code>Investigate why our profit margin declined in November,
+generate a report and prepare an email for management.</code></pre>
+<p>The agent determines which data sources to access, retrieves information, calculates relevant metrics, investigates possible contributors, generates a report and prepares the email.</p>
+
+<h2 id="s7-3"><span class="sec-num">7.3</span> Generative AI vs Agentic AI</h2>
+<div class="tbl plain"><table>
+  <thead><tr><th>Generative AI</th><th>Agentic AI</th></tr></thead>
+  <tbody>
+    <tr><td>Primarily generates content</td><td>Works toward a defined objective</td></tr>
+    <tr><td>Often single-request processing</td><td>Can involve multiple iterations</td></tr>
+    <tr><td>Generates text, code or images</td><td>Selects and executes actions</td></tr>
+    <tr><td>May not access external systems</td><td>Can interact through authorized tools</td></tr>
+    <tr><td>Responds to instructions</td><td>Can adapt its execution path</td></tr>
+    <tr><td>Limited external state management</td><td>May maintain state and memory</td></tr>
+    <tr><td>Example: Write a sales report</td><td>Example: Collect data, analyze it and prepare a sales report</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Important distinction</h3>
+<p>Calling an LLM API does not automatically make your application agentic. Similarly, connecting an LLM to one function does not necessarily create an autonomous agent.</p>
+<aside class="callout key">
+  <p>The key characteristic is <strong>model-guided decision-making about how to accomplish an objective</strong>, within application-defined boundaries.</p>
+</aside>
+
+<h2 id="s7-4"><span class="sec-num">7.4</span> What is an agentic workflow?</h2>
+<p>An <strong>agentic workflow</strong> is a business or software process that incorporates model-guided decisions, tool execution or adaptive behavior.</p>
+<p>Consider a customer support automation system.</p>
+<figure class="fig">
+  <ol class="flow">
+    <li>Customer Email</li>
+    <li>Classify Complaint</li>
+    <li>Identify Required Information</li>
+    <li>Retrieve Customer Details</li>
+    <li>Determine Appropriate Resolution</li>
+    <li>Check Business Policy</li>
+    <li>Generate Response</li>
+    <li>Human Approval if Required</li>
+    <li>Send Response</li>
+  </ol>
+  <figcaption>An agentic customer support workflow</figcaption>
+</figure>
+<p>Some stages can be deterministic Python functions, while others use LLM decisions.</p>
+<aside class="callout pro">
+  <p>This hybrid architecture is often more reliable than allowing an LLM to control every step.</p>
+</aside>
+
+<div class="ch-part" id="c7-pb"><span class="ch-part-label">Part B</span> Core components of an AI agent</div>
+
+<h2 id="s7-5"><span class="sec-num">7.5</span> What are the components of an agent?</h2>
+<p>An agent can contain the following components:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Component</th><th>Responsibility</th></tr></thead>
+  <tbody>
+    <tr><td>LLM</td><td>Understands objectives and guides decisions</td></tr>
+    <tr><td>Goal</td><td>Defines what must be accomplished</td></tr>
+    <tr><td>Planning</td><td>Determines possible execution steps</td></tr>
+    <tr><td>Tools</td><td>Interact with external systems</td></tr>
+    <tr><td>Memory</td><td>Stores and retrieves relevant information</td></tr>
+    <tr><td>State</td><td>Tracks current execution progress</td></tr>
+    <tr><td>Executor</td><td>Executes selected tools</td></tr>
+    <tr><td>Environment</td><td>External systems in which the agent operates</td></tr>
+    <tr><td>Observations</td><td>Results received after actions</td></tr>
+    <tr><td>Guardrails</td><td>Restrict unauthorized or unsafe behavior</td></tr>
+    <tr><td>Evaluator</td><td>Assesses output quality or task completion</td></tr>
+    <tr><td>Orchestrator</td><td>Coordinates the complete execution</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Complete architecture</h3>
+<figure class="fig">
+  <svg viewBox="0 0 640 600" role="img" aria-labelledby="c7a-arch-t">
+    <title id="c7a-arch-t">Complete agent architecture: user objective to agent orchestrator, which draws on memory, the LLM and state for planning and decisions; a tool router and tool executor act on databases, APIs, files, search and Python; observations are evaluated and validated, and the agent continues or completes</title>
+    <defs><marker id="c7a-ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+    <rect x="210" y="8" width="220" height="36" rx="8" style="fill:color-mix(in srgb, var(--teal) 10%, var(--bg));stroke:var(--teal)" stroke-width="1.5"/>
+    <text x="320" y="26" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">User Objective</text>
+    <path d="M320 44V62" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <rect x="210" y="64" width="220" height="36" rx="8" style="fill:color-mix(in srgb, var(--indigo) 8%, var(--bg));stroke:var(--indigo)" stroke-width="1.5"/>
+    <text x="320" y="82" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">Agent Orchestrator</text>
+    <path d="M320 100V114M110 114H530" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>
+    <path d="M110 114V126" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <path d="M320 114V126" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <path d="M530 114V126" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <rect x="30" y="128" width="160" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="110" y="146" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Memory</text>
+    <rect x="240" y="128" width="160" height="36" rx="8" style="fill:color-mix(in srgb, var(--violet) 10%, var(--bg));stroke:var(--violet)" stroke-width="1.5"/>
+    <text x="320" y="146" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">LLM</text>
+    <rect x="450" y="128" width="160" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="530" y="146" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">State</text>
+    <path d="M110 164V180M320 164V180M530 164V180M110 180H530" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>
+    <path d="M320 180V196" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <rect x="210" y="198" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="216" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Planning / Decision</text>
+    <path d="M320 234V252" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <rect x="210" y="254" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="272" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Tool Router</text>
+    <path d="M320 290V308" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <rect x="210" y="310" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="328" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Tool Executor</text>
+    <path d="M320 346V360M70 360H570" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>
+    <path d="M70 360V374" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <path d="M195 360V374" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <path d="M320 360V374" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <path d="M445 360V374" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <path d="M570 360V374" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <rect x="15" y="376" width="110" height="36" rx="8" style="fill:var(--bg-soft);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="70" y="394" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="600" style="fill:var(--slate)">Database</text>
+    <rect x="140" y="376" width="110" height="36" rx="8" style="fill:var(--bg-soft);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="195" y="394" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="600" style="fill:var(--slate)">APIs</text>
+    <rect x="265" y="376" width="110" height="36" rx="8" style="fill:var(--bg-soft);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="394" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="600" style="fill:var(--slate)">Files</text>
+    <rect x="390" y="376" width="110" height="36" rx="8" style="fill:var(--bg-soft);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="445" y="394" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="600" style="fill:var(--slate)">Search</text>
+    <rect x="515" y="376" width="110" height="36" rx="8" style="fill:var(--bg-soft);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="570" y="394" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="600" style="fill:var(--slate)">Python</text>
+    <path d="M70 412V428M195 412V428M320 412V428M445 412V428M570 412V428M70 428H570" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>
+    <path d="M320 428V444" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <rect x="210" y="446" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="464" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Observations</text>
+    <path d="M320 482V500" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <rect x="210" y="502" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="520" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Evaluation / Validation</text>
+    <path d="M320 538V556" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar2)"/>
+    <rect x="210" y="558" width="220" height="36" rx="8" style="fill:color-mix(in srgb, var(--green) 10%, var(--bg));stroke:var(--green)" stroke-width="1.5"/>
+    <text x="320" y="576" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Continue or Complete</text>
+  </svg>
+  <figcaption>Complete architecture of an AI agent</figcaption>
+</figure>
+
+<h2 id="s7-6"><span class="sec-num">7.6</span> LLM: the decision-making component</h2>
+<p>The LLM can help the agent:</p>
+<ul>
+  <li>Interpret natural-language instructions.</li>
+  <li>Determine which information is required.</li>
+  <li>Select appropriate tools.</li>
+  <li>Generate tool arguments.</li>
+  <li>Interpret tool results.</li>
+  <li>Identify missing information.</li>
+  <li>Choose subsequent actions.</li>
+  <li>Communicate the final result.</li>
+</ul>
+<p>However, application code should remain responsible for authorization, business rules, calculations and execution restrictions.</p>
+<aside class="callout simple">
+  <p>Think of the LLM as a decision-support component, not an unrestricted system administrator.</p>
+</aside>
+
+<h2 id="s7-7"><span class="sec-num">7.7</span> Tools: how agents interact with external systems</h2>
+<p>A <strong>tool</strong> is a specific capability exposed to an agent. For a business analytics agent, possible tools include:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Tool</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><code>get_sales_data()</code></td><td>Retrieve sales information</td></tr>
+    <tr><td><code>get_expenses()</code></td><td>Retrieve financial expenses</td></tr>
+    <tr><td><code>get_employee_metrics()</code></td><td>Retrieve productivity data</td></tr>
+    <tr><td><code>query_database()</code></td><td>Retrieve authorized database information</td></tr>
+    <tr><td><code>read_excel()</code></td><td>Process business spreadsheets</td></tr>
+    <tr><td><code>calculate_profit()</code></td><td>Calculate verified profitability</td></tr>
+    <tr><td><code>detect_anomalies()</code></td><td>Identify unusual business patterns</td></tr>
+    <tr><td><code>generate_report()</code></td><td>Create PDF or Excel reports</td></tr>
+    <tr><td><code>create_chart()</code></td><td>Generate visualizations</td></tr>
+    <tr><td><code>send_email()</code></td><td>Deliver authorized reports</td></tr>
+    <tr><td><code>create_ticket()</code></td><td>Create operational support tasks</td></tr>
+  </tbody>
+</table></div>
+<p>A well-designed tool should perform a clearly defined operation, accept validated arguments and return a predictable result.</p>
+
+<h3>Tool granularity</h3>
+<p>Suppose you are creating database tools.</p>
+<div class="compare">
+  <div class="card bad">
+    <h4>Overly broad tool</h4>
+<pre class="code" data-lang="python"><code>execute_any_sql(query)</code></pre>
+  </div>
+  <div class="card good">
+    <h4>More controlled tools</h4>
+<pre class="code" data-lang="python"><code>get_monthly_revenue(month, region)
+
+get_product_sales(month, category)
+
+get_inventory_status(product_id)</code></pre>
+  </div>
+</div>
+<p>The second approach provides clearer business boundaries and makes security easier to enforce.</p>
+
+<h2 id="s7-8"><span class="sec-num">7.8</span> What is an agent's environment?</h2>
+<p>The <strong>environment</strong> consists of the systems and information that the agent can observe or interact with.</p>
+<figure class="fig">
+  <div class="chips-title">Agent environment</div>
+  <ul class="chips">
+    <li>PostgreSQL</li>
+    <li>Excel Files</li>
+    <li>ERP System</li>
+    <li>CRM</li>
+    <li>Email</li>
+    <li>Internal APIs</li>
+    <li>Knowledge Base</li>
+    <li>Reporting Dashboard</li>
+  </ul>
+  <figcaption>Systems that make up a business agent's environment</figcaption>
+</figure>
+<p>When an agent executes an action, the environment may return new information or change its state.</p>
+<div class="compare">
+  <div class="card bad">
+    <h4>Changes the environment</h4>
+    <p>Creating a support ticket changes the ticket management system.</p>
+  </div>
+  <div class="card good">
+    <h4>Only reads it</h4>
+    <p>Retrieving a sales report only reads existing information.</p>
+  </div>
+</div>
+<aside class="callout prod">
+  <p>This distinction matters when designing permissions and retry policies.</p>
+</aside>
+
+<div class="ch-part" id="c7-pc"><span class="ch-part-label">Part C</span> Agent state and memory</div>
+
+<h2 id="s7-9"><span class="sec-num">7.9</span> What is agent state?</h2>
+<p><strong>Agent state</strong> represents the current execution status of a task. Consider an agent preparing a monthly MIS report.</p>
+<pre class="code" data-lang="json" data-file="agent_state.json"><code>{
+  "task_id": "task_101",
+  "objective": "Generate November MIS report",
+  "status": "in_progress",
+  "current_step": "analyze_expenses",
+  "completed_steps": [
+    "retrieve_sales",
+    "calculate_revenue"
+  ],
+  "pending_steps": [
+    "analyze_expenses",
+    "generate_report",
+    "request_approval"
+  ],
+  "intermediate_results": {
+    "revenue": 5000000
+  },
+  "iteration_count": 3
+}</code></pre>
+<p>The state tells the application what has already happened and what remains to be done.</p>
+
+<h3>Why is state management important?</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Requirement</th><th>How state helps</th></tr></thead>
+  <tbody>
+    <tr><td>Resume interrupted tasks</td><td>Continue from the latest checkpoint</td></tr>
+    <tr><td>Prevent duplicate operations</td><td>Track completed actions</td></tr>
+    <tr><td>Human approval</td><td>Pause at a specific execution stage</td></tr>
+    <tr><td>Debugging</td><td>Inspect intermediate results</td></tr>
+    <tr><td>Monitoring</td><td>Determine task progress</td></tr>
+    <tr><td>Long-running workflows</td><td>Persist execution information</td></tr>
+    <tr><td>Error recovery</td><td>Retry from a known state</td></tr>
+  </tbody>
+</table></div>
+<aside class="callout warn">
+  <p>Without explicit state management, an agent may need to restart an entire task after a failure.</p>
+</aside>
+
+<h2 id="s7-10"><span class="sec-num">7.10</span> What is agent memory?</h2>
+<p><strong>Agent memory</strong> allows an application to retain and retrieve information beyond the model's immediate request. For example:</p>
+<pre class="code" data-lang="text"><code>User: Our company uses a financial year from April to March.
+
+Agent: Stores this business preference.
+
+Later:
+
+User: Generate the current financial year's sales report.
+
+Agent: Uses the previously stored financial year definition.</code></pre>
+<p>The model itself does not necessarily update its weights. The application stores the information externally and supplies it when relevant.</p>
+
+<h3>Types of agent memory</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Memory type</th><th>Purpose</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>Short-term memory</td><td>Current conversation or task context</td><td>User's current question</td></tr>
+    <tr><td>Long-term memory</td><td>Information retained across sessions</td><td>Business preferences</td></tr>
+    <tr><td>Episodic memory</td><td>Previous tasks and experiences</td><td>Previous report generation outcome</td></tr>
+    <tr><td>Semantic memory</td><td>Facts and conceptual knowledge</td><td>Company policy definitions</td></tr>
+    <tr><td>Procedural memory</td><td>Instructions for performing tasks</td><td>Monthly MIS reporting procedure</td></tr>
+    <tr><td>Working memory</td><td>Intermediate execution information</td><td>Retrieved sales metrics</td></tr>
+  </tbody>
+</table></div>
+<p>These classifications are conceptual; implementations vary.</p>
+
+<h3>State vs memory</h3>
+<div class="tbl plain"><table>
+  <thead><tr><th>Agent state</th><th>Agent memory</th></tr></thead>
+  <tbody>
+    <tr><td>Represents current execution</td><td>Retains relevant information</td></tr>
+    <tr><td>Often task-specific</td><td>Can span multiple tasks</td></tr>
+    <tr><td>Tracks completed steps</td><td>Stores facts, experiences or preferences</td></tr>
+    <tr><td>Used for orchestration</td><td>Used for context and adaptation</td></tr>
+    <tr><td>Example: Report awaiting approval</td><td>Example: Company uses INR</td></tr>
+  </tbody>
+</table></div>
+<p>Memory architecture, Redis, vector-based memory, persistent storage and context management are covered in <a class="xref" href="#ch9">Chapter 9</a>.</p>
+
+<div class="ch-part" id="c7-pd"><span class="ch-part-label">Part D</span> Agents vs deterministic workflows</div>
+
+<h2 id="s7-11"><span class="sec-num">7.11</span> What is a deterministic workflow?</h2>
+<p>A <strong>deterministic workflow</strong> follows execution steps defined by the developer.</p>
+<p>Suppose a company wants to generate a daily sales report every morning at 9 AM.</p>
+<figure class="fig">
+  <ol class="flow">
+    <li>Scheduled Trigger</li>
+    <li>Retrieve Yesterday's Sales</li>
+    <li>Clean Data</li>
+    <li>Calculate Revenue</li>
+    <li>Generate Report</li>
+    <li>Send Approved Email</li>
+  </ol>
+  <figcaption>A deterministic daily reporting workflow</figcaption>
+</figure>
+<p>The developer already knows every required operation. There is no particular reason to ask an LLM to decide whether to retrieve sales before generating the report.</p>
+
+<h2 id="s7-12"><span class="sec-num">7.12</span> What is an autonomous agentic workflow?</h2>
+<p>Suppose management asks:</p>
+<blockquote><p>Investigate the reasons for unexpected changes in business performance.</p></blockquote>
+<p>The exact execution path cannot be completely determined beforehand. The agent may discover:</p>
+<figure class="fig">
+  <ol class="flow">
+    <li>Revenue declined</li>
+    <li>Investigate Regional Performance</li>
+    <li>Western Region Declined</li>
+    <li>Investigate Product Categories</li>
+    <li>Electronics Sales Declined</li>
+    <li>Investigate Inventory Availability</li>
+    <li>Several Products Were Out of Stock</li>
+    <li>Generate Findings and Investigation Recommendations</li>
+  </ol>
+  <figcaption>One possible investigation path — each step depends on the previous finding</figcaption>
+</figure>
+<p>Another execution might investigate marketing, pricing, customer churn or operational expenses instead. The agent's execution path changes according to the available evidence.</p>
+
+<h3>Comparison</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Feature</th><th>Deterministic workflow</th><th>AI agent</th></tr></thead>
+  <tbody>
+    <tr><td>Execution steps</td><td>Predefined</td><td>Model-guided</td></tr>
+    <tr><td>Predictability</td><td>High</td><td>Variable</td></tr>
+    <tr><td>Flexibility</td><td>Limited</td><td>High</td></tr>
+    <tr><td>Cost estimation</td><td>Easier</td><td>More difficult</td></tr>
+    <tr><td>Testing</td><td>Easier</td><td>More complex</td></tr>
+    <tr><td>Error handling</td><td>Predefined</td><td>May require dynamic recovery</td></tr>
+    <tr><td>Suitable for routine jobs</td><td>Excellent</td><td>Sometimes unnecessary</td></tr>
+    <tr><td>Suitable for investigation</td><td>Limited</td><td>Excellent use case</td></tr>
+    <tr><td>Human approval</td><td>Can be implemented</td><td>Can be implemented</td></tr>
+  </tbody>
+</table></div>
+
+<aside class="callout tip" data-title="Interview question: should every automation use an AI agent?">
+  <p><strong>No.</strong> A good AI engineer chooses the simplest reliable architecture.</p>
+  <p>If the task is predictable, use normal Python automation, scheduled jobs or deterministic workflows.</p>
+  <p>If the task involves unstructured inputs, uncertain requirements, dynamic decisions or multi-step investigations, an agentic approach may be appropriate.</p>
+</aside>
+
+<h2 id="s7-13"><span class="sec-num">7.13</span> Hybrid architecture: the best practical approach</h2>
+<p>Many enterprise applications combine deterministic workflows with agentic components.</p>
+<figure class="fig">
+  <svg viewBox="0 0 640 556" role="img" aria-labelledby="c7a-hyb-t">
+    <title id="c7a-hyb-t">Hybrid architecture: a daily scheduled trigger runs a deterministic ETL pipeline, Python KPI calculation and rule-based anomaly detection; if no significant anomalies are present a standard report is produced, otherwise an AI investigation agent runs; both paths go to report validation, approval if required, and publishing</title>
+    <defs><marker id="c7a-ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+    <rect x="210" y="8" width="220" height="36" rx="8" style="fill:color-mix(in srgb, var(--teal) 10%, var(--bg));stroke:var(--teal)" stroke-width="1.5"/>
+    <text x="320" y="26" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Daily Scheduled Trigger</text>
+    <path d="M320 44V62" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar3)"/>
+    <rect x="210" y="64" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="82" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Deterministic ETL Pipeline</text>
+    <path d="M320 100V118" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar3)"/>
+    <rect x="210" y="120" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="138" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Python KPI Calculation</text>
+    <path d="M320 156V174" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar3)"/>
+    <rect x="210" y="176" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="194" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Rule-Based Anomaly Detection</text>
+    <path d="M320 212V230" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar3)"/>
+    <rect x="180" y="232" width="280" height="46" rx="10" style="fill:var(--bg-soft);stroke:var(--teal)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="320" y="255" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">Are Significant Anomalies Present?</text>
+    <path d="M180 255H110V318" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar3)"/>
+    <text x="146" y="245" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--red)">No</text>
+    <path d="M460 255H530V318" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar3)"/>
+    <text x="494" y="245" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--green)">Yes</text>
+    <rect x="30" y="320" width="160" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="110" y="338" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Standard Report</text>
+    <rect x="430" y="320" width="200" height="36" rx="8" style="fill:color-mix(in srgb, var(--violet) 12%, var(--bg));stroke:var(--violet)" stroke-width="1.5"/>
+    <text x="530" y="338" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">AI Investigation Agent</text>
+    <path d="M110 356V380M530 356V380M110 380H530" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>
+    <path d="M320 380V398" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar3)"/>
+    <rect x="210" y="400" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="418" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Report Validation</text>
+    <path d="M320 436V454" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar3)"/>
+    <rect x="210" y="456" width="220" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="474" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Approval if Required</text>
+    <path d="M320 492V510" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar3)"/>
+    <rect x="210" y="512" width="220" height="36" rx="8" style="fill:color-mix(in srgb, var(--green) 10%, var(--bg));stroke:var(--green)" stroke-width="1.5"/>
+    <text x="320" y="530" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Publish Report</text>
+  </svg>
+  <figcaption>Hybrid architecture: deterministic by default, with an agent only where anomalies need investigation</figcaption>
+</figure>
+<p>Here, the agent is used only where its flexibility adds value.</p>
+<aside class="callout tip">
+  <p>This is an excellent architecture to explain during your interview because it demonstrates practical engineering judgment.</p>
+</aside>
+
+<div class="ch-part" id="c7-pe"><span class="ch-part-label">Part E</span> Agent design patterns</div>
+<p>Agent design patterns describe how an AI system organizes decision-making, tool execution, planning and evaluation.</p>
+<p>Common patterns include routing, parallel processing, dynamic delegation and iterative evaluation. Anthropic's engineering guidance recommends starting with simpler architectures and introducing additional autonomy only when the task requires it. <a class="src" href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">Source: Anthropic — Building effective agents</a></p>
+
+<h2 id="s7-14"><span class="sec-num">7.14</span> ReAct agent — Reasoning and Acting</h2>
+<p><strong>ReAct</strong> is a foundational agent design pattern that combines model-guided reasoning with actions and observations.</p>
+<figure class="fig">
+  <ol class="flow">
+    <li>Objective</li>
+    <li>Determine Next Action</li>
+    <li>Execute Tool</li>
+    <li>Observe Result</li>
+    <li>Determine Next Action</li>
+    <li>Repeat Until Complete</li>
+  </ol>
+  <figcaption>The ReAct loop of actions and observations</figcaption>
+</figure>
+
+<h3>Example: business performance investigation</h3>
+<p>User:</p>
+<blockquote><p>Find out why our November revenue declined.</p></blockquote>
+<div class="tbl"><table>
+  <thead><tr><th class="num">Iteration</th><th>Action</th><th>Observation</th></tr></thead>
+  <tbody>
+    <tr><td class="num">1</td><td>Retrieve monthly revenue</td><td>Revenue declined by 20%</td></tr>
+    <tr><td class="num">2</td><td>Retrieve regional sales</td><td>Western region declined by 35%</td></tr>
+    <tr><td class="num">3</td><td>Retrieve product-level sales</td><td>Electronics contributed most of the decline</td></tr>
+    <tr><td class="num">4</td><td>Retrieve inventory records</td><td>Several electronics products were unavailable</td></tr>
+    <tr><td class="num">5</td><td>Generate findings</td><td>Inventory shortages are a potential contributing factor</td></tr>
+  </tbody>
+</table></div>
+<p>The agent does not need to know every execution step in advance.</p>
+
+<h3>ReAct agent advantages and limitations</h3>
+<div class="tbl plain"><table>
+  <thead><tr><th>Advantage</th><th>Limitation</th></tr></thead>
+  <tbody>
+    <tr><td>Dynamic tool selection</td><td>Multiple LLM calls</td></tr>
+    <tr><td>Adapts to new information</td><td>Potentially higher latency</td></tr>
+    <tr><td>Useful for exploratory tasks</td><td>Can enter repetitive loops</td></tr>
+    <tr><td>Flexible decision-making</td><td>Requires execution guardrails</td></tr>
+  </tbody>
+</table></div>
+<aside class="callout prod">
+  <p>The application should log tool decisions, observations and concise decision summaries rather than depend on access to the model's private reasoning.</p>
+</aside>
+
+<h2 id="s7-15"><span class="sec-num">7.15</span> Plan-and-Execute agent</h2>
+<p>A <strong>Plan-and-Execute</strong> agent separates planning from execution. First, a planner creates a structured execution plan. Then an executor performs the required steps.</p>
+<figure class="fig">
+  <ol class="flow">
+    <li>User Objective</li>
+    <li>Planner</li>
+    <li>Generate Execution Plan</li>
+    <li>Executor</li>
+    <li>Execute Step 1</li>
+    <li>Execute Step 2</li>
+    <li>Execute Step 3</li>
+    <li>Evaluate Results</li>
+    <li>Replan if Necessary</li>
+    <li>Final Output</li>
+  </ol>
+  <figcaption>Plan-and-Execute: plan first, then execute and replan when needed</figcaption>
+</figure>
+
+<h3>Example</h3>
+<p>User:</p>
+<blockquote><p>Generate a comprehensive monthly company performance report.</p></blockquote>
+<p>The planner generates:</p>
+<pre class="code" data-lang="json" data-file="plan.json"><code>{
+  "objective": "Generate monthly MIS report",
+  "steps": [
+    {
+      "id": 1,
+      "task": "Retrieve sales data"
+    },
+    {
+      "id": 2,
+      "task": "Retrieve operating expenses"
+    },
+    {
+      "id": 3,
+      "task": "Retrieve employee productivity"
+    },
+    {
+      "id": 4,
+      "task": "Calculate business KPIs"
+    },
+    {
+      "id": 5,
+      "task": "Generate management insights"
+    },
+    {
+      "id": 6,
+      "task": "Create report"
+    }
+  ]
+}</code></pre>
+<p>The executor performs the approved operations.</p>
+
+<h3>What if a step fails?</h3>
+<p>Suppose the employee productivity API is unavailable. The agent can replan:</p>
+<pre class="code" data-lang="json" data-file="revised_plan.json"><code>{
+  "revised_steps": [
+    "Retrieve previous verified productivity report",
+    "Mark current productivity data as unavailable",
+    "Continue financial analysis",
+    "Include data availability warning"
+  ]
+}</code></pre>
+
+<h3>ReAct vs Plan-and-Execute</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Feature</th><th>ReAct</th><th>Plan-and-Execute</th></tr></thead>
+  <tbody>
+    <tr><td>Planning</td><td>Incremental</td><td>Initial explicit plan</td></tr>
+    <tr><td>Execution</td><td>One decision at a time</td><td>Follows planned steps</td></tr>
+    <tr><td>Adaptability</td><td>High</td><td>High with replanning</td></tr>
+    <tr><td>Visibility</td><td>Individual actions</td><td>Complete proposed plan</td></tr>
+    <tr><td>Suitable for</td><td>Dynamic investigation</td><td>Complex multi-step tasks</td></tr>
+    <tr><td>Approval</td><td>Individual action approval</td><td>Can approve a proposed plan</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="s7-16"><span class="sec-num">7.16</span> Reflection agent</h2>
+<p>A <strong>reflection agent</strong> evaluates and improves its own output through an additional feedback stage.</p>
+<figure class="fig">
+  <ol class="flow">
+    <li>Generate Output</li>
+    <li>Evaluate Output</li>
+    <li>Identify Problems</li>
+    <li>Revise Output</li>
+    <li>Check Acceptance Criteria</li>
+    <li>Return Final Result</li>
+  </ol>
+  <figcaption>The reflection cycle</figcaption>
+</figure>
+
+<h3>Example: contract extraction</h3>
+<p>Initial output:</p>
+<pre class="code" data-lang="json"><code>{
+  "termination_notice": "60 days"
+}</code></pre>
+<p>The evaluator checks the source document:</p>
+<pre class="code" data-lang="text" data-file="source document"><code>Either party must provide 90 days' written notice
+before terminating the agreement.</code></pre>
+<p>Evaluator output:</p>
+<pre class="code" data-lang="json"><code>{
+  "status": "failed",
+  "reason": "Extracted notice period contradicts the source.",
+  "expected_value": "90 days"
+}</code></pre>
+<p>Revised output:</p>
+<pre class="code" data-lang="json"><code>{
+  "termination_notice": "90 days"
+}</code></pre>
+
+<h3>When should you use reflection?</h3>
+<p>Reflection is useful for report generation, code generation, document extraction and other tasks where measurable acceptance criteria exist.</p>
+<aside class="callout warn">
+  <p>Impose a maximum number of refinement attempts. Otherwise, the agent may continue revising without meaningful improvement.</p>
+</aside>
+
+<h2 id="s7-17"><span class="sec-num">7.17</span> Evaluator-Optimizer pattern</h2>
+<p>This pattern separates generation and evaluation responsibilities.</p>
+<figure class="fig">
+  <svg viewBox="0 0 640 296" role="img" aria-labelledby="c7a-eo-t">
+    <title id="c7a-eo-t">Evaluator-optimizer loop: the generator produces a report, the evaluator checks it; if it meets the criteria it is accepted, otherwise feedback goes back to the generator</title>
+    <defs><marker id="c7a-ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+    <rect x="230" y="8" width="180" height="36" rx="8" style="fill:color-mix(in srgb, var(--violet) 12%, var(--bg));stroke:var(--violet)" stroke-width="1.5"/>
+    <text x="320" y="26" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">Generator</text>
+    <path d="M320 44V62" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar4)"/>
+    <rect x="230" y="64" width="180" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="82" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Generated Report</text>
+    <path d="M320 100V118" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar4)"/>
+    <rect x="230" y="120" width="180" height="36" rx="8" style="fill:color-mix(in srgb, var(--teal) 10%, var(--bg));stroke:var(--teal)" stroke-width="1.5"/>
+    <text x="320" y="138" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">Evaluator</text>
+    <path d="M320 156V174" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar4)"/>
+    <rect x="230" y="176" width="180" height="44" rx="10" style="fill:var(--bg-soft);stroke:var(--teal)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="320" y="198" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">Meets Criteria?</text>
+    <path d="M410 198H478" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar4)"/>
+    <text x="444" y="188" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--green)">Yes</text>
+    <rect x="480" y="180" width="140" height="36" rx="8" style="fill:color-mix(in srgb, var(--green) 10%, var(--bg));stroke:var(--green)" stroke-width="1.5"/>
+    <text x="550" y="198" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Accept</text>
+    <path d="M230 198H140V244" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar4)"/>
+    <text x="185" y="188" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--red)">No</text>
+    <rect x="60" y="246" width="160" height="36" rx="8" style="fill:color-mix(in srgb, var(--amber) 10%, var(--bg));stroke:var(--amber)" stroke-width="1.5"/>
+    <text x="140" y="264" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Feedback</text>
+    <path d="M60 264H30V26H228" fill="none" style="stroke:var(--muted)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#c7a-ar4)"/>
+    <text x="38" y="150" text-anchor="start" font-size="12" font-weight="600" style="fill:var(--muted)" transform="rotate(-90 38 150)">back to Generator</text>
+  </svg>
+  <figcaption>Evaluator-Optimizer: generate, evaluate, and revise until the criteria are met</figcaption>
+</figure>
+
+<h3>Business reporting example</h3>
+<p>The generator creates a management report. The evaluator checks:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Criterion</th><th>Validation method</th></tr></thead>
+  <tbody>
+    <tr><td>Financial figures</td><td>Python comparison</td></tr>
+    <tr><td>Required sections</td><td>Schema validation</td></tr>
+    <tr><td>Unsupported explanations</td><td>Evidence review</td></tr>
+    <tr><td>Writing clarity</td><td>LLM evaluation</td></tr>
+    <tr><td>Confidential information</td><td>Access policy checks</td></tr>
+    <tr><td>Business recommendations</td><td>Human or policy-based review</td></tr>
+  </tbody>
+</table></div>
+<p>The generator revises failed sections.</p>
+<p>This pattern is useful when output quality can be assessed against clear criteria and improved through feedback. <a class="src" href="https://claude.com/resources/articles/common-workflow-patterns-for-ai-agents-and-when-to-use-them" target="_blank" rel="noopener">Source: Claude — Common workflow patterns for AI agents</a></p>
+
+<h2 id="s7-18"><span class="sec-num">7.18</span> Routing pattern</h2>
+<p><strong>Routing</strong> identifies the appropriate processing component based on the user's request. Imagine a business automation platform with four specialized capabilities.</p>
+<figure class="fig">
+  <svg viewBox="0 0 640 186" role="img" aria-labelledby="c7a-rt-t">
+    <title id="c7a-rt-t">Routing: a user request goes to a router, which sends it to finance, HR, sales or support</title>
+    <defs><marker id="c7a-ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+    <rect x="220" y="8" width="200" height="36" rx="8" style="fill:color-mix(in srgb, var(--teal) 10%, var(--bg));stroke:var(--teal)" stroke-width="1.5"/>
+    <text x="320" y="26" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">User Request</text>
+    <path d="M320 44V62" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar5)"/>
+    <rect x="220" y="64" width="200" height="36" rx="8" style="fill:color-mix(in srgb, var(--indigo) 8%, var(--bg));stroke:var(--indigo)" stroke-width="1.5"/>
+    <text x="320" y="82" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">Router</text>
+    <path d="M320 100V114M80 114H560" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>
+    <path d="M80 114V140" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar5)"/>
+    <path d="M240 114V140" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar5)"/>
+    <path d="M400 114V140" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar5)"/>
+    <path d="M560 114V140" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar5)"/>
+    <rect x="15" y="142" width="130" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="80" y="160" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Finance</text>
+    <rect x="175" y="142" width="130" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="240" y="160" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">HR</text>
+    <rect x="335" y="142" width="130" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="400" y="160" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Sales</text>
+    <rect x="495" y="142" width="130" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="560" y="160" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Support</text>
+  </svg>
+  <figcaption>Routing a request to the right specialized capability</figcaption>
+</figure>
+
+<h3>Examples</h3>
+<div class="tbl"><table>
+  <thead><tr><th>User request</th><th>Route</th></tr></thead>
+  <tbody>
+    <tr><td>Calculate monthly profit</td><td>Finance</td></tr>
+    <tr><td>Analyze employee attendance</td><td>HR</td></tr>
+    <tr><td>Compare regional sales</td><td>Sales</td></tr>
+    <tr><td>Identify unresolved customer issues</td><td>Support</td></tr>
+  </tbody>
+</table></div>
+<p>A router can be implemented using predefined rules, a classifier, embedding similarity or an LLM.</p>
+
+<h3>Routing using structured output</h3>
+<pre class="code" data-lang="python" data-file="routing.py"><code>from typing import Literal
+from pydantic import BaseModel
+
+
+class RoutingDecision(BaseModel):
+
+    department: Literal[
+        "finance",
+        "hr",
+        "sales",
+        "support",
+        "general"
+    ]</code></pre>
+<p>The model returns:</p>
+<pre class="code" data-lang="json"><code>{
+  "department": "finance"
+}</code></pre>
+<p>The backend dispatches the request to the appropriate processing function.</p>
+
+<h2 id="s7-19"><span class="sec-num">7.19</span> Orchestrator-Worker pattern</h2>
+<p>An <strong>orchestrator</strong> dynamically divides a complex task into subtasks and delegates them to specialized workers.</p>
+<figure class="fig">
+  <svg viewBox="0 0 640 298" role="img" aria-labelledby="c7a-ow-t">
+    <title id="c7a-ow-t">Orchestrator-worker: the orchestrator determines subtasks and delegates them to finance, sales and HR workers; results are consolidated into a final report</title>
+    <defs><marker id="c7a-ar6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+    <rect x="220" y="8" width="200" height="36" rx="8" style="fill:color-mix(in srgb, var(--indigo) 8%, var(--bg));stroke:var(--indigo)" stroke-width="1.5"/>
+    <text x="320" y="26" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="650" style="fill:var(--navy)">Orchestrator</text>
+    <path d="M320 44V62" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar6)"/>
+    <rect x="220" y="64" width="200" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="82" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Determine Subtasks</text>
+    <path d="M320 100V114M110 114H530" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>
+    <path d="M110 114V126" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar6)"/>
+    <path d="M320 114V126" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar6)"/>
+    <path d="M530 114V126" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar6)"/>
+    <rect x="25" y="128" width="170" height="36" rx="8" style="fill:var(--bg-soft);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="110" y="146" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Finance Worker</text>
+    <rect x="235" y="128" width="170" height="36" rx="8" style="fill:var(--bg-soft);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="146" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Sales Worker</text>
+    <rect x="445" y="128" width="170" height="36" rx="8" style="fill:var(--bg-soft);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="530" y="146" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">HR Worker</text>
+    <path d="M110 164V180M320 164V180M530 164V180M110 180H530" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>
+    <path d="M320 180V196" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar6)"/>
+    <rect x="220" y="198" width="200" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="320" y="216" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Consolidate Results</text>
+    <path d="M320 234V252" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar6)"/>
+    <rect x="220" y="254" width="200" height="36" rx="8" style="fill:color-mix(in srgb, var(--green) 10%, var(--bg));stroke:var(--green)" stroke-width="1.5"/>
+    <text x="320" y="272" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Final Report</text>
+  </svg>
+  <figcaption>Orchestrator-Worker: subtasks are delegated at runtime and the results consolidated</figcaption>
+</figure>
+<p>Unlike a fixed parallel workflow, the orchestrator can determine at runtime which workers are necessary. For example, a profitability investigation might require Finance and Sales workers but not the HR worker.</p>
+<aside class="callout key">
+  <p>A worker does not necessarily need to be another LLM. It could be a deterministic Python service.</p>
+</aside>
+<p>Supervisor agents, delegation and multi-agent coordination are covered in <a class="xref" href="#ch8">Chapter 8</a>.</p>
+
+<h2 id="s7-20"><span class="sec-num">7.20</span> Agent design pattern comparison</h2>
+<div class="tbl revision-block"><table>
+  <thead><tr><th>Pattern</th><th>Main purpose</th><th>Business example</th></tr></thead>
+  <tbody>
+    <tr><td>ReAct</td><td>Dynamic actions and observations</td><td>Investigate declining sales</td></tr>
+    <tr><td>Plan-and-Execute</td><td>Create and execute a structured plan</td><td>Comprehensive company report</td></tr>
+    <tr><td>Reflection</td><td>Review and improve output</td><td>Contract extraction</td></tr>
+    <tr><td>Evaluator-Optimizer</td><td>Iteratively improve against criteria</td><td>Financial report validation</td></tr>
+    <tr><td>Routing</td><td>Select appropriate processing component</td><td>Department-specific assistant</td></tr>
+    <tr><td>Parallelization</td><td>Execute independent tasks concurrently</td><td>Analyze multiple departments</td></tr>
+    <tr><td>Orchestrator-Worker</td><td>Dynamically delegate subtasks</td><td>Enterprise-wide risk analysis</td></tr>
+    <tr><td>Human-in-the-loop</td><td>Introduce controlled human decisions</td><td>Approve a financial report</td></tr>
+  </tbody>
+</table></div>
+
+<div class="ch-part" id="c7-pf"><span class="ch-part-label">Part F</span> Agent planning and decision-making</div>
+
+<h2 id="s7-21"><span class="sec-num">7.21</span> What is agent planning?</h2>
+<p><strong>Agent planning</strong> determines which actions are required to achieve an objective. A plan can include:</p>
+<ul>
+  <li>Tasks.</li>
+  <li>Dependencies.</li>
+  <li>Required tools.</li>
+  <li>Expected outputs.</li>
+  <li>Completion criteria.</li>
+  <li>Approval requirements.</li>
+  <li>Alternative actions.</li>
+</ul>
+
+<h3>Example structured plan</h3>
+<pre class="code" data-lang="json" data-file="plan.json"><code>{
+  "goal": "Generate November performance report",
+  "tasks": [
+    {
+      "id": "T1",
+      "tool": "get_sales_data",
+      "depends_on": []
+    },
+    {
+      "id": "T2",
+      "tool": "get_expenses",
+      "depends_on": []
+    },
+    {
+      "id": "T3",
+      "tool": "calculate_profit",
+      "depends_on": ["T1", "T2"]
+    },
+    {
+      "id": "T4",
+      "tool": "generate_report",
+      "depends_on": ["T3"]
+    }
+  ]
+}</code></pre>
+<aside class="callout prod">
+  <p>The backend can inspect the plan before executing it.</p>
+</aside>
+
+<h2 id="s7-22"><span class="sec-num">7.22</span> What is a DAG?</h2>
+<p><strong>DAG</strong> stands for <strong>Directed Acyclic Graph</strong>. It represents tasks and dependencies without circular execution paths.</p>
+<figure class="fig">
+  <svg viewBox="0 0 640 256" role="img" aria-labelledby="c7a-dag-t">
+    <title id="c7a-dag-t">DAG: retrieve sales and retrieve expenses both feed calculate profit, which leads to generate report and then approval</title>
+    <defs><marker id="c7a-ar7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+    <rect x="40" y="20" width="180" height="36" rx="8" style="fill:color-mix(in srgb, var(--teal) 10%, var(--bg));stroke:var(--teal)" stroke-width="1.5"/>
+    <text x="130" y="38" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Retrieve Sales</text>
+    <rect x="40" y="96" width="180" height="36" rx="8" style="fill:color-mix(in srgb, var(--teal) 10%, var(--bg));stroke:var(--teal)" stroke-width="1.5"/>
+    <text x="130" y="114" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Retrieve Expenses</text>
+    <text x="130" y="152" text-anchor="middle" font-size="12" font-weight="600" style="fill:var(--muted)">can run concurrently</text>
+    <path d="M220 38H260V76" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>
+    <path d="M220 114H260V76H298" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar7)"/>
+    <rect x="300" y="58" width="190" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="395" y="76" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Calculate Profit</text>
+    <path d="M395 94V130" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar7)"/>
+    <rect x="300" y="132" width="190" height="36" rx="8" style="fill:var(--bg);stroke:var(--border-strong)" stroke-width="1.5"/>
+    <text x="395" y="150" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Generate Report</text>
+    <path d="M395 168V204" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#c7a-ar7)"/>
+    <rect x="300" y="206" width="190" height="36" rx="8" style="fill:color-mix(in srgb, var(--green) 10%, var(--bg));stroke:var(--green)" stroke-width="1.5"/>
+    <text x="395" y="224" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="600" style="fill:var(--navy)">Approval</text>
+  </svg>
+  <figcaption>A reporting DAG: independent retrievals feed a dependent calculation</figcaption>
+</figure>
+<p>Sales retrieval and expenses retrieval can execute concurrently. Profit calculation depends on both.</p>
+
+<h3>Where DAGs are useful</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Application</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>ETL pipelines</td><td>Extract, transform and load data</td></tr>
+    <tr><td>Reporting</td><td>Retrieve metrics, calculate and generate reports</td></tr>
+    <tr><td>Machine learning</td><td>Preprocess, train and evaluate</td></tr>
+    <tr><td>Agent planning</td><td>Schedule dependent subtasks</td></tr>
+    <tr><td>Document processing</td><td>Extract, OCR, index and analyze</td></tr>
+  </tbody>
+</table></div>
+<aside class="callout warn">
+  <p>An agent execution graph is not necessarily a DAG because agent workflows can include loops, retries and repeated evaluation.</p>
+</aside>
+
+<h2 id="s7-23"><span class="sec-num">7.23</span> What is replanning?</h2>
+<p><strong>Replanning</strong> means modifying the execution plan when new information or failures make the original plan unsuitable.</p>
+<p>Suppose an agent plans to retrieve financial data from an ERP system, and the ERP system is unavailable. The agent may choose an authorized alternative:</p>
+<figure class="fig">
+  <ol class="flow">
+    <li>Original Plan</li>
+    <li>ERP API Unavailable</li>
+    <li>Check Alternative Data Sources</li>
+    <li>Retrieve Latest Verified Finance Report</li>
+    <li>Identify Missing Current Information</li>
+    <li>Revise Analysis</li>
+  </ol>
+  <figcaption>Replanning after a data source fails</figcaption>
+</figure>
+<aside class="callout warn">
+  <p>Replanning must remain within the agent's authorization boundaries. A failed API request should not allow the agent to bypass permissions or search unauthorized systems.</p>
+</aside>

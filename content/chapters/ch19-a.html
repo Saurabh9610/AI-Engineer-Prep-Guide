@@ -1,0 +1,1055 @@
+<aside class="callout tip" data-title="Target role"><p>Object-oriented programming is one of the most frequently tested topics in Python developer and AI Engineer interviews.</p></aside>
+<p>For developers working with Django, FastAPI, multiple LLM integrations, document-processing pipelines and asynchronous services, it is important to understand not only the four pillars of OOP but also <strong>how to design scalable, maintainable and extensible Python applications</strong>.</p>
+<p>This chapter covers Python OOP fundamentals, internal working, SOLID principles, design patterns, practical architecture and interview coding questions.</p>
+<div class="ch-part" id="c19-pa"><span class="ch-part-label">Part A</span> OOP Fundamentals</div>
+<h2 id="s19-1"><span class="sec-num">19.1</span> What is Object-Oriented Programming?</h2>
+<p>Object-Oriented Programming is a programming paradigm that organizes software around objects containing data and behavior.</p>
+<h3>Layman's example</h3>
+<p>Consider a car.</p>
+<p>A car has properties:</p>
+<ul><li>Colour</li><li>Brand</li><li>Speed</li><li>Fuel level</li></ul>
+<p>It also has behaviours:</p>
+<ul><li>Start</li><li>Stop</li><li>Accelerate</li><li>Apply brakes</li></ul>
+<p>In Python, we can represent this using a class.</p>
+<pre class="code" data-lang="python"><code>class Car:
+
+    def __init__(self, brand, color):
+        self.brand = brand
+        self.color = color
+        self.speed = 0
+
+    def accelerate(self):
+        self.speed += 10
+
+    def stop(self):
+        self.speed = 0</code></pre>
+<p>Create objects:</p>
+<pre class="code" data-lang="python"><code>car1 = Car("BMW", "Black")
+car2 = Car("Toyota", "White")
+
+car1.accelerate()
+
+print(car1.speed)
+print(car2.speed)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>10
+0</code></pre>
+<p>Both objects follow the same blueprint but maintain their own state.</p>
+<h2 id="s19-2"><span class="sec-num">19.2</span> Class vs Object</h2>
+<div class="tbl"><table><thead><tr><th>Class</th><th>Object</th></tr></thead><tbody>
+<tr><td>Blueprint or template</td><td>Instance of a class</td></tr>
+<tr><td>Defines attributes and methods</td><td>Contains actual state</td></tr>
+<tr><td>Example: Employee</td><td>Example: Employee named Amit</td></tr>
+<tr><td>Defines common behaviour</td><td>Executes that behaviour</td></tr>
+</tbody></table></div>
+<h3>AI engineering example</h3>
+<pre class="code" data-lang="python"><code>class LLMClient:
+
+    def __init__(self, model_name):
+        self.model_name = model_name
+
+    def generate(self, prompt):
+        return f"Processing using {self.model_name}"</code></pre>
+<pre class="code" data-lang="python"><code>claude = LLMClient("Claude")
+local = LLMClient("Local LLM")
+
+print(claude.generate("Summarize this document"))
+print(local.generate("Summarize this document"))</code></pre>
+<p><code>LLMClient</code> is the class. <code>claude</code> and <code>local</code> are objects.</p>
+<p>This is a simplified example demonstrating object state, not an actual model integration.</p>
+<h2 id="s19-3"><span class="sec-num">19.3</span> Procedural programming vs OOP</h2>
+<h3>Procedural approach</h3>
+<pre class="code" data-lang="python"><code>def calculate_profit(revenue, expenses):
+    return revenue - expenses
+
+
+def calculate_margin(revenue, expenses):
+
+    if revenue == 0:
+        return None
+
+    return (revenue - expenses) / revenue * 100</code></pre>
+<h3>OOP approach</h3>
+<pre class="code" data-lang="python"><code>class FinancialReport:
+
+    def __init__(self, revenue, expenses):
+        self.revenue = revenue
+        self.expenses = expenses
+
+    def calculate_profit(self):
+        return self.revenue - self.expenses
+
+    def calculate_margin(self):
+
+        if self.revenue == 0:
+            return None
+
+        return (
+            self.calculate_profit()
+            / self.revenue
+            * 100
+        )</code></pre>
+<pre class="code" data-lang="python"><code>report = FinancialReport(100000, 70000)
+
+print(report.calculate_profit())
+print(report.calculate_margin())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>30000
+30.0</code></pre>
+<div class="tbl"><table><thead><tr><th>Procedural programming</th><th>OOP</th></tr></thead><tbody>
+<tr><td>Organizes code around functions</td><td>Organizes code around objects</td></tr>
+<tr><td>Suitable for independent operations</td><td>Suitable for stateful components</td></tr>
+<tr><td>Data is passed between functions</td><td>Data and related behaviour are grouped</td></tr>
+<tr><td>Useful for scripts and transformations</td><td>Useful for complex application architecture</td></tr>
+</tbody></table></div>
+<p>Neither approach is universally superior. A good Python application often combines both.</p>
+<div class="ch-part" id="c19-pb"><span class="ch-part-label">Part B</span> Classes, Attributes and Methods</div>
+<h2 id="s19-4"><span class="sec-num">19.4</span> What is <code>self</code>?</h2>
+<p><code>self</code> refers to the current object when an instance method is called.</p>
+<pre class="code" data-lang="python"><code>class Employee:
+
+    def __init__(self, name):
+        self.name = name
+
+    def display(self):
+        print(self.name)</code></pre>
+<pre class="code" data-lang="python"><code>employee = Employee("Amit")
+
+employee.display()</code></pre>
+<p>Conceptually, the method call is equivalent to:</p>
+<pre class="code" data-lang="python"><code>Employee.display(employee)</code></pre>
+<p>Python automatically supplies the instance when calling a bound instance method.</p>
+<p><code>self</code> is a naming convention, not a reserved Python keyword.</p>
+<h2 id="s19-5"><span class="sec-num">19.5</span> Instance variables vs class variables</h2>
+<h3>Instance variables</h3>
+<p>Belong to individual objects.</p>
+<h3>Class variables</h3>
+<p>Belong to the class and are shared through class-level attribute lookup.</p>
+<pre class="code" data-lang="python"><code>class Employee:
+
+    company = "ABC Technologies"
+
+    def __init__(self, name, salary):
+        self.name = name
+        self.salary = salary</code></pre>
+<pre class="code" data-lang="python"><code>employee1 = Employee("Amit", 50000)
+employee2 = Employee("Neha", 70000)
+
+print(employee1.company)
+print(employee2.company)
+
+print(employee1.salary)
+print(employee2.salary)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>ABC Technologies
+ABC Technologies
+50000
+70000</code></pre>
+<div class="tbl"><table><thead><tr><th>Instance variable</th><th>Class variable</th></tr></thead><tbody>
+<tr><td>Individual object state</td><td>Class-level state</td></tr>
+<tr><td>Usually defined using <code>self</code></td><td>Usually defined in the class body</td></tr>
+<tr><td>Can differ between objects</td><td>Shared unless shadowed or otherwise customized</td></tr>
+<tr><td>Example: User ID</td><td>Example: Default timeout</td></tr>
+</tbody></table></div>
+<h2 id="s19-6"><span class="sec-num">19.6</span> Tricky question: Mutable class variables</h2>
+<p>Predict the output:</p>
+<pre class="code" data-lang="python"><code>class ChatSession:
+
+    messages = []
+
+    def add_message(self, message):
+        self.messages.append(message)</code></pre>
+<pre class="code" data-lang="python"><code>session1 = ChatSession()
+session2 = ChatSession()
+
+session1.add_message("Hello")
+
+print(session2.messages)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>['Hello']</code></pre>
+<h3>Why?</h3>
+<p>Both instances access the same class-level list.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Session 1 ─────┐
+               ├── Shared messages list
+Session 2 ─────┘</code></pre>
+</figure>
+<h3>Correct implementation</h3>
+<pre class="code" data-lang="python"><code>class ChatSession:
+
+    def __init__(self):
+        self.messages = []
+
+    def add_message(self, message):
+        self.messages.append(message)</code></pre>
+<p>Now every session has its own list.</p>
+<p>This is extremely important for AI applications. Accidentally sharing conversation history between users could create a serious data privacy problem.</p>
+<h2 id="s19-7"><span class="sec-num">19.7</span> Instance methods, class methods and static methods</h2>
+<p>Python supports three commonly used method categories.</p>
+<h3>Instance method</h3>
+<p>Operates on an individual object.</p>
+<pre class="code" data-lang="python"><code>class Employee:
+
+    def __init__(self, salary):
+        self.salary = salary
+
+    def annual_salary(self):
+        return self.salary * 12</code></pre>
+<h3>Class method</h3>
+<p>Receives the class as its first argument.</p>
+<pre class="code" data-lang="python"><code>class Employee:
+
+    company = "ABC Technologies"
+
+    @classmethod
+    def change_company(cls, name):
+        cls.company = name</code></pre>
+<h3>Static method</h3>
+<p>Does not automatically receive the instance or class.</p>
+<pre class="code" data-lang="python"><code>class Employee:
+
+    @staticmethod
+    def is_valid_salary(salary):
+        return salary &gt; 0</code></pre>
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th>Property</th><th>Instance method</th><th>Class method</th><th>Static method</th></tr></thead><tbody>
+<tr><td>First argument</td><td><code>self</code></td><td><code>cls</code></td><td>None automatically</td></tr>
+<tr><td>Access instance state</td><td class="ok">Yes</td><td>Not directly</td><td>Not directly</td></tr>
+<tr><td>Access class state</td><td class="ok">Yes</td><td class="ok">Yes</td><td>Through explicit references</td></tr>
+<tr><td>Decorator</td><td>None</td><td><code>@classmethod</code></td><td><code>@staticmethod</code></td></tr>
+<tr><td>Typical use</td><td>Object behaviour</td><td>Alternative constructors</td><td>Related utility functions</td></tr>
+</tbody></table></div>
+<h2 id="s19-8"><span class="sec-num">19.8</span> Class methods as alternative constructors</h2>
+<p>Suppose an application creates model configurations from JSON or dictionary data.</p>
+<pre class="code" data-lang="python"><code>class ModelConfig:
+
+    def __init__(self, model_name, temperature):
+        self.model_name = model_name
+        self.temperature = temperature
+
+    @classmethod
+    def from_dict(cls, data):
+
+        return cls(
+            model_name=data["model_name"],
+            temperature=data.get("temperature", 0.3)
+        )</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>config = ModelConfig.from_dict({
+    "model_name": "local-model",
+    "temperature": 0.5
+})
+
+print(config.model_name)
+print(config.temperature)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>local-model
+0.5</code></pre>
+<p>Using <code>cls()</code> instead of hardcoding <code>ModelConfig()</code> also allows subclasses to inherit the alternative constructor appropriately.</p>
+<div class="ch-part" id="c19-pc"><span class="ch-part-label">Part C</span> Object Creation and Lifecycle</div>
+<h2 id="s19-9"><span class="sec-num">19.9</span> What is a constructor?</h2>
+<p>In Python, object construction generally involves two important methods:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Class Called
+      ↓
+__new__()
+Creates or returns an object
+      ↓
+__init__()
+Initializes that object
+      ↓
+Object Available</code></pre>
+</figure>
+<p>Although <code>__init__()</code> is commonly called a constructor in interviews, technically <code>__new__()</code> handles object creation and <code>__init__()</code> handles initialization.</p>
+<h2 id="s19-10"><span class="sec-num">19.10</span> <code>__new__()</code> vs <code>__init__()</code></h2>
+<pre class="code" data-lang="python"><code>class Demo:
+
+    def __new__(cls):
+        print("Creating object")
+
+        return super().__new__(cls)
+
+    def __init__(self):
+        print("Initializing object")
+
+
+obj = Demo()</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Creating object
+Initializing object</code></pre>
+<div class="tbl"><table><thead><tr><th><code>__new__()</code></th><th><code>__init__()</code></th></tr></thead><tbody>
+<tr><td>Creates or returns an instance</td><td>Initializes an existing instance</td></tr>
+<tr><td>Receives <code>cls</code></td><td>Receives <code>self</code></td></tr>
+<tr><td>Returns an object</td><td>Must return <code>None</code></td></tr>
+<tr><td>Executes first</td><td>Executes after successful instance creation</td></tr>
+<tr><td>Useful for immutable subclasses and custom construction</td><td>Useful for assigning attributes</td></tr>
+</tbody></table></div>
+<h3>Example: Subclassing an immutable type</h3>
+<pre class="code" data-lang="python"><code>class PositiveInteger(int):
+
+    def __new__(cls, value):
+
+        if value &lt;= 0:
+            raise ValueError(
+                "Value must be positive"
+            )
+
+        return super().__new__(cls, value)</code></pre>
+<pre class="code" data-lang="python"><code>number = PositiveInteger(10)
+
+print(number)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>10</code></pre>
+<p>Since integers are immutable, their value must be established during construction.</p>
+<h2 id="s19-11"><span class="sec-num">19.11</span> What is <code>__del__()</code>?</h2>
+<p><code>__del__()</code> is a finalization method that may execute when an object is being destroyed.</p>
+<pre class="code" data-lang="python"><code>class Resource:
+
+    def __del__(self):
+        print("Object finalized")</code></pre>
+<p>However, you should not rely on <code>__del__()</code> for predictable resource cleanup.</p>
+<p>Its execution timing is not guaranteed across Python implementations and circumstances.</p>
+<h3>Better resource management</h3>
+<pre class="code" data-lang="python"><code>with open("report.txt", "r") as file:
+    content = file.read()</code></pre>
+<p>Context managers provide a more predictable way to release resources.</p>
+<p>For local LLM model managers, database connections and external API clients, prefer explicit lifecycle management and context managers.</p>
+<div class="ch-part" id="c19-pd"><span class="ch-part-label">Part D</span> The Four Pillars of OOP</div>
+<p>The four fundamental principles of OOP are:</p>
+<div class="tbl"><table><thead><tr><th>Pillar</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Encapsulation</td><td>Group and protect data and related behaviour</td></tr>
+<tr><td>Abstraction</td><td>Expose essential functionality while hiding implementation complexity</td></tr>
+<tr><td>Inheritance</td><td>Reuse or extend behaviour from another class</td></tr>
+<tr><td>Polymorphism</td><td>Use a common interface with different implementations</td></tr>
+</tbody></table></div>
+<p>We will understand each one using practical examples.</p>
+<h2 id="s19-12"><span class="sec-num">19.12</span> Encapsulation</h2>
+<p>Encapsulation combines data and methods inside an object and controls how its internal state is accessed or modified.</p>
+<h3>Layman's example</h3>
+<p>When using an ATM, you can withdraw money or check your balance.</p>
+<p>You cannot directly modify the bank's internal database.</p>
+<p>The ATM provides controlled operations.</p>
+<h3>Python example</h3>
+<pre class="code" data-lang="python"><code>class BankAccount:
+
+    def __init__(self, balance):
+        self._balance = balance
+
+    def deposit(self, amount):
+
+        if amount &lt;= 0:
+            raise ValueError(
+                "Deposit must be positive"
+            )
+
+        self._balance += amount
+
+    def withdraw(self, amount):
+
+        if amount &lt;= 0:
+            raise ValueError(
+                "Withdrawal must be positive"
+            )
+
+        if amount &gt; self._balance:
+            raise ValueError(
+                "Insufficient balance"
+            )
+
+        self._balance -= amount
+
+    def get_balance(self):
+        return self._balance</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>account = BankAccount(10000)
+
+account.deposit(5000)
+account.withdraw(2000)
+
+print(account.get_balance())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>13000</code></pre>
+<p>The class centralizes the rules governing balance changes.</p>
+<p>This example demonstrates application-level encapsulation, not a complete banking system.</p>
+<h2 id="s19-13"><span class="sec-num">19.13</span> Public, protected and private attributes</h2>
+<p>Python uses naming conventions and name mangling rather than strict access modifiers like Java.</p>
+<div class="tbl"><table><thead><tr><th>Attribute</th><th>Convention</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>Public</td></tr>
+<tr><td><code>_name</code></td><td>Non-public or internal-use convention</td></tr>
+<tr><td><code>__name</code></td><td>Name-mangled attribute</td></tr>
+<tr><td><code>__name__</code></td><td>Special Python-defined naming convention</td></tr>
+</tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>class User:
+
+    def __init__(self):
+
+        self.name = "Amit"
+
+        self._department = "Engineering"
+
+        self.__salary = 50000</code></pre>
+<pre class="code" data-lang="python"><code>user = User()
+
+print(user.name)
+print(user._department)</code></pre>
+<p>Both are accessible.</p>
+<p>But:</p>
+<pre class="code" data-lang="python"><code>print(user.__salary)</code></pre>
+<p>Normally raises:</p>
+<pre class="code" data-lang="text"><code>AttributeError</code></pre>
+<p>Internally, Python mangles the attribute name.</p>
+<pre class="code" data-lang="python"><code>print(user._User__salary)</code></pre>
+<p>This can still access the value.</p>
+<h3>Interview point</h3>
+<p>Python name mangling helps avoid accidental attribute conflicts, particularly in subclasses. It is not a security mechanism.</p>
+<p>Do not use private attributes as a substitute for authentication, encryption or access control.</p>
+<h2 id="s19-14"><span class="sec-num">19.14</span> Abstraction</h2>
+<p>Abstraction hides implementation complexity and exposes a simple interface.</p>
+<h3>Layman's example</h3>
+<p>When driving a car, you press the accelerator.</p>
+<p>You do not need to understand fuel injection, engine timing and transmission mechanics every time you accelerate.</p>
+<h3>AI engineering example</h3>
+<pre class="code" data-lang="python"><code>class DocumentAnalyzer:
+
+    def analyze(self, document):
+
+        text = self._extract_text(document)
+
+        chunks = self._split_text(text)
+
+        result = self._call_model(chunks)
+
+        return result</code></pre>
+<p>The caller only needs to execute:</p>
+<pre class="code" data-lang="python"><code>analyzer.analyze(document)</code></pre>
+<p>The caller does not need to know the details of OCR, chunking, retrieval and LLM execution.</p>
+<h3>Encapsulation vs abstraction</h3>
+<div class="tbl"><table><thead><tr><th>Encapsulation</th><th>Abstraction</th></tr></thead><tbody>
+<tr><td>Controls access to internal state and behaviour</td><td>Hides unnecessary implementation details</td></tr>
+<tr><td>Focuses on internal organization</td><td>Focuses on the external interface</td></tr>
+<tr><td>Example: Validate account balance changes</td><td>Example: Provide a <code>withdraw()</code> operation</td></tr>
+</tbody></table></div>
+<h2 id="s19-15"><span class="sec-num">19.15</span> Inheritance</h2>
+<p>Inheritance allows a class to reuse or extend behaviour defined by another class.</p>
+<pre class="code" data-lang="python"><code>class Employee:
+
+    def __init__(self, name):
+        self.name = name
+
+    def work(self):
+        return "Employee is working"
+
+
+class Developer(Employee):
+
+    def write_code(self):
+        return "Writing Python code"</code></pre>
+<pre class="code" data-lang="python"><code>developer = Developer("Amit")
+
+print(developer.name)
+print(developer.work())
+print(developer.write_code())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Amit
+Employee is working
+Writing Python code</code></pre>
+<h3>Types of inheritance</h3>
+<div class="tbl"><table><thead><tr><th>Type</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Single</td><td>One child inherits from one parent</td></tr>
+<tr><td>Multilevel</td><td>A class inherits through multiple levels</td></tr>
+<tr><td>Hierarchical</td><td>Multiple children inherit from one parent</td></tr>
+<tr><td>Multiple</td><td>One child inherits from multiple parents</td></tr>
+<tr><td>Hybrid</td><td>Combination of inheritance structures</td></tr>
+</tbody></table></div>
+<h2 id="s19-16"><span class="sec-num">19.16</span> Polymorphism</h2>
+<p>Polymorphism means that different objects can respond to the same operation using different implementations.</p>
+<h3>Example: Multiple LLM providers</h3>
+<pre class="code" data-lang="python"><code>class ClaudeProvider:
+
+    def generate(self, prompt):
+        return "Claude response"
+
+
+class LocalProvider:
+
+    def generate(self, prompt):
+        return "Local model response"</code></pre>
+<pre class="code" data-lang="python"><code>def execute_generation(provider, prompt):
+
+    return provider.generate(prompt)</code></pre>
+<pre class="code" data-lang="python"><code>print(
+    execute_generation(
+        ClaudeProvider(),
+        "Explain AI"
+    )
+)
+
+print(
+    execute_generation(
+        LocalProvider(),
+        "Explain AI"
+    )
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Claude response
+Local model response</code></pre>
+<p>The calling function does not need separate logic for every provider.</p>
+<p>It only needs an object implementing the expected interface.</p>
+<p>This is one of the most important architectural principles when integrating multiple LLM providers.</p>
+<div class="ch-part" id="c19-pe"><span class="ch-part-label">Part E</span> Advanced Inheritance</div>
+<h2 id="s19-17"><span class="sec-num">19.17</span> Method overriding</h2>
+<p>Method overriding occurs when a subclass provides its own implementation of an inherited method.</p>
+<pre class="code" data-lang="python"><code>class Animal:
+
+    def speak(self):
+        return "Animal sound"
+
+
+class Dog(Animal):
+
+    def speak(self):
+        return "Bark"
+
+
+class Cat(Animal):
+
+    def speak(self):
+        return "Meow"</code></pre>
+<pre class="code" data-lang="python"><code>animals = [Dog(), Cat()]
+
+for animal in animals:
+    print(animal.speak())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Bark
+Meow</code></pre>
+<p>The selected implementation depends on the object's actual class and method resolution.</p>
+<h2 id="s19-18"><span class="sec-num">19.18</span> Method overloading vs method overriding</h2>
+<h3>Method overloading</h3>
+<p>In languages such as Java, multiple methods can have the same name but different parameter signatures.</p>
+<p>Python does not support traditional signature-based method overloading through repeated method definitions.</p>
+<pre class="code" data-lang="python"><code>class Calculator:
+
+    def add(self, a, b):
+        return a + b
+
+    def add(self, a, b, c):
+        return a + b + c</code></pre>
+<pre class="code" data-lang="python"><code>calculator = Calculator()
+
+calculator.add(10, 20)</code></pre>
+<p>This raises <code>TypeError</code> because the second definition replaces the first.</p>
+<h3>Python alternatives</h3>
+<p>Use default arguments:</p>
+<pre class="code" data-lang="python"><code>class Calculator:
+
+    def add(self, a, b, c=0):
+        return a + b + c</code></pre>
+<p>Or variable-length arguments:</p>
+<pre class="code" data-lang="python"><code>class Calculator:
+
+    def add(self, *args):
+        return sum(args)</code></pre>
+<p>Python also supports type-based dispatch using <code>functools.singledispatch</code> and <code>singledispatchmethod</code>.</p>
+<p>The <code>typing.overload</code> decorator describes multiple signatures for static type checkers; it does not automatically implement runtime dispatch.</p>
+<div class="tbl"><table><thead><tr><th>Overloading</th><th>Overriding</th></tr></thead><tbody>
+<tr><td>Different argument signatures</td><td>Different implementation in subclass</td></tr>
+<tr><td>No traditional signature-based overloading in Python</td><td>Directly supported</td></tr>
+<tr><td>Can use flexible parameters or dispatch</td><td>Uses inherited method names</td></tr>
+</tbody></table></div>
+<h2 id="s19-19"><span class="sec-num">19.19</span> What is <code>super()</code>?</h2>
+<p><code>super()</code> provides access to the next appropriate implementation in the Method Resolution Order.</p>
+<pre class="code" data-lang="python"><code>class Employee:
+
+    def __init__(self, name):
+        self.name = name
+
+
+class Developer(Employee):
+
+    def __init__(self, name, language):
+
+        super().__init__(name)
+
+        self.language = language</code></pre>
+<pre class="code" data-lang="python"><code>developer = Developer("Amit", "Python")
+
+print(developer.name)
+print(developer.language)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Amit
+Python</code></pre>
+<h3>Important interview point</h3>
+<p><code>super()</code> does not simply mean "call my direct parent."</p>
+<p>In multiple inheritance, it follows the class's Method Resolution Order, which may select another class in the hierarchy.</p>
+<h2 id="s19-20"><span class="sec-num">19.20</span> Multiple inheritance</h2>
+<p>Python allows a class to inherit from more than one parent.</p>
+<pre class="code" data-lang="python"><code>class Logger:
+
+    def log(self):
+        print("Logging operation")
+
+
+class Validator:
+
+    def validate(self):
+        print("Validating request")
+
+
+class ReportService(Logger, Validator):
+    pass</code></pre>
+<pre class="code" data-lang="python"><code>service = ReportService()
+
+service.log()
+service.validate()</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Logging operation
+Validating request</code></pre>
+<p>Multiple inheritance can be useful, but excessively complex hierarchies make software harder to understand and maintain.</p>
+<h2 id="s19-21"><span class="sec-num">19.21</span> What is the diamond problem?</h2>
+<p>The diamond problem occurs when a class inherits from multiple classes that share a common ancestor.</p>
+<pre class="code" data-lang="text"><code>          A
+        /   \
+       B     C
+        \   /
+          D</code></pre>
+<p>Suppose every class defines a method called <code>execute()</code>.</p>
+<p>Which implementation should <code>D</code> call?</p>
+<p>Python resolves this ambiguity using the Method Resolution Order.</p>
+<h2 id="s19-22"><span class="sec-num">19.22</span> Method Resolution Order (MRO)</h2>
+<p>MRO determines the order in which Python searches classes when resolving attributes and methods.</p>
+<pre class="code" data-lang="python"><code>class A:
+
+    def execute(self):
+        print("A")
+
+
+class B(A):
+
+    def execute(self):
+        print("B")
+        super().execute()
+
+
+class C(A):
+
+    def execute(self):
+        print("C")
+        super().execute()
+
+
+class D(B, C):
+
+    def execute(self):
+        print("D")
+        super().execute()</code></pre>
+<pre class="code" data-lang="python"><code>obj = D()
+obj.execute()</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>D
+B
+C
+A</code></pre>
+<p>Notice that <code>super()</code> inside <code>B</code> calls <code>C</code>, even though <code>C</code> is not the direct parent of <code>B</code>.</p>
+<h3>Inspect the MRO</h3>
+<pre class="code" data-lang="python"><code>print([cls.__name__ for cls in D.mro()])</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>['D', 'B', 'C', 'A', 'object']</code></pre>
+<p>You can also use:</p>
+<pre class="code" data-lang="python"><code>D.__mro__</code></pre>
+<p>Python uses <strong>C3 linearization</strong> to construct a consistent method resolution order, respecting inheritance relationships and local parent ordering.</p>
+<p>For cooperative multiple inheritance, participating methods should use compatible signatures and cooperate through <code>super()</code>.</p>
+<h2 id="s19-23"><span class="sec-num">19.23</span> What is a mixin?</h2>
+<p>A mixin is a class designed to provide a focused reusable capability to other classes.</p>
+<pre class="code" data-lang="python"><code>class LoggingMixin:
+
+    def log(self, message):
+        print(f"[LOG] {message}")
+
+
+class SerializationMixin:
+
+    def to_dict(self):
+        return vars(self).copy()
+
+
+class Report(LoggingMixin, SerializationMixin):
+
+    def __init__(self, title):
+        self.title = title</code></pre>
+<pre class="code" data-lang="python"><code>report = Report("Monthly MIS")
+
+report.log("Report created")
+
+print(report.to_dict())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[LOG] Report created
+{'title': 'Monthly MIS'}</code></pre>
+<p>Mixins are commonly encountered in Django class-based views and reusable application components.</p>
+<p>They should generally have a focused responsibility and avoid unnecessary shared state.</p>
+<div class="ch-part" id="c19-pf"><span class="ch-part-label">Part F</span> Abstract Classes, Interfaces and Duck Typing</div>
+<h2 id="s19-24"><span class="sec-num">19.24</span> What is an abstract class?</h2>
+<p>An abstract class defines a common contract that subclasses are expected to implement.</p>
+<p>Python provides the <code>abc</code> module for abstract base classes.</p>
+<pre class="code" data-lang="python"><code>from abc import ABC, abstractmethod
+
+
+class LLMProvider(ABC):
+
+    @abstractmethod
+    def generate(self, prompt):
+        pass</code></pre>
+<p>Implementation:</p>
+<pre class="code" data-lang="python"><code>class ClaudeProvider(LLMProvider):
+
+    def generate(self, prompt):
+        return "Claude response"
+
+
+class LocalProvider(LLMProvider):
+
+    def generate(self, prompt):
+        return "Local response"</code></pre>
+<p>You can instantiate the concrete classes:</p>
+<pre class="code" data-lang="python"><code>provider = ClaudeProvider()</code></pre>
+<p>But attempting to instantiate <code>LLMProvider</code> directly raises <code>TypeError</code>.</p>
+<p>A subclass that fails to implement its required abstract methods also cannot ordinarily be instantiated.</p>
+<h2 id="s19-25"><span class="sec-num">19.25</span> Can abstract classes contain concrete methods?</h2>
+<p>Yes.</p>
+<pre class="code" data-lang="python"><code>from abc import ABC, abstractmethod
+
+
+class ReportGenerator(ABC):
+
+    @abstractmethod
+    def generate(self, data):
+        pass
+
+    def validate(self, data):
+
+        if not data:
+            raise ValueError(
+                "Report data cannot be empty"
+            )
+
+        return True</code></pre>
+<p>A subclass can reuse <code>validate()</code> while implementing its own <code>generate()</code> method.</p>
+<pre class="code" data-lang="python"><code>class ExcelGenerator(ReportGenerator):
+
+    def generate(self, data):
+
+        self.validate(data)
+
+        return "Excel report generated"</code></pre>
+<p>Abstract classes are useful when several implementations need both a shared contract and common implementation logic.</p>
+<h2 id="s19-26"><span class="sec-num">19.26</span> What is duck typing?</h2>
+<p>Duck typing means an object's suitability depends on the operations it supports rather than its explicit class hierarchy.</p>
+<p>The idea is commonly summarized as: if an object behaves like a duck, it can be treated as a duck.</p>
+<pre class="code" data-lang="python"><code>class PDFExporter:
+
+    def export(self, data):
+        return "PDF generated"
+
+
+class ExcelExporter:
+
+    def export(self, data):
+        return "Excel generated"</code></pre>
+<pre class="code" data-lang="python"><code>def generate_report(exporter, data):
+
+    return exporter.export(data)</code></pre>
+<p>Both classes work even though they do not inherit from a common parent.</p>
+<pre class="code" data-lang="python"><code>generate_report(PDFExporter(), {})
+generate_report(ExcelExporter(), {})</code></pre>
+<p>This provides flexibility but means incompatible objects may fail at runtime unless additional validation or type checking is used.</p>
+<h2 id="s19-27"><span class="sec-num">19.27</span> What is a Protocol?</h2>
+<p>A <code>Protocol</code> defines an expected interface using structural typing.</p>
+<pre class="code" data-lang="python"><code>from typing import Protocol
+
+
+class LLMProvider(Protocol):
+
+    def generate(self, prompt: str) -&gt; str:
+        ...</code></pre>
+<pre class="code" data-lang="python"><code>class LocalProvider:
+
+    def generate(self, prompt: str) -&gt; str:
+        return "Local model response"</code></pre>
+<pre class="code" data-lang="python"><code>def execute(
+    provider: LLMProvider,
+    prompt: str
+) -&gt; str:
+
+    return provider.generate(prompt)</code></pre>
+<p><code>LocalProvider</code> does not explicitly inherit from <code>LLMProvider</code>, but it satisfies the interface.</p>
+<p>A static type checker can validate compatibility.</p>
+<h3>ABC vs Protocol vs duck typing</h3>
+<div class="tbl"><table><thead><tr><th>Abstract base class</th><th>Protocol</th><th>Duck typing</th></tr></thead><tbody>
+<tr><td>Explicit inheritance commonly used</td><td>Structural compatibility</td><td>Behaviour-based compatibility</td></tr>
+<tr><td>Abstract method requirements enforced during instantiation</td><td>Primarily static type checking</td><td>Runtime behaviour</td></tr>
+<tr><td>Can provide shared implementation</td><td>Can describe expected methods and attributes</td><td>No formal interface required</td></tr>
+<tr><td>Useful for controlled implementations</td><td>Useful for loosely coupled components</td><td>Useful for flexible Python code</td></tr>
+</tbody></table></div>
+<p>For modern Python service architecture, protocols are particularly useful because components can satisfy interfaces without being tightly coupled to an inheritance hierarchy.</p>
+<div class="ch-part" id="c19-pg"><span class="ch-part-label">Part G</span> Magic Methods and the Python Data Model</div>
+<h2 id="s19-28"><span class="sec-num">19.28</span> What are magic methods?</h2>
+<p>Magic methods, also called dunder methods, are special methods that allow objects to participate in built-in Python operations.</p>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>__new__</code></td><td>Object creation</td></tr>
+<tr><td><code>__init__</code></td><td>Object initialization</td></tr>
+<tr><td><code>__str__</code></td><td>Human-readable representation</td></tr>
+<tr><td><code>__repr__</code></td><td>Developer-oriented representation</td></tr>
+<tr><td><code>__len__</code></td><td>Length</td></tr>
+<tr><td><code>__eq__</code></td><td>Equality comparison</td></tr>
+<tr><td><code>__lt__</code></td><td>Less-than comparison</td></tr>
+<tr><td><code>__hash__</code></td><td>Hashing</td></tr>
+<tr><td><code>__add__</code></td><td>Addition</td></tr>
+<tr><td><code>__getitem__</code></td><td>Indexing</td></tr>
+<tr><td><code>__setitem__</code></td><td>Item assignment</td></tr>
+<tr><td><code>__iter__</code></td><td>Iteration</td></tr>
+<tr><td><code>__next__</code></td><td>Next iterator item</td></tr>
+<tr><td><code>__call__</code></td><td>Calling an object</td></tr>
+<tr><td><code>__enter__</code></td><td>Enter a context manager</td></tr>
+<tr><td><code>__exit__</code></td><td>Exit a context manager</td></tr>
+<tr><td><code>__bool__</code></td><td>Truth-value testing</td></tr>
+</tbody></table></div>
+<p>These methods make custom objects behave naturally with Python syntax.</p>
+<h2 id="s19-29"><span class="sec-num">19.29</span> <code>__str__()</code> vs <code>__repr__()</code></h2>
+<pre class="code" data-lang="python"><code>class Model:
+
+    def __init__(self, name):
+        self.name = name
+
+    def __str__(self):
+        return f"Model: {self.name}"
+
+    def __repr__(self):
+        return f"Model(name={self.name!r})"</code></pre>
+<pre class="code" data-lang="python"><code>model = Model("Local-7B")
+
+print(str(model))
+print(repr(model))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Model: Local-7B
+Model(name='Local-7B')</code></pre>
+<div class="tbl"><table><thead><tr><th><code>__str__()</code></th><th><code>__repr__()</code></th></tr></thead><tbody>
+<tr><td>Human-readable</td><td>Developer-oriented</td></tr>
+<tr><td>User-facing display</td><td>Debugging and diagnostics</td></tr>
+<tr><td>Called by <code>str()</code></td><td>Called by <code>repr()</code></td></tr>
+</tbody></table></div>
+<p>Where practical, <code>__repr__()</code> should provide an unambiguous representation of the object.</p>
+<p>Avoid including passwords, API keys or confidential data in object representations because they may appear in application logs.</p>
+<h2 id="s19-30"><span class="sec-num">19.30</span> Operator overloading</h2>
+<p>Operator overloading allows custom classes to define behaviour for operators such as <code>+</code>, <code>-</code> and <code>==</code>.</p>
+<h3>Example: LLM token usage</h3>
+<pre class="code" data-lang="python"><code>class TokenUsage:
+
+    def __init__(self, input_tokens, output_tokens):
+
+        self.input_tokens = input_tokens
+
+        self.output_tokens = output_tokens
+
+    def __add__(self, other):
+
+        if not isinstance(other, TokenUsage):
+            return NotImplemented
+
+        return TokenUsage(
+
+            self.input_tokens + other.input_tokens,
+
+            self.output_tokens + other.output_tokens
+        )
+
+    def __repr__(self):
+
+        return (
+            f"TokenUsage("
+            f"input={self.input_tokens}, "
+            f"output={self.output_tokens})"
+        )</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>request1 = TokenUsage(1000, 200)
+request2 = TokenUsage(1500, 300)
+
+total = request1 + request2
+
+print(total)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>TokenUsage(input=2500, output=500)</code></pre>
+<p>Internally, Python uses the object's operator methods to implement the addition.</p>
+<h2 id="s19-31"><span class="sec-num">19.31</span> What is <code>__call__()</code>?</h2>
+<p><code>__call__()</code> allows an object to be called like a function.</p>
+<pre class="code" data-lang="python"><code>class ProfitCalculator:
+
+    def __call__(self, revenue, expenses):
+
+        return revenue - expenses</code></pre>
+<pre class="code" data-lang="python"><code>calculator = ProfitCalculator()
+
+print(calculator(10000, 7000))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>3000</code></pre>
+<h3>AI engineering application</h3>
+<pre class="code" data-lang="python"><code>class PromptTemplate:
+
+    def __init__(self, template):
+        self.template = template
+
+    def __call__(self, **kwargs):
+        return self.template.format(**kwargs)</code></pre>
+<pre class="code" data-lang="python"><code>prompt = PromptTemplate(
+    "Analyze {document_type} for {objective}."
+)
+
+print(
+    prompt(
+        document_type="Rental Agreement",
+        objective="Termination Risk"
+    )
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Analyze Rental Agreement for Termination Risk.</code></pre>
+<p>Callable objects are useful when you want function-like behaviour combined with persistent configuration or state.</p>
+<h2 id="s19-32"><span class="sec-num">19.32</span> <code>__eq__()</code> and <code>__hash__()</code></h2>
+<p>Suppose you want two document objects with the same identifier to be considered equal.</p>
+<pre class="code" data-lang="python"><code>class Document:
+
+    def __init__(self, document_id):
+        self.document_id = document_id
+
+    def __eq__(self, other):
+
+        if not isinstance(other, Document):
+            return NotImplemented
+
+        return (
+            self.document_id
+            == other.document_id
+        )</code></pre>
+<pre class="code" data-lang="python"><code>a = Document("DOC101")
+b = Document("DOC101")
+
+print(a == b)
+print(a is b)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>True
+False</code></pre>
+<p>If a class defines <code>__eq__()</code> without an appropriate <code>__hash__()</code>, Python ordinarily makes its instances unhashable.</p>
+<p>The important rule is:</p>
+<tex-block>a=b \Rightarrow hash(a)=hash(b)</tex-block>
+<p>For hash-based collections, the information used to calculate a key's hash should not change while that object is being used as a key.</p>
+<p>An immutable dataclass is often a convenient way to define value-based objects.</p>
+<div class="ch-part" id="c19-ph"><span class="ch-part-label">Part H</span> Properties, Descriptors and Dataclasses</div>
+<h2 id="s19-33"><span class="sec-num">19.33</span> What is <code>@property</code>?</h2>
+<p>The <code>@property</code> decorator allows a method to be accessed like an attribute.</p>
+<pre class="code" data-lang="python"><code>class FinancialReport:
+
+    def __init__(self, revenue, expenses):
+
+        self.revenue = revenue
+
+        self.expenses = expenses
+
+    @property
+    def profit(self):
+
+        return self.revenue - self.expenses</code></pre>
+<pre class="code" data-lang="python"><code>report = FinancialReport(100000, 70000)
+
+print(report.profit)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>30000</code></pre>
+<p>Notice that we use <code>report.profit</code>, not <code>report.profit()</code>.</p>
+<p>Properties are useful for computed values and controlled access.</p>
+<h2 id="s19-34"><span class="sec-num">19.34</span> Property setters</h2>
+<pre class="code" data-lang="python"><code>class ModelConfig:
+
+    def __init__(self, temperature):
+
+        self.temperature = temperature
+
+    @property
+    def temperature(self):
+
+        return self._temperature
+
+    @temperature.setter
+    def temperature(self, value):
+
+        if not 0 &lt;= value &lt;= 1:
+
+            raise ValueError(
+                "Temperature must be between 0 and 1"
+            )
+
+        self._temperature = value</code></pre>
+<pre class="code" data-lang="python"><code>config = ModelConfig(0.3)
+
+config.temperature = 0.7
+
+print(config.temperature)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>0.7</code></pre>
+<p>Attempting to assign <code>2.0</code> raises an error under this application's chosen validation rule.</p>
+<p>Actual supported temperature ranges depend on the selected model provider.</p>
+<h2 id="s19-35"><span class="sec-num">19.35</span> What is a descriptor?</h2>
+<p>A descriptor is an object that implements one or more of these methods:</p>
+<pre class="code" data-lang="python"><code>__get__()
+__set__()
+__delete__()</code></pre>
+<p>Descriptors customize attribute access.</p>
+<h3>Example: Reusable positive-value validation</h3>
+<pre class="code" data-lang="python"><code>class PositiveNumber:
+
+    def __set_name__(self, owner, name):
+
+        self.private_name = "_" + name
+
+    def __get__(self, instance, owner=None):
+
+        if instance is None:
+            return self
+
+        return getattr(
+            instance,
+            self.private_name
+        )
+
+    def __set__(self, instance, value):
+
+        if value &lt;= 0:
+            raise ValueError(
+                "Value must be positive"
+            )
+
+        setattr(
+            instance,
+            self.private_name,
+            value
+        )</code></pre>
+<p>Use the descriptor in multiple attributes:</p>
+<pre class="code" data-lang="python"><code>class Product:
+
+    price = PositiveNumber()
+
+    quantity = PositiveNumber()
+
+    def __init__(self, price, quantity):
+
+        self.price = price
+
+        self.quantity = quantity</code></pre>
+<pre class="code" data-lang="python"><code>product = Product(500, 10)
+
+print(product.price)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>500</code></pre>
+<p>Descriptors are an important part of Python's attribute model. Properties, method binding and many ORM attribute mechanisms rely on descriptor behaviour.</p>
+<h3>Data descriptor vs non-data descriptor</h3>
+<div class="tbl"><table><thead><tr><th>Data descriptor</th><th>Non-data descriptor</th></tr></thead><tbody>
+<tr><td>Defines <code>__set__</code> or <code>__delete__</code></td><td>Defines <code>__get__</code> without either</td></tr>
+<tr><td>Takes precedence over ordinary instance dictionary attributes</td><td>Can generally be shadowed by instance attributes</td></tr>
+<tr><td>Example: Property</td><td>Example: Ordinary Python function used as a method</td></tr>
+</tbody></table></div>

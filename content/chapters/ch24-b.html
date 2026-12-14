@@ -1,0 +1,1148 @@
+<h2 id="s24-35"><span class="sec-num">24.35</span> IQR outlier detection</h2>
+<p>IQR stands for Interquartile Range.</p>
+<tex-block>IQR=Q3-Q1</tex-block>
+<p>Typical outlier boundaries:</p>
+<tex-block>Lower=Q1-1.5\times IQR</tex-block>
+<tex-block>Upper=Q3+1.5\times IQR</tex-block>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+    "latency": [
+        100, 110, 120,
+        130, 140, 150, 1000
+    ]
+})
+
+q1 = df["latency"].quantile(0.25)
+
+q3 = df["latency"].quantile(0.75)
+
+iqr = q3 - q1
+
+lower = q1 - 1.5 * iqr
+
+upper = q3 + 1.5 * iqr
+
+outliers = df[
+    (df["latency"] &lt; lower)
+    | (df["latency"] &gt; upper)
+]
+
+print(outliers)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>   latency
+6     1000</code></pre>
+<p>IQR is generally more resistant to extreme observations than mean-based methods.</p>
+<h2 id="s24-36"><span class="sec-num">24.36</span> Median Absolute Deviation (MAD)</h2>
+<p>MAD measures dispersion around the median.</p>
+<tex-block>MAD=median(|x_i-median(x)|)</tex-block>
+<p>A modified Z-score can be calculated as:</p>
+<tex-block>Modified\ Z= \frac{0.6745(x-median(x))}{MAD}</tex-block>
+<pre class="code" data-lang="python"><code>values = np.array([
+    10, 11, 12, 13,
+    14, 15, 100
+])
+
+median = np.median(values)
+
+mad = np.median(
+    np.abs(values - median)
+)
+
+if mad &gt; 0:
+
+    scores = (
+        0.6745 * (values - median)
+    ) / mad
+
+    outliers = values[
+        np.abs(scores) &gt; 3.5
+    ]
+
+    print(outliers)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[100]</code></pre>
+<p>This method is useful when ordinary mean and standard deviation are distorted by extreme values.</p>
+<p>A zero MAD requires a separate handling policy.</p>
+<h2 id="s24-37"><span class="sec-num">24.37</span> Isolation Forest</h2>
+<p>Isolation Forest is an unsupervised machine learning algorithm used for anomaly detection.</p>
+<h3>Layman's explanation</h3>
+<p>Imagine randomly dividing a dataset into smaller groups.</p>
+<p>Ordinary observations often remain grouped together for multiple divisions.</p>
+<p>An unusual observation may be isolated after relatively few divisions.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>All Observations
+       ↓
+Random Split
+       │
+       ├── Large Group of Normal Records
+       └── Unusual Record</code></pre>
+</figure>
+<p>Isolation Forest uses randomized trees to estimate how easily observations can be isolated.</p>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>from sklearn.ensemble import IsolationForest
+import pandas as pd
+
+df = pd.DataFrame({
+    "revenue": [
+        100, 110, 105,
+        115, 108, 500
+    ],
+    "expenses": [
+        70, 75, 72,
+        80, 76, 450
+    ]
+})
+
+model = IsolationForest(
+    contamination=0.15,
+    random_state=42
+)
+
+df["prediction"] = model.fit_predict(
+    df[["revenue", "expenses"]]
+)
+
+df["is_anomaly"] = (
+    df["prediction"] == -1
+)</code></pre>
+<div class="tbl"><table><thead><tr><th>Prediction</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>1</code></td><td>Inlier</td></tr>
+<tr><td><code>-1</code></td><td>Anomaly</td></tr>
+</tbody></table></div>
+<p>The contamination parameter influences the threshold used to label anomalies.</p>
+<p>This tiny dataset demonstrates the interface, not a reliable production anomaly-detection model.</p>
+<h2 id="s24-38"><span class="sec-num">24.38</span> Comparing outlier detection methods</h2>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Strength</th><th>Limitation</th></tr></thead><tbody>
+<tr><td>Z-score</td><td>Simple statistical interpretation</td><td>Sensitive to extreme observations</td></tr>
+<tr><td>IQR</td><td>Robust and explainable</td><td>Primarily univariate</td></tr>
+<tr><td>MAD</td><td>Robust against extreme values</td><td>Requires special handling when MAD is zero</td></tr>
+<tr><td>Isolation Forest</td><td>Supports multidimensional anomaly detection</td><td>Requires evaluation and threshold selection</td></tr>
+<tr><td>Local Outlier Factor</td><td>Detects unusual local density</td><td>Sensitive to neighborhood configuration</td></tr>
+<tr><td>DBSCAN</td><td>Can identify sparse noise points</td><td>Sensitive to distance parameters</td></tr>
+<tr><td>Business rules</td><td>Highly explainable</td><td>Requires explicitly defined conditions</td></tr>
+</tbody></table></div>
+<h3>How should you handle detected outliers?</h3>
+<p>Depending on the purpose, you may investigate them, correct confirmed errors, quarantine invalid records, apply suitable clipping for model features or retain legitimate unusual observations.</p>
+<p>Do not automatically remove every outlier.</p>
+<div class="ch-part" id="c24-ph"><span class="ch-part-label">Part H</span> Categorical Data Encoding</div>
+<p>Machine learning models often require numerical inputs. Categorical encoding converts categories into suitable numerical representations.</p>
+<h2 id="s24-39"><span class="sec-num">24.39</span> Label encoding</h2>
+<pre class="code" data-lang="python"><code>from sklearn.preprocessing import LabelEncoder
+
+labels = [
+    "Pending",
+    "Completed",
+    "Failed"
+]
+
+encoder = LabelEncoder()
+
+encoded = encoder.fit_transform(labels)
+
+print(encoded)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[2 0 1]</code></pre>
+<p>The categories are encoded according to the encoder's learned class ordering.</p>
+<h3>Important distinction</h3>
+<p><code>LabelEncoder</code> is primarily intended for target labels, commonly represented by <code>y</code>.</p>
+<p>For categorical input features, <code>OrdinalEncoder</code> or <code>OneHotEncoder</code> is generally more appropriate.</p>
+<h2 id="s24-40"><span class="sec-num">24.40</span> Ordinal encoding</h2>
+<p>Ordinal encoding is particularly appropriate when categories have a meaningful order.</p>
+<p>Example:</p>
+<figure class="fig">
+<ol class="flow h"><li>Low</li><li>Medium</li><li>High</li><li>Critical</li></ol>
+</figure>
+<pre class="code" data-lang="python"><code>from sklearn.preprocessing import OrdinalEncoder
+
+encoder = OrdinalEncoder(
+    categories=[
+        ["Low", "Medium", "High", "Critical"]
+    ]
+)
+
+values = [
+    ["Low"],
+    ["High"],
+    ["Critical"],
+    ["Medium"]
+]
+
+result = encoder.fit_transform(values)
+
+print(result)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[0.]
+ [2.]
+ [3.]
+ [1.]]</code></pre>
+<p>This may be useful for ordered risk-severity features.</p>
+<p>However, numerical encoding may imply equal distances between categories to certain models, which is not always appropriate.</p>
+<h2 id="s24-41"><span class="sec-num">24.41</span> One-hot encoding</h2>
+<p>One-hot encoding creates separate indicator columns for categories.</p>
+<p>Suppose:</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th>Department</th></tr></thead><tbody>
+<tr><td>Amit</td><td>IT</td></tr>
+<tr><td>Neha</td><td>HR</td></tr>
+<tr><td>Priya</td><td>Finance</td></tr>
+</tbody></table></div>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+    "department": [
+        "IT", "HR", "Finance"
+    ]
+})
+
+encoded = pd.get_dummies(
+    df,
+    columns=["department"],
+    dtype=int
+)
+
+print(encoded)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th class="num">Department_Finance</th><th class="num">Department_HR</th><th class="num">Department_IT</th></tr></thead><tbody>
+<tr><td class="num">0</td><td class="num">0</td><td class="num">1</td></tr>
+<tr><td class="num">0</td><td class="num">1</td><td class="num">0</td></tr>
+<tr><td class="num">1</td><td class="num">0</td><td class="num">0</td></tr>
+</tbody></table></div>
+<p>No arbitrary numerical ranking is introduced between departments.</p>
+<h3>Production machine learning implementation</h3>
+<pre class="code" data-lang="python"><code>from sklearn.preprocessing import OneHotEncoder
+
+encoder = OneHotEncoder(
+    handle_unknown="ignore"
+)
+
+encoder.fit([
+    ["IT"],
+    ["HR"],
+    ["Finance"]
+])
+
+result = encoder.transform([
+    ["IT"],
+    ["Marketing"]
+])</code></pre>
+<p>An unknown category such as Marketing produces an all-zero representation for that feature under this configuration.</p>
+<p>This avoids a transformation failure, although the application must still decide whether unknown categories are acceptable.</p>
+<h2 id="s24-42"><span class="sec-num">24.42</span> What is the dummy variable trap?</h2>
+<p>Suppose there are three categories:</p>
+<pre class="code" data-lang="text"><code>IT + HR + Finance = 1</code></pre>
+<p>If every category has an indicator column and a linear regression includes an intercept, those columns become linearly dependent.</p>
+<p>This is commonly called the dummy variable trap.</p>
+<p>One possible solution is:</p>
+<pre class="code" data-lang="python"><code>pd.get_dummies(
+    df,
+    drop_first=True
+)</code></pre>
+<p>However, dropping a category is not universally required. Tree-based models and many regularized approaches can handle full one-hot representations.</p>
+<p>The appropriate decision depends on the model and interpretation requirements.</p>
+<h2 id="s24-43"><span class="sec-num">24.43</span> What is high cardinality?</h2>
+<p>Cardinality represents the number of distinct values in a feature.</p>
+<div class="tbl"><table><thead><tr><th>Feature</th><th class="num">Possible cardinality</th></tr></thead><tbody>
+<tr><td>Contract risk severity</td><td class="num">4</td></tr>
+<tr><td>Department</td><td class="num">10</td></tr>
+<tr><td>Country</td><td class="num">Hundreds</td></tr>
+<tr><td>Customer ID</td><td class="num">Millions</td></tr>
+<tr><td>Case number</td><td class="num">Millions</td></tr>
+</tbody></table></div>
+<p>One-hot encoding a feature with one million distinct values could create an enormous feature space.</p>
+<p>Alternatives include frequency encoding, hashing, target encoding and learned embeddings.</p>
+<p>In many cases, identifiers should not be used as predictive features at all unless there is a justified reason.</p>
+<h2 id="s24-44"><span class="sec-num">24.44</span> Frequency encoding</h2>
+<p>Frequency encoding replaces categories with their occurrence counts or proportions.</p>
+<pre class="code" data-lang="python"><code>df = pd.DataFrame({
+    "region": [
+        "West", "West",
+        "South", "North",
+        "West"
+    ]
+})
+
+frequency = df["region"].value_counts()
+
+df["region_frequency"] = (
+    df["region"].map(frequency)
+)</code></pre>
+<p>Output:</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Frequency</th></tr></thead><tbody>
+<tr><td>West</td><td class="num">3</td></tr>
+<tr><td>West</td><td class="num">3</td></tr>
+<tr><td>South</td><td class="num">1</td></tr>
+<tr><td>North</td><td class="num">1</td></tr>
+<tr><td>West</td><td class="num">3</td></tr>
+</tbody></table></div>
+<p>This avoids creating a separate column for every category, although different categories can receive identical representations.</p>
+<h2 id="s24-45"><span class="sec-num">24.45</span> Target encoding</h2>
+<p>Target encoding represents a category using statistics calculated from the target variable.</p>
+<p>For example, suppose you are predicting customer churn.</p>
+<div class="tbl"><table><thead><tr><th>Region</th><th class="num">Historical churn rate</th></tr></thead><tbody>
+<tr><td>West</td><td class="num">0.20</td></tr>
+<tr><td>South</td><td class="num">0.10</td></tr>
+<tr><td>North</td><td class="num">0.30</td></tr>
+</tbody></table></div>
+<p>A region can be encoded using its estimated churn rate.</p>
+<h3>Major risk: Data leakage</h3>
+<p>If target encoding is calculated using the entire dataset before splitting into training and testing sets, information from the test targets can leak into the training process.</p>
+<p>Even encoding the training rows using their own target values can produce misleading performance, especially for rare categories.</p>
+<p>Use suitable smoothing, out-of-fold encoding and training-only statistics.</p>
+<div class="ch-part" id="c24-pi"><span class="ch-part-label">Part I</span> Feature Scaling and Feature Engineering</div>
+<h2 id="s24-46"><span class="sec-num">24.46</span> What is feature scaling?</h2>
+<p>Feature scaling transforms numerical variables to comparable numerical ranges.</p>
+<p>Consider:</p>
+<div class="tbl"><table><thead><tr><th>Employee</th><th class="num">Age</th><th class="num">Salary</th></tr></thead><tbody>
+<tr><td>Amit</td><td class="num">25</td><td class="num">50000</td></tr>
+<tr><td>Neha</td><td class="num">30</td><td class="num">70000</td></tr>
+<tr><td>Priya</td><td class="num">35</td><td class="num">90000</td></tr>
+</tbody></table></div>
+<p>Age ranges from 25 to 35, while salary ranges from 50,000 to 90,000.</p>
+<p>Distance-based algorithms may be dominated by the salary feature unless appropriate scaling is applied.</p>
+<h2 id="s24-47"><span class="sec-num">24.47</span> StandardScaler</h2>
+<p>StandardScaler applies standardization:</p>
+<tex-block>z=\frac{x-\mu}{\sigma}</tex-block>
+<pre class="code" data-lang="python"><code>from sklearn.preprocessing import StandardScaler
+
+data = [
+    [25, 50000],
+    [30, 70000],
+    [35, 90000]
+]
+
+scaler = StandardScaler()
+
+scaled = scaler.fit_transform(data)
+
+print(scaled)</code></pre>
+<p>Approximate output:</p>
+<pre class="code" data-lang="text"><code>[[-1.2247 -1.2247]
+ [ 0.0000  0.0000]
+ [ 1.2247  1.2247]]</code></pre>
+<p>Each feature is centered and scaled according to its training statistics.</p>
+<h2 id="s24-48"><span class="sec-num">24.48</span> MinMaxScaler</h2>
+<p>Min-max scaling transforms values to a specified range, commonly zero to one.</p>
+<tex-block>x'=\frac{x-x_{min}}{x_{max}-x_{min}}</tex-block>
+<pre class="code" data-lang="python"><code>from sklearn.preprocessing import MinMaxScaler
+
+scaler = MinMaxScaler()
+
+result = scaler.fit_transform([
+    [10],
+    [20],
+    [30]
+])
+
+print(result)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[[0. ]
+ [0.5]
+ [1. ]]</code></pre>
+<p>Future values outside the training range may produce transformed values outside zero and one unless clipping is explicitly configured.</p>
+<h2 id="s24-49"><span class="sec-num">24.49</span> RobustScaler</h2>
+<p>RobustScaler uses the median and a quantile range, usually the interquartile range.</p>
+<tex-block>x'=\frac{x-median(x)}{IQR}</tex-block>
+<pre class="code" data-lang="python"><code>from sklearn.preprocessing import RobustScaler
+
+scaler = RobustScaler()
+
+result = scaler.fit_transform([
+    [10],
+    [20],
+    [30],
+    [40],
+    [1000]
+])</code></pre>
+<p>This is useful when the dataset contains extreme values.</p>
+<h3>Scaling comparison</h3>
+<div class="tbl"><table><thead><tr><th>StandardScaler</th><th>MinMaxScaler</th><th>RobustScaler</th></tr></thead><tbody>
+<tr><td>Mean and standard deviation</td><td>Minimum and maximum</td><td>Median and quantiles</td></tr>
+<tr><td>Centers around zero</td><td>Commonly scales fitted values to 0–1</td><td>Robust centering and scaling</td></tr>
+<tr><td>Sensitive to outliers</td><td>Sensitive to outliers</td><td>More resistant to outliers</td></tr>
+<tr><td>Common general-purpose scaling</td><td>Useful for bounded feature representations</td><td>Useful for skewed data with extreme observations</td></tr>
+</tbody></table></div>
+<h2 id="s24-50"><span class="sec-num">24.50</span> Which algorithms need feature scaling?</h2>
+<div class="tbl"><table><thead><tr><th>Algorithm</th><th>Scaling importance</th></tr></thead><tbody>
+<tr><td>KNN</td><td>Very High</td></tr>
+<tr><td>K-Means</td><td>Very High</td></tr>
+<tr><td>SVM</td><td>High</td></tr>
+<tr><td>PCA</td><td>High when feature scales differ</td></tr>
+<tr><td>Neural networks</td><td>Often High</td></tr>
+<tr><td>Logistic regression</td><td>Often beneficial</td></tr>
+<tr><td>Linear regression</td><td>Helpful for optimization and regularization</td></tr>
+<tr><td>Decision trees</td><td>Generally unnecessary</td></tr>
+<tr><td>Random forest</td><td>Generally unnecessary</td></tr>
+<tr><td>Tree-based gradient boosting</td><td>Generally unnecessary</td></tr>
+</tbody></table></div>
+<p>Tree-based algorithms generally make decisions using feature thresholds rather than distance calculations, making them less sensitive to numerical feature scaling.</p>
+<h2 id="s24-51"><span class="sec-num">24.51</span> What is feature engineering?</h2>
+<p>Feature engineering creates useful input variables from existing data.</p>
+<h3>Legal technology example</h3>
+<p>Original case information:</p>
+<pre class="code" data-lang="text"><code>Filing date
+Disposal date
+Case type
+Court
+Number of hearings</code></pre>
+<p>Derived features:</p>
+<pre class="code" data-lang="text"><code>Case age in days
+Time between hearings
+Total case duration
+Number of adjournments
+Case category</code></pre>
+<h3>Business analytics example</h3>
+<pre class="code" data-lang="python"><code>df["profit"] = (
+    df["revenue"] - df["expenses"]
+)
+
+df["profit_margin"] = (
+    df["profit"]
+    / df["revenue"].replace(0, np.nan)
+    * 100
+)</code></pre>
+<p>Other examples:</p>
+<div class="tbl"><table><thead><tr><th>Original data</th><th>Engineered feature</th></tr></thead><tbody>
+<tr><td>Transaction timestamp</td><td>Hour of day</td></tr>
+<tr><td>Contract expiry date</td><td>Days until expiry</td></tr>
+<tr><td>API logs</td><td>Average requests per minute</td></tr>
+<tr><td>Customer purchases</td><td>Average order value</td></tr>
+<tr><td>Historical monthly sales</td><td>Month-over-month growth</td></tr>
+<tr><td>Document content</td><td>Embedding vector</td></tr>
+<tr><td>Token consumption logs</td><td>Average tokens per request</td></tr>
+<tr><td>Case history</td><td>Number of hearings to date</td></tr>
+</tbody></table></div>
+<p>Engineered features should be meaningful, reproducible and available at the time they will be used.</p>
+<h2 id="s24-52"><span class="sec-num">24.52</span> Log transformation</h2>
+<p>Financial data, response times and document sizes often have right-skewed distributions.</p>
+<pre class="code" data-lang="python"><code>values = np.array([
+    10, 100, 1000, 10000
+])
+
+transformed = np.log1p(values)
+
+print(transformed)</code></pre>
+<p><code>log1p(x)</code> calculates:</p>
+<tex-block>\log(1+x)</tex-block>
+<p>It is commonly used because it can handle zero-valued observations.</p>
+<p>It is not appropriate for arbitrary negative values; its real-valued domain requires <tex>x>-1</tex>.</p>
+<p>Log transformation may reduce the influence of extreme numerical magnitudes, but it does not correct invalid data.</p>
+<div class="ch-part" id="c24-pj"><span class="ch-part-label">Part J</span> Text Preprocessing</div>
+<h2 id="s24-53"><span class="sec-num">24.53</span> Common text preprocessing operations</h2>
+<p>Text preprocessing transforms raw text into a representation suitable for matching, searching, analysis or machine learning.</p>
+<div class="tbl"><table><thead><tr><th>Operation</th><th>Example</th></tr></thead><tbody>
+<tr><td>Lowercasing</td><td><code>SUPREME COURT</code> → <code>supreme court</code></td></tr>
+<tr><td>Whitespace normalization</td><td>Multiple spaces → single space</td></tr>
+<tr><td>Unicode normalization</td><td>Consistent character representation</td></tr>
+<tr><td>HTML parsing</td><td>Extract text from markup</td></tr>
+<tr><td>Tokenization</td><td>Split text into tokens</td></tr>
+<tr><td>Stop-word removal</td><td>Remove selected common words</td></tr>
+<tr><td>Stemming</td><td><code>running</code> → <code>run</code></td></tr>
+<tr><td>Lemmatization</td><td>Convert words into dictionary forms</td></tr>
+<tr><td>Punctuation normalization</td><td>Standardize selected punctuation</td></tr>
+<tr><td>OCR cleanup</td><td>Correct confirmed extraction artifacts</td></tr>
+</tbody></table></div>
+<p>Not every operation should be applied to every NLP application.</p>
+<h2 id="s24-54"><span class="sec-num">24.54</span> Stemming vs lemmatization</h2>
+<h3>Stemming</h3>
+<p>Stemming reduces a word to an approximate root through heuristic rules.</p>
+<pre class="code" data-lang="python"><code>from nltk.stem import PorterStemmer
+
+stemmer = PorterStemmer()
+
+print(stemmer.stem("studies"))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>studi</code></pre>
+<p>The resulting root may not be an actual dictionary word.</p>
+<h3>Lemmatization</h3>
+<p>Lemmatization converts a word to an appropriate dictionary form using linguistic information.</p>
+<pre class="code" data-lang="python"><code>from nltk.stem import WordNetLemmatizer
+
+lemmatizer = WordNetLemmatizer()
+
+print(
+    lemmatizer.lemmatize(
+        "studies",
+        pos="v"
+    )
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>study</code></pre>
+<p>The WordNet lexical data must be installed for this example.</p>
+<div class="tbl"><table><thead><tr><th>Stemming</th><th>Lemmatization</th></tr></thead><tbody>
+<tr><td>Heuristic suffix processing</td><td>Linguistic normalization</td></tr>
+<tr><td>Usually simpler</td><td>Often requires lexical information</td></tr>
+<tr><td>May produce nonwords</td><td>Aims to produce dictionary forms</td></tr>
+<tr><td>Useful for certain traditional search systems</td><td>Useful for linguistically informed processing</td></tr>
+</tbody></table></div>
+<h2 id="s24-55"><span class="sec-num">24.55</span> Should you remove stop words before supplying text to an LLM?</h2>
+<p>Generally, no.</p>
+<p>Traditional NLP systems sometimes remove common words to simplify feature representations.</p>
+<p>However, LLMs use contextual relationships between words.</p>
+<p>Consider:</p>
+<pre class="code" data-lang="text"><code>The tenant shall not terminate the agreement.</code></pre>
+<p>If preprocessing removes important words such as <code>not</code>, it may change the legal meaning.</p>
+<pre class="code" data-lang="text"><code>The tenant shall terminate the agreement.</code></pre>
+<p>For legal RAG and document analysis, preserve the original semantic content.</p>
+<p>Aggressive stemming, stop-word removal and punctuation removal should not be applied indiscriminately to documents supplied to an LLM.</p>
+<h2 id="s24-56"><span class="sec-num">24.56</span> Unicode normalization</h2>
+<p>Visually similar strings can have different underlying Unicode representations.</p>
+<pre class="code" data-lang="python"><code>import unicodedata
+
+text = "Cafe\u0301"
+
+normalized = unicodedata.normalize(
+    "NFC",
+    text
+)
+
+print(normalized)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Café</code></pre>
+<h3>NFC vs NFKC</h3>
+<div class="tbl"><table><thead><tr><th>NFC</th><th>NFKC</th></tr></thead><tbody>
+<tr><td>Canonical normalization</td><td>Compatibility normalization</td></tr>
+<tr><td>Preserves more character distinctions</td><td>Collapses certain compatibility characters</td></tr>
+<tr><td>Conservative for text preservation</td><td>Useful for selected matching tasks</td></tr>
+</tbody></table></div>
+<p>For multilingual legal records, retain original text and use a separately normalized representation for search and entity matching.</p>
+<h2 id="s24-57"><span class="sec-num">24.57</span> OCR preprocessing and postprocessing</h2>
+<p>Scanned judicial documents may contain OCR errors such as:</p>
+<div class="tbl"><table><thead><tr><th>Original text</th><th>OCR output</th></tr></thead><tbody>
+<tr><td>2025</td><td>2O25</td></tr>
+<tr><td>Civil Appeal</td><td>Civi1 Appeal</td></tr>
+<tr><td>Section 10</td><td>Section l0</td></tr>
+<tr><td>Bombay</td><td>Bornbay</td></tr>
+</tbody></table></div>
+<h3>Proposed OCR workflow</h3>
+<figure class="fig">
+<ol class="flow"><li>Scanned PDF</li><li>Image Quality Assessment</li><li>Deskew / Rotation Correction</li><li>Noise Reduction</li><li>OCR</li><li>Confidence Assessment</li><li>Field-Specific Validation</li><li>Flag Uncertain Information</li><li>Preserve Original PDF and Extracted Text</li></ol>
+</figure>
+<p>AI can help identify probable OCR errors, but automatic corrections should not silently modify legally significant text.</p>
+<p>A correction to a case number, party name, judgment date or statutory provision should have appropriate supporting evidence or be marked as uncertain.</p>
+<div class="ch-part" id="c24-pk"><span class="ch-part-label">Part K</span> Date, Currency and Schema Normalization</div>
+<h2 id="s24-58"><span class="sec-num">24.58</span> Date normalization</h2>
+<p>Different data sources frequently represent dates differently.</p>
+<pre class="code" data-lang="text"><code>2025-01-12
+12/01/2025
+12 January 2025
+12-01-25</code></pre>
+<p>A standardized representation might be:</p>
+<pre class="code" data-lang="text"><code>2025-01-12</code></pre>
+<h3>Python implementation</h3>
+<pre class="code" data-lang="python"><code>from datetime import datetime
+
+
+def normalize_date(value):
+
+    formats = [
+        "%Y-%m-%d",
+        "%d/%m/%Y",
+        "%d-%m-%Y",
+        "%d %B %Y",
+        "%d-%m-%y"
+    ]
+
+    for date_format in formats:
+
+        try:
+
+            return datetime.strptime(
+                value.strip(),
+                date_format
+            ).date().isoformat()
+
+        except ValueError:
+            continue
+
+    raise ValueError(
+        f"Unsupported date format: {value}"
+    )</code></pre>
+<pre class="code" data-lang="python"><code>print(normalize_date("12/01/2025"))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>2025-01-12</code></pre>
+<h3>Important issue: Ambiguous dates</h3>
+<p>The value <code>03/04/2025</code> could mean March 4 or April 3.</p>
+<p>This function assumes a day-first convention for slash-separated dates. That assumption must be verified for each data source.</p>
+<p>Do not guess date formats when the interpretation can affect contractual deadlines, case history or financial reporting.</p>
+<h2 id="s24-59"><span class="sec-num">24.59</span> Currency normalization</h2>
+<p>Suppose financial data contains:</p>
+<pre class="code" data-lang="text"><code>₹50,000
+INR 50000
+50,000.00
+Rs. 50000</code></pre>
+<p>These can be normalized to a common numerical representation.</p>
+<pre class="code" data-lang="python"><code>import re
+from decimal import Decimal
+
+
+def normalize_inr(value):
+
+    value = str(value).strip()
+
+    pattern = (
+        r"(?:₹|INR|Rs\.?)?\s*"
+        r"(-?(?:\d+|\d{1,3}(?:,\d{3})+|"
+        r"\d{1,2}(?:,\d{2})*,\d{3})"
+        r"(?:\.\d{1,2})?)"
+    )
+
+    match = re.fullmatch(
+        pattern,
+        value,
+        flags=re.IGNORECASE
+    )
+
+    if not match:
+        raise ValueError("Invalid INR amount")
+
+    amount = match.group(1).replace(",", "")
+
+    return Decimal(amount)</code></pre>
+<pre class="code" data-lang="python"><code>print(normalize_inr("₹1,25,000.50"))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>125000.50</code></pre>
+<p>The function assumes that unmarked amounts are denominated in INR.</p>
+<p>For international datasets, maintain separate fields for amount, currency, exchange rate, exchange-rate date and converted amount.</p>
+<p>Never add INR, USD and SGD values together without converting them according to a defined reporting policy.</p>
+<h2 id="s24-60"><span class="sec-num">24.60</span> Schema normalization</h2>
+<p>Suppose multiple sources provide equivalent information using different field names.</p>
+<h3>Source A</h3>
+<pre class="code" data-lang="json"><code>{
+  "court_name": "Supreme Court",
+  "case_no": "123/2025",
+  "date_of_judgment": "2025-01-10"
+}</code></pre>
+<h3>Source B</h3>
+<pre class="code" data-lang="json"><code>{
+  "authority": "Supreme Court of India",
+  "case_number": "123/2025",
+  "judgment_date": "10/01/2025"
+}</code></pre>
+<h3>Canonical schema</h3>
+<pre class="code" data-lang="json"><code>{
+  "court_id": "COURT001",
+  "court_name": "Supreme Court of India",
+  "case_number": "123/2025",
+  "judgment_date": "2025-01-10"
+}</code></pre>
+<p>You can implement a separate source adapter for every source.</p>
+<pre class="code" data-lang="python"><code>FIELD_MAPPING = {
+    "source_a": {
+        "court_name": "court_name",
+        "case_no": "case_number",
+        "date_of_judgment": "judgment_date"
+    },
+    "source_b": {
+        "authority": "court_name",
+        "case_number": "case_number",
+        "judgment_date": "judgment_date"
+    }
+}
+
+
+def normalize_schema(record, source):
+
+    mapping = FIELD_MAPPING[source]
+
+    return {
+        target_field: record.get(source_field)
+
+        for source_field, target_field
+        in mapping.items()
+    }</code></pre>
+<p>This combines the Adapter design pattern from <a class="xref" href="#ch19">Chapter 19</a> with data preprocessing.</p>
+<p>For complex sources, dedicated adapters are preferable to an increasingly complicated global mapping dictionary.</p>
+<div class="ch-part" id="c24-pl"><span class="ch-part-label">Part L</span> Data Validation Using Pydantic and Pandera</div>
+<h2 id="s24-61"><span class="sec-num">24.61</span> Why is schema validation important?</h2>
+<p>Suppose your LLM generates this JSON:</p>
+<pre class="code" data-lang="json"><code>{
+  "case_number": "123/2025",
+  "judgment_year": "Twenty Twenty Five",
+  "judges": "Justice Sharma",
+  "court_id": null
+}</code></pre>
+<p>This may be syntactically valid JSON, but it does not satisfy the application's expected schema.</p>
+<p>There are several validation layers.</p>
+<div class="tbl"><table><thead><tr><th>Validation layer</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Syntax validation</td><td>Is the JSON syntactically correct?</td></tr>
+<tr><td>Schema validation</td><td>Are required fields and data types correct?</td></tr>
+<tr><td>Business validation</td><td>Are application-specific rules satisfied?</td></tr>
+<tr><td>Referential validation</td><td>Do referenced master entities exist?</td></tr>
+<tr><td>Factual validation</td><td>Does the extracted information match the source?</td></tr>
+</tbody></table></div>
+<p><strong>Valid JSON does not necessarily mean valid information.</strong></p>
+<h2 id="s24-62"><span class="sec-num">24.62</span> Pydantic validation</h2>
+<p>Pydantic is particularly useful for validating individual API requests, records and structured LLM outputs.</p>
+<pre class="code" data-lang="python"><code>from datetime import date
+from pydantic import (
+    BaseModel,
+    Field,
+    ConfigDict,
+    field_validator
+)
+
+
+class JudgmentMetadata(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid"
+    )
+
+    document_id: str = Field(min_length=1)
+
+    court_id: str = Field(min_length=1)
+
+    case_number: str = Field(min_length=1)
+
+    judgment_date: date
+
+    judges: list[str]
+
+    page_count: int = Field(gt=0)
+
+    @field_validator("case_number")
+    @classmethod
+    def validate_case_number(cls, value):
+
+        value = value.strip()
+
+        if not value:
+            raise ValueError(
+                "Case number cannot be blank"
+            )
+
+        return value</code></pre>
+<p>Validate a record:</p>
+<pre class="code" data-lang="python"><code>data = {
+    "document_id": "DOC101",
+    "court_id": "COURT001",
+    "case_number": "123/2025",
+    "judgment_date": "2025-01-10",
+    "judges": ["Justice Sharma"],
+    "page_count": 25
+}
+
+metadata = JudgmentMetadata.model_validate(data)
+
+print(metadata.model_dump(mode="json"))</code></pre>
+<p>Pydantic validates the fields and converts supported representations into the declared data types.</p>
+<p>If coercion is undesirable, configure strict validation where appropriate.</p>
+<h2 id="s24-63"><span class="sec-num">24.63</span> Cross-field validation</h2>
+<p>Sometimes each field is valid individually, but their relationship is invalid.</p>
+<p>Consider:</p>
+<pre class="code" data-lang="text"><code>Filing date: 2025-06-01
+
+Disposal date: 2025-05-01</code></pre>
+<p>Both dates are valid, but disposal before filing would normally violate the case record's expected chronology.</p>
+<pre class="code" data-lang="python"><code>from pydantic import BaseModel, model_validator
+from datetime import date
+
+
+class CaseMetadata(BaseModel):
+
+    filing_date: date
+
+    disposal_date: date | None = None
+
+    @model_validator(mode="after")
+    def validate_dates(self):
+
+        if (
+            self.disposal_date is not None
+            and self.disposal_date &lt; self.filing_date
+        ):
+
+            raise ValueError(
+                "Disposal date cannot precede filing date"
+            )
+
+        return self</code></pre>
+<p>This is an example of business validation.</p>
+<p>Real judicial data may require additional rules for transferred, restored, remanded or historically migrated cases.</p>
+<h2 id="s24-64"><span class="sec-num">24.64</span> What is Pandera?</h2>
+<p>Pandera is a library designed for validating tabular datasets such as Pandas DataFrames.</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install "pandera[pandas]"</code></pre>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>import pandera.pandas as pa
+
+from pandera.pandas import (
+    Column,
+    Check,
+    DataFrameSchema
+)
+
+schema = DataFrameSchema({
+
+    "transaction_id": Column(
+        str,
+        nullable=False,
+        unique=True
+    ),
+
+    "revenue": Column(
+        float,
+        Check.ge(0),
+        nullable=False
+    ),
+
+    "expenses": Column(
+        float,
+        Check.ge(0),
+        nullable=False
+    ),
+
+    "region": Column(
+        str,
+        Check.isin([
+            "West",
+            "South",
+            "North"
+        ])
+    )
+
+}, strict=True, coerce=True)</code></pre>
+<p>Validate:</p>
+<pre class="code" data-lang="python"><code>validated_df = schema.validate(
+    df,
+    lazy=True
+)</code></pre>
+<p>With lazy validation, supported validation failures can be collected together instead of stopping at the first failure.</p>
+<p>The nonnegative revenue and expense rules are illustrative. Financial datasets containing refunds, credit notes or accounting adjustments may legitimately contain negative values.</p>
+<h2 id="s24-65"><span class="sec-num">24.65</span> Pydantic vs Pandera</h2>
+<div class="tbl"><table><thead><tr><th>Pydantic</th><th>Pandera</th></tr></thead><tbody>
+<tr><td>Individual structured objects</td><td>Tabular datasets</td></tr>
+<tr><td>API requests and responses</td><td>DataFrame validation</td></tr>
+<tr><td>Structured LLM outputs</td><td>ETL validation</td></tr>
+<tr><td>Field and model validators</td><td>Column and dataset checks</td></tr>
+<tr><td>JSON schema generation</td><td>Statistical and tabular constraints</td></tr>
+<tr><td>Useful at service boundaries</td><td>Useful inside analytical pipelines</td></tr>
+</tbody></table></div>
+<h3>Other data quality tools</h3>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Typical use</th></tr></thead><tbody>
+<tr><td>Pydantic</td><td>API and record validation</td></tr>
+<tr><td>Pandera</td><td>DataFrame schema validation</td></tr>
+<tr><td>Great Expectations</td><td>Dataset quality checks and reporting</td></tr>
+<tr><td>Soda</td><td>Data quality monitoring</td></tr>
+<tr><td>dbt tests</td><td>Data warehouse transformation testing</td></tr>
+<tr><td>PostgreSQL constraints</td><td>Database-level integrity</td></tr>
+<tr><td>Pytest</td><td>Automated transformation and validation tests</td></tr>
+</tbody></table></div>
+<p>A production system may combine several layers rather than relying on one library.</p>
+<div class="ch-part" id="c24-pm"><span class="ch-part-label">Part M</span> Data Leakage</div>
+<h2 id="s24-66"><span class="sec-num">24.66</span> What is data leakage?</h2>
+<p>Data leakage occurs when information that would not legitimately be available during prediction is used to train or evaluate a model.</p>
+<p>This can make a model appear highly accurate during testing but perform poorly in production.</p>
+<h3>Layman's example</h3>
+<p>Suppose you are building a model to predict whether a court case will be disposed of within six months.</p>
+<p>Your training dataset includes:</p>
+<pre class="code" data-lang="text"><code>Filing date
+Case type
+Court
+Number of previous hearings
+Final disposal date</code></pre>
+<p>The final disposal date effectively reveals the answer.</p>
+<p>It would not be available when making the original prediction.</p>
+<p>Using it as an input feature creates data leakage.</p>
+<h2 id="s24-67"><span class="sec-num">24.67</span> Common types of data leakage</h2>
+<div class="tbl"><table><thead><tr><th>Leakage type</th><th>Example</th></tr></thead><tbody>
+<tr><td>Target leakage</td><td>Using the final outcome as an input feature</td></tr>
+<tr><td>Train-test contamination</td><td>Same judgment appears in training and testing datasets</td></tr>
+<tr><td>Preprocessing leakage</td><td>Calculating scaling statistics from the full dataset</td></tr>
+<tr><td>Temporal leakage</td><td>Using future sales to predict historical sales</td></tr>
+<tr><td>Entity leakage</td><td>Records from the same customer appear across inappropriate splits</td></tr>
+<tr><td>Retrieval leakage</td><td>Evaluation answers or future information appear in the retrieval corpus</td></tr>
+</tbody></table></div>
+<aside class="callout tip" data-title="Connect to your experience"><p>Your document-processing projects are particularly susceptible to duplicate-related evaluation leakage.</p></aside>
+<p>If the same judgment is available as both HTML and PDF, randomly splitting those representations into separate datasets may produce misleading evaluation results.</p>
+<h2 id="s24-68"><span class="sec-num">24.68</span> Incorrect preprocessing workflow</h2>
+<pre class="code" data-lang="python"><code>from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split
+
+scaler = StandardScaler()
+
+X_scaled = scaler.fit_transform(X)
+
+X_train, X_test, y_train, y_test = (
+    train_test_split(
+        X_scaled,
+        y,
+        test_size=0.2
+    )
+)</code></pre>
+<h3>Why is this incorrect?</h3>
+<p>The scaler has already learned the mean and standard deviation of the complete dataset, including the test observations.</p>
+<p>The test dataset has influenced the preprocessing process.</p>
+<h2 id="s24-69"><span class="sec-num">24.69</span> Correct preprocessing workflow</h2>
+<pre class="code" data-lang="python"><code>X_train, X_test, y_train, y_test = (
+    train_test_split(
+        X,
+        y,
+        test_size=0.2,
+        random_state=42
+    )
+)
+
+scaler = StandardScaler()
+
+X_train_scaled = scaler.fit_transform(
+    X_train
+)
+
+X_test_scaled = scaler.transform(
+    X_test
+)</code></pre>
+<h3>Remember</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>TRAINING DATA
+    ↓
+fit_transform()
+    ↓
+Learn Preprocessing Parameters
+
+
+TEST DATA
+    ↓
+transform()
+    ↓
+Apply Previously Learned Parameters</code></pre>
+</figure>
+<p>The same principle applies to imputation, feature selection, categorical encoding, PCA and other learned preprocessing operations.</p>
+<h2 id="s24-70"><span class="sec-num">24.70</span> Prevent leakage using Scikit-learn pipelines</h2>
+<p>A pipeline combines preprocessing and model execution into one reusable workflow.</p>
+<pre class="code" data-lang="python"><code>from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+pipeline = Pipeline([
+
+    (
+        "imputer",
+        SimpleImputer(strategy="median")
+    ),
+
+    (
+        "scaler",
+        StandardScaler()
+    ),
+
+    (
+        "model",
+        LogisticRegression(max_iter=1000)
+    )
+])</code></pre>
+<p>Training:</p>
+<pre class="code" data-lang="python"><code>pipeline.fit(X_train, y_train)</code></pre>
+<p>Evaluation:</p>
+<pre class="code" data-lang="python"><code>predictions = pipeline.predict(X_test)</code></pre>
+<p>The preprocessing stages learn their parameters from training data.</p>
+<p>When the entire pipeline is supplied to cross-validation, preprocessing is fitted independently within the appropriate training folds.</p>
+<h2 id="s24-71"><span class="sec-num">24.71</span> ColumnTransformer</h2>
+<p>Real-world datasets often contain both numerical and categorical features.</p>
+<div class="tbl"><table><thead><tr><th>Feature</th><th>Required preprocessing</th></tr></thead><tbody>
+<tr><td>Salary</td><td>Numerical imputation and scaling</td></tr>
+<tr><td>Experience</td><td>Numerical imputation and scaling</td></tr>
+<tr><td>Department</td><td>Categorical imputation and encoding</td></tr>
+<tr><td>Region</td><td>Categorical imputation and encoding</td></tr>
+</tbody></table></div>
+<p>Use <code>ColumnTransformer</code> to apply different pipelines to different columns.</p>
+<pre class="code" data-lang="python"><code>from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder
+
+numerical_features = [
+    "salary",
+    "experience"
+]
+
+categorical_features = [
+    "department",
+    "region"
+]
+
+numerical_pipeline = Pipeline([
+    (
+        "imputer",
+        SimpleImputer(strategy="median")
+    ),
+    (
+        "scaler",
+        StandardScaler()
+    )
+])
+
+categorical_pipeline = Pipeline([
+    (
+        "imputer",
+        SimpleImputer(
+            strategy="most_frequent"
+        )
+    ),
+    (
+        "encoder",
+        OneHotEncoder(
+            handle_unknown="ignore"
+        )
+    )
+])
+
+preprocessor = ColumnTransformer([
+
+    (
+        "numerical",
+        numerical_pipeline,
+        numerical_features
+    ),
+
+    (
+        "categorical",
+        categorical_pipeline,
+        categorical_features
+    )
+])</code></pre>
+<p>Combine with a model:</p>
+<pre class="code" data-lang="python"><code>model_pipeline = Pipeline([
+
+    ("preprocessing", preprocessor),
+
+    ("model", LogisticRegression(
+        max_iter=1000
+    ))
+])</code></pre>
+<p>This is an important production machine learning architecture to understand for interviews.</p>
+<div class="ch-part" id="c24-pn"><span class="ch-part-label">Part N</span> AI-Assisted Data Cleaning</div>
+<h2 id="s24-72"><span class="sec-num">24.72</span> Where can AI help in data cleaning?</h2>
+<p>Traditional methods work well when the cleaning rules are known.</p>
+<p>AI can help when data is ambiguous, unstructured or difficult to classify using deterministic rules alone.</p>
+<div class="tbl"><table><thead><tr><th>Task</th><th>Traditional approach</th><th>AI-assisted approach</th></tr></thead><tbody>
+<tr><td>Column mapping</td><td>Manually defined mappings</td><td>Suggest semantically equivalent columns</td></tr>
+<tr><td>Name normalization</td><td>Regex and alias dictionary</td><td>Identify probable entity candidates</td></tr>
+<tr><td>OCR correction</td><td>Character replacement rules</td><td>Suggest context-aware corrections</td></tr>
+<tr><td>Document classification</td><td>Keyword rules</td><td>LLM or ML classification</td></tr>
+<tr><td>Metadata extraction</td><td>Fixed parsers</td><td>Structured LLM extraction</td></tr>
+<tr><td>Anomaly detection</td><td>Statistical thresholds</td><td>ML-based anomaly detection</td></tr>
+<tr><td>JSON correction</td><td>Parser and syntax rules</td><td>Constrained repair of malformed outputs</td></tr>
+<tr><td>Data quality analysis</td><td>Predefined checks</td><td>Explain detected quality problems</td></tr>
+</tbody></table></div>
+<h3>Recommended principle</h3>
+<p>Use deterministic methods wherever the operation has an exact rule.</p>
+<p>Use AI when semantic interpretation or uncertain classification is necessary.</p>
+<h2 id="s24-73"><span class="sec-num">24.73</span> AI-assisted schema mapping</h2>
+<p>Suppose two datasets contain these columns:</p>
+<pre class="code" data-lang="text"><code>Dataset A:
+    petitioner_name
+    respondent_name
+    judgment_date
+
+Dataset B:
+    appellant
+    opposite_party
+    decision_date</code></pre>
+<p>An LLM can suggest mappings into a common schema.</p>
+<p>However, <code>petitioner</code> and <code>appellant</code> do not necessarily represent legally equivalent roles in every proceeding.</p>
+<p>The proposed mapping must be validated against case type, jurisdiction and the source's documented schema.</p>
+<h3>Suggested structured output</h3>
+<pre class="code" data-lang="json"><code>{
+  "source_field": "decision_date",
+  "target_field": "judgment_date",
+  "confidence": "high",
+  "reason": "Both fields appear to represent the decision date",
+  "requires_review": false
+}</code></pre>
+<p>This is a proposed mapping, not proof that the fields are equivalent.</p>
+<h2 id="s24-74"><span class="sec-num">24.74</span> AI-assisted JSON error fixing</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>This is particularly relevant to your planned Nemotron judicial extraction pipeline.</p></aside>
+<p>Suppose an LLM returns:</p>
+<pre class="code" data-lang="text"><code>{
+  "court": "Supreme Court",
+  "case_number": "123/2025",
+}</code></pre>
+<p>The trailing comma makes this invalid JSON.</p>
+<p>A suitable recovery workflow would be:</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>LLM Output
+     ↓
+JSON Parsing
+     │
+     ├── Valid → Schema Validation
+     │
+     └── Invalid
+             ↓
+       Deterministic Repair Where Safe
+             ↓
+          Parse Again
+             │
+             ├── Valid → Schema Validation
+             │
+             └── Invalid
+                     ↓
+              Constrained AI Repair
+                     ↓
+              Parse + Validate Again
+                     │
+                     ├── Valid → Evidence Checks
+                     │
+                     └── Invalid → Re-extraction / Review</code></pre>
+</figure>
+<h3>What should a JSON repair model do?</h3>
+<p>It should preserve existing extracted facts, correct structural issues and avoid inventing missing information.</p>
+<p>If a field cannot be recovered from the original output, return an appropriate missing value or re-extract that field using the original document.</p>
+<p>A structurally repaired JSON object should never automatically be considered factually correct.</p>
+<h2 id="s24-75"><span class="sec-num">24.75</span> Structured repair prompt</h2>
+<pre class="code" data-lang="python"><code>REPAIR_PROMPT = """
+You are a structured JSON repair assistant.
+
+Repair the supplied JSON output according
+to the provided schema.
+
+Rules:
+
+1. Preserve all recoverable factual values.
+2. Do not invent missing information.
+3. Correct only structural or formatting errors.
+4. Use null for unknown nullable fields.
+5. Do not alter party names, case numbers
+   or dates without evidence.
+6. Return only the corrected JSON object.
+
+Schema:
+{schema}
+
+Invalid output:
+{invalid_output}
+"""</code></pre>
+<p>For production use, pass the malformed output as untrusted data, constrain the output schema when supported, validate the response and record the repair history.</p>
+<div class="ch-part" id="c24-po"><span class="ch-part-label">Part O</span> Practical Project — Automated Judicial Metadata Cleaning Pipeline</div>
+<aside class="callout tip" data-title="Connect to your experience"><p>This is the most relevant practical exercise for your existing judicial data project.</p></aside>
+<h2 id="s24-76"><span class="sec-num">24.76</span> Problem statement</h2>
+<p>You receive metadata from different judicial data sources.</p>
+<pre class="code" data-lang="python"><code>records = [
+
+    {
+        "source_id": "SRC101",
+        "court": " Supreme Court ",
+        "case_number": "CA/123/2020",
+        "date": "10/01/2025",
+        "format": "PDF"
+    },
+
+    {
+        "source_id": "SRC102",
+        "court": "SC",
+        "case_number": "CA 123/2020",
+        "date": "2025-01-10",
+        "format": "HTML"
+    },
+
+    {
+        "source_id": "SRC103",
+        "court": "Bombay HC",
+        "case_number": "WP/456/2022",
+        "date": "2025-02-15",
+        "format": "PDF"
+    },
+
+    {
+        "source_id": "SRC104",
+        "court": None,
+        "case_number": "WP/789/2023",
+        "date": "Invalid",
+        "format": "PDF"
+    }
+]</code></pre>
+<p>The objective is to normalize the records, resolve known entities, validate metadata, identify duplicate candidates and preserve source provenance.</p>

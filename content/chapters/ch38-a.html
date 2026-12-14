@@ -1,0 +1,176 @@
+<p>Exploratory Data Analysis is one of the most important practical skills for an AI Engineer working with business data, dashboards, MIS reports and automated analytical agents.</p>
+<p>Suppose your manager gives you an Excel file containing one million business transactions and asks:</p>
+<p>"Analyze this data and tell me what is happening in our business."</p>
+<p>Before building a dashboard, training a machine-learning model or sending information to an LLM, you need to understand the dataset.</p>
+<p>That is where EDA comes in.</p>
+<div class="ch-part" id="c38-pa"><span class="ch-part-label">Part A</span> EDA Fundamentals</div>
+<h2 id="s38-1"><span class="sec-num">38.1</span> What is Exploratory Data Analysis?</h2>
+<p>Exploratory Data Analysis is the process of examining, summarizing and visualizing a dataset to understand its characteristics, discover patterns, identify anomalies and investigate relationships.</p>
+<p>EDA helps answer questions such as:</p>
+<ul><li>What information does the dataset contain?</li><li>Is the data complete and accurate?</li><li>Are there duplicate or unusual records?</li><li>Which variables are related?</li><li>What trends exist over time?</li><li>Which factors contribute to business performance?</li><li>Is the data suitable for further analysis or machine learning?</li></ul>
+<h2 id="s38-2"><span class="sec-num">38.2</span> Where does EDA fit in a data pipeline?</h2>
+<p>Data collection</p>
+<p>Excel, CSV, APIs, databases and documents</p>
+<p>Initial data profiling</p>
+<p>Inspect structure, completeness and data types</p>
+<p>Data cleaning</p>
+<p>Handle duplicates, invalid values and inconsistencies</p>
+<figure class="fig"><ol class="flow"><li><strong>Exploratory data analysis</strong><br>Discover patterns, distributions and relationships</li><li><strong>Business analysis / Feature engineering</strong><br>Calculate KPIs or prepare model inputs</li><li><strong>Dashboard / Machine learning / AI</strong><br>Present insights, predictions and recommendations</li><li><strong>Business decisions</strong><br>Take informed actions</li></ol></figure>
+<p>In practice, EDA and data cleaning are iterative. Discovering an unexpected pattern may require returning to the cleaning stage.</p>
+<h2 id="s38-3"><span class="sec-num">38.3</span> Data cleaning vs EDA vs feature engineering</h2>
+<div class="tbl"><table><thead><tr><th>Process</th><th>Purpose</th><th>Example</th></tr></thead><tbody><tr><td>Data profiling</td><td>Understand dataset characteristics</td><td>Identify missing columns</td></tr><tr><td>Data cleaning</td><td>Correct data-quality problems</td><td>Remove verified duplicate transactions</td></tr><tr><td>EDA</td><td>Discover patterns and relationships</td><td>Investigate declining regional revenue</td></tr><tr><td>Feature engineering</td><td>Create useful variables</td><td>Calculate customer purchase frequency</td></tr><tr><td>Statistical analysis</td><td>Evaluate hypotheses and uncertainty</td><td>Test whether conversion rates differ</td></tr><tr><td>Machine learning</td><td>Learn predictive patterns</td><td>Predict customer churn</td></tr><tr><td>Business Intelligence</td><td>Present actionable information</td><td>Build a management dashboard</td></tr></tbody></table></div>
+<div class="ch-part" id="c38-pb"><span class="ch-part-label">Part B</span> Understanding Your Dataset</div>
+<h2 id="s38-4"><span class="sec-num">38.4</span> Types of variables</h2>
+<p>Before analyzing data, understand the types of variables available.</p>
+<div class="tbl plain"><table><thead><tr><th>Variable type</th><th>Sub-type</th><th>Meaning / examples</th></tr></thead><tbody><tr><td>Numerical</td><td>—</td><td>Quantitative measurements</td></tr><tr><td>Numerical</td><td>Discrete</td><td>Order count, number of employees, token count</td></tr><tr><td>Numerical</td><td>Continuous</td><td>Temperature, latency, weight, duration</td></tr><tr><td>Categorical</td><td>—</td><td>Groups or classifications</td></tr><tr><td>Categorical</td><td>Nominal</td><td>Region, court name, department</td></tr><tr><td>Categorical</td><td>Ordinal</td><td>Low, medium, high risk</td></tr></tbody></table></div>
+<p>Other important variable types include dates, timestamps, identifiers, free-form text and Boolean values.</p>
+<p>A customer ID may contain numbers, but calculating its average would have no meaningful business interpretation.</p>
+<h2 id="s38-5"><span class="sec-num">38.5</span> Create a sample business dataset</h2>
+<p>We will use the following synthetic dataset throughout this lesson.</p>
+<div class="tbl"><table><thead><tr><th>Month</th><th>Region</th><th class="num">Revenue</th><th class="num">Expenses</th><th class="num">Orders</th></tr></thead><tbody><tr><td>October</td><td>West</td><td class="num">₹25L</td><td class="num">₹15L</td><td class="num">1,250</td></tr><tr><td>October</td><td>South</td><td class="num">₹15L</td><td class="num">₹9L</td><td class="num">750</td></tr><tr><td>October</td><td>North</td><td class="num">₹10L</td><td class="num">₹6L</td><td class="num">500</td></tr><tr><td>November</td><td>West</td><td class="num">₹14L</td><td class="num">₹16L</td><td class="num">700</td></tr><tr><td>November</td><td>South</td><td class="num">₹12L</td><td class="num">₹9L</td><td class="num">600</td></tr><tr><td>November</td><td>North</td><td class="num">₹9L</td><td class="num">₹6L</td><td class="num">450</td></tr></tbody></table></div>
+<p>Python implementation:</p>
+<pre class="code" data-lang="python"><code>import pandas as pd
+import numpy as np
+df = pd.DataFrame({
+    "month": [
+        "2026-10", "2026-10", "2026-10",
+        "2026-11", "2026-11", "2026-11"
+    ],
+    "region": [
+        "West", "South", "North",
+        "West", "South", "North"
+    ],
+    "revenue": [
+        2500000, 1500000, 1000000,
+        1400000, 1200000, 900000
+    ],
+    "expenses": [
+        1500000, 900000, 600000,
+        1600000, 900000, 600000
+    ],
+    "orders": [
+        1250, 750, 500,
+        700, 600, 450
+    ]})</code></pre>
+<h2 id="s38-6"><span class="sec-num">38.6</span> Initial dataset inspection</h2>
+<pre class="code" data-lang="python"><code>df.head()
+df.tail()
+df.shapedf.columnsdf.dtypesdf.info()
+df.describe()</code></pre>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Purpose</th></tr></thead><tbody><tr><td>head()</td><td>Inspect initial records</td></tr><tr><td>tail()</td><td>Inspect final records</td></tr><tr><td>shape</td><td>Number of rows and columns</td></tr><tr><td>columns</td><td>Available column names</td></tr><tr><td>dtypes</td><td>Column data types</td></tr><tr><td>info()</td><td>Structure, types and non-null counts</td></tr><tr><td>describe()</td><td>Descriptive statistics</td></tr><tr><td>nunique()</td><td>Number of distinct values</td></tr><tr><td>sample()</td><td>Inspect randomly selected records</td></tr></tbody></table></div>
+<p>For large datasets, combine random sampling with full-dataset aggregate checks. A sample alone may miss rare errors.</p>
+<h2 id="s38-7"><span class="sec-num">38.7</span> Data profiling</h2>
+<p>Data profiling automatically examines the characteristics of a dataset.</p>
+<pre class="code" data-lang="python"><code>profile = pd.DataFrame({
+    "data_type": df.dtypes.astype(str),
+    "missing_count": df.isna().sum(),
+    "missing_pct": df.isna().mean() * 100,
+    "unique_count": df.nunique()})
+print(profile)</code></pre>
+<p>Expected result:</p>
+<div class="tbl"><table><thead><tr><th>Column</th><th>Type</th><th class="num">Missing</th><th class="num">Unique values</th></tr></thead><tbody><tr><td>month</td><td>String-like</td><td class="num">0</td><td class="num">2</td></tr><tr><td>region</td><td>String-like</td><td class="num">0</td><td class="num">3</td></tr><tr><td>revenue</td><td>Integer</td><td class="num">0</td><td class="num">6</td></tr><tr><td>expenses</td><td>Integer</td><td class="num">0</td><td class="num">4</td></tr><tr><td>orders</td><td>Integer</td><td class="num">0</td><td class="num">6</td></tr></tbody></table></div>
+<p>This provides an initial understanding of the dataset before performing deeper analysis.</p>
+<div class="ch-part" id="c38-pc"><span class="ch-part-label">Part C</span> Types of Exploratory Data Analysis</div>
+<h2 id="s38-8"><span class="sec-num">38.8</span> Univariate analysis</h2>
+<p>Univariate analysis examines one variable at a time.</p>
+<p>Example questions:</p>
+<ul><li>What is the average revenue?</li><li>How are employee salaries distributed?</li><li>What is the most common court?</li><li>How many documents belong to each processing status?</li></ul>
+<p>Common techniques include mean, median, mode, variance, histograms, frequency tables and box plots.</p>
+<h2 id="s38-9"><span class="sec-num">38.9</span> Bivariate analysis</h2>
+<p>Bivariate analysis examines relationships between two variables.</p>
+<p>Examples:</p>
+<div class="tbl"><table><thead><tr><th>Variable 1</th><th>Variable 2</th><th>Question</th></tr></thead><tbody><tr><td>Revenue</td><td>Expenses</td><td>Do expenses increase with revenue?</td></tr><tr><td>Advertising spend</td><td>Sales</td><td>Are they associated?</td></tr><tr><td>Document length</td><td>LLM latency</td><td>Do longer documents take more time?</td></tr><tr><td>Subscription plan</td><td>Customer churn</td><td>Does churn differ by plan?</td></tr></tbody></table></div>
+<p>Common techniques include scatter plots, correlation, grouped statistics and contingency tables.</p>
+<h2 id="s38-10"><span class="sec-num">38.10</span> Multivariate analysis</h2>
+<p>Multivariate analysis examines several variables together.</p>
+<p>For example, LLM response latency may depend on input tokens, output tokens, model, concurrent requests, retrieval latency and provider load.</p>
+<p>Analyzing only document size may hide other important contributors.</p>
+<p>Common techniques include multiple regression, dimensionality reduction, clustering, correlation matrices and segmented analysis.</p>
+<div class="tbl"><table><thead><tr><th>Analysis</th><th>Number of variables</th><th>Example</th></tr></thead><tbody><tr><td>Univariate</td><td>1</td><td>Revenue distribution</td></tr><tr><td>Bivariate</td><td>2</td><td>Revenue vs expenses</td></tr><tr><td>Multivariate</td><td>3 or more</td><td>Revenue, region, orders and pricing</td></tr></tbody></table></div>
+<div class="ch-part" id="c38-pd"><span class="ch-part-label">Part D</span> Descriptive Statistics</div>
+<h2 id="s38-11"><span class="sec-num">38.11</span> Mean, median and mode</h2>
+<p>These are measures of central tendency.</p>
+<p>Suppose five employees have the following monthly salaries, in thousands of rupees:</p>
+<pre class="code" data-lang="python"><code>salaries = [20, 25, 30, 35, 200]</code></pre>
+<div class="tbl"><table><thead><tr><th>Statistic</th><th class="num">Result</th></tr></thead><tbody><tr><td>Mean</td><td class="num">₹62,000</td></tr><tr><td>Median</td><td class="num">₹30,000</td></tr><tr><td>Minimum</td><td class="num">₹20,000</td></tr><tr><td>Maximum</td><td class="num">₹2,00,000</td></tr></tbody></table></div>
+<p>Effect of an extreme value on the mean</p>
+<p>The mean is substantially influenced by one high salary. The median better represents the middle employee in this example.</p>
+<p>Python:</p>
+<pre class="code" data-lang="python"><code>series = pd.Series(salaries)
+print(series.mean())
+print(series.median())
+print(series.mode())</code></pre>
+<p>When should you use each?</p>
+<div class="tbl"><table><thead><tr><th>Measure</th><th>Suitable situation</th></tr></thead><tbody><tr><td>Mean</td><td>Numerical data without problematic extreme values</td></tr><tr><td>Median</td><td>Salaries, property prices, skewed latency distributions</td></tr><tr><td>Mode</td><td>Most common category or value</td></tr></tbody></table></div>
+<h2 id="s38-12"><span class="sec-num">38.12</span> Range, variance and standard deviation</h2>
+<p>These measure how spread out observations are.</p>
+<p>Range</p>
+<tex-block>Range=Maximum-Minimum</tex-block>
+<p>Population variance</p>
+<tex-block>\sigma^2=\frac{\sum_{i=1}^{N}(x_i-\mu)^2}{N}</tex-block>
+<p>Standard deviation</p>
+<tex-block>\sigma=\sqrt{\sigma^2}</tex-block>
+<p>Consider two employees completing documents over five days.</p>
+<div class="tbl"><table><thead><tr><th>Day</th><th class="num">Employee A</th><th class="num">Employee B</th></tr></thead><tbody><tr><td>Monday</td><td class="num">98</td><td class="num">50</td></tr><tr><td>Tuesday</td><td class="num">100</td><td class="num">150</td></tr><tr><td>Wednesday</td><td class="num">102</td><td class="num">80</td></tr><tr><td>Thursday</td><td class="num">99</td><td class="num">120</td></tr><tr><td>Friday</td><td class="num">101</td><td class="num">100</td></tr><tr><td>Mean</td><td class="num">100</td><td class="num">100</td></tr></tbody></table></div>
+<p>Employee AEmployee B</p>
+<p>3570105140175MonTueWedThuFri</p>
+<p>Both have the same average productivity, but Employee A has more consistent daily output.</p>
+<pre class="code" data-lang="python"><code>a = np.array([98, 100, 102, 99, 101])
+b = np.array([50, 150, 80, 120, 100])
+print(np.std(a))  # 1.41 approximatelyprint(np.std(b))  # 34.06 approximately</code></pre>
+<p>NumPy uses population standard deviation by default, while Pandas uses sample standard deviation by default.</p>
+<pre class="code" data-lang="python"><code>df["revenue"].std(ddof=0)  # Populationdf["revenue"].std(ddof=1)  # Sample</code></pre>
+<h2 id="s38-13"><span class="sec-num">38.13</span> Percentiles and quartiles</h2>
+<p>Percentiles divide ordered data according to relative position.</p>
+<div class="tbl"><table><thead><tr><th>Measure</th><th>Meaning</th></tr></thead><tbody><tr><td>P25 / Q1</td><td>First quartile</td></tr><tr><td>P50 / Q2</td><td>Median</td></tr><tr><td>P75 / Q3</td><td>Third quartile</td></tr><tr><td>P95</td><td>95th percentile</td></tr><tr><td>P99</td><td>99th percentile</td></tr></tbody></table></div>
+<p>Suppose your LLM request latency measurements are:</p>
+<pre class="code" data-lang="python"><code>latencies = [120, 150, 200, 250, 1000]
+print(np.percentile(latencies, 50))
+print(np.percentile(latencies, 95))
+print(np.percentile(latencies, 99))</code></pre>
+<p>Using the default linear interpolation:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Result</th></tr></thead><tbody><tr><td>P50</td><td class="num">200 ms</td></tr><tr><td>P95</td><td class="num">850 ms</td></tr><tr><td>P99</td><td class="num">970 ms</td></tr><tr><td>Maximum</td><td class="num">1,000 ms</td></tr></tbody></table></div>
+<p>With only five observations, high percentiles are not particularly robust. Production latency analysis requires larger representative samples.</p>
+<div class="ch-part" id="c38-pe"><span class="ch-part-label">Part E</span> Data Distributions and Visualizations</div>
+<h2 id="s38-14"><span class="sec-num">38.14</span> What is a frequency distribution?</h2>
+<p>A frequency distribution shows how often values or categories occur.</p>
+<p>Suppose your judicial processing dataset contains 10,000 documents.</p>
+<p>02.5K5K7.5K10KCompletedFailedRunningQueued</p>
+<pre class="code" data-lang="python"><code>df["status"].value_counts()</code></pre>
+<p>For percentages:</p>
+<pre class="code" data-lang="python"><code>df["status"].value_counts(normalize=True) * 100</code></pre>
+<h2 id="s38-15"><span class="sec-num">38.15</span> What is a histogram?</h2>
+<p>A histogram divides numerical values into intervals called bins and displays the frequency within each interval.</p>
+<p>Illustrative LLM request latency distribution</p>
+<p>Most requests finish quickly, while a smaller number take considerably longer.</p>
+<p>Python:</p>
+<pre class="code" data-lang="python"><code>import matplotlib.pyplot as plt
+plt.hist(latencies, bins=10, edgecolor="black")
+plt.xlabel("Latency (ms)")
+plt.ylabel("Frequency")
+plt.show()</code></pre>
+<p>Histogram vs bar chart</p>
+<div class="tbl"><table><thead><tr><th>Histogram</th><th>Bar chart</th></tr></thead><tbody><tr><td>Numerical intervals</td><td>Discrete categories</td></tr><tr><td>Bars generally touch</td><td>Bars generally separated</td></tr><tr><td>Shows distribution</td><td>Shows category comparison</td></tr><tr><td>Example: Salary distribution</td><td>Example: Revenue by region</td></tr></tbody></table></div>
+<h2 id="s38-16"><span class="sec-num">38.16</span> Normal distribution and skewness</h2>
+<p>Skewness measures distribution asymmetry.</p>
+<div class="tbl plain"><table><thead><tr><th>Shape</th><th>Description</th></tr></thead><tbody><tr><td>Negative skew — left-skewed</td><td>Long tail toward smaller values</td></tr><tr><td>Symmetric distribution</td><td>Balanced tails around the center</td></tr><tr><td>Positive skew — right-skewed</td><td>Long tail toward larger values</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Distribution</th><th>Typical example</th></tr></thead><tbody><tr><td>Positive skew</td><td>Salaries, house prices, API latency</td></tr><tr><td>Negative skew</td><td>Scores on a very easy examination</td></tr><tr><td>Approximately symmetric</td><td>Some physical measurements</td></tr></tbody></table></div>
+<p>Calculate skewness:</p>
+<pre class="code" data-lang="python"><code>df["revenue"].skew()</code></pre>
+<p>A positive skew value generally indicates right-skewness, while a negative value indicates left-skewness.</p>
+<h2 id="s38-17"><span class="sec-num">38.17</span> Kurtosis</h2>
+<p>Kurtosis describes standardized fourth-moment behaviour and is particularly relevant to extreme observations and distribution tails.</p>
+<pre class="code" data-lang="python"><code>df["revenue"].kurt()</code></pre>
+<p>Pandas calculates excess kurtosis, where the normal distribution has a theoretical value of zero.</p>
+<div class="tbl"><table><thead><tr><th>Excess kurtosis</th><th>General interpretation</th></tr></thead><tbody><tr><td>Positive</td><td>Greater extreme-value contribution than normal</td></tr><tr><td>Near zero</td><td>Similar fourth-moment behaviour to normal</td></tr><tr><td>Negative</td><td>Lower fourth-moment contribution than normal</td></tr></tbody></table></div>
+<p>Kurtosis should not be interpreted simply as the height of a distribution's peak.</p>
+<h2 id="s38-18"><span class="sec-num">38.18</span> What is a box plot?</h2>
+<p>A box plot summarizes a numerical distribution using quartiles, the median, whiskers and potential outliers.</p>
+<p>Under the common Tukey convention, whiskers extend to observed values within 1.5 IQR of the quartiles.</p>
+<p>Python:</p>
+<pre class="code" data-lang="python"><code>plt.boxplot(df["revenue"])
+plt.ylabel("Revenue")
+plt.show()</code></pre>
+<p>Box plots are particularly useful for comparing latency, salaries, document sizes and transaction values across categories.</p>
+<div class="ch-part" id="c38-pf"><span class="ch-part-label">Part F</span> Outlier Detection</div>
+

@@ -1,0 +1,734 @@
+<h2 id="s14-25"><span class="sec-num">14.25</span> Refactoring vs optimization</h2>
+<div class="tbl"><table><thead><tr><th>Refactoring</th><th>Optimization</th></tr></thead><tbody>
+<tr><td>Improves code structure</td><td>Improves resource efficiency</td></tr>
+<tr><td>Focuses on maintainability</td><td>Focuses on execution time or memory</td></tr>
+<tr><td>Preserves intended behavior</td><td>Preserves intended behavior</td></tr>
+<tr><td>Example: Extract reusable function</td><td>Example: Replace quadratic algorithm</td></tr>
+</tbody></table></div>
+<p>An AI-generated refactor is not automatically a performance optimization.</p>
+<h2 id="s14-26"><span class="sec-num">14.26</span> Example: Algorithm optimization</h2>
+<p>Suppose you need to identify duplicate document IDs.</p>
+<h3>Inefficient implementation</h3>
+<pre class="code" data-lang="python"><code>def find_duplicates(ids):
+
+    duplicates = set()
+
+    for i in range(len(ids)):
+
+        for j in range(i + 1, len(ids)):
+
+            if ids[i] == ids[j]:
+
+                duplicates.add(ids[i])
+
+    return duplicates</code></pre>
+<p>Time complexity:</p>
+<tex-block>O(n^2)</tex-block>
+<h3>Optimized implementation</h3>
+<pre class="code" data-lang="python"><code>def find_duplicates(ids):
+
+    seen = set()
+
+    duplicates = set()
+
+    for item in ids:
+
+        if item in seen:
+
+            duplicates.add(item)
+
+        else:
+
+            seen.add(item)
+
+    return duplicates</code></pre>
+<p>Expected average time complexity:</p>
+<tex-block>O(n)</tex-block>
+<p>Additional space complexity:</p>
+<tex-block>O(n)</tex-block>
+<p>For one million document IDs, reducing quadratic work to expected linear work can be far more valuable than minor syntax optimizations.</p>
+<p>This example is particularly relevant to large-scale judicial document deduplication.</p>
+<h2 id="s14-27"><span class="sec-num">14.27</span> Benchmark AI-generated optimizations</h2>
+<p>Never claim that AI-generated code is faster without measuring it.</p>
+<pre class="code" data-lang="python"><code>from timeit import repeat
+
+data = list(range(5000)) + [10, 20, 30]
+
+times = repeat(
+
+    lambda: find_duplicates(data),
+
+    repeat=5,
+
+    number=10
+)
+
+print(
+    "Best average time:",
+    min(times) / 10
+)</code></pre>
+<h3>Memory profiling</h3>
+<pre class="code" data-lang="python"><code>import tracemalloc
+
+tracemalloc.start()
+
+result = find_duplicates(data)
+
+current, peak = (
+    tracemalloc.get_traced_memory()
+)
+
+tracemalloc.stop()
+
+print("Peak Python allocation:", peak)</code></pre>
+<p><code>tracemalloc</code> measures traced Python memory allocations, not necessarily the complete native memory consumption of every external library.</p>
+<h3>Common performance tools</h3>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>timeit</code></td><td>Measure execution time</td></tr>
+<tr><td><code>cProfile</code></td><td>Function-level CPU profiling</td></tr>
+<tr><td><code>tracemalloc</code></td><td>Python allocation tracking</td></tr>
+<tr><td><code>py-spy</code></td><td>Sampling-based Python profiling</td></tr>
+<tr><td><code>psutil</code></td><td>Process and system resource monitoring</td></tr>
+<tr><td>PostgreSQL <code>EXPLAIN ANALYZE</code></td><td>Database query performance analysis</td></tr>
+</tbody></table></div>
+<div class="ch-part" id="c14-ph"><span class="ch-part-label">Part H</span> AI-Assisted Testing</div>
+
+<h2 id="s14-28"><span class="sec-num">14.28</span> Why is testing essential for AI-generated code?</h2>
+<p>An LLM can produce code that:</p>
+<ul><li>Looks correct but fails on edge cases.</li><li>Introduces security vulnerabilities.</li><li>Changes an existing API contract.</li><li>Mishandles asynchronous execution.</li><li>Uses deprecated or nonexistent APIs.</li><li>Incorrectly implements business rules.</li></ul>
+<p>Automated testing provides independent evidence of implementation correctness.</p>
+<h2 id="s14-29"><span class="sec-num">14.29</span> Different types of software testing</h2>
+<div class="tbl"><table><thead><tr><th>Test type</th><th>Purpose</th><th>Example</th></tr></thead><tbody>
+<tr><td>Unit test</td><td>Test an individual function</td><td>Profit calculation</td></tr>
+<tr><td>Integration test</td><td>Test components working together</td><td>API and PostgreSQL</td></tr>
+<tr><td>End-to-end test</td><td>Test complete user workflow</td><td>Upload file and download report</td></tr>
+<tr><td>Regression test</td><td>Prevent previously fixed bugs</td><td>Cancel and retry LLM processing</td></tr>
+<tr><td>Performance test</td><td>Measure speed and resource usage</td><td>Process 100,000 documents</td></tr>
+<tr><td>Security test</td><td>Identify vulnerabilities</td><td>Cross-tenant access</td></tr>
+<tr><td>Contract test</td><td>Verify service interfaces</td><td>FastAPI response schema</td></tr>
+<tr><td>Smoke test</td><td>Check essential application functionality</td><td>Application starts successfully</td></tr>
+</tbody></table></div>
+<h2 id="s14-30"><span class="sec-num">14.30</span> Practical unit testing with Pytest</h2>
+<p>Application code:</p>
+<pre class="code" data-lang="python"><code>def calculate_profit_margin(
+    revenue,
+    expenses
+):
+
+    if revenue == 0:
+
+        return None
+
+    return (
+        (revenue - expenses)
+        / revenue
+        * 100
+    )</code></pre>
+<p>Test file:</p>
+<pre class="code" data-lang="python"><code>import pytest
+
+from analytics import calculate_profit_margin
+
+
+@pytest.mark.parametrize(
+
+    "revenue,expenses,expected",
+
+    [
+        (1000, 700, 30),
+        (1000, 1000, 0),
+        (1000, 1200, -20),
+        (0, 500, None)
+    ]
+)
+
+def test_profit_margin(
+    revenue,
+    expenses,
+    expected
+):
+
+    result = calculate_profit_margin(
+        revenue,
+        expenses
+    )
+
+    if expected is None:
+
+        assert result is None
+
+    else:
+
+        assert result == pytest.approx(
+            expected
+        )</code></pre>
+<p>Run:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pytest -q</code></pre>
+<p>The test suite verifies profitable, break-even, loss-making and zero-revenue scenarios.</p>
+<h2 id="s14-31"><span class="sec-num">14.31</span> What is Test-Driven Development (TDD)?</h2>
+<p>TDD involves writing tests before implementing functionality.</p>
+<figure class="fig">
+<ol class="flow"><li>RED — Write a test that fails</li><li>GREEN — Implement functionality to pass the test</li><li>REFACTOR — Improve implementation while preserving behavior</li><li>Repeat</li></ol>
+</figure>
+<h3>AI-assisted TDD</h3>
+<figure class="fig">
+<ol class="flow"><li>Developer Defines Acceptance Criteria</li><li>AI Generates Test Cases</li><li>Developer Reviews Tests</li><li>AI Implements Functionality</li><li>Execute Tests</li><li>Review and Refactor</li></ol>
+<figcaption>AI-assisted TDD</figcaption>
+</figure>
+<p>This is generally more controlled than asking an AI agent to generate an entire application and adding tests afterward.</p>
+<h2 id="s14-32"><span class="sec-num">14.32</span> Mocking external APIs</h2>
+<p>Suppose your application calls an external LLM API.</p>
+<p>You should not necessarily execute a real paid LLM request in every unit test.</p>
+<h3>Mocking example</h3>
+<pre class="code" data-lang="python"><code>from unittest.mock import Mock
+
+
+def generate_summary(client, text):
+
+    response = client.generate(text)
+
+    return response["summary"]</code></pre>
+<p>Test:</p>
+<pre class="code" data-lang="python"><code>def test_generate_summary():
+
+    client = Mock()
+
+    client.generate.return_value = {
+
+        "summary": "Revenue declined by 30%."
+    }
+
+    result = generate_summary(
+        client,
+        "Business data"
+    )
+
+    assert result == (
+        "Revenue declined by 30%."
+    )
+
+    client.generate.assert_called_once_with(
+        "Business data"
+    )</code></pre>
+<p>This is useful for testing application logic independently of model latency, availability and cost.</p>
+<h3>What should be mocked?</h3>
+<div class="tbl"><table><thead><tr><th>Dependency</th><th>Testing approach</th></tr></thead><tbody>
+<tr><td>LLM API</td><td>Mock in unit tests</td></tr>
+<tr><td>Email delivery</td><td>Mock or test provider</td></tr>
+<tr><td>External ERP API</td><td>Mock or sandbox</td></tr>
+<tr><td>S3 storage</td><td>Mock or test environment</td></tr>
+<tr><td>Database</td><td>Test database for integration tests</td></tr>
+<tr><td>Redis</td><td>Test instance or appropriate simulation</td></tr>
+</tbody></table></div>
+<p>Mocked tests should be supplemented with real integration tests where necessary.</p>
+<h2 id="s14-33"><span class="sec-num">14.33</span> AI-generated test limitations</h2>
+<p>A coding agent might generate tests that simply confirm its own incorrect assumptions.</p>
+<p>For example, if the application incorrectly defines profit as revenue plus expenses, the AI might generate a test expecting that same incorrect result.</p>
+<h3>Prevention</h3>
+<ul><li>Derive tests from business requirements independently.</li><li>Include boundary and negative test cases.</li><li>Review generated assertions.</li><li>Maintain existing regression tests.</li><li>Test against known reference datasets.</li><li>Use integration and end-to-end tests.</li></ul>
+<p><strong>Passing tests only establishes that the tested conditions passed. It does not prove that the entire application is correct.</strong></p>
+<div class="ch-part" id="c14-pi"><span class="ch-part-label">Part I</span> AI-Assisted Code Review</div>
+
+<h2 id="s14-34"><span class="sec-num">14.34</span> What is code review?</h2>
+<p>Code review examines source code modifications to identify defects, security risks, maintainability issues and deviations from requirements.</p>
+<h3>AI code review workflow</h3>
+<figure class="fig">
+<ol class="flow"><li>Git Diff</li><li>Retrieve Relevant Context</li><li>Analyze Modified Code</li><li>Identify Potential Problems</li><li>Generate Review Findings</li><li>Developer Verifies Findings</li><li>Implement Required Fixes</li></ol>
+<figcaption>AI code review workflow</figcaption>
+</figure>
+<h3>Review categories</h3>
+<div class="tbl"><table><thead><tr><th>Category</th><th>Questions</th></tr></thead><tbody>
+<tr><td>Correctness</td><td>Does the implementation satisfy requirements?</td></tr>
+<tr><td>Security</td><td>Can unauthorized users access data?</td></tr>
+<tr><td>Performance</td><td>Are there unnecessary queries or allocations?</td></tr>
+<tr><td>Concurrency</td><td>Can race conditions occur?</td></tr>
+<tr><td>Reliability</td><td>Are errors and retries handled?</td></tr>
+<tr><td>Maintainability</td><td>Is the code understandable?</td></tr>
+<tr><td>Testing</td><td>Are important scenarios covered?</td></tr>
+<tr><td>Compatibility</td><td>Does the change break existing consumers?</td></tr>
+</tbody></table></div>
+<h2 id="s14-35"><span class="sec-num">14.35</span> Practical example: N+1 query problem</h2>
+<p>Consider Django code:</p>
+<pre class="code" data-lang="python"><code>cases = Case.objects.all()
+
+for case in cases:
+
+    print(case.court.name)</code></pre>
+<p>If <code>court</code> is a foreign key and has not been fetched, accessing it can trigger an additional database query for each case.</p>
+<p>For 1,000 cases, this can potentially produce approximately 1,001 queries.</p>
+<h3>Optimized approach</h3>
+<pre class="code" data-lang="python"><code>cases = Case.objects.select_related(
+    "court"
+)
+
+for case in cases:
+
+    print(case.court.name)</code></pre>
+<p>This retrieves related foreign-key information through a SQL join.</p>
+<h3>Django ORM optimization comparison</h3>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>select_related()</code></td><td>Fetch foreign-key and one-to-one relationships</td></tr>
+<tr><td><code>prefetch_related()</code></td><td>Fetch related collections using additional queries</td></tr>
+<tr><td><code>values()</code></td><td>Retrieve selected fields as dictionaries</td></tr>
+<tr><td><code>values_list()</code></td><td>Retrieve selected fields as tuples or flat values</td></tr>
+<tr><td><code>bulk_create()</code></td><td>Insert multiple objects efficiently</td></tr>
+<tr><td><code>bulk_update()</code></td><td>Update multiple objects efficiently</td></tr>
+<tr><td><code>iterator()</code></td><td>Process query results without normal QuerySet caching</td></tr>
+</tbody></table></div>
+<p>An AI code reviewer can identify such issues, but you should verify query behavior through profiling.</p>
+<h2 id="s14-36"><span class="sec-num">14.36</span> Structured AI code review output</h2>
+<pre class="code" data-lang="json"><code>{
+  "findings": [
+    {
+      "file": "services/report_service.py",
+      "severity": "high",
+      "category": "performance",
+      "issue": "Potential N+1 database queries.",
+      "recommendation": "Fetch the related foreign key using select_related.",
+      "verification": "Measure database query count before and after the modification."
+    }
+  ]
+}</code></pre>
+<p>Structured output enables integration with pull requests, developer dashboards and issue management systems.</p>
+<p>Severity should depend on the actual impact rather than solely on the model's assessment.</p>
+<div class="ch-part" id="c14-pj"><span class="ch-part-label">Part J</span> AI Coding Hooks and Skills</div>
+
+<h2 id="s14-37"><span class="sec-num">14.37</span> What is a hook?</h2>
+<p>A hook is a configured action that executes when a particular event occurs.</p>
+<p>For coding agents, possible events include starting a session, editing a file, executing a tool or completing a task.</p>
+<p>Claude Code supports hooks for automating actions at defined lifecycle events. <a href="https://support.claude.com/en/articles/14553413-claude-code-cheatsheet?trk=public_post_comment-text\&amp;utm_source=chatgpt.com" target="_blank" rel="noopener">Claude Help Center</a></p>
+<h3>Example</h3>
+<figure class="fig">
+<ol class="flow"><li>AI Modifies Python File</li><li>Post-edit Hook</li><li>Run Ruff Formatter</li><li>Run Ruff Linter</li><li>Return Diagnostics</li><li>AI Fixes Relevant Issues</li></ol>
+<figcaption>Example</figcaption>
+</figure>
+<h3>Hook vs skill</h3>
+<div class="tbl"><table><thead><tr><th>Hook</th><th>Skill</th></tr></thead><tbody>
+<tr><td>Event-triggered execution</td><td>Task-specific guidance</td></tr>
+<tr><td>Can be deterministic</td><td>Often model-interpreted</td></tr>
+<tr><td>Runs when configured event occurs</td><td>Activated when relevant</td></tr>
+<tr><td>Example: Run linter after edit</td><td>Example: Python optimization procedure</td></tr>
+</tbody></table></div>
+<p>Hooks can execute commands with significant permissions, so only trusted hooks should be installed.</p>
+<h2 id="s14-38"><span class="sec-num">14.38</span> What are Git hooks?</h2>
+<p>Git hooks are scripts executed during particular Git operations.</p>
+<div class="tbl"><table><thead><tr><th>Git hook</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>pre-commit</code></td><td>Validate code before committing</td></tr>
+<tr><td><code>commit-msg</code></td><td>Validate commit messages</td></tr>
+<tr><td><code>pre-push</code></td><td>Run checks before pushing</td></tr>
+<tr><td><code>post-merge</code></td><td>Perform configured actions after merging</td></tr>
+</tbody></table></div>
+<p>Example pre-commit workflow:</p>
+<figure class="fig">
+<ol class="flow"><li>Developer or AI Modifies Code</li><li>git commit</li><li>Pre-commit Hook</li><li>Formatting + Linting + Security Checks</li><li>Commit Accepted or Rejected</li></ol>
+</figure>
+<p>Git hooks and coding-agent hooks are separate mechanisms, although both can support development automation.</p>
+<h2 id="s14-39"><span class="sec-num">14.39</span> Automated code quality tools</h2>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Ruff</td><td>Python linting and formatting</td></tr>
+<tr><td>Black</td><td>Python formatting</td></tr>
+<tr><td>mypy</td><td>Static type checking</td></tr>
+<tr><td>Pyright</td><td>Python type analysis</td></tr>
+<tr><td>Pytest</td><td>Automated testing</td></tr>
+<tr><td>Bandit</td><td>Python security-focused static analysis</td></tr>
+<tr><td>pip-audit</td><td>Known dependency vulnerability checks</td></tr>
+<tr><td>ESLint</td><td>JavaScript and TypeScript linting</td></tr>
+<tr><td>Prettier</td><td>Code formatting</td></tr>
+<tr><td>Semgrep</td><td>Pattern-based static analysis</td></tr>
+</tbody></table></div>
+<h3>Recommended validation commands for a Python backend</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>ruff check .
+
+ruff format --check .
+
+mypy app/
+
+pytest -q
+
+bandit -r app/
+
+pip-audit</code></pre>
+<p>Each command addresses a different aspect of software quality. None independently guarantees production readiness.</p>
+<div class="ch-part" id="c14-pk"><span class="ch-part-label">Part K</span> AI Coding Security</div>
+
+<h2 id="s14-40"><span class="sec-num">14.40</span> Common security risks in AI-generated code</h2>
+<div class="tbl"><table><thead><tr><th>Risk</th><th>Example</th></tr></thead><tbody>
+<tr><td>Hardcoded credentials</td><td>API keys embedded in source files</td></tr>
+<tr><td>SQL injection</td><td>User input inserted directly into SQL</td></tr>
+<tr><td>Broken authorization</td><td>User accesses another organization's data</td></tr>
+<tr><td>Command injection</td><td>Unvalidated input passed to shell commands</td></tr>
+<tr><td>Path traversal</td><td>Accessing files outside permitted directories</td></tr>
+<tr><td>Insecure deserialization</td><td>Loading untrusted serialized objects</td></tr>
+<tr><td>Hallucinated packages</td><td>Model recommends nonexistent dependencies</td></tr>
+<tr><td>Dependency vulnerabilities</td><td>Installing an insecure package</td></tr>
+<tr><td>Data leakage</td><td>Confidential code sent to an external provider</td></tr>
+<tr><td>Prompt injection</td><td>Malicious instructions embedded in repository content</td></tr>
+<tr><td>Excessive permissions</td><td>Coding agent modifies unrelated system resources</td></tr>
+</tbody></table></div>
+<h2 id="s14-41"><span class="sec-num">14.41</span> Example: SQL injection</h2>
+<h3>Vulnerable code</h3>
+<pre class="code" data-lang="python"><code>query = (
+    f"SELECT * FROM users "
+    f"WHERE email = '{email}'"
+)
+
+cursor.execute(query)</code></pre>
+<p>The user's input becomes part of the SQL statement.</p>
+<h3>Safer implementation</h3>
+<pre class="code" data-lang="python"><code>cursor.execute(
+
+    """
+    SELECT *
+    FROM users
+    WHERE email = %s
+    """,
+
+    (email,)
+)</code></pre>
+<p>This uses parameter binding, with the placeholder style appropriate for drivers such as Psycopg.</p>
+<p>The developer should independently verify that AI-generated database operations follow secure query practices.</p>
+<h2 id="s14-42"><span class="sec-num">14.42</span> Dependency hallucination and supply-chain risks</h2>
+<p>An AI model may suggest a package that does not exist or misremember a legitimate package's name.</p>
+<p>Installing packages without verification can introduce security risks.</p>
+<h3>Recommended process</h3>
+<figure class="fig">
+<ol class="flow"><li>AI Suggests Dependency</li><li>Verify Official Documentation</li><li>Verify Package Identity and Maintainer</li><li>Check Compatibility</li><li>Inspect Known Vulnerabilities</li><li>Pin Appropriate Version</li><li>Install and Test</li></ol>
+<figcaption>Recommended process</figcaption>
+</figure>
+<p>This is especially important for newly introduced AI frameworks whose APIs can evolve rapidly.</p>
+<h2 id="s14-43"><span class="sec-num">14.43</span> Coding agent sandboxing</h2>
+<p>A coding agent may have access to:</p>
+<pre class="code" data-lang="text"><code>Filesystem
+Terminal
+Git Repository
+Network
+Database
+Environment Variables
+External APIs</code></pre>
+<p>Unrestricted access can be dangerous.</p>
+<h3>Production controls</h3>
+<div class="tbl"><table><thead><tr><th>Control</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Workspace restrictions</td><td>Limit accessible files</td></tr>
+<tr><td>Command approval</td><td>Review sensitive shell operations</td></tr>
+<tr><td>Network restrictions</td><td>Prevent unauthorized external communication</td></tr>
+<tr><td>Separate test database</td><td>Protect production records</td></tr>
+<tr><td>Secret isolation</td><td>Prevent credential exposure</td></tr>
+<tr><td>Resource limits</td><td>Control CPU and memory usage</td></tr>
+<tr><td>Git branches</td><td>Isolate code modifications</td></tr>
+<tr><td>Human code review</td><td>Verify proposed changes</td></tr>
+<tr><td>Audit logging</td><td>Track tool execution</td></tr>
+</tbody></table></div>
+<p>The coding agent should not be allowed to deploy to production simply because it believes its implementation is complete.</p>
+<div class="ch-part" id="c14-pl"><span class="ch-part-label">Part L</span> AI-Assisted CI/CD</div>
+
+<h2 id="s14-44"><span class="sec-num">14.44</span> What is CI/CD?</h2>
+<p>CI/CD stands for <strong>Continuous Integration and Continuous Delivery or Deployment</strong>.</p>
+<h3>Continuous Integration</h3>
+<p>Developers frequently integrate changes into a shared repository, and automated checks validate those changes.</p>
+<h3>Continuous Delivery</h3>
+<p>The application is automatically prepared for release, with deployment potentially requiring approval.</p>
+<h3>Continuous Deployment</h3>
+<p>Changes that pass the required checks are automatically deployed according to configured policies.</p>
+<figure class="fig">
+<ol class="flow"><li>Code Change</li><li>Git Push</li><li>Automated Tests</li><li>Linting and Security Checks</li><li>Build Application</li><li>Review / Approval</li><li>Deployment</li></ol>
+</figure>
+<h2 id="s14-45"><span class="sec-num">14.45</span> Example GitHub Actions workflow</h2>
+<p>Create:</p>
+<pre class="code" data-lang="text"><code>.github/workflows/python-ci.yml</code></pre>
+<pre class="code" data-lang="yaml"><code>name: Python CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest ruff
+
+      - name: Lint code
+        run: ruff check .
+
+      - name: Run tests
+        run: pytest -q</code></pre>
+<p>This is an illustrative workflow using explicit action versions, not a claim that these are the newest available versions.</p>
+<h3>Where can AI help in CI/CD?</h3>
+<div class="tbl"><table><thead><tr><th>Stage</th><th>AI application</th></tr></thead><tbody>
+<tr><td>Failed build</td><td>Explain errors</td></tr>
+<tr><td>Failed tests</td><td>Identify likely causes</td></tr>
+<tr><td>Code review</td><td>Generate review findings</td></tr>
+<tr><td>Deployment failure</td><td>Investigate logs</td></tr>
+<tr><td>Release documentation</td><td>Summarize changes</td></tr>
+<tr><td>Incident management</td><td>Identify relevant code modifications</td></tr>
+</tbody></table></div>
+<p>AI can assist with diagnosis and recommendations while deterministic CI checks enforce quality requirements.</p>
+<div class="ch-part" id="c14-pm"><span class="ch-part-label">Part M</span> Build a Custom AI Coding Agent</div>
+
+<h2 id="s14-46"><span class="sec-num">14.46</span> Coding agent architecture</h2>
+<p>You could implement a basic coding agent using the same tool-calling concepts we studied earlier.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Developer Objective
+         ↓
+       LLM
+         ↓
+    Tool Selection
+         ↓
+ ┌───────┼────────────┐
+ ↓       ↓            ↓
+Read    Search       Edit
+File    Code         File
+ ↓       ↓            ↓
+ └───────┼────────────┘
+         ↓
+    Execute Tests
+         ↓
+    Inspect Results
+         ↓
+    Continue or Complete</code></pre>
+</figure>
+<h3>Required tools</h3>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td><code>list_files()</code></td><td>Discover repository structure</td></tr>
+<tr><td><code>read_file()</code></td><td>Inspect source code</td></tr>
+<tr><td><code>search_code()</code></td><td>Locate relevant implementation</td></tr>
+<tr><td><code>apply_patch()</code></td><td>Modify source files</td></tr>
+<tr><td><code>run_tests()</code></td><td>Execute approved tests</td></tr>
+<tr><td><code>run_linter()</code></td><td>Check code quality</td></tr>
+<tr><td><code>get_git_diff()</code></td><td>Inspect modifications</td></tr>
+<tr><td><code>get_documentation()</code></td><td>Retrieve relevant technical references</td></tr>
+</tbody></table></div>
+<h2 id="s14-47"><span class="sec-num">14.47</span> Implement a restricted file-reading tool</h2>
+<pre class="code" data-lang="python"><code>from pathlib import Path
+
+
+class Workspace:
+
+    def __init__(self, root):
+
+        self.root = Path(root).resolve()
+
+    def resolve_path(self, relative_path):
+
+        path = (
+            self.root / relative_path
+        ).resolve()
+
+        if not path.is_relative_to(
+            self.root
+        ):
+
+            raise PermissionError(
+                "Access outside workspace denied"
+            )
+
+        return path
+
+    def read_file(self, relative_path):
+
+        path = self.resolve_path(
+            relative_path
+        )
+
+        if not path.is_file():
+
+            raise FileNotFoundError(
+                relative_path
+            )
+
+        if path.stat().st_size &gt; 1_000_000:
+
+            raise ValueError(
+                "File exceeds size limit"
+            )
+
+        return path.read_text(
+            encoding="utf-8"
+        )</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>workspace = Workspace("./my_project")
+
+content = workspace.read_file(
+    "app/main.py"
+)
+
+print(content)</code></pre>
+<p>This provides a basic workspace boundary.</p>
+<p>Production implementations require additional controls for sensitive files, concurrent filesystem changes, binary content and other filesystem security concerns.</p>
+<h2 id="s14-48"><span class="sec-num">14.48</span> Implement a controlled test execution tool</h2>
+<pre class="code" data-lang="python"><code>import subprocess
+
+
+def run_tests(project_path):
+
+    try:
+
+        result = subprocess.run(
+
+            [
+                "python",
+                "-m",
+                "pytest",
+                "-q"
+            ],
+
+            cwd=project_path,
+
+            capture_output=True,
+
+            text=True,
+
+            timeout=60
+        )
+
+        return {
+
+            "exit_code": result.returncode,
+
+            "stdout": result.stdout[-10000:],
+
+            "stderr": result.stderr[-10000:]
+        }
+
+    except subprocess.TimeoutExpired:
+
+        return {
+            "error": "Test execution timed out"
+        }</code></pre>
+<p>This avoids accepting arbitrary shell commands from the model.</p>
+<p>However, Python tests can themselves execute arbitrary code. Running tests from untrusted repositories requires an isolated environment without production credentials.</p>
+<h2 id="s14-49"><span class="sec-num">14.49</span> Coding agent execution loop</h2>
+<p>Conceptual pseudocode:</p>
+<pre class="code" data-lang="python"><code>def run_coding_agent(
+    objective,
+    max_iterations=10
+):
+
+    context = [
+        {
+            "role": "user",
+            "content": objective
+        }
+    ]
+
+    for iteration in range(
+        max_iterations
+    ):
+
+        response = call_llm(
+
+            messages=context,
+
+            tools=available_tools
+        )
+
+        if response.is_complete:
+
+            return {
+                "status": "completed",
+                "result": response.text
+            }
+
+        for tool_call in response.tool_calls:
+
+            validate_permissions(tool_call)
+
+            result = execute_tool(tool_call)
+
+            context = append_tool_result(
+                context,
+                response,
+                tool_call,
+                result
+            )
+
+    return {
+
+        "status": "iteration_limit_reached",
+
+        "message": (
+            "Review the incomplete implementation."
+        )
+    }</code></pre>
+<p>Here, <code>call_llm</code>, <code>execute_tool</code> and the message-handling functions represent application-specific implementations.</p>
+<p>A production coding agent additionally needs provider-specific tool message handling, state persistence, execution budgets, sandboxing and explicit verification of its claimed completion status.</p>
+<div class="ch-part" id="c14-pn"><span class="ch-part-label">Part N</span> Agentic Software Engineering Patterns</div>
+
+<h2 id="s14-50"><span class="sec-num">14.50</span> Planner–Developer–Reviewer architecture</h2>
+<p>Multiple agents can cooperate on software development.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                  User Requirement
+                         ↓
+                  Planning Agent
+                         ↓
+               Implementation Plan
+                         ↓
+                  Developer Agent
+                         ↓
+                     Code Changes
+                         ↓
+                    Testing Agent
+                         ↓
+                    Test Results
+                         ↓
+                    Review Agent
+                         ↓
+                  Issues Identified?
+                    /           \
+                  Yes            No
+                   ↓              ↓
+             Developer Agent    Final Review</code></pre>
+</figure>
+<h3>Responsibilities</h3>
+<div class="tbl"><table><thead><tr><th>Agent</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Planner</td><td>Analyze requirements and dependencies</td></tr>
+<tr><td>Developer</td><td>Implement code</td></tr>
+<tr><td>Tester</td><td>Generate and execute tests</td></tr>
+<tr><td>Reviewer</td><td>Identify defects and maintainability issues</td></tr>
+<tr><td>Security reviewer</td><td>Examine security-sensitive changes</td></tr>
+<tr><td>Documentation agent</td><td>Update relevant documentation</td></tr>
+</tbody></table></div>
+<p>A multi-agent architecture can provide specialization, but it also introduces additional cost and coordination complexity.</p>
+<p>Start with one coding agent and deterministic testing tools before introducing specialized agents.</p>
+<h2 id="s14-51"><span class="sec-num">14.51</span> Git worktrees for parallel coding agents</h2>
+<p>Git worktrees allow multiple working directories to use the same underlying repository while checking out separate branches.</p>
+<p>Suppose three coding agents are working on different features.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Main Repository
+      │
+      ├── Worktree 1: Authentication
+      ├── Worktree 2: Dashboard
+      └── Worktree 3: Reporting</code></pre>
+</figure>
+<h3>Example</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>git worktree add ../project-reporting \
+    -b feature/reporting</code></pre>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>git worktree add ../project-dashboard \
+    -b feature/dashboard</code></pre>
+<p>Each agent can work within its own directory and branch.</p>
+<h3>Benefits</h3>
+<div class="tbl"><table><thead><tr><th>Benefit</th><th>Explanation</th></tr></thead><tbody>
+<tr><td>Isolation</td><td>Reduces accidental file overwrites</td></tr>
+<tr><td>Parallel development</td><td>Supports independent implementations</td></tr>
+<tr><td>Reviewability</td><td>Each feature has a separate diff</td></tr>
+<tr><td>Git integration</td><td>Changes remain version-controlled</td></tr>
+</tbody></table></div>
+<p>Worktrees do not eliminate merge conflicts or shared infrastructure problems. Agents must still coordinate schema changes and overlapping dependencies.</p>

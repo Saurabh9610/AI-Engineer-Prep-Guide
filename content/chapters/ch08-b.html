@@ -1,0 +1,930 @@
+<div class="ch-part" id="c8-pg"><span class="ch-part-label">Part G</span> Build a multi-agent system using Python</div>
+
+<h2 id="s8-26"><span class="sec-num">8.26</span> Business problem</h2>
+<p>Build a multi-agent reporting system that analyzes sales, finance and employee productivity and generates a consolidated monthly MIS report.</p>
+<h3>Business data</h3>
+<pre class="code" data-lang="python" data-file="mis_agents.py"><code>BUSINESS_DATA = {
+
+    "sales": {
+        "october": 5000000,
+        "november": 3500000
+    },
+
+    "finance": {
+        "october_expenses": 3000000,
+        "november_expenses": 3100000
+    },
+
+    "hr": {
+        "employees": 100,
+        "tasks_completed": 850,
+        "tasks_target": 1000
+    }
+}</code></pre>
+
+<h2 id="s8-27"><span class="sec-num">8.27</span> Implement specialized workers</h2>
+<h3>Sales worker</h3>
+<pre class="code" data-lang="python" data-file="mis_agents.py"><code>def sales_worker():
+
+    october = BUSINESS_DATA["sales"]["october"]
+
+    november = BUSINESS_DATA["sales"]["november"]
+
+    growth = (
+        (november - october)
+        / october
+    ) * 100
+
+    return {
+        "department": "sales",
+        "revenue": november,
+        "revenue_growth_pct": round(growth, 2)
+    }</code></pre>
+<h3>Finance worker</h3>
+<pre class="code" data-lang="python" data-file="mis_agents.py"><code>def finance_worker():
+
+    revenue = BUSINESS_DATA["sales"]["november"]
+
+    expenses = BUSINESS_DATA["finance"][
+        "november_expenses"
+    ]
+
+    profit = revenue - expenses
+
+    return {
+        "department": "finance",
+        "revenue": revenue,
+        "expenses": expenses,
+        "profit": profit,
+        "profit_margin_pct": round(
+            profit / revenue * 100, 2
+        )
+    }</code></pre>
+<h3>HR worker</h3>
+<pre class="code" data-lang="python" data-file="mis_agents.py"><code>def hr_worker():
+
+    hr = BUSINESS_DATA["hr"]
+
+    productivity = (
+        hr["tasks_completed"]
+        / hr["tasks_target"]
+    ) * 100
+
+    return {
+        "department": "hr",
+        "employees": hr["employees"],
+        "productivity_pct": productivity
+    }</code></pre>
+
+<h2 id="s8-28"><span class="sec-num">8.28</span> Execute workers concurrently</h2>
+<pre class="code" data-lang="python" data-file="mis_agents.py"><code>import asyncio
+
+
+async def supervisor():
+
+    sales, finance, hr = await asyncio.gather(
+
+        asyncio.to_thread(sales_worker),
+
+        asyncio.to_thread(finance_worker),
+
+        asyncio.to_thread(hr_worker)
+    )
+
+    return {
+        "sales": sales,
+        "finance": finance,
+        "hr": hr
+    }
+
+
+results = asyncio.run(supervisor())
+
+print(results)</code></pre>
+<p>Expected output:</p>
+<pre class="code" data-lang="json"><code>{
+  "sales": {
+    "department": "sales",
+    "revenue": 3500000,
+    "revenue_growth_pct": -30.0
+  },
+  "finance": {
+    "department": "finance",
+    "revenue": 3500000,
+    "expenses": 3100000,
+    "profit": 400000,
+    "profit_margin_pct": 11.43
+  },
+  "hr": {
+    "department": "hr",
+    "employees": 100,
+    "productivity_pct": 85.0
+  }
+}</code></pre>
+<p>These small calculations do not actually benefit from thread-based concurrency. The example demonstrates the orchestration pattern, which becomes useful when workers perform blocking network or database operations.</p>
+<h3>Is this a multi-agent system?</h3>
+<p>Strictly speaking, this is currently a <strong>multi-worker deterministic workflow</strong>. The workers do not independently make model-guided decisions.</p>
+<p>To make it agentic, we can add LLM-powered workers that dynamically select tools and a supervisor that decides which workers to invoke.</p>
+<aside class="callout tip"><p>This distinction is important during interviews.</p></aside>
+
+<div class="ch-part" id="c8-ph"><span class="ch-part-label">Part H</span> Build a multi-agent system using LangChain and LangGraph</div>
+
+<h2 id="s8-29"><span class="sec-num">8.29</span> Supervisor with specialized subagents</h2>
+<p>We will create three agents:</p>
+<div class="tbl"><table><thead><tr><th>Agent</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Sales Agent</td><td>Investigate revenue and sales trends</td></tr>
+<tr><td>Finance Agent</td><td>Investigate expenses and profitability</td></tr>
+<tr><td>Supervisor Agent</td><td>Delegate work and consolidate findings</td></tr>
+</tbody></table></div>
+<h3>Installation</h3>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install langchain langgraph langchain-anthropic</code></pre>
+<h3>Step 1: Configure the model</h3>
+<pre class="code" data-lang="python" data-file="supervisor_system.py"><code>import os
+
+from langchain_anthropic import ChatAnthropic
+
+model = ChatAnthropic(
+    model=os.environ["ANTHROPIC_MODEL"]
+)</code></pre>
+<h3>Step 2: Define sales tools</h3>
+<pre class="code" data-lang="python" data-file="supervisor_system.py"><code>from langchain.tools import tool
+
+
+@tool
+def get_sales_metrics() -&gt; dict:
+    """Return verified monthly revenue metrics in INR."""
+
+    return {
+        "october_revenue": 5000000,
+        "november_revenue": 3500000,
+        "growth_pct": -30.0
+    }</code></pre>
+<h3>Step 3: Define finance tools</h3>
+<pre class="code" data-lang="python" data-file="supervisor_system.py"><code>@tool
+def get_finance_metrics() -&gt; dict:
+    """Return verified financial performance metrics."""
+
+    return {
+        "october_expenses": 3000000,
+        "november_expenses": 3100000,
+        "october_profit": 2000000,
+        "november_profit": 400000,
+        "profit_growth_pct": -80.0,
+        "november_profit_margin_pct": 11.43
+    }</code></pre>
+<h3>Step 4: Create specialized agents</h3>
+<pre class="code" data-lang="python" data-file="supervisor_system.py"><code>from langchain.agents import create_agent
+
+
+sales_agent = create_agent(
+    model=model,
+
+    tools=[get_sales_metrics],
+
+    system_prompt="""
+    You are a sales analysis specialist.
+
+    Investigate revenue trends using verified
+    sales data.
+
+    Return concise findings supported by data.
+
+    Do not invent missing information.
+    """
+)
+
+
+finance_agent = create_agent(
+    model=model,
+
+    tools=[get_finance_metrics],
+
+    system_prompt="""
+    You are a financial analysis specialist.
+
+    Analyze expenses, profit and profitability.
+
+    Use verified financial data.
+
+    Distinguish facts from hypotheses.
+    """
+)</code></pre>
+<h3>Step 5: Expose agents as tools</h3>
+<pre class="code" data-lang="python" data-file="supervisor_system.py"><code>@tool
+def ask_sales_agent(question: str) -&gt; str:
+    """Delegate a revenue or sales investigation."""
+
+    result = sales_agent.invoke(
+        {
+            "messages": [
+                {
+                    "role": "user",
+                    "content": question
+                }
+            ]
+        },
+        config={"recursion_limit": 12}
+    )
+
+    return result["messages"][-1].text</code></pre>
+<pre class="code" data-lang="python" data-file="supervisor_system.py"><code>@tool
+def ask_finance_agent(question: str) -&gt; str:
+    """Delegate a financial performance investigation."""
+
+    result = finance_agent.invoke(
+        {
+            "messages": [
+                {
+                    "role": "user",
+                    "content": question
+                }
+            ]
+        },
+        config={"recursion_limit": 12}
+    )
+
+    return result["messages"][-1].text</code></pre>
+<h3>Step 6: Create the supervisor</h3>
+<pre class="code" data-lang="python" data-file="supervisor_system.py"><code>supervisor_agent = create_agent(
+
+    model=model,
+
+    tools=[
+        ask_sales_agent,
+        ask_finance_agent
+    ],
+
+    system_prompt="""
+    You are a business performance supervisor.
+
+    Your responsibility is to coordinate
+    specialized business agents.
+
+    Available specialists:
+
+    - Sales Agent: revenue and sales trends.
+    - Finance Agent: expenses and profitability.
+
+    Delegate tasks to appropriate specialists.
+
+    Consolidate their findings into a clear report.
+
+    Do not invent information.
+
+    Highlight missing evidence and avoid
+    unsupported causal conclusions.
+    """
+)</code></pre>
+<h3>Step 7: Execute the multi-agent system</h3>
+<pre class="code" data-lang="python" data-file="supervisor_system.py"><code>result = supervisor_agent.invoke(
+
+    {
+        "messages": [
+            {
+                "role": "user",
+                "content": (
+                    "Investigate the decline in "
+                    "November profitability."
+                )
+            }
+        ]
+    },
+
+    config={
+        "recursion_limit": 20
+    }
+)
+
+print(result["messages"][-1].text)</code></pre>
+<h3>Expected execution</h3>
+<figure class="fig">
+<ol class="flow">
+<li>Supervisor Agent</li>
+<li>ask_sales_agent()</li>
+<li>Sales Agent calls get_sales_metrics()</li>
+<li>Returns revenue findings</li>
+<li>Supervisor Agent</li>
+<li>ask_finance_agent()</li>
+<li>Finance Agent calls get_finance_metrics()</li>
+<li>Returns profitability findings</li>
+<li>Supervisor consolidates results</li>
+</ol>
+<figcaption>Expected execution of the supervisor system</figcaption>
+</figure>
+<h3>Expected final report</h3>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">October</th><th class="num">November</th><th class="num">Change</th></tr></thead><tbody>
+<tr><td>Revenue</td><td class="num">₹50 lakh</td><td class="num">₹35 lakh</td><td class="num">−30%</td></tr>
+<tr><td>Expenses</td><td class="num">₹30 lakh</td><td class="num">₹31 lakh</td><td class="num">+3.33%</td></tr>
+<tr><td>Profit</td><td class="num">₹20 lakh</td><td class="num">₹4 lakh</td><td class="num">−80%</td></tr>
+</tbody></table></div>
+<p><strong>Conclusion:</strong> November profitability declined significantly because revenue fell by ₹15 lakh while expenses increased by ₹1 lakh. Further product-level, regional and operational information is required to investigate the underlying causes.</p>
+<p>This example follows the subagents-as-tools pattern without requiring a separate supervisor-specific package. <a class="src" href="https://langchain-ai.github.io/langgraph/tutorials/multi_agent/hierarchical_agent_teams/" target="_blank" rel="noopener">Source: LangGraph hierarchical agent teams</a></p>
+<aside class="callout warn"><p>The code is illustrative and has not been executed against a live LLM API here. Production implementation should also return structured specialist results, enforce permissions independently and apply execution budgets across the entire agent hierarchy.</p></aside>
+
+<div class="ch-part" id="c8-pi"><span class="ch-part-label">Part I</span> CrewAI</div>
+
+<h2 id="s8-30"><span class="sec-num">8.30</span> What is CrewAI?</h2>
+<p>CrewAI is a Python framework for building workflows involving specialized AI agents with defined roles, goals, tasks and coordination processes. Its core abstractions include agents, tasks, crews and flows. <a class="src" href="https://github.com/crewAIInc/crewAI" target="_blank" rel="noopener">Source: CrewAI on GitHub</a></p>
+<h3>Core concepts</h3>
+<div class="tbl"><table><thead><tr><th>Component</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Agent</td><td>Specialized AI worker</td></tr>
+<tr><td>Role</td><td>Agent's responsibility</td></tr>
+<tr><td>Goal</td><td>Objective assigned to the agent</td></tr>
+<tr><td>Backstory</td><td>Instructions describing its expertise</td></tr>
+<tr><td>Task</td><td>Specific work to perform</td></tr>
+<tr><td>Crew</td><td>Collection of collaborating agents</td></tr>
+<tr><td>Process</td><td>Defines task coordination</td></tr>
+<tr><td>Flow</td><td>Controls structured application execution</td></tr>
+<tr><td>Tools</td><td>External capabilities available to agents</td></tr>
+</tbody></table></div>
+<h3>Crew vs Flow</h3>
+<div class="tbl"><table><thead><tr><th>Crew</th><th>Flow</th></tr></thead><tbody>
+<tr><td>Coordinates collaborating agents</td><td>Coordinates overall application execution</td></tr>
+<tr><td>Focuses on delegated tasks</td><td>Focuses on events, state and execution logic</td></tr>
+<tr><td>Can involve dynamic decisions</td><td>Can combine deterministic and agentic stages</td></tr>
+<tr><td>Example: Research and writing team</td><td>Example: Daily MIS reporting pipeline</td></tr>
+</tbody></table></div>
+
+<h2 id="s8-31"><span class="sec-num">8.31</span> Example CrewAI implementation</h2>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install crewai</code></pre>
+<pre class="code" data-lang="python" data-file="crew_example.py"><code>import os
+
+from crewai import (
+    Agent,
+    Task,
+    Crew,
+    Process
+)
+
+
+model = os.environ["CREWAI_MODEL"]</code></pre>
+<h3>Create agents</h3>
+<pre class="code" data-lang="python" data-file="crew_example.py"><code>sales_analyst = Agent(
+
+    role="Sales Analyst",
+
+    goal="Identify significant sales trends",
+
+    backstory=(
+        "You specialize in business revenue analysis."
+    ),
+
+    llm=model
+)
+
+
+report_writer = Agent(
+
+    role="Management Report Writer",
+
+    goal="Generate evidence-based management reports",
+
+    backstory=(
+        "You convert verified analytical findings "
+        "into clear executive summaries."
+    ),
+
+    llm=model
+)</code></pre>
+<h3>Create tasks</h3>
+<pre class="code" data-lang="python" data-file="crew_example.py"><code>analysis_task = Task(
+
+    description=(
+        "Analyze the following verified data: "
+        "October revenue was ₹50 lakh. "
+        "November revenue was ₹35 lakh. "
+        "Revenue growth was -30%."
+    ),
+
+    expected_output=(
+        "Concise findings about sales performance."
+    ),
+
+    agent=sales_analyst
+)
+
+
+report_task = Task(
+
+    description=(
+        "Generate a management report using "
+        "the sales analysis."
+    ),
+
+    expected_output=(
+        "Executive summary, findings and "
+        "recommended investigation areas."
+    ),
+
+    agent=report_writer,
+
+    context=[analysis_task]
+)</code></pre>
+<h3>Create and execute crew</h3>
+<pre class="code" data-lang="python" data-file="crew_example.py"><code>crew = Crew(
+
+    agents=[
+        sales_analyst,
+        report_writer
+    ],
+
+    tasks=[
+        analysis_task,
+        report_task
+    ],
+
+    process=Process.sequential,
+
+    verbose=True
+)
+
+
+result = crew.kickoff()
+
+print(result)</code></pre>
+<p>This demonstrates role-based agent coordination. Because the tasks and execution order are predefined, it is primarily a sequential multi-agent workflow rather than dynamic autonomous delegation.</p>
+
+<div class="ch-part" id="c8-pj"><span class="ch-part-label">Part J</span> AutoGen and other multi-agent frameworks</div>
+
+<h2 id="s8-32"><span class="sec-num">8.32</span> What is AutoGen?</h2>
+<p>AutoGen is an agent framework associated with Microsoft that popularized conversational multi-agent collaboration. Its architectural concepts include assistant agents, agent messaging, team coordination, termination conditions and human participation.</p>
+<h3>Conceptual example</h3>
+<figure class="fig">
+<ol class="flow">
+<li>Business Analyst Agent</li>
+<li>Suggests an analytical approach</li>
+<li>Python Execution Agent</li>
+<li>Calculates business metrics</li>
+<li>Reviewer Agent</li>
+<li>Validates results</li>
+<li>Reporting Agent</li>
+</ol>
+<figcaption>A conversational multi-agent flow in the AutoGen style</figcaption>
+</figure>
+<p>For interview preparation, understand these concepts rather than memorizing version-specific APIs. Microsoft Agent Framework is another relevant framework to investigate when evaluating Microsoft's agent development ecosystem.</p>
+
+<h2 id="s8-33"><span class="sec-num">8.33</span> Framework comparison</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Framework</th><th>Best suited for</th></tr></thead><tbody>
+<tr><td>LangChain</td><td>Tool-enabled LLM applications and agents</td></tr>
+<tr><td>LangGraph</td><td>Explicit stateful workflows and orchestration</td></tr>
+<tr><td>CrewAI</td><td>Role-based collaborative agent teams</td></tr>
+<tr><td>AutoGen</td><td>Conversational multi-agent architectures</td></tr>
+<tr><td>OpenAI Agents SDK</td><td>Agent execution, delegation and handoffs</td></tr>
+<tr><td>PydanticAI</td><td>Typed Python agent applications</td></tr>
+<tr><td>Microsoft Agent Framework</td><td>Agent and workflow applications</td></tr>
+<tr><td>AWS Strands Agents</td><td>Model-driven agent development</td></tr>
+<tr><td>n8n</td><td>Visual business automation and integrations</td></tr>
+</tbody></table></div>
+<h3>What should you learn for the target role?</h3>
+<p>Given a strong Python and backend background, prioritize:</p>
+<div class="tbl"><table><thead><tr><th>Framework</th><th>Priority</th></tr></thead><tbody>
+<tr><td>Raw Python agent implementation</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>LangChain</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>LangGraph</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>MCP</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>n8n</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>CrewAI</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>OpenAI Agents SDK</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>A2A</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>AutoGen concepts</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<aside class="callout pro"><p>You do not need to become proficient in every framework. Understanding the architecture makes it easier to learn alternative implementations.</p></aside>
+
+<div class="ch-part" id="c8-pk"><span class="ch-part-label">Part K</span> Multi-agent coordination challenges</div>
+
+<h2 id="s8-34"><span class="sec-num">8.34</span> Race conditions</h2>
+<p>A race condition occurs when multiple processes or agents access or modify shared information concurrently, and the final result depends on their execution order. Suppose two agents update the same counter.</p>
+<pre class="code" data-lang="python" data-file="race_condition.py"><code>state = {
+    "completed_tasks": 0
+}</code></pre>
+<p>Both agents read:</p>
+<pre class="code" data-lang="text"><code>completed_tasks = 0</code></pre>
+<p>Both increment it and write:</p>
+<pre class="code" data-lang="text"><code>completed_tasks = 1</code></pre>
+<p>The expected result was 2, but one update was lost.</p>
+<h3>Solution using an asynchronous lock</h3>
+<pre class="code" data-lang="python" data-file="race_condition.py"><code>import asyncio
+
+lock = asyncio.Lock()
+
+state = {
+    "completed_tasks": 0
+}
+
+
+async def update_completed_tasks():
+
+    async with lock:
+
+        state["completed_tasks"] += 1</code></pre>
+<p>This protects shared state within the relevant asynchronous process. For distributed agents running on different servers, use database transactions, atomic operations, appropriate distributed coordination or version-controlled updates.</p>
+
+<h2 id="s8-35"><span class="sec-num">8.35</span> Deadlocks</h2>
+<p>A deadlock occurs when components wait indefinitely for resources held by one another.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Agent A holds Resource 1
+        ↓
+Waiting for Resource 2
+
+Agent B holds Resource 2
+        ↓
+Waiting for Resource 1</code></pre>
+<figcaption>A circular wait between two agents</figcaption>
+</figure>
+<p>Neither can proceed.</p>
+<h3>Prevention strategies</h3>
+<div class="tbl"><table><thead><tr><th>Strategy</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Consistent lock ordering</td><td>Avoid circular resource acquisition</td></tr>
+<tr><td>Lock timeouts</td><td>Avoid indefinite waiting</td></tr>
+<tr><td>Short transactions</td><td>Reduce resource contention</td></tr>
+<tr><td>Central orchestration</td><td>Coordinate dependencies</td></tr>
+<tr><td>Avoid unnecessary locks</td><td>Simplify concurrency</td></tr>
+</tbody></table></div>
+<p>Agents can also experience logical coordination failures where each waits for the other to complete a task, even without database locks.</p>
+
+<h2 id="s8-36"><span class="sec-num">8.36</span> Circular delegation</h2>
+<p>Consider this execution:</p>
+<figure class="fig">
+<ol class="flow h">
+<li>Supervisor</li>
+<li>Sales Agent</li>
+<li>Finance Agent</li>
+<li>Sales Agent</li>
+<li>Finance Agent</li>
+<li>…</li>
+</ol>
+<figcaption>Agents repeatedly delegating the same task</figcaption>
+</figure>
+<p>The agents repeatedly delegate the task without completing it.</p>
+<h3>Prevention</h3>
+<pre class="code" data-lang="python" data-file="limits.py"><code>MAX_DELEGATION_DEPTH = 3
+
+MAX_AGENT_HANDOFFS = 5
+
+MAX_TOTAL_TOOL_CALLS = 20</code></pre>
+<p>Maintain a delegation history and detect repeated paths.</p>
+<aside class="callout prod"><p>The execution budget should apply globally across parent agents and subagents, not only individually to each agent. Otherwise, every subagent may independently consume its own maximum budget, producing unexpectedly large workloads.</p></aside>
+
+<h2 id="s8-37"><span class="sec-num">8.37</span> Conflicting agent outputs</h2>
+<p>Suppose two agents return different values.</p>
+<pre class="code" data-lang="json"><code>{
+  "sales_agent": {
+    "november_revenue": 5000000
+  },
+  "finance_agent": {
+    "november_revenue": 4800000
+  }
+}</code></pre>
+<p>The supervisor should not randomly choose one value or average them.</p>
+<h3>Possible reasons</h3>
+<div class="tbl"><table><thead><tr><th>Reason</th><th>Example</th></tr></thead><tbody>
+<tr><td>Different data sources</td><td>CRM vs accounting system</td></tr>
+<tr><td>Different definitions</td><td>Gross sales vs recognized revenue</td></tr>
+<tr><td>Different date ranges</td><td>Calendar month vs financial period</td></tr>
+<tr><td>Different update times</td><td>One source is outdated</td></tr>
+<tr><td>Data quality issue</td><td>Duplicate transactions</td></tr>
+<tr><td>Different filters</td><td>Cancelled orders included in one source</td></tr>
+</tbody></table></div>
+<h3>Resolution architecture</h3>
+<figure class="fig">
+<ol class="flow">
+<li>Conflicting Results</li>
+<li>Identify Source and Metric Definitions</li>
+<li>Compare Reporting Periods</li>
+<li>Retrieve Authoritative Data</li>
+<li>Reconcile Differences</li>
+<li>Return Verified Result</li>
+<li>Human Review if Unresolved</li>
+</ol>
+<figcaption>Resolving conflicting agent outputs</figcaption>
+</figure>
+<p>This is especially important for MIS reporting, where business departments may use different definitions for the same metric.</p>
+
+<h2 id="s8-38"><span class="sec-num">8.38</span> Error propagation</h2>
+<p>One agent's incorrect result may influence downstream agents.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Extraction Agent
+    ↓ Incorrect value
+Analysis Agent
+    ↓ Incorrect calculation
+Reporting Agent
+    ↓ Incorrect business report
+Management</code></pre>
+<figcaption>An early error flowing through downstream agents</figcaption>
+</figure>
+<h3>Solution</h3>
+<p>Introduce validation between stages.</p>
+<figure class="fig">
+<ol class="flow">
+<li>Extraction Agent</li>
+<li>Schema and Source Validation</li>
+<li>Analysis Agent</li>
+<li>Numerical Validation</li>
+<li>Reporting Agent</li>
+<li>Groundedness Validation</li>
+<li>Final Report</li>
+</ol>
+<figcaption>Validation between agent stages</figcaption>
+</figure>
+<p>Do not wait until the final report to detect every possible error.</p>
+
+<h2 id="s8-39"><span class="sec-num">8.39</span> The game-of-telephone problem</h2>
+<p>Suppose a detailed legal finding passes through multiple agents.</p>
+<figure class="fig">
+<ol class="flow h">
+<li>Research Agent</li>
+<li>Supervisor</li>
+<li>Analysis Agent</li>
+<li>Reporting Agent</li>
+<li>Final Answer</li>
+</ol>
+<figcaption>A finding passing through several agents</figcaption>
+</figure>
+<p>Every agent summarizes or paraphrases the previous result. Important details can gradually disappear or change.</p>
+<h3>Example</h3>
+<p>Original evidence:</p>
+<pre class="code" data-lang="text"><code>Termination requires 90 days' notice,
+except during the initial lock-in period.</code></pre>
+<p>Intermediate summary:</p>
+<pre class="code" data-lang="text"><code>Termination requires 90 days' notice.</code></pre>
+<p>Final report:</p>
+<pre class="code" data-lang="text"><code>The agreement can always be terminated
+with 90 days' notice.</code></pre>
+<p>The exception was lost.</p>
+<h3>Prevention</h3>
+<p>Preserve original source references, transfer structured findings, retain critical qualifiers, allow the final validator to inspect primary evidence and avoid unnecessary summarization between agents.</p>
+
+<h2 id="s8-40"><span class="sec-num">8.40</span> Context explosion</h2>
+<p>Suppose a supervisor has ten agents and forwards the complete conversation history and every tool result to each agent. This can create substantial token consumption and expose irrelevant or sensitive data.</p>
+<h3>Better architecture</h3>
+<figure class="fig">
+<ol class="flow">
+<li>Supervisor Context</li>
+<li>Select Relevant Task Information</li>
+<li>Send Minimal Authorized Context</li>
+<li>Specialized Agent</li>
+<li>Return Structured Findings</li>
+</ol>
+<figcaption>Context isolation when delegating</figcaption>
+</figure>
+<p>A sales agent may need the reporting period and sales objective, but not employee salary records or unrelated legal documents. This is known as <strong>context isolation</strong>.</p>
+
+<div class="ch-part" id="c8-pl"><span class="ch-part-label">Part L</span> Distributed multi-agent systems</div>
+
+<h2 id="s8-41"><span class="sec-num">8.41</span> In-process vs distributed agents</h2>
+<div class="tbl"><table><thead><tr><th>In-process agents</th><th>Distributed agents</th></tr></thead><tbody>
+<tr><td>Run within one application process</td><td>Run as separate services</td></tr>
+<tr><td>Direct function calls</td><td>Network or queue communication</td></tr>
+<tr><td>Simpler deployment</td><td>More complex infrastructure</td></tr>
+<tr><td>Lower communication latency</td><td>Additional network overhead</td></tr>
+<tr><td>Shared resources</td><td>Independent resource scaling</td></tr>
+<tr><td>Suitable for smaller applications</td><td>Suitable for large enterprise platforms</td></tr>
+</tbody></table></div>
+<h3>In-process architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>FastAPI Application
+      │
+      ├── Supervisor Agent
+      ├── Sales Agent
+      └── Finance Agent</code></pre>
+<figcaption>In-process agents inside one application</figcaption>
+</figure>
+<h3>Distributed architecture</h3>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>               API Gateway
+                    ↓
+             Supervisor Service
+                    ↓
+              Message Broker
+                    ↓
+      ┌─────────────┼─────────────┐
+      ↓             ↓             ↓
+ Sales Service  Finance Service  HR Service
+      ↓             ↓             ↓
+ Sales DB       Finance DB       HR DB</code></pre>
+<figcaption>Distributed agents as separate services</figcaption>
+</figure>
+<p>Distributed deployment is useful when agents have different scaling requirements, security boundaries or organizational ownership.</p>
+
+<h2 id="s8-42"><span class="sec-num">8.42</span> Message queues for agent communication</h2>
+<p>Message queues decouple task producers from task consumers.</p>
+<figure class="fig">
+<ol class="flow">
+<li>Supervisor Agent</li>
+<li>Publish Task</li>
+<li>Message Queue</li>
+<li>Specialized Worker Agent</li>
+<li>Process Task</li>
+<li>Store Result</li>
+<li>Publish Completion Event</li>
+</ol>
+<figcaption>Task distribution through a message queue</figcaption>
+</figure>
+<h3>Common technologies</h3>
+<div class="tbl"><table><thead><tr><th>Technology</th><th>Typical use</th></tr></thead><tbody>
+<tr><td>Redis Streams</td><td>Event streams and consumer groups</td></tr>
+<tr><td>RabbitMQ</td><td>Message-based task distribution</td></tr>
+<tr><td>AWS SQS</td><td>Managed message queue</td></tr>
+<tr><td>Apache Kafka</td><td>Distributed event streaming</td></tr>
+<tr><td>Celery</td><td>Python background task execution</td></tr>
+</tbody></table></div>
+<h3>Example agent task message</h3>
+<pre class="code" data-lang="json"><code>{
+  "task_id": "task_101",
+  "parent_task_id": "monthly_report_001",
+  "agent_type": "finance",
+  "objective": "Analyze November profitability",
+  "reporting_period": "2026-11",
+  "priority": "normal",
+  "attempt": 1
+}</code></pre>
+
+<h2 id="s8-43"><span class="sec-num">8.43</span> Redis Streams for multi-agent coordination</h2>
+<aside class="callout tip" data-title="Connect to your experience"><p>This architecture is particularly relevant to existing backend experience with Django, FastAPI, Redis and PostgreSQL.</p></aside>
+<figure class="fig">
+<ol class="flow">
+<li>Django / FastAPI</li>
+<li>Agent Session Created</li>
+<li>Redis Stream: agent_tasks</li>
+<li>Consumer Group</li>
+<li>Agent Workers</li>
+<li>Execute Business Tasks</li>
+<li>PostgreSQL: Persist Results</li>
+<li>Redis Stream: agent_events</li>
+<li>SSE / WebSocket</li>
+<li>Frontend Progress Updates</li>
+</ol>
+<figcaption>A Redis Streams based agent platform</figcaption>
+</figure>
+<h3>Redis Streams concepts</h3>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Stream</td><td>Append-only sequence of messages</td></tr>
+<tr><td>Consumer group</td><td>Distribute work among consumers</td></tr>
+<tr><td>Consumer</td><td>Worker processing messages</td></tr>
+<tr><td>Message ID</td><td>Identifies an individual event</td></tr>
+<tr><td>Pending entries</td><td>Delivered but not acknowledged messages</td></tr>
+<tr><td>Acknowledgement</td><td>Marks processing completion</td></tr>
+<tr><td>Message claiming</td><td>Recover pending work from unavailable consumers</td></tr>
+</tbody></table></div>
+<p>The system should acknowledge a task only after its required durable result has been recorded.</p>
+<aside class="callout warn"><p>Redis Streams consumer groups do not inherently guarantee exactly-once processing, so task handlers should support idempotency.</p></aside>
+<p>An existing Redis-based LLM streaming architecture provides a useful foundation for explaining how a distributed agent platform could be implemented.</p>
+
+<div class="ch-part" id="c8-pm"><span class="ch-part-label">Part M</span> Multi-agent security</div>
+
+<h2 id="s8-44"><span class="sec-num">8.44</span> Principle of least privilege</h2>
+<p>Each agent should receive only the tools and data required for its assigned responsibility.</p>
+<div class="tbl"><table><thead><tr><th>Agent</th><th>Allowed access</th></tr></thead><tbody>
+<tr><td>Sales Agent</td><td>Sales transactions and CRM metrics</td></tr>
+<tr><td>Finance Agent</td><td>Financial records and expenses</td></tr>
+<tr><td>HR Agent</td><td>Authorized workforce metrics</td></tr>
+<tr><td>Legal Agent</td><td>Authorized contracts and policies</td></tr>
+<tr><td>Reporting Agent</td><td>Validated consolidated findings</td></tr>
+<tr><td>Notification Agent</td><td>Approved report delivery</td></tr>
+</tbody></table></div>
+<p>The Reporting Agent does not necessarily need unrestricted database access. The Sales Agent does not need permission to modify employee records.</p>
+
+<h2 id="s8-45"><span class="sec-num">8.45</span> Agent identity and authentication</h2>
+<p>In distributed architectures, agents should have verifiable identities.</p>
+<figure class="fig">
+<ol class="flow">
+<li>Supervisor Agent</li>
+<li>Authenticated Service Request</li>
+<li>Finance Agent API</li>
+<li>Authorization Check</li>
+<li>Execute Permitted Task</li>
+</ol>
+<figcaption>Authenticated and authorized agent-to-agent request</figcaption>
+</figure>
+<p>Possible security mechanisms include service accounts, OAuth, scoped API tokens, mutual TLS and workload identities.</p>
+<h3>Important distinction</h3>
+<p>Authenticating the calling agent does not automatically authorize it to access every user or organization's information. The receiving service must also validate the delegated user's identity, tenant and permitted scope.</p>
+
+<h2 id="s8-46"><span class="sec-num">8.46</span> Trust boundaries</h2>
+<p>Suppose an external vendor provides a procurement agent. Your internal supervisor delegates a supplier investigation.</p>
+<figure class="fig">
+<ol class="flow">
+<li>Internal Supervisor</li>
+<li>External Procurement Agent</li>
+<li>External Tools</li>
+</ol>
+<figcaption>Crossing a trust boundary to an external agent</figcaption>
+</figure>
+<p>The external agent should receive only the minimum information necessary to complete the task.</p>
+<h3>Potential risks</h3>
+<div class="tbl"><table><thead><tr><th>Risk</th><th>Protection</th></tr></thead><tbody>
+<tr><td>Confidential data exposure</td><td>Data minimization</td></tr>
+<tr><td>Malicious remote agent</td><td>Trusted agent registration</td></tr>
+<tr><td>Misleading capability descriptions</td><td>Verify advertised capabilities</td></tr>
+<tr><td>Unapproved data sharing</td><td>Authorization policies</td></tr>
+<tr><td>Malicious returned content</td><td>Treat external outputs as untrusted</td></tr>
+<tr><td>Unauthorized delegation</td><td>Scoped permissions</td></tr>
+<tr><td>Duplicate task execution</td><td>Idempotency</td></tr>
+<tr><td>Excessive resource usage</td><td>Task budgets and rate limits</td></tr>
+</tbody></table></div>
+<aside class="callout warn"><p>Agents should not gain broader permissions simply because another agent requested an operation.</p></aside>
+
+<div class="ch-part" id="c8-pn"><span class="ch-part-label">Part N</span> Evaluating multi-agent systems</div>
+
+<h2 id="s8-47"><span class="sec-num">8.47</span> How do you evaluate a multi-agent system?</h2>
+<p>In addition to individual agent performance, evaluate the complete system.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Overall task success</td><td>Percentage of complete objectives achieved</td></tr>
+<tr><td>Individual agent accuracy</td><td>Correctness of specialist results</td></tr>
+<tr><td>Delegation accuracy</td><td>Whether tasks went to appropriate agents</td></tr>
+<tr><td>Handoff success</td><td>Whether responsibility transferred correctly</td></tr>
+<tr><td>Communication efficiency</td><td>Volume and relevance of exchanged messages</td></tr>
+<tr><td>Coordination overhead</td><td>Additional execution cost from collaboration</td></tr>
+<tr><td>Conflict resolution rate</td><td>Ability to reconcile conflicting outputs</td></tr>
+<tr><td>Error recovery rate</td><td>Ability to recover from worker failures</td></tr>
+<tr><td>End-to-end latency</td><td>Complete task duration</td></tr>
+<tr><td>Total token consumption</td><td>Tokens across all participating agents</td></tr>
+<tr><td>Total cost</td><td>Combined execution expense</td></tr>
+<tr><td>Safety violations</td><td>Unauthorized or prohibited actions</td></tr>
+</tbody></table></div>
+
+<h2 id="s8-48"><span class="sec-num">8.48</span> Single-agent vs multi-agent evaluation</h2>
+<p>Suppose you evaluate three implementations. These are hypothetical benchmark results.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Single agent</th><th class="num">Supervisor + 2 agents</th><th class="num">Supervisor + 5 agents</th></tr></thead><tbody>
+<tr><td>Task success</td><td class="num">85%</td><td class="num">94%</td><td class="num">95%</td></tr>
+<tr><td>Average latency</td><td class="num">8 sec</td><td class="num">15 sec</td><td class="num">28 sec</td></tr>
+<tr><td>Average token usage</td><td class="num">4,000</td><td class="num">9,000</td><td class="num">22,000</td></tr>
+<tr><td>Cost per task</td><td class="num">₹3</td><td class="num">₹7</td><td class="num">₹18</td></tr>
+<tr><td>Coordination failures</td><td class="num">0%</td><td class="num">2%</td><td class="num">5%</td></tr>
+</tbody></table></div>
+<p>If the business requires 93% task accuracy, the supervisor with two agents may offer the most appropriate trade-off.</p>
+<aside class="callout key"><p><strong>More agents do not automatically mean more intelligence.</strong> Evaluate whether additional agents actually improve the business outcome.</p></aside>
+
+<div class="ch-part" id="c8-po"><span class="ch-part-label">Part O</span> Practical project: enterprise multi-agent MIS system</div>
+
+<h2 id="s8-49"><span class="sec-num">8.49</span> Project architecture</h2>
+<p>This would be an advanced version of the business automation project discussed in <a class="xref" href="#ch7">Chapter 7</a>.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>                 Business Dashboard
+                         ↓
+                   FastAPI Backend
+                         ↓
+                   Supervisor Agent
+                         ↓
+      ┌──────────┬───────┼────────┬──────────┐
+      ↓          ↓       ↓        ↓          ↓
+    Sales     Finance    HR    Operations   Risk
+    Agent      Agent    Agent     Agent     Agent
+      ↓          ↓       ↓        ↓          ↓
+    CRM        ERP      HRMS    Inventory  Policies
+      └──────────┴───────┼────────┴──────────┘
+                         ↓
+                  Consolidation Layer
+                         ↓
+                  Validation Service
+                         ↓
+                   Reporting Agent
+                         ↓
+                  Excel / PDF Report
+                         ↓
+                    Human Approval
+                         ↓
+                   Notification Service</code></pre>
+<figcaption>Enterprise multi-agent MIS architecture</figcaption>
+</figure>
+
+<h2 id="s8-50"><span class="sec-num">8.50</span> Responsibilities of each agent</h2>
+<div class="tbl"><table><thead><tr><th>Agent</th><th>Responsibilities</th></tr></thead><tbody>
+<tr><td>Supervisor Agent</td><td>Interpret requests and delegate tasks</td></tr>
+<tr><td>Sales Agent</td><td>Revenue, sales targets, regional performance</td></tr>
+<tr><td>Finance Agent</td><td>Expenses, profit, margins and cash flow</td></tr>
+<tr><td>HR Agent</td><td>Attendance, workforce and productivity metrics</td></tr>
+<tr><td>Operations Agent</td><td>Inventory, operational efficiency and delays</td></tr>
+<tr><td>Risk Agent</td><td>Detect significant performance issues</td></tr>
+<tr><td>Reporting Agent</td><td>Generate management summaries</td></tr>
+<tr><td>Validation Agent</td><td>Review findings against evidence</td></tr>
+<tr><td>Notification Agent</td><td>Deliver approved reports</td></tr>
+</tbody></table></div>
+<aside class="callout prod"><p>In this architecture, deterministic calculations and authorization checks should remain ordinary services rather than being delegated to LLMs unnecessarily.</p></aside>
+
+<h2 id="s8-51"><span class="sec-num">8.51</span> Example execution scenario</h2>
+<p>Management asks:</p>
+<blockquote><p>Why has our company's profitability declined despite having stable employee productivity?</p></blockquote>
+<h3>Step 1: Supervisor delegates relevant tasks</h3>
+<pre class="code" data-lang="text"><code>Finance Agent
+Sales Agent
+HR Agent</code></pre>
+<h3>Step 2: Agents return findings</h3>
+<div class="tbl"><table><thead><tr><th>Agent</th><th>Finding</th></tr></thead><tbody>
+<tr><td>Sales</td><td>Revenue declined by 30%</td></tr>
+<tr><td>Finance</td><td>Operating expenses increased by 3.33%</td></tr>
+<tr><td>HR</td><td>Productivity remained stable</td></tr>
+</tbody></table></div>
+<h3>Step 3: Supervisor requests deeper investigation</h3>
+<p>The supervisor requests regional sales, product performance and inventory availability from relevant tools or specialists.</p>
+<h3>Step 4: Operations agent returns additional findings</h3>
+<pre class="code" data-lang="json"><code>{
+  "inventory_shortages": 12,
+  "affected_category": "electronics",
+  "average_stockout_days": 8
+}</code></pre>
+<h3>Step 5: Reporting agent generates findings</h3>
+<p>The report establishes that revenue declined, expenses increased, and employee productivity remained stable. It also identifies inventory shortages as a possible contributor to the sales decline.</p>
+<aside class="callout warn"><p>The system should not claim that inventory shortages definitively caused the revenue decline without sufficient evidence.</p></aside>
+<h3>Step 6: Validation and approval</h3>
+<p>Python verifies all financial values. The validation service checks source evidence, and management can review the completed report before distribution.</p>

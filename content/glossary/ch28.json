@@ -1,0 +1,345 @@
+[
+ {
+  "term": "DBMS",
+  "aliases": [],
+  "def": "Software for storing, retrieving and managing databases.",
+  "ref": "s28-2",
+  "cs": true
+ },
+ {
+  "term": "RDBMS",
+  "aliases": [],
+  "def": "A database management system based on relational data structures.",
+  "ref": "s28-3",
+  "cs": true
+ },
+ {
+  "term": "SQL",
+  "aliases": [],
+  "def": "Structured Query Language used to interact with relational databases.",
+  "ref": "s28-4",
+  "cs": true
+ },
+ {
+  "term": "primary key",
+  "aliases": [],
+  "def": "A selected non-NULL unique row identifier.",
+  "ref": "s28-11",
+  "cs": false
+ },
+ {
+  "term": "foreign key",
+  "aliases": [],
+  "def": "A constraint referencing a key in another or the same table.",
+  "ref": "s28-12",
+  "cs": false
+ },
+ {
+  "term": "composite key",
+  "aliases": [],
+  "def": "A key containing multiple columns.",
+  "ref": "s28-10",
+  "cs": false
+ },
+ {
+  "term": "normalization",
+  "aliases": [],
+  "def": "Organizing relations to reduce redundancy and dependency-related anomalies.",
+  "ref": "s28-14",
+  "cs": false
+ },
+ {
+  "term": "1NF",
+  "aliases": [],
+  "def": "A normal form involving atomic domain values and no repeating groups.",
+  "ref": "s28-16",
+  "cs": false
+ },
+ {
+  "term": "2NF",
+  "aliases": [],
+  "def": "Eliminates partial dependencies of non-prime attributes on candidate keys.",
+  "ref": "s28-17",
+  "cs": false
+ },
+ {
+  "term": "3NF",
+  "aliases": [],
+  "def": "Addresses inappropriate transitive dependencies and related dependency conditions.",
+  "ref": "s28-18",
+  "cs": false
+ },
+ {
+  "term": "BCNF",
+  "aliases": [],
+  "def": "Requires every nontrivial functional dependency determinant to be a super key.",
+  "ref": "s28-19",
+  "cs": true
+ },
+ {
+  "term": "denormalization",
+  "aliases": [],
+  "def": "Introducing selected redundancy for practical read or reporting requirements.",
+  "ref": "s28-20",
+  "cs": false
+ },
+ {
+  "term": "self join",
+  "aliases": [],
+  "def": "Joining a table with itself.",
+  "ref": "s28-38",
+  "cs": false
+ },
+ {
+  "term": "subquery",
+  "aliases": [],
+  "def": "A query nested within another query.",
+  "ref": "s28-41",
+  "cs": false
+ },
+ {
+  "term": "CTE",
+  "aliases": [],
+  "def": "A named intermediate query defined using WITH.",
+  "ref": "s28-44",
+  "cs": true
+ },
+ {
+  "term": "window function",
+  "aliases": [],
+  "def": "A calculation over related rows without collapsing the original result rows.",
+  "ref": "s28-47",
+  "cs": false
+ },
+ {
+  "term": "LAG",
+  "aliases": [],
+  "def": "Access a previous row's value within an ordered window.",
+  "ref": "s28-52",
+  "cs": true
+ },
+ {
+  "term": "LEAD",
+  "aliases": [],
+  "def": "Access a following row's value within an ordered window.",
+  "ref": "s28-52",
+  "cs": true
+ },
+ {
+  "term": "index",
+  "aliases": [],
+  "def": "An auxiliary structure supporting efficient data access.",
+  "ref": "s28-61",
+  "cs": false
+ },
+ {
+  "term": "composite index",
+  "aliases": [],
+  "def": "An index containing multiple indexed columns.",
+  "ref": "s28-65",
+  "cs": false
+ },
+ {
+  "term": "partial index",
+  "aliases": [],
+  "def": "An index covering records satisfying a predicate.",
+  "ref": "s28-66",
+  "cs": false
+ },
+ {
+  "term": "GIN index",
+  "aliases": [],
+  "def": "An inverted-style index useful for supported JSONB, array and text-search operations.",
+  "ref": "s28-92",
+  "cs": false
+ },
+ {
+  "term": "EXPLAIN ANALYZE",
+  "aliases": [],
+  "def": "Execute a statement and report its actual execution characteristics.",
+  "ref": "s28-71",
+  "cs": false
+ },
+ {
+  "term": "ACID",
+  "aliases": [],
+  "def": "Atomicity, Consistency, Isolation and Durability.",
+  "ref": "s28-75",
+  "cs": true
+ },
+ {
+  "term": "transaction",
+  "aliases": [],
+  "def": "A logical unit of database work.",
+  "ref": "s28-74",
+  "cs": false
+ },
+ {
+  "term": "MVCC",
+  "aliases": [],
+  "def": "Multi-Version Concurrency Control.",
+  "ref": "s28-80",
+  "cs": true
+ },
+ {
+  "term": "WAL",
+  "aliases": [],
+  "def": "Write-Ahead Log supporting durability and recovery.",
+  "ref": "s28-60",
+  "cs": true
+ },
+ {
+  "term": "VACUUM",
+  "aliases": [],
+  "def": "PostgreSQL maintenance that handles obsolete tuple storage and related responsibilities.",
+  "ref": "s28-81",
+  "cs": true
+ },
+ {
+  "term": "deadlock",
+  "aliases": [],
+  "def": "A cyclic dependency involving transactions waiting for resources.",
+  "ref": "s28-85",
+  "cs": false
+ },
+ {
+  "term": "optimistic locking",
+  "aliases": [],
+  "def": "Detect conflicting updates using versions or equivalent conditions.",
+  "ref": "s28-84",
+  "cs": false
+ },
+ {
+  "term": "pessimistic locking",
+  "aliases": [],
+  "def": "Acquire locks before performing conflicting operations.",
+  "ref": "s28-84",
+  "cs": false
+ },
+ {
+  "term": "view",
+  "aliases": [],
+  "def": "A named query.",
+  "ref": "s28-86",
+  "cs": false
+ },
+ {
+  "term": "materialized view",
+  "aliases": [],
+  "def": "A stored query result requiring refresh.",
+  "ref": "s28-87",
+  "cs": false
+ },
+ {
+  "term": "trigger",
+  "aliases": [],
+  "def": "Database logic executed in response to defined database events.",
+  "ref": "s28-88",
+  "cs": false
+ },
+ {
+  "term": "ORM",
+  "aliases": [],
+  "def": "Object-Relational Mapping between application objects and relational data.",
+  "ref": "s28-14",
+  "cs": true
+ },
+ {
+  "term": "N+1 problem",
+  "aliases": [],
+  "def": "Repeated related-object queries following an initial query.",
+  "ref": "s28-127",
+  "cs": false
+ },
+ {
+  "term": "connection pooling",
+  "aliases": [],
+  "def": "Reusing database connections rather than repeatedly creating them.",
+  "ref": "s28-104",
+  "cs": false
+ },
+ {
+  "term": "PgBouncer",
+  "aliases": [],
+  "def": "A PostgreSQL connection pooler.",
+  "ref": "s28-105",
+  "cs": false
+ },
+ {
+  "term": "SQL injection",
+  "aliases": [],
+  "def": "Untrusted input being interpreted as SQL instructions.",
+  "ref": "s28-94",
+  "cs": false
+ },
+ {
+  "term": "pgvector",
+  "aliases": [],
+  "def": "A PostgreSQL extension for vector storage and similarity search.",
+  "ref": "s28-107",
+  "cs": false
+ },
+ {
+  "term": "Text-to-SQL",
+  "aliases": [],
+  "def": "Generating SQL queries from natural-language questions.",
+  "ref": "s28-114",
+  "cs": false
+ },
+ {
+  "term": "DDL",
+  "aliases": [],
+  "def": "Define database structure.",
+  "ref": "s28-7",
+  "cs": true
+ },
+ {
+  "term": "GROUP BY",
+  "aliases": [],
+  "def": "Group and summarize.",
+  "ref": "s28-27",
+  "cs": false
+ },
+ {
+  "term": "JOIN",
+  "aliases": [],
+  "def": "Combine related records.",
+  "ref": "s28-32",
+  "cs": true
+ },
+ {
+  "term": "RANK",
+  "aliases": [],
+  "def": "Ranking with gaps.",
+  "ref": "s28-49",
+  "cs": true
+ },
+ {
+  "term": "DENSE_RANK",
+  "aliases": [],
+  "def": "Ranking without gaps.",
+  "ref": "s28-49",
+  "cs": false
+ },
+ {
+  "term": "EXPLAIN",
+  "aliases": [],
+  "def": "Estimated query plan.",
+  "ref": "s28-70",
+  "cs": true
+ },
+ {
+  "term": "JSONB",
+  "aliases": [],
+  "def": "Queryable structured JSON representation.",
+  "ref": "s28-90",
+  "cs": true
+ },
+ {
+  "term": "N+1",
+  "aliases": [],
+  "def": "Repeated related-record queries.",
+  "ref": "s28-98",
+  "cs": false
+ }
+]

@@ -1,0 +1,271 @@
+[
+ {
+  "term": "Management Information System",
+  "aliases": [
+   "MIS"
+  ],
+  "def": "MIS stands for Management Information System.",
+  "ref": "s13-1",
+  "cs": false
+ },
+ {
+  "term": "BI",
+  "aliases": [],
+  "def": "BI: Business Intelligence.",
+  "ref": "s13-55",
+  "cs": true
+ },
+ {
+  "term": "Enterprise Resource Planning",
+  "aliases": [
+   "ERP"
+  ],
+  "def": "Enterprise Resource Planning, commonly abbreviated ERP.",
+  "ref": "s13-3",
+  "cs": false
+ },
+ {
+  "term": "Customer Relationship Management",
+  "aliases": [
+   "CRM"
+  ],
+  "def": "Customer Relationship Management, commonly abbreviated CRM.",
+  "ref": "s13-3",
+  "cs": false
+ },
+ {
+  "term": "Scheduled report",
+  "aliases": [],
+  "def": "Scheduled report: Report generated at a predefined time.",
+  "ref": "s13-55",
+  "cs": false
+ },
+ {
+  "term": "Ad-hoc report",
+  "aliases": [],
+  "def": "Ad-hoc report: Report generated on demand.",
+  "ref": "s13-55",
+  "cs": false
+ },
+ {
+  "term": "Exception report",
+  "aliases": [],
+  "def": "Exception report: Report highlighting unusual performance.",
+  "ref": "s13-39",
+  "cs": false
+ },
+ {
+  "term": "Operational report",
+  "aliases": [],
+  "def": "Operational report: Supports day-to-day activities.",
+  "ref": "s13-55",
+  "cs": false
+ },
+ {
+  "term": "Tactical report",
+  "aliases": [],
+  "def": "Tactical report: Supports departmental decisions.",
+  "ref": "s13-55",
+  "cs": false
+ },
+ {
+  "term": "Strategic report",
+  "aliases": [],
+  "def": "Strategic report: Supports long-term management decisions.",
+  "ref": "s13-55",
+  "cs": false
+ },
+ {
+  "term": "Key Performance Indicator",
+  "aliases": [
+   "KPI"
+  ],
+  "def": "Key Performance Indicator, commonly abbreviated KPI.",
+  "ref": "s13-55",
+  "cs": false
+ },
+ {
+  "term": "Variance",
+  "aliases": [],
+  "def": "Variance analysis compares actual performance against an expected value, budget, forecast or previous period.",
+  "ref": "s13-11",
+  "cs": false
+ },
+ {
+  "term": "Variance analysis",
+  "aliases": [],
+  "def": "Variance analysis compares actual performance against an expected value, budget, forecast or previous period.",
+  "ref": "s13-11",
+  "cs": false
+ },
+ {
+  "term": "RAG status",
+  "aliases": [],
+  "def": "RAG status: Red, Amber and Green performance indicators.",
+  "ref": "s13-12",
+  "cs": false
+ },
+ {
+  "term": "MTD",
+  "aliases": [],
+  "def": "MTD: Month-to-Date.",
+  "ref": "s13-13",
+  "cs": true
+ },
+ {
+  "term": "QTD",
+  "aliases": [],
+  "def": "QTD: Quarter-to-Date.",
+  "ref": "s13-13",
+  "cs": true
+ },
+ {
+  "term": "YTD",
+  "aliases": [],
+  "def": "YTD: Year-to-Date.",
+  "ref": "s13-13",
+  "cs": true
+ },
+ {
+  "term": "Financial Year-to-Date",
+  "aliases": [
+   "FYTD"
+  ],
+  "def": "Financial Year-to-Date, commonly abbreviated FYTD.",
+  "ref": "s13-55",
+  "cs": false
+ },
+ {
+  "term": "Drill-down",
+  "aliases": [],
+  "def": "Drill-down: Explore increasingly detailed information.",
+  "ref": "s13-14",
+  "cs": false
+ },
+ {
+  "term": "Drill-through",
+  "aliases": [],
+  "def": "Drill-through: Navigate to related detailed reports.",
+  "ref": "s13-14",
+  "cs": false
+ },
+ {
+  "term": "Roll-up",
+  "aliases": [],
+  "def": "Roll-up: Aggregate detailed information.",
+  "ref": "s13-14",
+  "cs": false
+ },
+ {
+  "term": "Executive summary",
+  "aliases": [],
+  "def": "An executive summary is a concise overview of the most important findings in a report.",
+  "ref": "s13-29",
+  "cs": false
+ },
+ {
+  "term": "Jinja2",
+  "aliases": [],
+  "def": "Jinja2 is a Python template engine that generates text or HTML by combining templates with data.",
+  "ref": "s13-18",
+  "cs": false
+ },
+ {
+  "term": "openpyxl",
+  "aliases": [],
+  "def": "openpyxl: Read and modify Excel workbooks.",
+  "ref": "s13-55",
+  "cs": false
+ },
+ {
+  "term": "XlsxWriter",
+  "aliases": [],
+  "def": "XlsxWriter: Generate formatted Excel workbooks.",
+  "ref": "s13-55",
+  "cs": false
+ },
+ {
+  "term": "ReportLab",
+  "aliases": [],
+  "def": "ReportLab: Programmatic PDF generation.",
+  "ref": "s13-26",
+  "cs": false
+ },
+ {
+  "term": "WeasyPrint",
+  "aliases": [],
+  "def": "WeasyPrint: HTML-to-PDF rendering.",
+  "ref": "s13-27",
+  "cs": false
+ },
+ {
+  "term": "Conditional formatting",
+  "aliases": [],
+  "def": "Conditional formatting automatically highlights cells according to their values.",
+  "ref": "s13-22",
+  "cs": false
+ },
+ {
+  "term": "Pivot table",
+  "aliases": [],
+  "def": "Pivot table: Grouped and aggregated data representation.",
+  "ref": "s13-24",
+  "cs": false
+ },
+ {
+  "term": "Semantic layer",
+  "aliases": [],
+  "def": "Semantic layer: Centralized business metric definitions.",
+  "ref": "s13-47",
+  "cs": false
+ },
+ {
+  "term": "Data lineage",
+  "aliases": [],
+  "def": "Data lineage describes where information originates, how it is transformed and how it reaches the final report.",
+  "ref": "s13-35",
+  "cs": false
+ },
+ {
+  "term": "Snapshot",
+  "aliases": [],
+  "def": "Snapshot: Preserved reporting data state.",
+  "ref": "s13-43",
+  "cs": false
+ },
+ {
+  "term": "Data freshness",
+  "aliases": [],
+  "def": "Data freshness indicates how recently the underlying information was updated.",
+  "ref": "s13-45",
+  "cs": false
+ },
+ {
+  "term": "Report versioning",
+  "aliases": [],
+  "def": "Report versioning: Maintain report revision history.",
+  "ref": "s13-44",
+  "cs": false
+ },
+ {
+  "term": "Report composer",
+  "aliases": [],
+  "def": "Report composer: Assemble report sections and artifacts.",
+  "ref": "s13-55",
+  "cs": false
+ },
+ {
+  "term": "Report validation",
+  "aliases": [],
+  "def": "Report validation: Verify report accuracy and completeness.",
+  "ref": "s13-32",
+  "cs": false
+ },
+ {
+  "term": "SLA",
+  "aliases": [],
+  "def": "SLA: Agreed service commitment.",
+  "ref": "s13-55",
+  "cs": true
+ }
+]

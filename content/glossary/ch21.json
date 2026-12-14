@@ -1,0 +1,191 @@
+[
+ {
+  "term": "Concurrency",
+  "aliases": [],
+  "def": "Concurrency: multiple tasks making overlapping progress.",
+  "ref": "s21-5",
+  "cs": false
+ },
+ {
+  "term": "Parallelism",
+  "aliases": [],
+  "def": "Parallelism: simultaneous execution.",
+  "ref": "s21-6",
+  "cs": false
+ },
+ {
+  "term": "CPU-bound",
+  "aliases": [],
+  "def": "CPU-bound: limited by computation.",
+  "ref": "s21-10",
+  "cs": false
+ },
+ {
+  "term": "I/O-bound",
+  "aliases": [],
+  "def": "I/O-bound: limited primarily by waiting.",
+  "ref": "s21-11",
+  "cs": false
+ },
+ {
+  "term": "GIL",
+  "aliases": [],
+  "def": "GIL: conventional CPython interpreter execution lock.",
+  "ref": "s21-13",
+  "cs": true
+ },
+ {
+  "term": "Thread pool",
+  "aliases": [],
+  "def": "Thread pool: reusable collection of worker threads.",
+  "ref": "s21-12",
+  "cs": false
+ },
+ {
+  "term": "Process pool",
+  "aliases": [],
+  "def": "Process pool: reusable collection of worker processes.",
+  "ref": "s21-12",
+  "cs": false
+ },
+ {
+  "term": "Race condition",
+  "aliases": [],
+  "def": "Race condition: unsafe execution-order dependency.",
+  "ref": "s21-31",
+  "cs": false
+ },
+ {
+  "term": "Critical section",
+  "aliases": [],
+  "def": "Critical section: shared operation requiring protection.",
+  "ref": "s21-32",
+  "cs": false
+ },
+ {
+  "term": "RLock",
+  "aliases": [],
+  "def": "RLock: reentrant lock.",
+  "ref": "s21-34",
+  "cs": false
+ },
+ {
+  "term": "Semaphore",
+  "aliases": [],
+  "def": "Semaphore: controlled concurrent capacity.",
+  "ref": "s21-35",
+  "cs": false
+ },
+ {
+  "term": "Deadlock",
+  "aliases": [],
+  "def": "Deadlock: tasks indefinitely waiting on resources.",
+  "ref": "s21-37",
+  "cs": false
+ },
+ {
+  "term": "Livelock",
+  "aliases": [],
+  "def": "Livelock: activity without useful progress.",
+  "ref": "s21-39",
+  "cs": false
+ },
+ {
+  "term": "Context switching",
+  "aliases": [],
+  "def": "Context switching: switch between execution units.",
+  "ref": "s21-40",
+  "cs": false
+ },
+ {
+  "term": "Asyncio",
+  "aliases": [],
+  "def": "Asyncio: asynchronous concurrency framework.",
+  "ref": "s21-41",
+  "cs": false
+ },
+ {
+  "term": "Event loop",
+  "aliases": [],
+  "def": "Event loop: asynchronous task scheduler.",
+  "ref": "s21-42",
+  "cs": false
+ },
+ {
+  "term": "Coroutine",
+  "aliases": [],
+  "def": "Coroutine: suspendable execution.",
+  "ref": "s21-43",
+  "cs": false
+ },
+ {
+  "term": "TaskGroup",
+  "aliases": [],
+  "def": "TaskGroup: structured concurrency.",
+  "ref": "s21-53",
+  "cs": true
+ },
+ {
+  "term": "Backpressure",
+  "aliases": [],
+  "def": "Backpressure: prevent workload overload.",
+  "ref": "s21-70",
+  "cs": false
+ },
+ {
+  "term": "Bounded queue",
+  "aliases": [],
+  "def": "Bounded queue: limits waiting workload.",
+  "ref": "s21-60",
+  "cs": false
+ },
+ {
+  "term": "Connection pool",
+  "aliases": [],
+  "def": "Connection pool: reuses external connections.",
+  "ref": "s21-77",
+  "cs": false
+ },
+ {
+  "term": "Idempotency",
+  "aliases": [],
+  "def": "Idempotency: safe repeated logical execution.",
+  "ref": "s21-84",
+  "cs": false
+ },
+ {
+  "term": "Distributed queue",
+  "aliases": [],
+  "def": "Distributed queue: coordinates work across servers.",
+  "ref": "s21-81",
+  "cs": false
+ },
+ {
+  "term": "Optimistic locking",
+  "aliases": [],
+  "def": "Optimistic locking: detect update conflicts.",
+  "ref": "s21-88",
+  "cs": false
+ },
+ {
+  "term": "Pessimistic locking",
+  "aliases": [],
+  "def": "Pessimistic locking: prevent conflicting resource access.",
+  "ref": "s21-88",
+  "cs": false
+ },
+ {
+  "term": "Little's Law",
+  "aliases": [],
+  "def": "Little's Law: concurrency relates to throughput and duration.",
+  "ref": "s21-93",
+  "cs": false
+ },
+ {
+  "term": "Amdahl's Law",
+  "aliases": [],
+  "def": "Amdahl's Law: sequential work limits parallel speedup.",
+  "ref": "s21-94",
+  "cs": false
+ }
+]

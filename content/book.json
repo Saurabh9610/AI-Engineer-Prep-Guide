@@ -1,0 +1,316 @@
+{
+ "title": "AI Engineer Interview Preparation Handbook",
+ "subtitle": "From AI fundamentals to production-grade LLM systems, Python engineering and automated MIS reporting — with interview questions for every topic",
+ "edition": "Living edition — chapters are added as they are written",
+ "parts": [
+  {
+   "id": "p1",
+   "num": "I",
+   "title": "AI & Automation",
+   "chapters": [
+    {
+     "n": 1,
+     "title": "Artificial Intelligence, ML, Deep Learning and Generative AI",
+     "priority": "High",
+     "lede": "The vocabulary every AI interview starts with: what AI, machine learning, deep learning, generative AI and agentic AI are, how they differ from traditional automation, and how to turn them into business solutions — including when not to use AI."
+    },
+    {
+     "n": 2,
+     "title": "LLM fundamentals and internal working",
+     "priority": "High",
+     "lede": "How a large language model actually produces text: parameters, the training pipeline, inference and its two phases, context windows, sampling settings, hallucinations, quantization, MoE, and how to choose a model for a business application."
+    },
+    {
+     "n": 3,
+     "title": "Tokens, embeddings, transformers and attention",
+     "priority": "High",
+     "lede": "The complete journey from text to response: tokenization, embeddings and vector similarity, semantic and hybrid search, the transformer architecture, positional encoding, the mathematics of attention, and the memory engineering behind efficient inference."
+    },
+    {
+     "n": 4,
+     "title": "Prompt engineering",
+     "priority": "High",
+     "lede": "Writing prompts that hold up in production: prompt components and roles, prompting techniques from zero-shot to ReAct, prompt chaining, structured outputs, prompt injection, context engineering, and how to evaluate, version and optimize prompts."
+    },
+    {
+     "n": 5,
+     "title": "Structured output and function calling",
+     "priority": "High",
+     "lede": "How to make an LLM communicate with software: structured outputs, JSON Schema and Pydantic, constrained decoding, function and tool calling, execution loops, parallel and sequential tools, reliability patterns and tool security — the foundation of every AI agent."
+    },
+    {
+     "n": 6,
+     "title": "Retrieval-Augmented Generation (RAG)",
+     "priority": "High",
+     "lede": "Grounding LLMs in your own data: ingestion and chunking, dense, sparse and hybrid retrieval, reranking and query optimization, the RAG family from naive to agentic and GraphRAG, structured-data retrieval, citations, Bedrock Knowledge Bases, evaluation, scale and security."
+    },
+    {
+     "n": 7,
+     "title": "AI agents and Agentic AI",
+     "priority": "Very High",
+     "lede": "What agents are and how to build reliable ones: components, state and memory, agents versus deterministic workflows, design patterns, planning, LangChain, LangGraph and the OpenAI Agents SDK, scheduling, production architecture, guardrails, observability, evaluation — and a complete business-analyst agent."
+    },
+    {
+     "n": 8,
+     "title": "Single-agent and multi-agent systems",
+     "priority": "High",
+     "lede": "When one agent is enough and when it is not: supervisor, hierarchical, swarm and debate architectures, delegation versus handoffs, agents as tools, inter-agent communication, A2A versus MCP, LangGraph and CrewAI implementations, coordination failures, security and evaluation."
+    },
+    {
+     "n": 9,
+     "title": "Agent memory and context management",
+     "priority": "High",
+     "lede": "How agents remember: short-term, long-term, episodic, semantic, procedural and working memory; conversation strategies, vector and graph memory, memory lifecycle, context budgeting and compaction, Mem0, Zep and Letta, local-LLM memory and memory security."
+    },
+    {
+     "n": 10,
+     "title": "MCP, agent tools and skills",
+     "priority": "High",
+     "lede": "The Model Context Protocol and agent skills: hosts, clients and servers, tools, resources and prompts, JSON-RPC, stdio and Streamable HTTP, building Python MCP servers, PostgreSQL integration, MCP security, SKILL.md and progressive disclosure."
+    },
+    {
+     "n": 11,
+     "title": "AI workflow automation",
+     "priority": "Very High",
+     "lede": "How to combine LLMs with traditional software engineering to automate real business processes: BPA, RPA and IPA, triggers and schedulers, Celery and Redis, webhooks, ETL, n8n and Power Automate, orchestration, reliability patterns such as retries, DLQs and idempotency, an end-to-end MIS automation project and ROI."
+    },
+    {
+     "n": 12,
+     "title": "AI-powered data analysis",
+     "priority": "Very High",
+     "lede": "How to turn raw business data into decisions: analytics types, KPIs, EDA, statistics, correlation versus causation, anomaly detection, AI-assisted cleaning, Text-to-SQL and Text-to-Pandas, root cause analysis, forecasting, a conversational data analyst project and preventing numerical hallucinations."
+    },
+    {
+     "n": 13,
+     "title": "AI-powered automated reporting",
+     "priority": "Very High",
+     "lede": "Turning analysis into recurring management reporting: MIS report types, templates, automated Excel and PDF generation, AI-written executive summaries, validation against hallucination, scheduling and distribution, database design and a complete automated reporting engine."
+    },
+    {
+     "n": 14,
+     "title": "AI-assisted coding and development",
+     "priority": "Medium",
+     "lede": "Using AI tools to accelerate software development responsibly: how coding assistants and agents work internally, spec-driven development, repository instructions, debugging, refactoring, testing, review, hooks and skills, coding security, CI/CD, building a custom coding agent and measuring productivity."
+    },
+    {
+     "n": 15,
+     "title": "LLM evaluation, hallucination and guardrails",
+     "priority": "High",
+     "lede": "How to know an LLM application is accurate, safe and production-ready: hallucinations, groundedness, evaluation metrics, LLM-as-a-Judge, RAG evaluation with RAGAS and DeepEval, golden datasets, prompt injection, guardrails, PII protection, red teaming, agent evaluation and observability."
+    },
+    {
+     "n": 16,
+     "title": "LLM cost, latency and performance optimization",
+     "priority": "High",
+     "lede": "How to make LLM applications cheaper and faster: latency and throughput metrics, API cost calculation, rate limits, async and batch processing, response and prompt caching, model routing, streaming, KV cache, PagedAttention, speculative decoding, serving infrastructure, scaling and benchmarking."
+    },
+    {
+     "n": 17,
+     "title": "Local LLMs, quantization and inference",
+     "priority": "High",
+     "lede": "Running language models on user-controlled hardware: model architecture and weights, floating-point precision and quantization, GGUF and other file formats, inference engines, CPU, GPU, RAM and VRAM, memory management, offline RAG, local servers, desktop architecture, benchmarking and privacy."
+    }
+   ]
+  },
+  {
+   "id": "p2",
+   "num": "II",
+   "title": "Python Development",
+   "chapters": [
+    {
+     "n": 18,
+     "title": "Python core concepts",
+     "priority": "High",
+     "lede": "Core Python and its internal working: objects, mutability, identity and copying, memory management and garbage collection, collections and hashing, complexity, strings, functions, closures, functional tools, the GIL, plus tricky output-based and coding questions."
+    },
+    {
+     "n": 19,
+     "title": "OOP and design patterns",
+     "priority": "High",
+     "lede": "Object-oriented Python and design: classes and methods, the four pillars, inheritance and MRO, abstract classes and protocols, magic methods, properties and dataclasses, SOLID, creational, behavioural and structural patterns, dependency injection and a multi-provider LLM architecture."
+    },
+    {
+     "n": 20,
+     "title": "Decorators, generators and iterators",
+     "priority": "High",
+     "lede": "Iterators, generators, decorators and context managers: how for loops work, lazy evaluation and generator pipelines, retry, timing and caching decorators, asynchronous generators and context managers, and streaming LLM responses with FastAPI."
+    },
+    {
+     "n": 21,
+     "title": "Multithreading, multiprocessing and asyncio",
+     "priority": "High",
+     "lede": "Concurrency in Python: processes, threads and the GIL, multithreading and multiprocessing, synchronization and deadlocks, asyncio tasks, cancellation and timeouts, producer-consumer designs, distributed workers, and choosing the right model for high-throughput LLM applications."
+    },
+    {
+     "n": 22,
+     "title": "NumPy",
+     "priority": "Medium",
+     "lede": "NumPy for numerical computing: arrays, dtypes, indexing, vectorization and broadcasting, views versus copies, linear algebra, embeddings and similarity search, neural-network operations, random numbers, performance and a business-analysis project."
+    },
+    {
+     "n": 23,
+     "title": "Pandas and data manipulation",
+     "priority": "Very High",
+     "lede": "Pandas for data analysis: Series and DataFrames, reading and writing data, selection, cleaning, transformation, GroupBy, merges, pivots, time series, performance, comparisons with Polars and DuckDB, and an automated reporting and LLM usage dashboard."
+    },
+    {
+     "n": 24,
+     "title": "Data cleaning and preprocessing",
+     "priority": "Very High",
+     "lede": "Data cleaning and quality: profiling, missing data, deduplication, fuzzy matching, entity resolution, outliers, encoding and scaling, text and schema normalization, Pydantic and Pandera validation, data leakage, AI-assisted cleaning, quality architecture and drift monitoring."
+    },
+    {
+     "n": 25,
+     "title": "ETL pipelines",
+     "priority": "Very High",
+     "lede": "How to design reliable data pipelines: ETL versus ELT, batch and streaming execution, full and incremental loading, storage architectures, warehouse modeling, orchestration, fault tolerance, AWS architecture and a practical incremental ETL project."
+    },
+    {
+     "n": 26,
+     "title": "Web scraping and data extraction",
+     "priority": "High",
+     "lede": "How to build scalable, reliable and responsible web scrapers: HTTP and HTML fundamentals, Requests and BeautifulSoup, browser automation, concurrency, rate limiting, PDF collection, AI-assisted extraction and production scraper architecture."
+    },
+    {
+     "n": 27,
+     "title": "REST APIs and API integration",
+     "priority": "High",
+     "lede": "Designing and integrating APIs: REST principles, authentication, FastAPI and Django REST Framework, middleware, CORS, third-party integration, webhooks, WebSockets and SSE, gateways, API security and an AI-powered analytics API project."
+    },
+    {
+     "n": 28,
+     "title": "SQL and database operations",
+     "priority": "Very High",
+     "lede": "SQL and PostgreSQL for AI applications: query fundamentals, joins, window functions, indexes, transactions and locking, JSONB, pgvector, Python database integration and text-to-SQL, with a practical analytics project and coding questions."
+    },
+    {
+     "n": 29,
+     "title": "Excel automation using Python",
+     "priority": "Very High",
+     "lede": "Automating Excel reporting with Python: Pandas, OpenPyXL and XlsxWriter, formatting, formulas, pivot tables and charts, large files, database integration, security, AI-powered analysis and automated email delivery."
+    },
+    {
+     "n": 30,
+     "title": "PDF, CSV, JSON and document processing",
+     "priority": "High",
+     "lede": "Intelligent document processing: file handling, encodings, CSV and JSON, PDF libraries, OCR and its evaluation, layout-aware parsing, structured LLM extraction, chunking, deduplication and production document pipelines."
+    },
+    {
+     "n": 31,
+     "title": "Task scheduling and background jobs",
+     "priority": "High",
+     "lede": "Background processing at production scale: cron, APScheduler, Celery, message brokers, Redis Streams, delivery guarantees, idempotency, distributed locks, backpressure, job cancellation, durable PostgreSQL jobs and the transactional outbox."
+    },
+    {
+     "n": 32,
+     "title": "Error handling, logging and retries",
+     "priority": "High",
+     "lede": "Exceptions, custom errors, logging, structured logging, retries, backoff, circuit breakers and fault-tolerant LLM integration."
+    },
+    {
+     "n": 33,
+     "title": "Python performance optimization",
+     "priority": "High",
+     "lede": "Big-O, memory management, profiling, caching, vectorization, memory mapping, GIL, load testing and LLM pipeline optimization."
+    },
+    {
+     "n": 34,
+     "title": "Testing and deployment",
+     "priority": "Medium",
+     "lede": "Pytest, mocking, end-to-end testing, Git, CI/CD, Docker, cloud deployment, MLOps, LLMOps and evaluation-driven releases."
+    }
+   ]
+  },
+  {
+   "id": "p3",
+   "num": "III",
+   "title": "Dashboard & MIS Development",
+   "chapters": [
+    {
+     "n": 35,
+     "title": "MIS fundamentals",
+     "priority": "Very High",
+     "lede": "What MIS is, report types, business departments, KPIs, ERP and CRM, data governance and the role of AI in MIS."
+    },
+    {
+     "n": 36,
+     "title": "Business intelligence fundamentals",
+     "priority": "High",
+     "lede": "BI, the four kinds of analytics, OLTP vs OLAP, warehouses, star schemas, semantic layers and conversational BI."
+    },
+    {
+     "n": 37,
+     "title": "KPIs and business performance metrics",
+     "priority": "Very High",
+     "lede": "KPIs and metrics across finance, SaaS, sales, marketing, HR, operations, support, inventory and AI, plus a Python and SQL KPI engine."
+    },
+    {
+     "n": 38,
+     "title": "Exploratory data analysis (EDA)",
+     "priority": "High",
+     "lede": "Exploratory data analysis: profiling, descriptive statistics, distributions, outliers, correlation, missing data, time series and AI-assisted EDA."
+    },
+    {
+     "n": 39,
+     "title": "Business statistics",
+     "priority": "High",
+     "lede": "Sampling, probability, Bayes, distributions, the CLT, confidence intervals, hypothesis tests, regression and A/B testing."
+    },
+    {
+     "n": 40,
+     "title": "Matplotlib and Seaborn",
+     "priority": "Medium",
+     "lede": "Visualization fundamentals, Matplotlib and Seaborn, chart selection, customization, subplots, exporting charts and LLM-driven chart generation."
+    },
+    {
+     "n": 41,
+     "title": "Plotly",
+     "priority": "High",
+     "lede": "Plotly Express and Graph Objects, interactive charts, Dash, FastAPI and Next.js integration and AI-driven chart generation."
+    },
+    {
+     "n": 42,
+     "title": "Streamlit",
+     "priority": "Very High",
+     "lede": "Streamlit execution model, session state, caching, forms, fragments, chat apps, AI agents, security and deployment."
+    },
+    {
+     "n": 43,
+     "title": "Interactive dashboard development",
+     "priority": "Very High",
+     "lede": "Dashboard architecture, KPI contracts, filters, APIs, aggregation, caching, real-time updates, multi-tenancy and AI dashboards."
+    },
+    {
+     "n": 44,
+     "title": "Automated Excel and PDF reporting",
+     "priority": "Very High",
+     "lede": "Automated reporting pipelines, Excel with XlsxWriter, PDFs with ReportLab and WeasyPrint, Jinja2 templates, scheduling, email, S3 storage, versioning, validation and ROI."
+    },
+    {
+     "n": 45,
+     "title": "Natural language to SQL",
+     "priority": "High",
+     "lede": "Text-to-SQL, schema linking and schema RAG, semantic layers, SQL security, structured metric compilers, agentic SQL, conversational memory and evaluation."
+    },
+    {
+     "n": 46,
+     "title": "AI-generated business insights",
+     "priority": "Very High",
+     "lede": "Automated insights, variance and contribution analysis, drivers, root cause, cohorts, scenarios, recommendations, human-in-the-loop and insight evaluation."
+    },
+    {
+     "n": 47,
+     "title": "Forecasting and anomaly detection",
+     "priority": "High",
+     "lede": "Time series, stationarity, baselines, exponential smoothing, ARIMA/SARIMA, Prophet, ML and deep forecasting, leakage, backtesting, intervals, anomaly detection and drift."
+    },
+    {
+     "n": 48,
+     "title": "End-to-end automated MIS systems",
+     "priority": "Very High",
+     "lede": "The complete AI Business Analyst platform: architecture, ETL, semantic layer, agents, forecasting, workflows, reporting, security, deployment, evaluation and interview strategy."
+    }
+   ]
+  }
+ ]
+}

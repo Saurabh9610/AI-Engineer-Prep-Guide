@@ -1,0 +1,149 @@
+[
+ {
+  "term": "CPython",
+  "aliases": [],
+  "def": "CPython: standard Python implementation.",
+  "ref": "s18-3",
+  "cs": false
+ },
+ {
+  "term": "Bytecode",
+  "aliases": [],
+  "def": "Bytecode: intermediate execution instructions.",
+  "ref": "s18-4",
+  "cs": false
+ },
+ {
+  "term": "Dynamic typing",
+  "aliases": [],
+  "def": "Dynamic typing: types determined at runtime.",
+  "ref": "s18-7",
+  "cs": false
+ },
+ {
+  "term": "Mutable",
+  "aliases": [],
+  "def": "Mutable: object can be modified.",
+  "ref": "s18-11",
+  "cs": false
+ },
+ {
+  "term": "Immutable",
+  "aliases": [],
+  "def": "Immutable: object's value cannot be modified in place.",
+  "ref": "s18-41",
+  "cs": false
+ },
+ {
+  "term": "Shallow copy",
+  "aliases": [],
+  "def": "Shallow copy: copies outer structure.",
+  "ref": "s18-15",
+  "cs": false
+ },
+ {
+  "term": "Deep copy",
+  "aliases": [],
+  "def": "Deep copy: recursively copies nested structures.",
+  "ref": "s18-15",
+  "cs": false
+ },
+ {
+  "term": "Reference counting",
+  "aliases": [],
+  "def": "Reference counting: tracks object references.",
+  "ref": "s18-18",
+  "cs": false
+ },
+ {
+  "term": "Garbage collection",
+  "aliases": [],
+  "def": "Garbage collection: reclaims unreachable objects.",
+  "ref": "s18-19",
+  "cs": false
+ },
+ {
+  "term": "Circular reference",
+  "aliases": [],
+  "def": "Circular reference: objects reference one another.",
+  "ref": "s18-19",
+  "cs": false
+ },
+ {
+  "term": "Hash collision",
+  "aliases": [],
+  "def": "Hash collision: different keys share a hash.",
+  "ref": "s18-33",
+  "cs": false
+ },
+ {
+  "term": "defaultdict",
+  "aliases": [],
+  "def": "defaultdict: default values for missing keys.",
+  "ref": "s18-37",
+  "cs": false
+ },
+ {
+  "term": "Deque",
+  "aliases": [],
+  "def": "Deque: efficient double-ended queue.",
+  "ref": "s18-38",
+  "cs": false
+ },
+ {
+  "term": "Interning",
+  "aliases": [],
+  "def": "Interning: canonical object reuse.",
+  "ref": "s18-43",
+  "cs": false
+ },
+ {
+  "term": "Closure",
+  "aliases": [],
+  "def": "Closure: function retaining enclosing variables.",
+  "ref": "s18-53",
+  "cs": false
+ },
+ {
+  "term": "LEGB",
+  "aliases": [],
+  "def": "LEGB: name resolution order.",
+  "ref": "s18-50",
+  "cs": true
+ },
+ {
+  "term": "Lambda",
+  "aliases": [],
+  "def": "Lambda: anonymous single-expression function.",
+  "ref": "s18-55",
+  "cs": false
+ },
+ {
+  "term": "Generator expression",
+  "aliases": [],
+  "def": "Generator expression: lazy value generation.",
+  "ref": "s18-61",
+  "cs": false
+ },
+ {
+  "term": "GIL",
+  "aliases": [],
+  "def": "GIL: interpreter execution lock in conventional CPython.",
+  "ref": "s18-66",
+  "cs": true
+ },
+ {
+  "term": "Free threading",
+  "aliases": [],
+  "def": "Free threading: compatible CPython execution without the GIL.",
+  "ref": "s18-83",
+  "cs": false
+ },
+ {
+  "term": "Decimal",
+  "aliases": [],
+  "def": "Decimal: decimal numerical arithmetic.",
+  "ref": "s18-70",
+  "cs": false
+ }
+]

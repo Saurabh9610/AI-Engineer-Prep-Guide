@@ -1,0 +1,1230 @@
+<h2 id="s20-34"><span class="sec-num">20.34</span> Decorators accepting arbitrary arguments</h2>
+<p>The previous wrapper only supports functions without arguments.</p>
+<p>To support different function signatures:</p>
+<pre class="code" data-lang="python"><code>def log_execution(function):
+
+    def wrapper(*args, **kwargs):
+
+        print("Execution started")
+
+        result = function(
+            *args,
+            **kwargs
+        )
+
+        print("Execution completed")
+
+        return result
+
+    return wrapper</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>@log_execution
+def calculate_profit(revenue, expenses):
+
+    return revenue - expenses</code></pre>
+<pre class="code" data-lang="python"><code>print(
+    calculate_profit(100000, 70000)
+)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Execution started
+Execution completed
+30000</code></pre>
+<p>This reusable wrapper can decorate many different functions.</p>
+<h2 id="s20-35"><span class="sec-num">20.35</span> What is <code>functools.wraps</code>?</h2>
+<p>Consider the following decorator.</p>
+<pre class="code" data-lang="python"><code>def decorator(function):
+
+    def wrapper(*args, **kwargs):
+
+        return function(
+            *args,
+            **kwargs
+        )
+
+    return wrapper</code></pre>
+<pre class="code" data-lang="python"><code>@decorator
+def calculate_revenue():
+
+    """Calculate total revenue."""
+
+    return 100000</code></pre>
+<pre class="code" data-lang="python"><code>print(calculate_revenue.__name__)
+print(calculate_revenue.__doc__)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>wrapper
+None</code></pre>
+<p>The wrapper has replaced the original function's metadata.</p>
+<h3>Correct implementation</h3>
+<pre class="code" data-lang="python"><code>from functools import wraps
+
+
+def decorator(function):
+
+    @wraps(function)
+    def wrapper(*args, **kwargs):
+
+        return function(
+            *args,
+            **kwargs
+        )
+
+    return wrapper</code></pre>
+<p>Now the output is:</p>
+<pre class="code" data-lang="text"><code>calculate_revenue
+Calculate total revenue.</code></pre>
+<p><code>wraps()</code> preserves selected metadata and exposes the original wrapped function through <code>__wrapped__</code>.</p>
+<p>This is important for debugging, documentation, introspection and framework integrations such as FastAPI.</p>
+<div class="ch-part" id="c20-pg"><span class="ch-part-label">Part G</span> Practical Production Decorators</div>
+<h2 id="s20-36"><span class="sec-num">20.36</span> Execution-time decorator</h2>
+<pre class="code" data-lang="python"><code>import time
+from functools import wraps
+
+
+def measure_time(function):
+
+    @wraps(function)
+    def wrapper(*args, **kwargs):
+
+        started = time.perf_counter()
+
+        try:
+
+            return function(
+                *args,
+                **kwargs
+            )
+
+        finally:
+
+            elapsed = (
+                time.perf_counter()
+                - started
+            )
+
+            print(
+                f"{function.__name__}: "
+                f"{elapsed:.4f} seconds"
+            )
+
+    return wrapper</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>@measure_time
+def calculate_total():
+
+    return sum(range(1_000_000))
+
+
+calculate_total()</code></pre>
+<p>The decorator measures execution time without modifying the underlying calculation.</p>
+<p>Using <code>finally</code> ensures timing information is recorded even when the function raises an exception.</p>
+<h3>Applications in AI engineering</h3>
+<div class="tbl"><table><thead><tr><th>Function</th><th>Metric to measure</th></tr></thead><tbody>
+<tr><td><code>retrieve_documents()</code></td><td>Retrieval latency</td></tr>
+<tr><td><code>call_llm()</code></td><td>Model execution latency</td></tr>
+<tr><td><code>extract_pdf()</code></td><td>Document extraction duration</td></tr>
+<tr><td><code>generate_embeddings()</code></td><td>Embedding latency</td></tr>
+<tr><td><code>save_results()</code></td><td>Database write duration</td></tr>
+<tr><td><code>generate_report()</code></td><td>Report generation time</td></tr>
+</tbody></table></div>
+<h2 id="s20-37"><span class="sec-num">20.37</span> Decorators with arguments</h2>
+<p>Suppose you want configurable logging levels.</p>
+<pre class="code" data-lang="python"><code>from functools import wraps
+
+
+def log(level):
+
+    def decorator(function):
+
+        @wraps(function)
+        def wrapper(*args, **kwargs):
+
+            print(
+                f"[{level}] "
+                f"Executing {function.__name__}"
+            )
+
+            return function(
+                *args,
+                **kwargs
+            )
+
+        return wrapper
+
+    return decorator</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>@log(level="INFO")
+def generate_report():
+
+    return "Report generated"</code></pre>
+<pre class="code" data-lang="python"><code>print(generate_report())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>[INFO] Executing generate_report
+Report generated</code></pre>
+<h3>Why are three nested functions required?</h3>
+<figure class="fig">
+<ol class="flow"><li>log(level)</li><li>Captures decorator configuration</li><li>decorator(function)</li><li>Receives original function</li><li>wrapper(*args, **kwargs)</li><li>Receives actual call arguments</li></ol>
+</figure>
+<p>The first two stages execute when applying the decorator. The wrapper executes whenever the decorated function is called.</p>
+<h2 id="s20-38"><span class="sec-num">20.38</span> Retry decorator</h2>
+<p>Retries are extremely useful when working with external APIs, web scraping, AWS services and LLM providers.</p>
+<pre class="code" data-lang="python"><code>import time
+import random
+
+from functools import wraps
+
+
+def retry(
+    attempts=3,
+    delay=1,
+    exceptions=(TimeoutError,)
+):
+
+    if attempts &lt; 1 or delay &lt; 0:
+        raise ValueError("Invalid retry configuration")
+
+    def decorator(function):
+
+        @wraps(function)
+        def wrapper(*args, **kwargs):
+
+            for attempt in range(attempts):
+
+                try:
+
+                    return function(
+                        *args,
+                        **kwargs
+                    )
+
+                except exceptions:
+
+                    if attempt == attempts - 1:
+                        raise
+
+                    backoff = delay * (2 ** attempt)
+
+                    jitter = random.uniform(
+                        0,
+                        backoff * 0.2
+                    )
+
+                    time.sleep(
+                        backoff + jitter
+                    )
+
+        return wrapper
+
+    return decorator</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>@retry(
+    attempts=3,
+    delay=1,
+    exceptions=(TimeoutError, ConnectionError)
+)
+def fetch_data():
+
+    return call_external_api()</code></pre>
+<h3>Exponential backoff</h3>
+<p>Ignoring random jitter:</p>
+<div class="tbl"><table><thead><tr><th>Failed attempt</th><th class="num">Waiting time</th></tr></thead><tbody>
+<tr><td>First</td><td class="num">1 second</td></tr>
+<tr><td>Second</td><td class="num">2 seconds</td></tr>
+<tr><td>Third</td><td class="num">No further retry if limit reached</td></tr>
+</tbody></table></div>
+<h3>Production considerations</h3>
+<p>Only retry transient errors. Respect provider-supplied retry instructions, configure maximum delays and execution deadlines, and avoid retrying non-idempotent operations unless duplicate side effects are controlled.</p>
+<p>A failed network response does not necessarily mean the remote operation did not execute.</p>
+<h2 id="s20-39"><span class="sec-num">20.39</span> Multiple decorators and execution order</h2>
+<p>This is a very common interview question.</p>
+<pre class="code" data-lang="python"><code>from functools import wraps
+
+
+def decorator_a(function):
+
+    @wraps(function)
+    def wrapper():
+
+        print("A before")
+
+        function()
+
+        print("A after")
+
+    return wrapper
+
+
+def decorator_b(function):
+
+    @wraps(function)
+    def wrapper():
+
+        print("B before")
+
+        function()
+
+        print("B after")
+
+    return wrapper</code></pre>
+<pre class="code" data-lang="python"><code>@decorator_a
+@decorator_b
+def execute():
+
+    print("Original function")</code></pre>
+<pre class="code" data-lang="python"><code>execute()</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>A before
+B before
+Original function
+B after
+A after</code></pre>
+<h3>Why?</h3>
+<p>Python applies the decorators from the bottom upward.</p>
+<pre class="code" data-lang="python"><code>execute = decorator_a(
+    decorator_b(execute)
+)</code></pre>
+<p>During execution, the outer wrapper runs first.</p>
+<figure class="fig">
+<ol class="flow"><li>Decorator A Before</li><li>Decorator B Before</li><li>Original Function</li><li>Decorator B After</li><li>Decorator A After</li></ol>
+</figure>
+<h3>Practical importance</h3>
+<p>Consider:</p>
+<pre class="code" data-lang="python"><code>@measure_time
+@retry(attempts=3)
+def call_llm():
+    ...</code></pre>
+<p>The timing decorator measures the complete logical operation, including retries and waiting periods.</p>
+<p>Reverse the order:</p>
+<pre class="code" data-lang="python"><code>@retry(attempts=3)
+@measure_time
+def call_llm():
+    ...</code></pre>
+<p>Now each individual attempt is measured separately.</p>
+<p>Both implementations are valid, but they measure different things.</p>
+<div class="ch-part" id="c20-ph"><span class="ch-part-label">Part H</span> Caching Decorators</div>
+<h2 id="s20-40"><span class="sec-num">20.40</span> What is memoization?</h2>
+<p>Memoization stores the results of previous function calls and reuses them when the function receives equivalent arguments.</p>
+<figure class="fig">
+<pre class="code" data-lang="text"><code>Function Called
+       ↓
+Check Cache
+       ↓
+Cached Result Available?
+     /       \
+   Yes        No
+    ↓          ↓
+ Return      Calculate
+ Result      Result
+                ↓
+             Cache Result</code></pre>
+</figure>
+<p>Memoization is most appropriate for functions whose outputs can be safely reused for the same inputs.</p>
+<h2 id="s20-41"><span class="sec-num">20.41</span> What is <code>lru_cache</code>?</h2>
+<p>LRU stands for <strong>Least Recently Used</strong>.</p>
+<p>Python provides <code>functools.lru_cache</code> to cache function results and evict least-recently-used entries when the configured capacity is reached.</p>
+<pre class="code" data-lang="python"><code>from functools import lru_cache
+
+
+@lru_cache(maxsize=128)
+def fibonacci(n):
+
+    if n &lt;= 1:
+        return n
+
+    return (
+        fibonacci(n - 1)
+        + fibonacci(n - 2)
+    )</code></pre>
+<pre class="code" data-lang="python"><code>print(fibonacci(30))
+
+print(fibonacci.cache_info())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>832040</code></pre>
+<p>The cache information also reports hits, misses, maximum size and current size.</p>
+<h3>Without memoization</h3>
+<p>The naive recursive Fibonacci algorithm repeatedly calculates the same values and has exponential time complexity.</p>
+<h3>With memoization</h3>
+<p>Each distinct Fibonacci value can be calculated once and reused, giving approximately O(n) time and O(n) additional space when the cache is large enough for the workload.</p>
+<h2 id="s20-42"><span class="sec-num">20.42</span> <code>cache</code> vs <code>lru_cache</code></h2>
+<pre class="code" data-lang="python"><code>from functools import cache
+
+
+@cache
+def square(number):
+
+    return number ** 2</code></pre>
+<div class="tbl"><table><thead><tr><th><code>cache</code></th><th><code>lru_cache</code></th></tr></thead><tbody>
+<tr><td>Unbounded cache</td><td>Can have bounded capacity</td></tr>
+<tr><td>Never evicts entries automatically</td><td>Can evict least-recently-used entries</td></tr>
+<tr><td>Suitable for limited argument spaces</td><td>Suitable when memory must be bounded</td></tr>
+<tr><td>Equivalent to <code>lru_cache(maxsize=None)</code></td><td>Configurable maximum size</td></tr>
+</tbody></table></div>
+<p>Useful cache methods:</p>
+<pre class="code" data-lang="python"><code>square.cache_info()
+
+square.cache_clear()</code></pre>
+<h2 id="s20-43"><span class="sec-num">20.43</span> What are the limitations of <code>lru_cache</code>?</h2>
+<h3>Arguments must be hashable</h3>
+<pre class="code" data-lang="python"><code>from functools import lru_cache
+
+
+@lru_cache
+def process(data):
+
+    return sum(data)</code></pre>
+<pre class="code" data-lang="python"><code>process([1, 2, 3])</code></pre>
+<p>Raises:</p>
+<pre class="code" data-lang="error"><code>TypeError: unhashable type: 'list'</code></pre>
+<p>A tuple can be used if its elements are hashable:</p>
+<pre class="code" data-lang="python"><code>process((1, 2, 3))</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>6</code></pre>
+<h3>Other limitations</h3>
+<div class="tbl"><table><thead><tr><th>Limitation</th><th>Explanation</th></tr></thead><tbody>
+<tr><td>Process-local</td><td>Not automatically shared across servers or workers</td></tr>
+<tr><td>No native TTL</td><td>Results do not expire based on age</td></tr>
+<tr><td>Stale data</td><td>External information may change</td></tr>
+<tr><td>Memory retention</td><td>Cached arguments and results remain referenced</td></tr>
+<tr><td>Concurrent misses</td><td>A function may execute more than once before its result is cached</td></tr>
+<tr><td>Async incompatibility</td><td>Directly caching an async function caches coroutine objects, not completed results</td></tr>
+</tbody></table></div>
+<h3>Important interview question</h3>
+<p><strong>Can you directly apply <code>lru_cache</code> to an asynchronous LLM function?</strong></p>
+<p>You should generally avoid doing so.</p>
+<pre class="code" data-lang="python"><code>@lru_cache
+async def call_llm(prompt):
+    ...</code></pre>
+<p>The cache stores the coroutine object returned by the async function. Awaiting the same already-consumed coroutine again can raise a runtime error.</p>
+<p>Use an async-aware caching implementation or cache completed results explicitly.</p>
+<p>For distributed LLM applications, Redis is often a more appropriate response-cache infrastructure.</p>
+<div class="ch-part" id="c20-pi"><span class="ch-part-label">Part I</span> Asynchronous Decorators</div>
+<h2 id="s20-44"><span class="sec-num">20.44</span> What is an asynchronous decorator?</h2>
+<p>An asynchronous decorator wraps a coroutine function while preserving its asynchronous execution behaviour.</p>
+<h3>Incorrect implementation</h3>
+<pre class="code" data-lang="python"><code>import time
+
+
+def measure_time(function):
+
+    def wrapper(*args, **kwargs):
+
+        started = time.perf_counter()
+
+        result = function(
+            *args,
+            **kwargs
+        )
+
+        print(
+            time.perf_counter() - started
+        )
+
+        return result
+
+    return wrapper</code></pre>
+<p>If <code>function</code> is asynchronous, this wrapper measures coroutine creation rather than the actual awaited execution.</p>
+<h3>Correct implementation</h3>
+<pre class="code" data-lang="python"><code>import time
+
+from functools import wraps
+
+
+def async_measure_time(function):
+
+    @wraps(function)
+    async def wrapper(*args, **kwargs):
+
+        started = time.perf_counter()
+
+        try:
+
+            return await function(
+                *args,
+                **kwargs
+            )
+
+        finally:
+
+            elapsed = (
+                time.perf_counter()
+                - started
+            )
+
+            print(
+                f"{function.__name__}: "
+                f"{elapsed:.3f} seconds"
+            )
+
+    return wrapper</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+@async_measure_time
+async def call_llm():
+
+    await asyncio.sleep(2)
+
+    return "Generated response"
+
+
+async def main():
+
+    print(await call_llm())
+
+
+asyncio.run(main())</code></pre>
+<p>Expected output:</p>
+<pre class="code" data-lang="output"><code>call_llm: 2.00... seconds
+Generated response</code></pre>
+<p>The sleep simulates a model API request.</p>
+<h2 id="s20-45"><span class="sec-num">20.45</span> Asynchronous retry decorator</h2>
+<pre class="code" data-lang="python"><code>import asyncio
+import random
+
+from functools import wraps
+
+
+def async_retry(
+    attempts=3,
+    delay=1,
+    exceptions=(TimeoutError,)
+):
+
+    if attempts &lt; 1 or delay &lt; 0:
+        raise ValueError("Invalid retry configuration")
+
+    def decorator(function):
+
+        @wraps(function)
+        async def wrapper(*args, **kwargs):
+
+            for attempt in range(attempts):
+
+                try:
+
+                    return await function(
+                        *args,
+                        **kwargs
+                    )
+
+                except exceptions:
+
+                    if attempt == attempts - 1:
+                        raise
+
+                    backoff = delay * (2 ** attempt)
+
+                    jitter = random.uniform(
+                        0,
+                        backoff * 0.2
+                    )
+
+                    await asyncio.sleep(
+                        backoff + jitter
+                    )
+
+        return wrapper
+
+    return decorator</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>@async_retry(
+    attempts=3,
+    exceptions=(TimeoutError, ConnectionError)
+)
+async def retrieve_documents(question):
+
+    return await call_retrieval_api(
+        question
+    )</code></pre>
+<h3>Why use <code>asyncio.sleep()</code> instead of <code>time.sleep()</code>?</h3>
+<div class="tbl"><table><thead><tr><th><code>time.sleep()</code></th><th><code>asyncio.sleep()</code></th></tr></thead><tbody>
+<tr><td>Blocks the calling thread</td><td>Suspends the current coroutine</td></tr>
+<tr><td>Can block the event loop</td><td>Allows other coroutines to execute</td></tr>
+<tr><td>Suitable for synchronous code</td><td>Suitable for asynchronous workflows</td></tr>
+</tbody></table></div>
+<aside class="callout tip" data-title="Connect to your experience"><p>This is particularly relevant to your <code>safe_bedrock_retrieve()</code> implementation and other LLM integrations requiring retry and backoff mechanisms.</p></aside>
+<p>Production retry handlers should use the actual exception classes exposed by the relevant SDK.</p>
+<h2 id="s20-46"><span class="sec-num">20.46</span> Concurrency-limiting decorator</h2>
+<pre class="code" data-lang="python"><code>import asyncio
+
+from functools import wraps
+
+
+def limit_concurrency(limit):
+
+    if limit &lt;= 0:
+        raise ValueError("Limit must be positive")
+
+    semaphore = asyncio.Semaphore(limit)
+
+    def decorator(function):
+
+        @wraps(function)
+        async def wrapper(*args, **kwargs):
+
+            async with semaphore:
+
+                return await function(
+                    *args,
+                    **kwargs
+                )
+
+        return wrapper
+
+    return decorator</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>@limit_concurrency(10)
+async def analyze_document(document):
+
+    return await call_llm(document)</code></pre>
+<p>This limits simultaneous calls passing through the shared semaphore.</p>
+<p>It does not enforce requests-per-minute or tokens-per-minute limits, and it is not automatically shared between processes.</p>
+<p>This implementation is intended for a single event-loop lifecycle.</p>
+<h2 id="s20-47"><span class="sec-num">20.47</span> Class-based decorators</h2>
+<p>Decorators can also be implemented using classes.</p>
+<pre class="code" data-lang="python"><code>from functools import update_wrapper
+
+
+class CountCalls:
+
+    def __init__(self, function):
+
+        self.function = function
+
+        self.count = 0
+
+        update_wrapper(self, function)
+
+    def __call__(self, *args, **kwargs):
+
+        self.count += 1
+
+        return self.function(
+            *args,
+            **kwargs
+        )</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>@CountCalls
+def generate_report():
+
+    return "Report generated"
+
+
+generate_report()
+generate_report()
+generate_report()
+
+print(generate_report.count)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>3</code></pre>
+<p>Class-based decorators are useful when the wrapper needs to maintain persistent state.</p>
+<p>This simple example is intended for standalone functions and is not thread-safe. Supporting ordinary bound instance methods requires additional descriptor handling.</p>
+<div class="ch-part" id="c20-pj"><span class="ch-part-label">Part J</span> Asynchronous Iterators and Generators</div>
+<aside class="callout tip" data-title="Connect to your experience"><p>This is one of the most important sections for your existing FastAPI and Claude streaming architecture.</p></aside>
+<h2 id="s20-48"><span class="sec-num">20.48</span> Why do we need asynchronous generators?</h2>
+<p>Suppose an LLM API sends its response gradually.</p>
+<pre class="code" data-lang="text"><code>Second 1 → "The"
+
+Second 2 → " agreement"
+
+Second 3 → " expires"
+
+Second 4 → " in December."</code></pre>
+<p>Your application should forward each available piece instead of waiting for the entire response.</p>
+<p>However, waiting for network data should not block the entire event loop.</p>
+<p>Asynchronous generators combine:</p>
+<ul><li>Incremental value generation using <code>yield</code>.</li><li>Non-blocking waiting using <code>await</code>.</li></ul>
+<h2 id="s20-49"><span class="sec-num">20.49</span> Synchronous generator vs asynchronous generator</h2>
+<h3>Synchronous generator</h3>
+<pre class="code" data-lang="python"><code>def generate():
+
+    for number in range(3):
+
+        yield number</code></pre>
+<p>Consume using:</p>
+<pre class="code" data-lang="python"><code>for number in generate():
+
+    print(number)</code></pre>
+<h3>Asynchronous generator</h3>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+async def generate():
+
+    for number in range(3):
+
+        await asyncio.sleep(1)
+
+        yield number</code></pre>
+<p>Consume using:</p>
+<pre class="code" data-lang="python"><code>async def main():
+
+    async for number in generate():
+
+        print(number)
+
+
+asyncio.run(main())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>0
+1
+2</code></pre>
+<p>Each value becomes available approximately one second apart.</p>
+<h2 id="s20-50"><span class="sec-num">20.50</span> Asynchronous iterator protocol</h2>
+<div class="tbl"><table><thead><tr><th>Synchronous</th><th>Asynchronous</th></tr></thead><tbody>
+<tr><td><code>__iter__()</code></td><td><code>__aiter__()</code></td></tr>
+<tr><td><code>__next__()</code></td><td><code>__anext__()</code></td></tr>
+<tr><td><code>iter()</code></td><td><code>aiter()</code></td></tr>
+<tr><td><code>next()</code></td><td><code>anext()</code></td></tr>
+<tr><td><code>StopIteration</code></td><td><code>StopAsyncIteration</code></td></tr>
+<tr><td><code>for</code></td><td><code>async for</code></td></tr>
+</tbody></table></div>
+<h3>Custom asynchronous iterator</h3>
+<pre class="code" data-lang="python"><code>import asyncio
+
+
+class AsyncCounter:
+
+    def __init__(self, limit):
+
+        self.limit = limit
+
+        self.current = 0
+
+    def __aiter__(self):
+
+        return self
+
+    async def __anext__(self):
+
+        if self.current &gt;= self.limit:
+
+            raise StopAsyncIteration
+
+        await asyncio.sleep(1)
+
+        value = self.current
+
+        self.current += 1
+
+        return value</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>async def main():
+
+    async for value in AsyncCounter(3):
+
+        print(value)
+
+
+asyncio.run(main())</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>0
+1
+2</code></pre>
+<h2 id="s20-51"><span class="sec-num">20.51</span> How does <code>async for</code> work internally?</h2>
+<p>Conceptually:</p>
+<pre class="code" data-lang="python"><code>iterator = aiter(async_iterable)
+
+while True:
+
+    try:
+
+        value = await anext(iterator)
+
+    except StopAsyncIteration:
+
+        break
+
+    print(value)</code></pre>
+<p>Unlike ordinary iteration, the next value may not be immediately available.</p>
+<p>While awaiting it, the event loop can schedule other eligible tasks.</p>
+<p>This is why asynchronous iteration is suitable for streaming API responses, asynchronous database cursors and network event streams.</p>
+<h2 id="s20-52"><span class="sec-num">20.52</span> Coroutine vs asynchronous generator</h2>
+<p>This distinction is important.</p>
+<h3>Coroutine function</h3>
+<pre class="code" data-lang="python"><code>async def fetch_data():
+
+    return "Complete result"</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>result = await fetch_data()</code></pre>
+<h3>Asynchronous generator function</h3>
+<pre class="code" data-lang="python"><code>async def stream_data():
+
+    yield "Chunk 1"
+
+    yield "Chunk 2"</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>async for chunk in stream_data():
+
+    print(chunk)</code></pre>
+<div class="tbl"><table><thead><tr><th>Coroutine</th><th>Asynchronous generator</th></tr></thead><tbody>
+<tr><td>Returns a result through <code>await</code></td><td>Produces values through asynchronous iteration</td></tr>
+<tr><td>Typically uses <code>return</code></td><td>Uses <code>yield</code></td></tr>
+<tr><td>Coroutine object is awaitable</td><td>Async generator object is asynchronously iterable</td></tr>
+<tr><td>Suitable for one completed API response</td><td>Suitable for streaming responses</td></tr>
+</tbody></table></div>
+<h3>Common mistake</h3>
+<pre class="code" data-lang="python"><code>result = await stream_data()</code></pre>
+<p>Raises a <code>TypeError</code> because the async generator itself is not an ordinary coroutine.</p>
+<h2 id="s20-53"><span class="sec-num">20.53</span> Can an asynchronous generator use <code>return</code>?</h2>
+<p>Yes, but only without a return value.</p>
+<p>Valid:</p>
+<pre class="code" data-lang="python"><code>async def generate():
+
+    yield "Chunk 1"
+
+    return</code></pre>
+<p>Invalid:</p>
+<pre class="code" data-lang="python"><code>async def generate():
+
+    yield "Chunk 1"
+
+    return "Completed"</code></pre>
+<p>Raises:</p>
+<pre class="code" data-lang="error"><code>SyntaxError: 'return' with value in async generator</code></pre>
+<aside class="callout tip" data-title="Connect to your experience"><p>This is particularly relevant to an error you previously encountered while implementing asynchronous Interact streaming.</p></aside>
+<p>If you need to communicate completion metadata, yield a final structured event.</p>
+<pre class="code" data-lang="python"><code>async def generate():
+
+    yield {
+        "type": "text_delta",
+        "text": "Analysis result"
+    }
+
+    yield {
+        "type": "message_stop",
+        "status": "completed"
+    }</code></pre>
+<p>The consumer can distinguish content events from lifecycle events.</p>
+<h2 id="s20-54"><span class="sec-num">20.54</span> Closing asynchronous generators</h2>
+<p>Asynchronous generators provide <code>aclose()</code> for cleanup.</p>
+<pre class="code" data-lang="python"><code>async def stream():
+
+    try:
+
+        yield "First chunk"
+
+        yield "Second chunk"
+
+    finally:
+
+        print("Closing stream")</code></pre>
+<pre class="code" data-lang="python"><code>async def main():
+
+    generator = stream()
+
+    print(await anext(generator))
+
+    await generator.aclose()</code></pre>
+<p>Expected output:</p>
+<pre class="code" data-lang="output"><code>First chunk
+Closing stream</code></pre>
+<p>Other advanced methods include:</p>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>asend()</code></td><td>Send a value into the async generator</td></tr>
+<tr><td><code>athrow()</code></td><td>Inject an exception</td></tr>
+<tr><td><code>aclose()</code></td><td>Close the generator asynchronously</td></tr>
+</tbody></table></div>
+<p>Unlike synchronous generators, asynchronous generators do not support <code>yield from</code>. Use <code>async for</code> and yield the received values explicitly.</p>
+<div class="ch-part" id="c20-pk"><span class="ch-part-label">Part K</span> Streaming LLM Responses Using FastAPI</div>
+<h2 id="s20-55"><span class="sec-num">20.55</span> How does a streaming response work?</h2>
+<p>Consider the architecture of an LLM chat application.</p>
+<figure class="fig">
+<ol class="flow"><li>User Submits Question</li><li>Django / FastAPI</li><li>Claude Streaming API</li><li>Asynchronous Generator</li><li>Redis Streams / SSE</li><li>Next.js Frontend</li><li>Incremental Answer Display</li></ol>
+</figure>
+<p>Each component processes information incrementally rather than waiting for the complete LLM response.</p>
+<h2 id="s20-56"><span class="sec-num">20.56</span> Basic FastAPI streaming endpoint</h2>
+<pre class="code" data-lang="python"><code>import asyncio
+
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+
+
+app = FastAPI()
+
+
+async def generate_response():
+
+    words = [
+        "Artificial ",
+        "intelligence ",
+        "automates ",
+        "complex ",
+        "tasks."
+    ]
+
+    for word in words:
+
+        await asyncio.sleep(0.5)
+
+        yield word
+
+
+@app.get("/stream")
+async def stream():
+
+    return StreamingResponse(
+
+        generate_response(),
+
+        media_type="text/plain"
+    )</code></pre>
+<p>Run:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>uvicorn main:app --reload</code></pre>
+<p>Test:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>curl -N http://127.0.0.1:8000/stream</code></pre>
+<p>The simulated response is delivered incrementally.</p>
+<h2 id="s20-57"><span class="sec-num">20.57</span> Server-Sent Events using generators</h2>
+<p>SSE is useful when you need to send structured events rather than plain text.</p>
+<pre class="code" data-lang="python"><code>import asyncio
+import json
+
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+
+
+app = FastAPI()
+
+
+async def event_generator():
+
+    chunks = [
+        "The",
+        " agreement",
+        " is valid",
+        " for 36 months."
+    ]
+
+    for chunk in chunks:
+
+        event = {
+
+            "type": "text_delta",
+
+            "text": chunk
+        }
+
+        yield (
+            f"data: {json.dumps(event)}\n\n"
+        )
+
+        await asyncio.sleep(0.5)
+
+    completed = {
+
+        "type": "message_stop",
+
+        "status": "completed"
+    }
+
+    yield (
+        f"data: {json.dumps(completed)}\n\n"
+    )
+
+
+@app.get("/events")
+async def events():
+
+    return StreamingResponse(
+
+        event_generator(),
+
+        media_type="text/event-stream"
+    )</code></pre>
+<h3>Why are two newline characters required?</h3>
+<p>SSE events are separated by a blank line.</p>
+<pre class="code" data-lang="text"><code>data: {"type": "text_delta", "text": "The"}
+
+data: {"type": "text_delta", "text": " agreement"}
+
+data: {"type": "message_stop", "status": "completed"}</code></pre>
+<p>The frontend can parse each event independently.</p>
+<p>For production streaming, proxy buffering, reconnection, authentication, heartbeat events and cancellation must also be considered.</p>
+<h2 id="s20-58"><span class="sec-num">20.58</span> Streaming with Anthropic Claude</h2>
+<p>A simplified asynchronous integration using the SDK's streaming context manager:</p>
+<pre class="code" data-lang="python"><code>import os
+import json
+
+from anthropic import AsyncAnthropic
+
+
+client = AsyncAnthropic()
+
+
+async def stream_claude(question):
+
+    async with client.messages.stream(
+
+        model=os.environ["ANTHROPIC_MODEL"],
+
+        max_tokens=1000,
+
+        messages=[
+            {
+                "role": "user",
+                "content": question
+            }
+        ]
+
+    ) as stream:
+
+        async for text in stream.text_stream:
+
+            event = {
+
+                "type": "text_delta",
+
+                "text": text
+            }
+
+            yield (
+                f"data: {json.dumps(event)}\n\n"
+            )
+
+        message = await stream.get_final_message()
+
+        event = {
+
+            "type": "message_stop",
+
+            "input_tokens": (
+                message.usage.input_tokens
+            ),
+
+            "output_tokens": (
+                message.usage.output_tokens
+            )
+        }
+
+        yield (
+            f"data: {json.dumps(event)}\n\n"
+        )</code></pre>
+<p>This demonstrates how the three concepts work together.</p>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Coroutine</td><td>Wait for asynchronous operations</td></tr>
+<tr><td>Async generator</td><td>Produce incremental response events</td></tr>
+<tr><td>Async context manager</td><td>Manage streaming connection lifecycle</td></tr>
+</tbody></table></div>
+<p>The example omits tool calls, citations, cached-token accounting, authentication and application-specific error handling.</p>
+<h2 id="s20-59"><span class="sec-num">20.59</span> Handling client disconnection</h2>
+<p>Suppose the user closes the browser while a response is generating.</p>
+<p>Without appropriate cancellation, the backend may continue performing expensive operations unnecessarily.</p>
+<pre class="code" data-lang="python"><code>import asyncio
+import json
+
+
+async def stream_response(
+    request,
+    source,
+    session_id
+):
+
+    try:
+
+        async for chunk in source:
+
+            if await request.is_disconnected():
+
+                return
+
+            yield (
+                f"data: {json.dumps(chunk)}\n\n"
+            )
+
+    except asyncio.CancelledError:
+
+        # Record cancellation where appropriate.
+
+        raise
+
+    finally:
+
+        await source.aclose()</code></pre>
+<p>This example assumes that <code>source</code> exposes <code>aclose()</code>.</p>
+<h3>Important limitations</h3>
+<p>Checking disconnection between chunks does not guarantee immediate cancellation while waiting for a slow upstream operation.</p>
+<p>A production implementation may need task cancellation, provider-specific stream closure, distributed cancellation events and reliable persistence of the session's terminal state.</p>
+<aside class="callout tip" data-title="Connect to your experience"><p>For an LLM chat application, this relates to <code>RUNNING_INTERACT_TASKS</code>, cancellation events, session IDs and partial-response persistence.</p></aside>
+<div class="ch-part" id="c20-pl"><span class="ch-part-label">Part L</span> Context Managers</div>
+<h2 id="s20-60"><span class="sec-num">20.60</span> What is a context manager?</h2>
+<p>A context manager manages resources before, during and after a block of code.</p>
+<p>The most familiar example is:</p>
+<pre class="code" data-lang="python"><code>with open("report.txt") as file:
+
+    content = file.read()</code></pre>
+<p>The file is automatically closed when execution exits the context, even if an exception occurs inside the block.</p>
+<h3>Without a context manager</h3>
+<pre class="code" data-lang="python"><code>file = open("report.txt")
+
+try:
+
+    content = file.read()
+
+finally:
+
+    file.close()</code></pre>
+<p>The <code>with</code> statement provides a cleaner way to express this lifecycle.</p>
+<h2 id="s20-61"><span class="sec-num">20.61</span> Why are context managers important?</h2>
+<div class="tbl"><table><thead><tr><th>Resource</th><th>Cleanup requirement</th></tr></thead><tbody>
+<tr><td>File</td><td>Close file descriptor</td></tr>
+<tr><td>Database connection</td><td>Release or close connection</td></tr>
+<tr><td>Database transaction</td><td>Commit or roll back</td></tr>
+<tr><td>Thread lock</td><td>Release lock</td></tr>
+<tr><td>HTTP client</td><td>Close connections</td></tr>
+<tr><td>LLM response stream</td><td>Release streaming connection</td></tr>
+<tr><td>Temporary directory</td><td>Delete temporary files</td></tr>
+<tr><td>Local inference runtime</td><td>Release owned resources appropriately</td></tr>
+</tbody></table></div>
+<p>Improper resource management can cause connection leaks, locked resources, memory pressure and unstable applications.</p>
+<h2 id="s20-62"><span class="sec-num">20.62</span> Context manager protocol</h2>
+<p>A synchronous context manager typically implements:</p>
+<pre class="code" data-lang="python"><code>__enter__()
+__exit__()</code></pre>
+<h3>Custom context manager</h3>
+<pre class="code" data-lang="python"><code>class ResourceManager:
+
+    def __enter__(self):
+
+        print("Acquiring resource")
+
+        return self
+
+    def __exit__(
+        self,
+        exc_type,
+        exc_value,
+        traceback
+    ):
+
+        print("Releasing resource")
+
+        return False</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>with ResourceManager() as resource:
+
+    print("Using resource")</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Acquiring resource
+Using resource
+Releasing resource</code></pre>
+<h3>Internal execution</h3>
+<figure class="fig">
+<ol class="flow"><li>with ResourceManager()</li><li>__enter__()</li><li>Execute with block</li><li>__exit__()</li><li>Release resources</li></ol>
+</figure>
+<p>The value returned by <code>__enter__()</code> is assigned to the variable after <code>as</code>.</p>
+<p>If <code>__enter__()</code> itself fails, <code>__exit__()</code> is not automatically called for that failed entry.</p>
+<h2 id="s20-63"><span class="sec-num">20.63</span> What are the arguments to <code>__exit__()</code>?</h2>
+<pre class="code" data-lang="python"><code>def __exit__(
+    self,
+    exc_type,
+    exc_value,
+    traceback
+):
+    ...</code></pre>
+<div class="tbl"><table><thead><tr><th>Argument</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>exc_type</code></td><td>Exception class</td></tr>
+<tr><td><code>exc_value</code></td><td>Exception instance</td></tr>
+<tr><td><code>traceback</code></td><td>Exception traceback</td></tr>
+</tbody></table></div>
+<p>If the block completes normally, these values are <code>None</code>.</p>
+<h3>Returning <code>True</code> vs <code>False</code></h3>
+<div class="tbl"><table><thead><tr><th>Return value</th><th>Behaviour</th></tr></thead><tbody>
+<tr><td>Truthy</td><td>Suppresses an exception from the context block</td></tr>
+<tr><td>Falsy or <code>None</code></td><td>Allows the exception to propagate</td></tr>
+</tbody></table></div>
+<p>Example:</p>
+<pre class="code" data-lang="python"><code>class SuppressValueError:
+
+    def __enter__(self):
+
+        return self
+
+    def __exit__(
+        self,
+        exc_type,
+        exc_value,
+        traceback
+    ):
+
+        return exc_type is ValueError</code></pre>
+<pre class="code" data-lang="python"><code>with SuppressValueError():
+
+    raise ValueError("Invalid value")
+
+print("Execution continues")</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Execution continues</code></pre>
+<p>Do not suppress important failures indiscriminately in production systems.</p>
+<h2 id="s20-64"><span class="sec-num">20.64</span> Context managers using <code>contextlib</code></h2>
+<p>You do not always need to create a class.</p>
+<p>Python provides the <code>contextmanager</code> decorator.</p>
+<pre class="code" data-lang="python"><code>from contextlib import contextmanager
+
+
+@contextmanager
+def managed_resource():
+
+    print("Acquiring resource")
+
+    try:
+
+        yield "Resource available"
+
+    finally:
+
+        print("Releasing resource")</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>with managed_resource() as resource:
+
+    print(resource)</code></pre>
+<p>Output:</p>
+<pre class="code" data-lang="output"><code>Acquiring resource
+Resource available
+Releasing resource</code></pre>
+<h3>How does it work?</h3>
+<p>The code before <code>yield</code> runs when entering the context.</p>
+<p>The yielded value becomes the context variable.</p>
+<p>The code after <code>yield</code>, including the <code>finally</code> block, handles context exit.</p>
+<p>A generator-based context manager must yield exactly once per context entry.</p>
+<h2 id="s20-65"><span class="sec-num">20.65</span> Execution-time context manager</h2>
+<p>Previously, we measured function execution using a decorator.</p>
+<p>Sometimes you want to measure only a particular block of code.</p>
+<pre class="code" data-lang="python"><code>import time
+
+from contextlib import contextmanager
+
+
+@contextmanager
+def timer(label):
+
+    started = time.perf_counter()
+
+    try:
+
+        yield
+
+    finally:
+
+        elapsed = (
+            time.perf_counter()
+            - started
+        )
+
+        print(
+            f"{label}: "
+            f"{elapsed:.4f} seconds"
+        )</code></pre>
+<p>Usage:</p>
+<pre class="code" data-lang="python"><code>with timer("Document retrieval"):
+
+    documents = retrieve_documents()</code></pre>
+<pre class="code" data-lang="python"><code>with timer("LLM generation"):
+
+    response = generate_answer(documents)</code></pre>
+<h3>Decorator vs context manager</h3>
+<div class="tbl"><table><thead><tr><th>Decorator</th><th>Context manager</th></tr></thead><tbody>
+<tr><td>Wraps an entire function or callable</td><td>Wraps a particular code block</td></tr>
+<tr><td>Useful for cross-cutting behaviour</td><td>Useful for resource lifecycles</td></tr>
+<tr><td>Example: Retry every function call</td><td>Example: Manage a database transaction</td></tr>
+<tr><td>Applied using <code>@</code></td><td>Applied using <code>with</code></td></tr>
+</tbody></table></div>

@@ -1,0 +1,600 @@
+<h2 id="s47-97"><span class="sec-num">47.97</span> Implement Isolation Forest</h2>
+<pre class="code" data-lang="python"><code>from sklearn.ensemble import IsolationForest
+features = historical_usage[[
+    "input_tokens",
+    "output_tokens",
+    "latency_ms",
+    "cost"]]
+model = IsolationForest(
+    n_estimators=200,
+    contamination=0.02,
+    random_state=42)
+model.fit(features)
+new_features = current_usage[[
+    "input_tokens",
+    "output_tokens",
+    "latency_ms",
+    "cost"]]
+current_usage["prediction"] = (
+    model.predict(new_features))
+current_usage["anomaly"] = (
+    current_usage["prediction"] == -1)</code></pre>
+<div class="tbl"><table><thead><tr><th class="num">Prediction</th><th>Meaning</th></tr></thead><tbody><tr><td class="num">1</td><td>Inlier</td></tr><tr><td class="num">-1</td><td>Potential outlier</td></tr></tbody></table></div>
+<p>The contamination parameter influences the decision threshold. Setting it to 2% does not establish that precisely 2% of future requests are genuinely abnormal.</p>
+<p>Isolation Forest is available through scikit-learn's anomaly detection functionality. </p>
+<p>GitHub</p>
+<h2 id="s47-98"><span class="sec-num">47.98</span> Local Outlier Factor (LOF)</h2>
+<p>LOF measures how unusual an observation is relative to the density of its surrounding neighborhood.</p>
+<p>It is useful when normal data contains multiple groups with different densities.</p>
+<pre class="code" data-lang="python"><code>from sklearn.neighbors import LocalOutlierFactor
+model = LocalOutlierFactor(
+    n_neighbors=20,
+    contamination=0.02)
+labels = model.fit_predict(features)</code></pre>
+<p>This default configuration performs outlier detection on the supplied dataset.</p>
+<p>For detecting anomalies in new unseen observations:</p>
+<pre class="code" data-lang="python"><code>model = LocalOutlierFactor(
+    n_neighbors=20,
+    novelty=True,
+    contamination=0.02)
+model.fit(training_features)
+predictions = model.predict(
+    unseen_features)</code></pre>
+<p>Scikit-learn distinguishes LOF's outlier-detection mode from its novelty-detection mode. </p>
+<p>scikit-learn 1.9.1 documentation</p>
+<h2 id="s47-99"><span class="sec-num">47.99</span> One-Class SVM</h2>
+<p>One-Class SVM learns a boundary around normal observations.</p>
+<p>Observations outside that learned boundary may be classified as unusual.</p>
+<pre class="code" data-lang="python"><code>from sklearn.svm import OneClassSVM
+model = OneClassSVM(
+    kernel="rbf",
+    nu=0.05,
+    gamma="scale")
+model.fit(normal_training_data)
+predictions = model.predict(
+    new_data)</code></pre>
+<p>Feature scaling is generally important for distance- and kernel-based methods such as LOF and One-Class SVM.</p>
+<h2 id="s47-100"><span class="sec-num">47.100</span> Autoencoder-based anomaly detection</h2>
+<p>An autoencoder learns to reconstruct its input.</p>
+<figure class="fig"><ol class="flow"><li>Input features</li><li>Encoder</li><li>Latent representation</li><li>Decoder</li><li>Reconstructed input</li><li>Calculate reconstruction error</li></ol></figure><p>If trained primarily on normal observations, the model may reconstruct normal behavior accurately while producing larger reconstruction errors for unusual behavior.</p>
+<tex-block>ReconstructionError= \frac{1}{n}\sum_{i=1}^{n}(x_i-\hat{x}_i)^2</tex-block>
+<p>A threshold can be selected using validation data.</p>
+<p>High reconstruction error is an anomaly signal, not conclusive evidence that a record is invalid.</p>
+<h2 id="s47-101"><span class="sec-num">47.101</span> Anomaly detection model comparison</h2>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Best suited for</th><th>Limitation</th></tr></thead><tbody><tr><td>Threshold</td><td>Explicit business rules</td><td>Not adaptive</td></tr><tr><td>Z-score</td><td>Relatively stable numerical distributions</td><td>Sensitive to extreme values</td></tr><tr><td>IQR</td><td>Robust univariate outlier detection</td><td>Limited temporal context</td></tr><tr><td>MAD</td><td>Robust deviation detection</td><td>Degenerate when MAD is zero</td></tr><tr><td>Isolation Forest</td><td>Multivariate anomalies</td><td>Requires thoughtful feature selection</td></tr><tr><td>LOF</td><td>Local-density anomalies</td><td>Sensitive to scaling and neighborhood choice</td></tr><tr><td>One-Class SVM</td><td>Learning normal boundaries</td><td>Computational and tuning challenges</td></tr><tr><td>Autoencoder</td><td>Complex nonlinear patterns</td><td>Training complexity</td></tr><tr><td>Forecast residuals</td><td>Time-dependent anomalies</td><td>Depends on forecast quality</td></tr></tbody></table></div>
+<p>Scikit-learn documents the distinctions and implementations of several novelty and outlier detection techniques. </p>
+<p>scikit-learn 1.10.0 documentation</p>
+<div class="ch-part" id="c47-ps"><span class="ch-part-label">Part S</span> Forecast-Based Anomaly Detection</div>
+<h2 id="s47-102"><span class="sec-num">47.102</span> How does forecasting detect anomalies?</h2>
+<p>Instead of comparing today's token consumption against a fixed threshold, predict today's expected token consumption.</p>
+<p>Then compare the actual value against the prediction.</p>
+<div class="tbl plain"><table><thead><tr><th>Day</th><th class="num">Actual (K tokens)</th><th class="num">Expected (K tokens)</th><th class="num">Illustrative upper bound (K tokens)</th></tr></thead><tbody><tr><td>Friday</td><td class="num">200</td><td class="num">125</td><td class="num">145</td></tr></tbody></table></div><p>Friday's usage is 200,000 tokens, compared with an expected 125,000 and an illustrative upper prediction boundary of 145,000.</p>
+<p>The system should investigate Friday's usage.</p>
+<p>The lower weekend usage, however, may be completely normal.</p>
+<h2 id="s47-103"><span class="sec-num">47.103</span> Residual-based anomaly detection</h2>
+<pre class="code" data-lang="text"><code>results["residual"] = (    results["actual"]    - results["forecast"])results["anomaly"] = (    (        results["actual"]        &gt; results["upper_bound"]    )    |    (        results["actual"]        &lt; results["lower_bound"]    ))</code></pre>
+<p>This combines forecasting and anomaly detection into a single monitoring system.</p>
+<h2 id="s47-104"><span class="sec-num">47.104</span> Why prediction intervals are useful for anomalies</h2>
+<p>A fixed deviation of 10,000 tokens may be significant for a small organization but irrelevant for a much larger organization.</p>
+<p>Prediction intervals provide a context-sensitive threshold.</p>
+<p>The system should still account for model calibration, multiple monitored metrics, operational significance and recurring false alerts.</p>
+<div class="ch-part" id="c47-pt"><span class="ch-part-label">Part T</span> Change-Point Detection and Concept Drift</div>
+<h2 id="s47-105"><span class="sec-num">47.105</span> What is change-point detection?</h2>
+<p>Change-point detection identifies positions where the statistical behavior of a time series changes significantly.</p>
+<p>A sustained change in average behavior, rather than a single unusual observation.</p>
+<p>Suppose token consumption doubles immediately after introducing a new document-analysis feature and remains at that level.</p>
+<p>This may indicate a structural change in normal usage rather than a continuous sequence of unrelated anomalies.</p>
+<h2 id="s47-106"><span class="sec-num">47.106</span> Change-point detection techniques</h2>
+<div class="tbl"><table><thead><tr><th>Technique</th><th>Purpose</th></tr></thead><tbody><tr><td>CUSUM</td><td>Detect accumulated deviations</td></tr><tr><td>Page-Hinkley</td><td>Detect changes in sequential observations</td></tr><tr><td>PELT</td><td>Segment historical time series</td></tr><tr><td>Binary segmentation</td><td>Identify historical structural changes</td></tr><tr><td>Bayesian change-point detection</td><td>Estimate change probabilities</td></tr><tr><td>ADWIN</td><td>Detect changes using adaptive windows</td></tr></tbody></table></div>
+<h2 id="s47-107"><span class="sec-num">47.107</span> Python change-point detection</h2>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install ruptures</code></pre>
+<pre class="code" data-lang="python"><code>import ruptures as rpt
+import numpy as np
+signal = np.asarray(
+    historical_values).reshape(-1, 1)
+algorithm = rpt.Pelt(
+    model="l2",
+    min_size=5).fit(signal)
+change_points = algorithm.predict(
+    pen=10)
+print(change_points)</code></pre>
+<p>The penalty and minimum segment size influence how sensitive the detector is. The returned breakpoints also include the series endpoint.</p>
+<p>This is an offline historical segmentation example, not a real-time streaming detector.</p>
+<h2 id="s47-108"><span class="sec-num">47.108</span> What is concept drift?</h2>
+<p>Concept drift occurs when the relationship between input features and the target changes over time.</p>
+<p>For example, document length may previously have been a strong predictor of latency.</p>
+<p>After implementing prompt caching and a faster model, the relationship between document length and latency might change.</p>
+<p>A model trained before those changes may become less accurate.</p>
+<h2 id="s47-109"><span class="sec-num">47.109</span> Data drift vs concept drift</h2>
+<div class="tbl"><table><thead><tr><th>Data drift</th><th>Concept drift</th></tr></thead><tbody><tr><td>Input distribution changes</td><td>Input-to-target relationship changes</td></tr><tr><td>Users upload larger documents</td><td>Larger documents no longer produce the same latency pattern</td></tr><tr><td>Detect using feature monitoring</td><td>Detect using model performance and outcome monitoring</td></tr><tr><td>Does not necessarily reduce accuracy</td><td>Can degrade predictive performance</td></tr></tbody></table></div>
+<p>Label distribution changes are another relevant type of drift.</p>
+<h2 id="s47-110"><span class="sec-num">47.110</span> Drift monitoring strategy</h2>
+<p>Monitor input distributions, forecast residuals, prediction bias, error metrics, uncertainty calibration and business environment changes.</p>
+<p>Retraining should follow a documented validation and deployment process rather than automatically replacing the production model whenever a drift signal appears.</p>
+<div class="ch-part" id="c47-pu"><span class="ch-part-label">Part U</span> Practical Project — LLM Usage and Revenue Forecasting</div>
+<h2 id="s47-111"><span class="sec-num">47.111</span> Project objective</h2>
+<p>Build a predictive analytics engine that forecasts business revenue, LLM token consumption, inference expenditure, document-processing workload and operational backlog.</p>
+<p>It should also identify unusual behavior and generate evidence-based explanations using an LLM.</p>
+<h2 id="s47-112"><span class="sec-num">47.112</span> End-to-end implementation with backtesting</h2>
+<p>The following example generates a longer synthetic monthly history, compares forecasting models chronologically and forecasts the next three months.</p>
+<p>Install:</p>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install numpy pandas statsmodels scikit-learn</code></pre>
+<p>Create synthetic historical data:</p>
+<pre class="code" data-lang="python"><code>import numpy as np
+import pandas as pd
+rng = np.random.default_rng(42)
+dates = pd.date_range(
+    start="2023-01-01",
+    periods=47,
+    freq="MS")
+t = np.arange(len(dates))
+trend = 25 + 0.5 * t
+seasonality = (
+    4 * np.sin(2 * np.pi * t / 12))
+noise = rng.normal(
+    loc=0,
+    scale=1.5,
+    size=len(dates))
+revenue = (
+    trend + seasonality + noise)
+series = pd.Series(
+    revenue,
+    index=dates,
+    name="revenue_lakh")</code></pre>
+<p>Unlike the earlier eleven-month example, this dataset contains multiple annual seasonal cycles.</p>
+<h2 id="s47-113"><span class="sec-num">47.113</span> Define candidate forecasting models</h2>
+<pre class="code" data-lang="python"><code>from statsmodels.tsa.holtwinters import (
+    ExponentialSmoothing)
+from statsmodels.tsa.arima.model import ARIMA
+def naive_forecast(train, horizon):
+    return np.repeat(
+        train.iloc[-1],
+        horizon
+    )
+def seasonal_naive_forecast(train, horizon):
+    seasonal_values = (
+        train.iloc[-12:].to_numpy()
+    )
+    return np.resize(
+        seasonal_values,
+        horizon
+    )
+def holt_winters_forecast(train, horizon):
+    model = ExponentialSmoothing(
+        train,
+        trend="add",
+        seasonal="add",
+        seasonal_periods=12,
+        initialization_method="estimated"
+    ).fit()</code></pre>
+<h2 id="s47-114"><span class="sec-num">47.114</span> Implement rolling-origin evaluation</h2>
+<pre class="code" data-lang="python"><code>from sklearn.metrics import (
+    mean_absolute_error)
+def backtest(
+    series,
+    forecast_function,
+    initial_window=24,
+    horizon=3):
+    results = []
+    for end in range(
+        initial_window,
+        len(series) - horizon + 1,
+        horizon
+    ):
+        train = series.iloc[:end]
+        actual = series.iloc[
+            end:end + horizon
+        ]
+        predicted = forecast_function(
+            train,
+            horizon
+        )
+        for timestamp, actual_value, prediction in zip(
+            actual.index,
+            actual.to_numpy(),
+            predicted
+        ):</code></pre>
+<aside class="callout note" data-title="Editor's note"><p>The source text of this snippet ends here; the remainder of the original listing was not included in the supplied material.</p></aside>
+<p>Each fold forecasts three future months without using actual observations from those three months as inputs.</p>
+<h2 id="s47-115"><span class="sec-num">47.115</span> Compare forecasting models</h2>
+<pre class="code" data-lang="python"><code>models = {
+    "naive": naive_forecast,
+    "seasonal_naive":
+        seasonal_naive_forecast,
+    "holt_winters":
+        holt_winters_forecast,
+    "arima": arima_forecast}# Reserve the latest three months for final testing.development = series.iloc[:-3]
+final_test = series.iloc[-3:]
+scores = []
+for name, forecast_function in models.items():
+    result = backtest(
+        development,
+        forecast_function
+    )
+    mae = mean_absolute_error(
+        result["actual"],
+        result["predicted"]
+    )
+    scores.append({
+        "model": name,
+        "mae": mae
+    })</code></pre>
+<p>Illustrative model comparison:</p>
+<div class="tbl"><table><thead><tr><th>Model</th><th class="num">Hypothetical backtest MAE</th></tr></thead><tbody><tr><td>Holt-Winters</td><td class="num">₹2.1L</td></tr><tr><td>Seasonal naive</td><td class="num">₹3.4L</td></tr><tr><td>ARIMA</td><td class="num">₹4.2L</td></tr><tr><td>Naive</td><td class="num">₹4.8L</td></tr></tbody></table></div>
+<p>These scores are examples of what a model leaderboard could look like; they are not measured outputs from executing the supplied code.</p>
+<h2 id="s47-116"><span class="sec-num">47.116</span> Evaluate the selected model</h2>
+<pre class="code" data-lang="python"><code>best_model_name = (
+    leaderboard.iloc[0]["model"])
+best_forecaster = models[
+    best_model_name]
+test_predictions = best_forecaster(
+    development,
+    horizon=3)
+test_mae = mean_absolute_error(
+    final_test,
+    test_predictions)
+print("Selected model:", best_model_name)
+print("Final test MAE:", test_mae)</code></pre>
+<p>The final test period must not be used repeatedly to tune or select models.</p>
+<h2 id="s47-117"><span class="sec-num">47.117</span> Generate production forecasts</h2>
+<p>After the selected model satisfies your evaluation criteria:</p>
+<pre class="code" data-lang="python"><code>future_predictions = best_forecaster(
+    series,
+    horizon=3)
+future_dates = pd.date_range(
+    start=(
+        series.index[-1]
+        + pd.offsets.MonthBegin(1)
+    ),
+    periods=3,
+    freq="MS")
+forecast_df = pd.DataFrame({
+    "month": future_dates,
+    "predicted_revenue_lakh":
+        future_predictions})
+print(forecast_df)</code></pre>
+<p>The application can store this output in PostgreSQL, display it in Plotly and include it in automated MIS reports.</p>
+<div class="ch-part" id="c47-pv"><span class="ch-part-label">Part V</span> Predicting LLM Quota Exhaustion</div>
+<p>This is especially relevant to your existing subscription, billing and token-allocation features.</p>
+<h2 id="s47-118"><span class="sec-num">47.118</span> Basic token quota forecasting</h2>
+<p>Suppose an organization has:</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody><tr><td>Total allocated tokens</td><td>10 million</td></tr><tr><td>Tokens consumed</td><td>6 million</td></tr><tr><td>Remaining tokens</td><td>4 million</td></tr><tr><td>Average daily usage</td><td>500,000</td></tr><tr><td>Days remaining in billing period</td><td>20</td></tr></tbody></table></div>
+<p>Estimated time until exhaustion:</p>
+<tex-block>DaysToExhaustion= \frac{RemainingTokens}{AverageDailyUsage}</tex-block>
+<tex-block>=\frac{4000000}{500000}=8\text{ days}</tex-block>
+<p>Estimated demand for the remaining period is 10 million tokens, indicating a potential shortfall of 6 million tokens.</p>
+<h2 id="s47-119"><span class="sec-num">47.119</span> Interactive token quota forecasting</h2>
+<h3>LLM token quota predictor</h3><div class="tbl plain"><table><thead><tr><th>Input</th><th class="num">Value</th></tr></thead><tbody><tr><td>Total allocated tokens</td><td class="num">10M</td></tr><tr><td>Quota already consumed</td><td class="num">60%</td></tr><tr><td>Expected daily usage</td><td class="num">0.50M tokens</td></tr><tr><td>Days until quota reset</td><td class="num">20 days</td></tr></tbody></table></div><div class="tbl plain"><table><thead><tr><th>Result</th><th class="num">Value</th></tr></thead><tbody><tr><td>Remaining quota</td><td class="num">4.00M</td></tr><tr><td>Estimated exhaustion</td><td class="num">8.0 days</td></tr><tr><td>Projected additional demand</td><td class="num">10.00M</td></tr><tr><td>Potential quota shortfall</td><td class="num">6.00M</td></tr><tr><td>Current quota utilization</td><td class="num">60%</td></tr></tbody></table></div><p><strong>Automated insight:</strong> At the assumed usage rate, the organization could exhaust its available quota before the next reset. Estimated unmet demand is 6.00 million tokens.</p><p>Illustrative constant-rate projection. A production implementation should account for separate plan and add-on quotas, expiry dates, pooling rules, changing usage and forecast uncertainty.</p>
+<h2 id="s47-120"><span class="sec-num">47.120</span> Advanced quota forecasting</h2>
+<p>A production forecasting service could incorporate daily usage trends, weekly seasonality, organization size, subscription renewals, historical growth, application-module usage and scheduled batch workloads.</p>
+<p>For quota exhaustion, a probabilistic forecasting model could estimate the likelihood that cumulative future demand exceeds the remaining allocation before the next reset.</p>
+<p>This is more informative than a single estimated exhaustion date.</p>
+<div class="ch-part" id="c47-pw"><span class="ch-part-label">Part W</span> Predictive Analytics Beyond Time Series</div>
+<h2 id="s47-121"><span class="sec-num">47.121</span> Customer churn prediction</h2>
+<p>Not every predictive problem is a forecasting problem.</p>
+<p>Customer churn prediction is commonly formulated as binary classification.</p>
+<pre class="code" data-lang="text"><code>Target:
+
+0 = Customer remains subscribed
+1 = Customer churns within a defined future window</code></pre>
+<p>Potential features include recent activity, usage frequency, changes in request volume, subscription history, product engagement and authorized support-interaction data.</p>
+<h2 id="s47-122"><span class="sec-num">47.122</span> Classification models</h2>
+<div class="tbl"><table><thead><tr><th>Model</th><th>Purpose</th></tr></thead><tbody><tr><td>Logistic Regression</td><td>Interpretable probability baseline</td></tr><tr><td>Decision Tree</td><td>Rule-like classification</td></tr><tr><td>Random Forest</td><td>Ensemble classification</td></tr><tr><td>XGBoost</td><td>Gradient-boosted classification</td></tr><tr><td>Neural Network</td><td>Complex nonlinear relationships</td></tr><tr><td>Survival analysis</td><td>Estimate time until an event</td></tr></tbody></table></div>
+<h2 id="s47-123"><span class="sec-num">47.123</span> Logistic regression example</h2>
+<pre class="code" data-lang="python"><code>from sklearn.linear_model import (
+    LogisticRegression)
+model = LogisticRegression(
+    max_iter=1000)
+model.fit(
+    X_train,
+    y_train)
+churn_probability = (
+    model.predict_proba(X_test)[:, 1])</code></pre>
+<p>For business use, define a precise prediction window and evaluate using temporally appropriate splits.</p>
+<h2 id="s47-124"><span class="sec-num">47.124</span> Classification evaluation metrics</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>Accuracy</td><td>Fraction of correct predictions</td></tr><tr><td>Precision</td><td>Fraction of predicted churn events that are actual churn</td></tr><tr><td>Recall</td><td>Fraction of actual churn events detected</td></tr><tr><td>F1</td><td>Harmonic mean of precision and recall</td></tr><tr><td>ROC-AUC</td><td>Ranking performance across thresholds</td></tr><tr><td>PR-AUC</td><td>Precision-recall performance, useful for rare outcomes</td></tr><tr><td>Brier score</td><td>Quality of predicted probabilities</td></tr><tr><td>Calibration</td><td>Agreement between predicted probabilities and observed frequencies</td></tr></tbody></table></div>
+<p>If only 2% of customers churn, predicting that nobody churns produces 98% accuracy but is practically useless for detecting churn.</p>
+<div class="ch-part" id="c47-px"><span class="ch-part-label">Part X</span> Evaluating Anomaly Detection Systems</div>
+<h2 id="s47-125"><span class="sec-num">47.125</span> Confusion matrix</h2>
+<p>Suppose an anomaly detection system monitors 10,000 LLM requests.</p>
+<p>There are 100 verified anomalous requests.</p>
+<p>The detector produces the following results:</p>
+<p>Precision:</p>
+<tex-block>\frac{80}{80+120}=40\%</tex-block>
+<p>Recall:</p>
+<tex-block>\frac{80}{80+20}=80\%</tex-block>
+<p>F1:</p>
+<tex-block>\frac{2\times0.4\times0.8}{0.4+0.8}=53.33\%</tex-block>
+<p>Accuracy:</p>
+<tex-block>\frac{80+9780}{10000}=98.6\%</tex-block>
+<p>Despite achieving 98.6% accuracy, 60% of the generated anomaly alerts are false positives.</p>
+<p>This demonstrates why accuracy alone is insufficient.</p>
+<h2 id="s47-126"><span class="sec-num">47.126</span> Business-oriented evaluation metrics</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Why it matters</th></tr></thead><tbody><tr><td>Alert precision</td><td>Avoid unnecessary investigations</td></tr><tr><td>Incident recall</td><td>Avoid missing important problems</td></tr><tr><td>False alerts per day</td><td>Measure operational workload</td></tr><tr><td>Mean time to detection</td><td>Identify problems quickly</td></tr><tr><td>Detection delay</td><td>Measure latency from incident onset</td></tr><tr><td>Cost per investigation</td><td>Evaluate financial efficiency</td></tr><tr><td>Critical incident miss rate</td><td>Evaluate high-impact failures</td></tr><tr><td>Alert duplication rate</td><td>Prevent alert fatigue</td></tr><tr><td>Business impact detected</td><td>Prioritize meaningful incidents</td></tr></tbody></table></div>
+<p>For temporal incidents, evaluate both observation-level and incident-level detection. Ten alerts about the same outage should not automatically count as ten independently detected incidents.</p>
+<div class="ch-part" id="c47-py"><span class="ch-part-label">Part Y</span> Integrating Forecasting with AI Agents</div>
+<h2 id="s47-127"><span class="sec-num">47.127</span> Why combine forecasting models and LLMs?</h2>
+<p>Forecasting models produce numerical predictions. LLMs can understand user intent, select approved analytical tools and communicate results.</p>
+<p>Suppose a manager asks:</p>
+<p><strong>"Will our current infrastructure be sufficient to handle next month's document-processing workload?"</strong></p>
+<p>The agent might retrieve historical demand, forecast future workload, retrieve processing capacity, simulate backlog growth, evaluate uncertainty and generate an explanation.</p>
+<h2 id="s47-128"><span class="sec-num">47.128</span> Forecasting agent architecture</h2>
+<p><strong>User question or scheduled monitoring trigger</strong></p>
+<p><strong>LLM Supervisor Agent</strong></p>
+<p>Understand analytical intent and select tools</p>
+<p>Forecast Tool</p>
+<p>Future demand and usage</p>
+<p>Anomaly Tool</p>
+<p>Unusual business events</p>
+<p>Capacity Tool</p>
+<p>Worker and infrastructure limits</p>
+<p>Scenario Tool</p>
+<p>Evaluate alternatives</p>
+<p><strong>Evidence and result validation</strong></p>
+<p>Forecast horizon, numerical accuracy and uncertainty</p>
+<p><strong>Business recommendation</strong></p>
+<p>Dashboard, report, alert or approved investigation</p>
+<h2 id="s47-129"><span class="sec-num">47.129</span> Define forecasting tool arguments</h2>
+<pre class="code" data-lang="python"><code>from typing import Literal
+from pydantic import (
+    BaseModel,
+    Field,
+    ConfigDict)
+class ForecastRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid"
+    )
+    metric: Literal[
+        "revenue",
+        "token_usage",
+        "inference_cost",
+        "document_volume"
+    ]
+    frequency: Literal[
+        "daily",
+        "weekly",
+        "monthly"
+    ]
+    horizon: int = Field(
+        ge=1,
+        le=90
+    )</code></pre>
+<p>The authorized organization identity should be passed separately from the authenticated backend context.</p>
+<p>The LLM should not control the scope of its own database permissions.</p>
+<h2 id="s47-130"><span class="sec-num">47.130</span> Structured forecast output</h2>
+<pre class="code" data-lang="json"><code>{
+  "metric": "monthly_revenue",
+  "unit": "INR_lakh",
+  "model": "holt_winters",
+  "forecast_generated_at": "2026-12-01",
+  "history_end": "2026-11-30",
+  "forecast": [
+    {
+      "period": "2026-12",
+      "prediction": 42,
+      "lower_bound": 32,
+      "upper_bound": 52
+    },
+    {
+      "period": "2027-01",
+      "prediction": 45,
+      "lower_bound": 33,
+      "upper_bound": 57
+    }
+  ],
+  "interval_level": 0.8,
+  "evaluation": {
+    "mae": 2.1
+  },
+  "limitations": [
+    "Future pricing changes are unknown",
+    "The forecast assumes broadly similar business conditions"
+  ]
+}</code></pre>
+<p>These are synthetic illustrative forecast values.</p>
+<h2 id="s47-131"><span class="sec-num">47.131</span> Prompt for a forecasting agent</h2>
+<pre class="code" data-lang="text"><code>You are a predictive business analytics assistant.
+
+Use approved forecasting tools to estimate
+future business outcomes.
+
+Rules:
+
+1. Never invent forecast values.
+2. Use the forecast tool's numerical outputs.
+3. Preserve periods, units and metric definitions.
+4. Explain uncertainty and prediction intervals.
+5. Distinguish predictions from verified facts.
+6. Report insufficient historical data.
+7. Do not claim that predictions are guaranteed.
+8. Distinguish scenario simulations from forecasts.
+9. Recommend investigations based on evidence.
+10. Require authorization for consequential actions.</code></pre>
+<div class="ch-part" id="c47-pz"><span class="ch-part-label">Part Z</span> Production Forecasting and MLOps</div>
+<h2 id="s47-132"><span class="sec-num">47.132</span> Forecasting model lifecycle</h2>
+<figure class="fig"><ol class="flow"><li><strong>Historical data ingestion</strong><br>Collect time-indexed business observations</li><li><strong>Feature engineering</strong><br>Generate lag, rolling and calendar features</li><li><strong>Model training</strong><br>Fit statistical and ML forecasting models</li><li><strong>Backtesting</strong><br>Compare against chronological baselines</li><li><strong>Model selection</strong><br>Select according to approved evaluation criteria</li><li><strong>Model registration</strong><br>Store model, configuration and evaluation metadata</li><li><strong>Forecast generation</strong><br>Produce future point and interval estimates</li><li><strong>Production monitoring</strong><br>Compare forecasts with actual outcomes</li><li><strong>Drift evaluation</strong><br>Investigate degradation and retrain when justified</li></ol></figure>
+<h2 id="s47-133"><span class="sec-num">47.133</span> Forecast versioning</h2>
+<p>A forecast should remain reproducible after additional actual data arrives.</p>
+<p>Store important metadata.</p>
+<div class="tbl"><table><thead><tr><th>Field</th><th>Purpose</th></tr></thead><tbody><tr><td>Forecast ID</td><td>Unique prediction artifact</td></tr><tr><td>Organization ID</td><td>Tenant ownership</td></tr><tr><td>Metric ID</td><td>Standardized business metric</td></tr><tr><td>Model version</td><td>Model reproducibility</td></tr><tr><td>Training snapshot</td><td>Historical data identity</td></tr><tr><td>Forecast origin</td><td>Information cutoff date</td></tr><tr><td>Target period</td><td>Predicted time period</td></tr><tr><td>Predicted value</td><td>Central estimate</td></tr><tr><td>Lower and upper bounds</td><td>Forecast uncertainty</td></tr><tr><td>Feature version</td><td>Reproduce preprocessing</td></tr><tr><td>Evaluation score</td><td>Historical model quality</td></tr><tr><td>Created time</td><td>Audit history</td></tr></tbody></table></div>
+<h2 id="s47-134"><span class="sec-num">47.134</span> Model registry</h2>
+<p>A model registry manages trained model artifacts, evaluation results, versions and deployment status.</p>
+<p>Tools such as MLflow can support model tracking and registration.</p>
+<p>For a simpler implementation, versioned model artifacts in S3 and metadata in PostgreSQL may be sufficient.</p>
+<h2 id="s47-135"><span class="sec-num">47.135</span> Batch vs real-time inference</h2>
+<div class="tbl"><table><thead><tr><th>Batch inference</th><th>Real-time inference</th></tr></thead><tbody><tr><td>Scheduled prediction generation</td><td>Prediction on demand</td></tr><tr><td>Useful for monthly revenue</td><td>Useful for request-level anomalies</td></tr><tr><td>Predict many series together</td><td>Low-latency individual prediction</td></tr><tr><td>Store results for dashboard retrieval</td><td>Return results immediately</td></tr><tr><td>Celery or scheduled workers</td><td>FastAPI inference endpoint</td></tr></tbody></table></div>
+<h2 id="s47-136"><span class="sec-num">47.136</span> Champion-challenger strategy</h2>
+<p>A champion is the currently approved production forecasting model.</p>
+<p>A challenger is a candidate alternative evaluated against the champion.</p>
+<p>For example:</p>
+<pre class="code" data-lang="text"><code>Champion: Seasonal naive
+
+Challenger 1: Holt-Winters
+Challenger 2: SARIMA
+Challenger 3: XGBoost
+Challenger 4: Foundation forecasting model</code></pre>
+<p>A challenger replaces the champion only if it satisfies your quality, reliability and operational acceptance criteria.</p>
+<h2 id="s47-137"><span class="sec-num">47.137</span> Hierarchical forecasting</h2>
+<p>Suppose you forecast revenue separately for West, South and North.</p>
+<p>The individual forecasts should ideally reconcile with the overall company forecast.</p>
+<pre class="code" data-lang="text"><code>Company revenue
+       |
+       +-- West
+       +-- South
+       +-- North</code></pre>
+<p>Common approaches include bottom-up forecasting, top-down forecasting and forecast reconciliation.</p>
+<p>This is useful for forecasting token usage by organization, team, module and model while preserving meaningful aggregate totals.</p>
+<div class="ch-part" id="c47-paa"><span class="ch-part-label">Part AA</span> Interactive Predictive Business Intelligence Dashboard</div>
+<p>The following educational demonstration combines historical trends, future forecasts, uncertainty, anomaly detection and automated business insights.</p>
+<h3>Predictive Business Intelligence</h3>
+<p>Forecasting and anomaly monitoring workspace.</p><div class="tbl plain"><table><thead><tr><th>Control / metric</th><th class="num">Value</th></tr></thead><tbody><tr><td>Business metric</td><td class="num">Revenue</td></tr><tr><td>Forecast method</td><td class="num">Trend</td></tr><tr><td>Forecast horizon</td><td class="num">3 months</td></tr><tr><td>November actual</td><td class="num">₹35.0L</td></tr><tr><td>December forecast</td><td class="num">₹49.4L</td></tr><tr><td>Historical baseline deviation</td><td class="num">-19.4%</td></tr><tr><td>Next 3 months total</td><td class="num">₹155.0L</td></tr><tr><td>Chart legend</td><td class="num">Scenario bands · Anomaly markers · Historical · Forecast · Potential anomaly</td></tr></tbody></table></div><p><strong>Forecast results</strong></p>
+<div class="tbl"><table><thead><tr><th>Period</th><th class="num">Forecast</th><th>Scenario range</th></tr></thead><tbody><tr><td>Dec</td><td class="num">₹49.4L</td><td>42.0–56.9</td></tr><tr><td>Jan '27</td><td class="num">₹51.7L</td><td>40.7–62.6</td></tr><tr><td>Feb</td><td class="num">₹53.9L</td><td>39.9–67.9</td></tr></tbody></table></div>
+<p>No configured deviation alert</p>
+<p>November revenue was 19.4% below the preceding five-month average.</p>
+<p>Continue monitoring historical changes and forecast residuals.</p>
+<p><strong>Forecast interpretation</strong></p>
+<p>Using the selected trend method, the next month's illustrative forecast is ₹49.4L.</p>
+<p>Synthetic data and deterministic educational forecasting. Scenario bands are heuristic ranges, not calibrated statistical prediction intervals. The trend method extrapolates a simple pre-November historical trend; no live model training or LLM inference is involved.</p>
+<div class="ch-part" id="c47-pab"><span class="ch-part-label">Part AB</span> Proposed Predictive Analytics Project Architecture</div>
+<h2 id="s47-138"><span class="sec-num">47.138</span> Project folder structure</h2>
+<pre class="code" data-lang="text"><code>ai_business_analyst/
+│
+├── ingestion/
+│   ├── database.py
+│   ├── excel_loader.py
+│   └── api_loader.py
+│
+├── forecasting/
+│   ├── preprocessing.py
+│   ├── features.py
+│   ├── baselines.py
+│   ├── arima.py
+│   ├── exponential_smoothing.py
+│   ├── prophet_model.py
+│   ├── xgboost_model.py
+│   ├── foundation_models.py
+│   ├── backtesting.py
+│   ├── evaluation.py
+│   └── model_selection.py
+│
+├── anomaly_detection/
+│   ├── thresholds.py
+│   ├── statistical.py
+│   ├── isolation_forest.py
+│   ├── residual_detector.py
+│   ├── change_points.py
+│   └── drift_monitor.py
+│
+├── predictive_models/
+│   ├── churn.py
+│   └── capacity.py
+│
+├── agents/
+│   ├── forecasting_agent.py
+│   ├── anomaly_agent.py
+│   ├── decision_agent.py
+│   ├── tools.py
+│   └── prompts.py
+│
+├── model_registry/
+├── dashboards/
+├── reporting/
+├── workers/
+├── api/
+├── tests/
+└── evaluations/</code></pre>
+<h2 id="s47-139"><span class="sec-num">47.139</span> Technology selection</h2>
+<div class="tbl"><table><thead><tr><th>Requirement</th><th>Technology</th></tr></thead><tbody><tr><td>Time-series preprocessing</td><td>Pandas, NumPy</td></tr><tr><td>Statistical modeling</td><td>Statsmodels</td></tr><tr><td>Business-oriented forecasting</td><td>Prophet</td></tr><tr><td>Machine learning</td><td>Scikit-learn, XGBoost</td></tr><tr><td>Neural networks</td><td>PyTorch or TensorFlow</td></tr><tr><td>Foundation forecasting</td><td>Chronos, TimesFM</td></tr><tr><td>Change-point detection</td><td>Ruptures</td></tr><tr><td>Online learning and drift</td><td>River</td></tr><tr><td>Model tracking</td><td>MLflow</td></tr><tr><td>Database</td><td>PostgreSQL</td></tr><tr><td>Model storage</td><td>Amazon S3</td></tr><tr><td>Inference APIs</td><td>FastAPI</td></tr><tr><td>Visualization</td><td>Plotly and Streamlit</td></tr><tr><td>Background predictions</td><td>Celery or SQS workers</td></tr><tr><td>AI interpretation</td><td>Claude and approved analytical tools</td></tr><tr><td>Monitoring</td><td>CloudWatch and OpenTelemetry</td></tr></tbody></table></div>
+<p>You do not need every library to build a good portfolio project.</p>
+<p>Start with seasonal naive forecasting, exponential smoothing, ARIMA, rolling anomaly detection and Isolation Forest. Add advanced neural forecasting only when it provides measurable benefits.</p>
+<div class="ch-part" id="c47-pac"><span class="ch-part-label">Part AC</span> Application to Your Existing AI Projects</div>
+<div class="tbl"><table><thead><tr><th>Your project</th><th>Predictive analytics application</th></tr></thead><tbody><tr><td>Interact</td><td>Predict document-analysis latency</td></tr><tr><td>Ask</td><td>Forecast daily user requests</td></tr><tr><td>Draft</td><td>Detect unusual output-token consumption</td></tr><tr><td>LLM usage dashboard</td><td>Forecast RPM, TPM and expenditure</td></tr><tr><td>Billing system</td><td>Predict quota exhaustion</td></tr><tr><td>Subscription management</td><td>Predict customer churn</td></tr><tr><td>Claude batch processing</td><td>Estimate workload completion</td></tr><tr><td>Judicial ingestion</td><td>Forecast document-processing throughput</td></tr><tr><td>OCR pipeline</td><td>Predict likely extraction failures</td></tr><tr><td>Nemotron extraction</td><td>Forecast processing costs</td></tr><tr><td>JSON validation</td><td>Detect unusual parsing failure rates</td></tr><tr><td>OpenSearch indexing</td><td>Forecast pending indexing backlog</td></tr><tr><td>Contract Lifecycle Management</td><td>Analyze renewal patterns</td></tr><tr><td>Litigation Management</td><td>Forecast operational workload</td></tr><tr><td>OfflineLM</td><td>Estimate local inference resource requirements</td></tr><tr><td>AI Business Analyst</td><td>Revenue, expense and operational forecasting</td></tr></tbody></table></div>
+<h2 id="s47-140"><span class="sec-num">47.140</span> Predicting document-processing completion</h2>
+<p>Suppose you have one million documents remaining and a sustainable processing throughput of 10,000 documents per hour.</p>
+<tex-block>EstimatedDuration= \frac{1000000}{10000}=100\text{ hours}</tex-block>
+<p>A realistic predictive model should also incorporate document complexity, OCR frequency, retries, provider quotas, worker availability and downtime.</p>
+<h2 id="s47-141"><span class="sec-num">47.141</span> Forecasting inference expenditure</h2>
+<p>Your usage system can forecast input and output token consumption separately for each model.</p>
+<tex-block>Cost= \frac{InputTokens}{10^6}P_{input} + \frac{OutputTokens}{10^6}P_{output}</tex-block>
+<p>Where the prices represent the configured provider rates per million tokens.</p>
+<p>Production cost forecasting should also account for applicable caching prices, batch discounts, provider-specific token categories and pricing changes.</p>
+<div class="ch-part" id="c47-pad"><span class="ch-part-label">Part AD</span> Important Interview Questions and Answers</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q47-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is predictive analytics?</span></summary><div class="ans"><p>Using historical data and models to estimate unknown or future outcomes.</p></div></details>
+<details class="qa" id="q47-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is time-series forecasting?</span></summary><div class="ans"><p>Predicting future observations using time-indexed historical information.</p></div></details>
+<details class="qa" id="q47-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">What is a forecast horizon?</span></summary><div class="ans"><p>The number of future periods being predicted.</p></div></details>
+<details class="qa" id="q47-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is a lookback window?</span></summary><div class="ans"><p>Historical observations used as model inputs.</p></div></details>
+<details class="qa" id="q47-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is trend?</span></summary><div class="ans"><p>Long-term movement in a time series.</p></div></details>
+<details class="qa" id="q47-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is seasonality?</span></summary><div class="ans"><p>A recurring pattern at a predictable frequency.</p></div></details>
+<details class="qa" id="q47-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is stationarity?</span></summary><div class="ans"><p>Statistical properties remaining stable under a defined stationarity assumption.</p></div></details>
+<details class="qa" id="q47-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is differencing?</span></summary><div class="ans"><p>Calculating changes between observations to help address non-stationarity.</p></div></details>
+<details class="qa" id="q47-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is autocorrelation?</span></summary><div class="ans"><p>Correlation between observations and their earlier values.</p></div></details>
+<details class="qa" id="q47-10" data-level="Intermediate"><summary><span class="q-num">Q10</span><span class="q-text">ACF vs PACF?</span></summary><div class="ans"><p>Overall lag correlation versus correlation after controlling for intermediate lags.</p></div></details>
+<details class="qa" id="q47-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is the ADF test?</span></summary><div class="ans"><p>A statistical test of the unit-root null hypothesis.</p></div></details>
+<details class="qa" id="q47-12" data-level="Beginner"><summary><span class="q-num">Q12</span><span class="q-text">What is naive forecasting?</span></summary><div class="ans"><p>Predicting using the latest observed value.</p></div></details>
+<details class="qa" id="q47-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is seasonal naive forecasting?</span></summary><div class="ans"><p>Predicting using the corresponding previous seasonal observation.</p></div></details>
+<details class="qa" id="q47-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is a moving average?</span></summary><div class="ans"><p>The average of a defined window of observations.</p></div></details>
+<details class="qa" id="q47-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is exponential smoothing?</span></summary><div class="ans"><p>Forecasting that assigns decreasing weights to older observations.</p></div></details>
+<details class="qa" id="q47-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What does alpha represent?</span></summary><div class="ans"><p>The smoothing parameter controlling responsiveness.</p></div></details>
+<details class="qa" id="q47-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is Holt's method?</span></summary><div class="ans"><p>Exponential smoothing with level and trend components.</p></div></details>
+<details class="qa" id="q47-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is Holt-Winters?</span></summary><div class="ans"><p>Exponential smoothing with level, trend and seasonality.</p></div></details>
+<details class="qa" id="q47-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is ARIMA?</span></summary><div class="ans"><p>Autoregressive Integrated Moving Average.</p></div></details>
+<details class="qa" id="q47-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What are p, d and q?</span></summary><div class="ans"><p>Autoregressive order, differencing order and moving-average order.</p></div></details>
+<details class="qa" id="q47-21" data-level="Intermediate"><summary><span class="q-num">Q21</span><span class="q-text">ARIMA vs SARIMA?</span></summary><div class="ans"><p>SARIMA includes explicit seasonal components.</p></div></details>
+<details class="qa" id="q47-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is SARIMAX?</span></summary><div class="ans"><p>Seasonal ARIMA with support for external explanatory variables.</p></div></details>
+<details class="qa" id="q47-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is Prophet?</span></summary><div class="ans"><p>A forecasting framework modeling trend, seasonality and event effects.</p></div></details>
+<details class="qa" id="q47-24" data-level="Beginner"><summary><span class="q-num">Q24</span><span class="q-text">What is a lag feature?</span></summary><div class="ans"><p>A historical observation used as a predictive feature.</p></div></details>
+<details class="qa" id="q47-25" data-level="Beginner"><summary><span class="q-num">Q25</span><span class="q-text">What is a rolling feature?</span></summary><div class="ans"><p>A statistic calculated over a historical observation window.</p></div></details>
+<details class="qa" id="q47-26" data-level="Beginner"><summary><span class="q-num">Q26</span><span class="q-text">What is data leakage?</span></summary><div class="ans"><p>Using information unavailable at actual prediction time.</p></div></details>
+<details class="qa" id="q47-27" data-level="Intermediate"><summary><span class="q-num">Q27</span><span class="q-text">Why avoid random time-series splitting?</span></summary><div class="ans"><p>It can train on future information while evaluating historical predictions.</p></div></details>
+<details class="qa" id="q47-28" data-level="Beginner"><summary><span class="q-num">Q28</span><span class="q-text">What is walk-forward validation?</span></summary><div class="ans"><p>Repeatedly training on earlier observations and forecasting later ones.</p></div></details>
+<details class="qa" id="q47-29" data-level="Beginner"><summary><span class="q-num">Q29</span><span class="q-text">What is recursive forecasting?</span></summary><div class="ans"><p>Using previous predictions as inputs for subsequent predictions.</p></div></details>
+<details class="qa" id="q47-30" data-level="Beginner"><summary><span class="q-num">Q30</span><span class="q-text">What is direct forecasting?</span></summary><div class="ans"><p>Training models for specific forecast horizons.</p></div></details>
+<details class="qa" id="q47-31" data-level="Beginner"><summary><span class="q-num">Q31</span><span class="q-text">What is LSTM?</span></summary><div class="ans"><p>A recurrent neural architecture with gated memory mechanisms.</p></div></details>
+<details class="qa" id="q47-32" data-level="Beginner"><summary><span class="q-num">Q32</span><span class="q-text">What is GRU?</span></summary><div class="ans"><p>A gated recurrent architecture using update and reset gates.</p></div></details>
+<details class="qa" id="q47-33" data-level="Beginner"><summary><span class="q-num">Q33</span><span class="q-text">What is a time-series foundation model?</span></summary><div class="ans"><p>A pretrained model designed to generalize across forecasting datasets.</p></div></details>
+<details class="qa" id="q47-34" data-level="Beginner"><summary><span class="q-num">Q34</span><span class="q-text">What is zero-shot forecasting?</span></summary><div class="ans"><p>Forecasting a new series without task-specific model fitting.</p></div></details>
+<details class="qa" id="q47-35" data-level="Beginner"><summary><span class="q-num">Q35</span><span class="q-text">What is MAE?</span></summary><div class="ans"><p>Average absolute prediction error.</p></div></details>
+<details class="qa" id="q47-36" data-level="Beginner"><summary><span class="q-num">Q36</span><span class="q-text">What is RMSE?</span></summary><div class="ans"><p>Square root of average squared prediction error.</p></div></details>
+<details class="qa" id="q47-37" data-level="Beginner"><summary><span class="q-num">Q37</span><span class="q-text">What is MAPE?</span></summary><div class="ans"><p>Average absolute percentage error.</p></div></details>
+<details class="qa" id="q47-38" data-level="Beginner"><summary><span class="q-num">Q38</span><span class="q-text">What is WAPE?</span></summary><div class="ans"><p>Total absolute error divided by total absolute actual values.</p></div></details>
+<details class="qa" id="q47-39" data-level="Intermediate"><summary><span class="q-num">Q39</span><span class="q-text">Why is MAPE problematic near zero?</span></summary><div class="ans"><p>Small denominators can produce extremely large or undefined errors.</p></div></details>
+<details class="qa" id="q47-40" data-level="Beginner"><summary><span class="q-num">Q40</span><span class="q-text">What is a prediction interval?</span></summary><div class="ans"><p>An estimated uncertainty range for future observations.</p></div></details>
+<details class="qa" id="q47-41" data-level="Beginner"><summary><span class="q-num">Q41</span><span class="q-text">What is quantile forecasting?</span></summary><div class="ans"><p>Predicting specified quantiles of a future outcome distribution.</p></div></details>
+<details class="qa" id="q47-42" data-level="Beginner"><summary><span class="q-num">Q42</span><span class="q-text">What is anomaly detection?</span></summary><div class="ans"><p>Identifying observations or patterns differing from expected behavior.</p></div></details>
+<details class="qa" id="q47-43" data-level="Beginner"><summary><span class="q-num">Q43</span><span class="q-text">What is a contextual anomaly?</span></summary><div class="ans"><p>An observation that is unusual within a particular context.</p></div></details>
+<details class="qa" id="q47-44" data-level="Beginner"><summary><span class="q-num">Q44</span><span class="q-text">What is a Z-score?</span></summary><div class="ans"><p>Deviation from the mean expressed in standard-deviation units.</p></div></details>
+<details class="qa" id="q47-45" data-level="Beginner"><summary><span class="q-num">Q45</span><span class="q-text">What is IQR?</span></summary><div class="ans"><p>Difference between the third and first quartiles.</p></div></details>
+<details class="qa" id="q47-46" data-level="Beginner"><summary><span class="q-num">Q46</span><span class="q-text">What is MAD?</span></summary><div class="ans"><p>Median Absolute Deviation from the median.</p></div></details>
+<details class="qa" id="q47-47" data-level="Beginner"><summary><span class="q-num">Q47</span><span class="q-text">What is Isolation Forest?</span></summary><div class="ans"><p>An anomaly detector based on randomized isolation of observations.</p></div></details>
+<details class="qa" id="q47-48" data-level="Beginner"><summary><span class="q-num">Q48</span><span class="q-text">What is LOF?</span></summary><div class="ans"><p>Local Outlier Factor, measuring unusual local density.</p></div></details>
+<details class="qa" id="q47-49" data-level="Beginner"><summary><span class="q-num">Q49</span><span class="q-text">What is One-Class SVM?</span></summary><div class="ans"><p>A method for learning boundaries of normal observations.</p></div></details>
+<details class="qa" id="q47-50" data-level="Intermediate"><summary><span class="q-num">Q50</span><span class="q-text">How do autoencoders detect anomalies?</span></summary><div class="ans"><p>By identifying unusually high reconstruction errors.</p></div></details>
+<details class="qa" id="q47-51" data-level="Beginner"><summary><span class="q-num">Q51</span><span class="q-text">What is change-point detection?</span></summary><div class="ans"><p>Detecting structural changes in statistical behavior.</p></div></details>
+<details class="qa" id="q47-52" data-level="Beginner"><summary><span class="q-num">Q52</span><span class="q-text">What is concept drift?</span></summary><div class="ans"><p>Changes in the relationship between inputs and target outcomes.</p></div></details>
+<details class="qa" id="q47-53" data-level="Beginner"><summary><span class="q-num">Q53</span><span class="q-text">What is data drift?</span></summary><div class="ans"><p>Changes in the input-data distribution.</p></div></details>
+<details class="qa" id="q47-54" data-level="Beginner"><summary><span class="q-num">Q54</span><span class="q-text">What is hierarchical forecasting?</span></summary><div class="ans"><p>Forecasting related aggregated and disaggregated time series.</p></div></details>
+<details class="qa" id="q47-55" data-level="Beginner"><summary><span class="q-num">Q55</span><span class="q-text">What is forecast reconciliation?</span></summary><div class="ans"><p>Making related forecasts consistent across aggregation levels.</p></div></details>
+<details class="qa" id="q47-56" data-level="Beginner"><summary><span class="q-num">Q56</span><span class="q-text">What is a champion-challenger model?</span></summary><div class="ans"><p>Evaluating candidate models against an approved production model.</p></div></details>
+<details class="qa" id="q47-57" data-level="Beginner"><summary><span class="q-num">Q57</span><span class="q-text">What is probabilistic forecasting?</span></summary><div class="ans"><p>Estimating a distribution or uncertainty about future outcomes.</p></div></details>
+<details class="qa" id="q47-58" data-level="Intermediate"><summary><span class="q-num">Q58</span><span class="q-text">Can an LLM replace forecasting models?</span></summary><div class="ans"><p>An LLM can orchestrate and explain forecasts, but numerical predictions should come from validated forecasting methods.</p></div></details>
+<div class="ch-part" id="c47-pae"><span class="ch-part-label">Part AE</span> Scenario-Based Interview Questions</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q47-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">How would you forecast revenue for the next six months?</span></summary><div class="ans"><p>I would collect sufficient historical monthly revenue data, validate its completeness and analyze trend, seasonality and structural changes.</p><p>I would establish naive and seasonal naive baselines and compare them with models such as Holt-Winters, ARIMA or SARIMA using rolling-origin backtesting.</p><p>I would select the model based on appropriate forecasting metrics, uncertainty calibration and business requirements.</p><p>Finally, I would expose forecasts through an API, visualize expected values and prediction intervals, and use an LLM to generate evidence-based management commentary.</p></div></details>
+<details class="qa" id="q47-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">How would you detect an unexpected increase in LLM expenditure?</span></summary><div class="ans"><p>I would calculate expected expenditure using historical usage, seasonality and workload characteristics.</p><p>I would apply rolling statistical detectors or forecast-residual anomaly detection, followed by a targeted investigation of request volume, model mix, token consumption, caching and retries.</p><p>The final alert would include verified contributing factors and distinguish legitimate workload growth from potential inefficiencies.</p></div></details>
+<details class="qa" id="q47-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Your forecasting model has 99% training accuracy but performs poorly in production</span></summary><div class="ans"><p>I would investigate overfitting, data leakage, improper validation, distribution changes and concept drift.</p><p>I would ensure the model is evaluated using chronological backtesting and that every input feature is available at prediction time.</p><p>I would compare its performance against simple baselines and retrain or simplify the model as appropriate.</p></div></details>
+<details class="qa" id="q47-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Your company has only six months of revenue data</span></summary><div class="ans"><p>I would avoid fitting unnecessarily complex annual seasonal models.</p><p>I would start with simple baselines, exponential smoothing and carefully documented scenario analysis.</p><p>A pretrained forecasting model may also be evaluated, but I would communicate that limited historical data restricts the reliability of the predictions.</p></div></details>
+<details class="qa" id="q47-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">How would you forecast when an organization will exhaust its token quota?</span></summary><div class="ans"><p>I would retrieve the organization's authorized allocation, consumed tokens, quota expiry and billing-cycle rules.</p><p>I would forecast future daily usage and accumulate the expected consumption until the remaining allocation is exhausted.</p><p>For improved decision support, I would estimate the probability of exhaustion before the next reset rather than presenting only a single date.</p></div></details>
+<details class="qa" id="q47-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Why not use LSTM for every forecasting problem?</span></summary><div class="ans"><p>LSTM requires appropriate training data, model tuning and computational resources.</p><p>Simple statistical models can perform better for smaller datasets or stable seasonal patterns.</p><p>I would select models using actual out-of-sample results, inference latency, interpretability and maintenance requirements.</p></div></details>
+<details class="qa" id="q47-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">Your anomaly detection system identifies thousands of normal requests as unusual</span></summary><div class="ans"><p>I would review false-positive rates, contamination settings, feature scaling, segmentation and seasonal baselines.</p><p>I would evaluate detectors against reviewed incident data and introduce materiality thresholds, alert deduplication and cooldowns.</p><p>The objective is to detect meaningful operational incidents rather than simply maximize the number of detected outliers.</p></div></details>
+<details class="qa" id="q47-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">How would you detect unusual latency in your document-interaction application?</span></summary><div class="ans"><p>I would consider request context such as document length, input and output tokens, model, retrieval duration and batch-processing mode.</p><p>I could predict expected latency using historical requests and detect unusually large residuals.</p><p>This would be more informative than using the same latency threshold for every document and model.</p></div></details>
+<details class="qa" id="q47-s9" data-level="Scenario-based"><summary><span class="q-num">S9</span><span class="q-text">How would you handle concept drift?</span></summary><div class="ans"><p>I would monitor input distributions, forecast errors, bias and prediction interval coverage.</p><p>When a significant change is detected, I would investigate the cause, train a challenger model on appropriate historical data and compare it against the existing production model.</p><p>A new model would be deployed only after satisfying validation requirements.</p></div></details>
+<details class="qa" id="q47-s10" data-level="Scenario-based"><summary><span class="q-num">S10</span><span class="q-text">How would you integrate predictive analytics into an AI agent?</span></summary><div class="ans"><p>I would expose forecasting, anomaly detection and scenario analysis as structured tools.</p><p>The agent would interpret the user's requirement, retrieve authorized data, select appropriate analytical operations and explain verified results.</p><p>The predictive models would remain responsible for numerical predictions, while the LLM would orchestrate the investigation and communicate uncertainty.</p></div></details>
+<div class="ch-part" id="c47-paf"><span class="ch-part-label">Part AF</span> Interview-Ready Project Explanation</div>
+<p>You could describe the predictive analytics capabilities of your proposed AI Business Analyst project as follows:</p>
+<blockquote class="sample"><p>I am designing an AI-powered business intelligence platform that combines conversational analytics, proactive business insights, forecasting and anomaly detection.</p><p>The forecasting engine supports statistical and machine learning approaches such as exponential smoothing, ARIMA and XGBoost. I would evaluate models using chronological backtesting, MAE, RMSE and appropriate business-specific metrics.</p><p>The anomaly detection engine uses statistical thresholds, rolling baselines, Isolation Forest and forecast residuals to identify unusual business or operational behavior.</p><p>These models are exposed as approved analytical tools that an LLM-based agent can invoke to investigate business questions, explain predictions and recommend further actions.</p><p>The architecture also considers uncertainty estimation, data leakage, model versioning, drift monitoring, secure database access and automated MIS reporting.</p><p>This allows management to move beyond historical reporting towards proactive and predictive decision support.</p></blockquote>
+<p>Present these capabilities as a proposed design until you have implemented and evaluated them.</p>
+<h2 id="s47-rev"><span class="sec-num">★</span> Revision Cheat Sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Requirement</th><th>Concept or technique</th></tr></thead><tbody><tr><td>Predict future business performance</td><td>Forecasting</td></tr><tr><td>Predict future customer behavior</td><td>Predictive classification</td></tr><tr><td>Understand historical patterns</td><td>Time-series analysis</td></tr><tr><td>Detect recurring behavior</td><td>Seasonality</td></tr><tr><td>Remove changing level</td><td>Differencing</td></tr><tr><td>Test for unit root</td><td>ADF</td></tr><tr><td>Analyze historical dependencies</td><td>ACF and PACF</td></tr><tr><td>Simple forecasting baseline</td><td>Naive forecast</td></tr><tr><td>Seasonal baseline</td><td>Seasonal naive</td></tr><tr><td>Smooth recent observations</td><td>Moving average</td></tr><tr><td>Weight recent observations</td><td>Exponential smoothing</td></tr><tr><td>Model trend</td><td>Holt</td></tr><tr><td>Model trend and seasonality</td><td>Holt-Winters</td></tr><tr><td>Statistical forecasting</td><td>ARIMA</td></tr><tr><td>Seasonal statistical forecasting</td><td>SARIMA</td></tr><tr><td>Calendar-based forecasting</td><td>Prophet</td></tr><tr><td>Historical ML features</td><td>Lags and rolling statistics</td></tr><tr><td>Nonlinear forecasting</td><td>XGBoost</td></tr><tr><td>Sequential neural modeling</td><td>LSTM and GRU</td></tr><tr><td>Pretrained forecasting</td><td>Chronos and TimesFM</td></tr><tr><td>Prevent unrealistic evaluation</td><td>Chronological splitting</td></tr><tr><td>Evaluate across multiple periods</td><td>Walk-forward validation</td></tr><tr><td>Absolute forecast error</td><td>MAE</td></tr><tr><td>Penalize large forecast errors</td><td>RMSE</td></tr><tr><td>Percentage forecast error</td><td>MAPE and WAPE</td></tr><tr><td>Estimate uncertainty</td><td>Prediction intervals</td></tr><tr><td>Predict distributions</td><td>Quantile forecasting</td></tr><tr><td>Detect unusual observations</td><td>Anomaly detection</td></tr><tr><td>Standardized deviation</td><td>Z-score</td></tr><tr><td>Robust univariate outliers</td><td>IQR and MAD</td></tr><tr><td>Multivariate anomaly detection</td><td>Isolation Forest</td></tr><tr><td>Local-density anomaly detection</td><td>LOF</td></tr><tr><td>Normal behavior boundary</td><td>One-Class SVM</td></tr><tr><td>Reconstruction-based detection</td><td>Autoencoder</td></tr><tr><td>Time-dependent anomalies</td><td>Forecast residuals</td></tr><tr><td>Structural changes</td><td>Change-point detection</td></tr><tr><td>Changing predictive relationships</td><td>Concept drift</td></tr><tr><td>Consistent hierarchical totals</td><td>Forecast reconciliation</td></tr><tr><td>Model lifecycle management</td><td>MLOps</td></tr><tr><td>Intelligent forecast interpretation</td><td>LLM analytical agent</td></tr></tbody></table></div>
+<p><strong>Official learning resources:</strong> <a href="https://otexts.com/fpp3/">Forecasting: Principles and Practice</a>, <a href="https://www.statsmodels.org/">Statsmodels</a>, <a href="https://scikit-learn.org/">Scikit-learn</a>, <a href="https://facebook.github.io/prophet/">Prophet</a> and <a href="https://github.com/google-research/timesfm">TimesFM</a>.</p>
+<p>All business datasets, predictions, example model scores and operational thresholds in this lesson are illustrative. The Python snippets have not been independently executed here. Actual model selection requires sufficient historical data, realistic backtesting and production validation.</p>

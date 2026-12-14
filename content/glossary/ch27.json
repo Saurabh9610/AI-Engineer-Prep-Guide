@@ -1,0 +1,268 @@
+[
+ {
+  "term": "API",
+  "aliases": [],
+  "def": "A defined interface through which software components communicate.",
+  "ref": "s27-1",
+  "cs": true
+ },
+ {
+  "term": "REST",
+  "aliases": [],
+  "def": "A resource-oriented architectural style for distributed systems.",
+  "ref": "s27-5",
+  "cs": true
+ },
+ {
+  "term": "REST statelessness",
+  "aliases": [],
+  "def": "Each request contains the information necessary to process it without relying on stored conversational request context.",
+  "ref": "s27-95",
+  "cs": false
+ },
+ {
+  "term": "idempotency",
+  "aliases": [],
+  "def": "Repeating an operation produces the same intended effect.",
+  "ref": "s27-9",
+  "cs": false
+ },
+ {
+  "term": "gRPC",
+  "aliases": [],
+  "def": "A remote procedure call framework commonly using Protocol Buffers and HTTP/2.",
+  "ref": "s27-12",
+  "cs": false
+ },
+ {
+  "term": "SOAP",
+  "aliases": [],
+  "def": "An XML-based structured messaging protocol.",
+  "ref": "s27-10",
+  "cs": true
+ },
+ {
+  "term": "JWT",
+  "aliases": [],
+  "def": "A compact token format for transmitting claims.",
+  "ref": "s27-20",
+  "cs": true
+ },
+ {
+  "term": "OAuth 2.0",
+  "aliases": [],
+  "def": "A delegated authorization framework.",
+  "ref": "s27-24",
+  "cs": false
+ },
+ {
+  "term": "OIDC",
+  "aliases": [],
+  "def": "An identity layer built on OAuth 2.0.",
+  "ref": "s27-27",
+  "cs": true
+ },
+ {
+  "term": "PKCE",
+  "aliases": [],
+  "def": "A mechanism protecting authorization-code exchanges.",
+  "ref": "s27-26",
+  "cs": true
+ },
+ {
+  "term": "RBAC",
+  "aliases": [],
+  "def": "Role-Based Access Control.",
+  "ref": "s27-28",
+  "cs": true
+ },
+ {
+  "term": "ABAC",
+  "aliases": [],
+  "def": "Attribute-Based Access Control.",
+  "ref": "s27-28",
+  "cs": true
+ },
+ {
+  "term": "Pydantic",
+  "aliases": [],
+  "def": "A Python library for structured data validation and serialization.",
+  "ref": "s27-31",
+  "cs": false
+ },
+ {
+  "term": "DRF serializer",
+  "aliases": [],
+  "def": "A component for validating and converting application data into API representations.",
+  "ref": "s27-40",
+  "cs": false
+ },
+ {
+  "term": "dependency injection",
+  "aliases": [],
+  "def": "Providing required dependencies to components instead of constructing them internally.",
+  "ref": "s27-34",
+  "cs": false
+ },
+ {
+  "term": "middleware",
+  "aliases": [],
+  "def": "Shared processing logic applied around requests and responses.",
+  "ref": "s27-43",
+  "cs": false
+ },
+ {
+  "term": "ASGI",
+  "aliases": [],
+  "def": "An asynchronous-capable Python application-server interface.",
+  "ref": "s27-42",
+  "cs": true
+ },
+ {
+  "term": "WSGI",
+  "aliases": [],
+  "def": "A traditional Python web-server/application interface.",
+  "ref": "s27-41",
+  "cs": true
+ },
+ {
+  "term": "CORS",
+  "aliases": [],
+  "def": "A mechanism governing permitted browser cross-origin access.",
+  "ref": "s27-45",
+  "cs": true
+ },
+ {
+  "term": "preflight request",
+  "aliases": [],
+  "def": "An OPTIONS request used by browsers to check applicable cross-origin permissions.",
+  "ref": "s27-47",
+  "cs": false
+ },
+ {
+  "term": "polling",
+  "aliases": [],
+  "def": "Repeatedly requesting status information.",
+  "ref": "s27-54",
+  "cs": false
+ },
+ {
+  "term": "webhook",
+  "aliases": [],
+  "def": "An event-driven HTTP notification sent to another application.",
+  "ref": "s27-55",
+  "cs": false
+ },
+ {
+  "term": "SSE",
+  "aliases": [],
+  "def": "Server-to-client event streaming over HTTP.",
+  "ref": "s27-60",
+  "cs": true
+ },
+ {
+  "term": "WebSocket",
+  "aliases": [],
+  "def": "A persistent bidirectional communication protocol.",
+  "ref": "s27-64",
+  "cs": false
+ },
+ {
+  "term": "API pagination",
+  "aliases": [],
+  "def": "Returning large result sets in manageable sections.",
+  "ref": "s27-68",
+  "cs": false
+ },
+ {
+  "term": "API versioning",
+  "aliases": [],
+  "def": "Managing changes to API contracts across versions.",
+  "ref": "s27-70",
+  "cs": false
+ },
+ {
+  "term": "idempotency key",
+  "aliases": [],
+  "def": "An identifier allowing a supported server to recognize repeated logical requests.",
+  "ref": "s27-71",
+  "cs": false
+ },
+ {
+  "term": "HTTP 202",
+  "aliases": [],
+  "def": "The request was accepted for processing, but processing is not necessarily complete.",
+  "ref": "s27-15",
+  "cs": false
+ },
+ {
+  "term": "HTTP 429",
+  "aliases": [],
+  "def": "Too Many Requests.",
+  "ref": "s27-51",
+  "cs": false
+ },
+ {
+  "term": "circuit breaker",
+  "aliases": [],
+  "def": "A mechanism that temporarily limits calls to an unhealthy dependency.",
+  "ref": "s27-52",
+  "cs": false
+ },
+ {
+  "term": "bulkhead pattern",
+  "aliases": [],
+  "def": "Isolating resources to prevent failures from spreading across workloads.",
+  "ref": "s27-53",
+  "cs": false
+ },
+ {
+  "term": "API Gateway",
+  "aliases": [],
+  "def": "A centralized entry point for routing and managing API access.",
+  "ref": "s27-72",
+  "cs": false
+ },
+ {
+  "term": "OpenAPI",
+  "aliases": [],
+  "def": "A specification for describing HTTP APIs.",
+  "ref": "s27-80",
+  "cs": false
+ },
+ {
+  "term": "BOLA",
+  "aliases": [],
+  "def": "Broken Object Level Authorization.",
+  "ref": "s27-77",
+  "cs": true
+ },
+ {
+  "term": "SSRF",
+  "aliases": [],
+  "def": "Server-Side Request Forgery involving unsafe server-initiated network requests.",
+  "ref": "s27-79",
+  "cs": true
+ },
+ {
+  "term": "CRUD",
+  "aliases": [],
+  "def": "Create, Read, Update, Delete.",
+  "ref": "s27-7",
+  "cs": true
+ },
+ {
+  "term": "FastAPI",
+  "aliases": [],
+  "def": "Type-based Python API framework.",
+  "ref": "s27-29",
+  "cs": false
+ },
+ {
+  "term": "DRF",
+  "aliases": [],
+  "def": "Django API toolkit.",
+  "ref": "s27-37",
+  "cs": true
+ }
+]

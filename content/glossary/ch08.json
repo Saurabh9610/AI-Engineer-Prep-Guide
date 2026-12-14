@@ -1,0 +1,193 @@
+[
+ {
+  "term": "Multi-agent system",
+  "aliases": [
+   "MAS"
+  ],
+  "def": "A system of several agents that interact, collaborate or coordinate to reach individual or shared objectives, each with its own instructions, tools, context and permissions.",
+  "ref": "s8-3",
+  "cs": false
+ },
+ {
+  "term": "Single-agent system",
+  "aliases": [],
+  "def": "One primary decision-making agent that uses several tools to accomplish an objective; usually the best starting point.",
+  "ref": "s8-1",
+  "cs": false
+ },
+ {
+  "term": "Supervisor agent",
+  "aliases": [
+   "supervisor architecture"
+  ],
+  "def": "A central agent that interprets the objective, delegates work to specialized workers, evaluates their results and consolidates the answer.",
+  "ref": "s8-8",
+  "cs": false
+ },
+ {
+  "term": "Hierarchical multi-agent architecture",
+  "aliases": [],
+  "def": "Supervisors that manage other supervisors or groups of agents, suited to large organizations with distinct departments.",
+  "ref": "s8-9",
+  "cs": false
+ },
+ {
+  "term": "Swarm architecture",
+  "aliases": [
+   "decentralized architecture"
+  ],
+  "def": "A decentralized pattern in which agents hand work directly to one another without a central supervisor.",
+  "ref": "s8-10",
+  "cs": false
+ },
+ {
+  "term": "Debate architecture",
+  "aliases": [
+   "consensus architecture"
+  ],
+  "def": "Several agents analyze the same problem independently and a judge consolidates their conclusions; agreement does not guarantee correctness.",
+  "ref": "s8-11",
+  "cs": false
+ },
+ {
+  "term": "Delegation",
+  "aliases": [],
+  "def": "One agent assigns a subtask to another and receives its result while keeping control of the overall task.",
+  "ref": "s8-13",
+  "cs": false
+ },
+ {
+  "term": "Handoff",
+  "aliases": [
+   "agent handoff"
+  ],
+  "def": "One agent transfers active responsibility or conversational control to another agent.",
+  "ref": "s8-14",
+  "cs": false
+ },
+ {
+  "term": "Agents as tools",
+  "aliases": [],
+  "def": "Exposing a specialized agent as a callable tool so a supervisor can delegate a broader objective to it.",
+  "ref": "s8-16",
+  "cs": false
+ },
+ {
+  "term": "Model routing",
+  "aliases": [
+   "heterogeneous multi-agent architecture"
+  ],
+  "def": "Assigning different models to different agents according to their needs; a heterogeneous multi-agent architecture.",
+  "ref": "s8-4",
+  "cs": false
+ },
+ {
+  "term": "Shared state",
+  "aliases": [],
+  "def": "A common execution state that all participating agents can read and update.",
+  "ref": "s8-19",
+  "cs": false
+ },
+ {
+  "term": "Isolated state",
+  "aliases": [],
+  "def": "Each agent keeps its own context; only relevant results are passed between agents.",
+  "ref": "s8-19",
+  "cs": false
+ },
+ {
+  "term": "Blackboard architecture",
+  "aliases": [
+   "blackboard pattern"
+  ],
+  "def": "A shared workspace to which specialized components contribute findings for another component to consume.",
+  "ref": "s8-20",
+  "cs": false
+ },
+ {
+  "term": "A2A",
+  "aliases": [
+   "Agent2Agent Protocol"
+  ],
+  "def": "Agent2Agent Protocol: an open protocol that lets independently developed agents discover each other, exchange messages, delegate tasks and return results.",
+  "ref": "s8-21",
+  "cs": true
+ },
+ {
+  "term": "Agent Card",
+  "aliases": [],
+  "def": "Metadata describing an A2A agent's identity, skills, communication interfaces and authentication requirements.",
+  "ref": "s8-23",
+  "cs": false
+ },
+ {
+  "term": "Artifact",
+  "aliases": [],
+  "def": "In A2A, an output generated during task execution.",
+  "ref": "s8-23",
+  "cs": false
+ },
+ {
+  "term": "Race condition",
+  "aliases": [],
+  "def": "A defect where concurrent access to shared data makes the result depend on execution order, for example a lost update.",
+  "ref": "s8-34",
+  "cs": false
+ },
+ {
+  "term": "Deadlock",
+  "aliases": [],
+  "def": "Components wait indefinitely for resources held by one another.",
+  "ref": "s8-35",
+  "cs": false
+ },
+ {
+  "term": "Circular delegation",
+  "aliases": [],
+  "def": "Agents repeatedly pass the same task to each other without completing it; prevent with depth limits and global budgets.",
+  "ref": "s8-36",
+  "cs": false
+ },
+ {
+  "term": "Error propagation",
+  "aliases": [],
+  "def": "One agent's incorrect result flows into downstream agents and corrupts the final output.",
+  "ref": "s8-38",
+  "cs": false
+ },
+ {
+  "term": "Game-of-telephone problem",
+  "aliases": [],
+  "def": "Details such as qualifiers are lost as findings are repeatedly summarized across agents.",
+  "ref": "s8-39",
+  "cs": false
+ },
+ {
+  "term": "Context explosion",
+  "aliases": [],
+  "def": "Token growth caused by forwarding the full history and every tool result to every agent.",
+  "ref": "s8-40",
+  "cs": false
+ },
+ {
+  "term": "Coordination overhead",
+  "aliases": [],
+  "def": "Extra calls, tokens, latency and failure modes introduced by collaboration between agents.",
+  "ref": "s8-48",
+  "cs": false
+ },
+ {
+  "term": "CrewAI",
+  "aliases": [],
+  "def": "Python framework for role-based agent teams built from agents, tasks, crews and flows.",
+  "ref": "s8-30",
+  "cs": false
+ },
+ {
+  "term": "AutoGen",
+  "aliases": [],
+  "def": "Microsoft-associated framework for conversational multi-agent collaboration.",
+  "ref": "s8-32",
+  "cs": false
+ }
+]

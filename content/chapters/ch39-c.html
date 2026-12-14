@@ -1,0 +1,263 @@
+<h2 id="s39-41"><span class="sec-num">39.41</span> Correlation vs regression</h2>
+<div class="tbl"><table><thead><tr><th>Correlation</th><th>Regression</th></tr></thead><tbody><tr><td>Measures association</td><td>Models an outcome using explanatory variables</td></tr><tr><td>Symmetric between variables</td><td>Distinguishes predictors and outcomes</td></tr><tr><td>Pearson correlation ranges from −1 to +1</td><td>Coefficients depend on variable units</td></tr><tr><td>Does not directly provide a prediction equation</td><td>Can produce predictions</td></tr></tbody></table></div>
+<h2 id="s39-42"><span class="sec-num">39.42</span> Simple linear regression</h2>
+<p>Linear regression models a numerical outcome using a linear relationship.</p>
+<tex-block>Y=\beta_0+\beta_1X+\epsilon</tex-block>
+<p>Where:</p>
+<div class="tbl"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody><tr><td>Y</td><td>Dependent or outcome variable</td></tr><tr><td>X</td><td>Independent or explanatory variable</td></tr><tr><td>β₀</td><td>Intercept</td></tr><tr><td>β₁</td><td>Regression coefficient</td></tr><tr><td>ε</td><td>Error term</td></tr></tbody></table></div>
+<p>Suppose you investigate how document input size relates to LLM latency.</p>
+<h4>Input tokens vs response latency</h4>
+<p>Synthetic observations and an illustrative linear relationship, not measured provider performance.</p>
+<h2 id="s39-43"><span class="sec-num">39.43</span> Implement linear regression</h2>
+<pre class="code" data-lang="python"><code>import numpy as np
+from sklearn.linear_model import LinearRegression
+input_tokens = np.array([
+    5000, 10000, 15000, 20000, 25000]).reshape(-1, 1)
+latency = np.array([
+    2, 3, 4, 5, 6])
+model = LinearRegression()
+model.fit(input_tokens, latency)
+print("Intercept:", model.intercept_)
+print("Coefficient:", model.coef_)
+prediction = model.predict([[30000]])
+print("Predicted latency:", prediction[0])</code></pre>
+<p>Expected result:</p>
+<pre class="code" data-lang="text"><code>Intercept: 1.0
+Coefficient: 0.0002
+Predicted latency: 7.0 seconds</code></pre>
+<p>The estimated equation is:</p>
+<tex-block>Latency=1+0.0002\times InputTokens</tex-block>
+<p>This example has deliberately constructed linear data. Real LLM latency is affected by considerably more variables.</p>
+<h2 id="s39-44"><span class="sec-num">39.44</span> Multiple linear regression</h2>
+<p>Multiple regression uses several explanatory variables.</p>
+<tex-block>Y=\beta_0+\beta_1X_1+\beta_2X_2+\cdots+\beta_nX_n+\epsilon</tex-block>
+<p>For LLM latency, predictors might include input tokens, output tokens, concurrent requests, model configuration and retrieval duration.</p>
+<pre class="code" data-lang="python"><code>features = usage[
+    [
+        "input_tokens",
+        "output_tokens",
+        "concurrent_requests",
+        "retrieval_latency_ms"
+    ]]
+target = usage["latency_ms"]
+model = LinearRegression()
+model.fit(features, target)</code></pre>
+<p>In a real predictive project, split data into appropriate training and evaluation sets before measuring performance.</p>
+<h2 id="s39-45"><span class="sec-num">39.45</span> Regression evaluation metrics</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>MAE</td><td>Mean Absolute Error</td></tr><tr><td>MSE</td><td>Mean Squared Error</td></tr><tr><td>RMSE</td><td>Root Mean Squared Error</td></tr><tr><td>R²</td><td>Proportion of variation explained relative to a mean baseline</td></tr><tr><td>Adjusted R²</td><td>R² adjusted for model complexity</td></tr><tr><td>MAPE</td><td>Mean Absolute Percentage Error</td></tr></tbody></table></div>
+<p>Suppose actual business revenues are ₹10L, ₹20L and ₹30L, while predicted revenues are ₹12L, ₹18L and ₹33L.</p>
+<p>Absolute errors are ₹2L, ₹2L and ₹3L.</p>
+<tex-block>MAE=\frac{2+2+3}{3}=₹2.33L</tex-block>
+<tex-block>RMSE=\sqrt{\frac{4+4+9}{3}}=₹2.38L</tex-block>
+<p>MAPE becomes problematic when actual values are zero or close to zero.</p>
+<h2 id="s39-46"><span class="sec-num">39.46</span> Logistic regression</h2>
+<p>Despite its name, logistic regression is commonly used for classification.</p>
+<p>It estimates probabilities using the sigmoid function:</p>
+<tex-block>P(Y=1|X)=\frac{1}{1+e^{-z}}</tex-block>
+<p>Business applications include customer churn prediction, transaction classification, document-processing failure prediction and customer conversion prediction.</p>
+<div class="ch-part" id="c39-po"><span class="ch-part-label">Part O</span> A/B Testing</div>
+<p>This is one of the most important practical statistical concepts for AI Engineers.</p>
+<h2 id="s39-47"><span class="sec-num">39.47</span> What is A/B testing?</h2>
+<p>A/B testing is a controlled experiment comparing two versions of a feature, workflow, model or user experience.</p>
+<p>For example, you want to determine whether a redesigned marketing call-to-action button increases conversions.</p>
+<p>Eligible website visitors</p>
+<p>Random assignment</p>
+<p><strong>Group A — Control</strong></p>
+<p>Existing design</p>
+<p>Learn more</p>
+<p>5,000 visitors</p>
+<p>500 conversions</p>
+<p><strong>Group B — Treatment</strong></p>
+<p>Updated design</p>
+<p>Start free trial</p>
+<p>5,000 visitors</p>
+<p>600 conversions</p>
+<p><strong>Compare conversion rates statistically</strong></p>
+<p>Measure uplift, uncertainty and business impact</p>
+<p>This is directly applicable to evaluating the marketing website CTA concerns you previously identified.</p>
+<h2 id="s39-48"><span class="sec-num">39.48</span> A/B testing calculation</h2>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Group A</th><th class="num">Group B</th></tr></thead><tbody><tr><td>Visitors</td><td class="num">5,000</td><td class="num">5,000</td></tr><tr><td>Conversions</td><td class="num">500</td><td class="num">600</td></tr><tr><td>Conversion rate</td><td class="num">10%</td><td class="num">12%</td></tr></tbody></table></div>
+<p>Absolute improvement:</p>
+<tex-block>12\%-10\%=2\text{ percentage points}</tex-block>
+<p>Relative improvement:</p>
+<tex-block>\frac{12-10}{10}\times100=20\%</tex-block>
+<p>But we still need to determine whether the result is statistically significant.</p>
+<h2 id="s39-49"><span class="sec-num">39.49</span> Implement a two-proportion Z-test</h2>
+<pre class="code" data-lang="bash" data-kind="terminal"><code>pip install statsmodels</code></pre>
+<pre class="code" data-lang="python"><code>from statsmodels.stats.proportion import (
+    proportions_ztest)
+conversions = [500, 600]
+visitors = [5000, 5000]
+z_statistic, p_value = proportions_ztest(
+    conversions,
+    visitors)
+print("Z-statistic:", z_statistic)
+print("P-value:", p_value)</code></pre>
+<p>The expected p-value is approximately 0.0014, which is below 0.05.</p>
+<p>Under the experiment's assumptions, this provides evidence that the conversion rates differ.</p>
+<h2 id="s39-50"><span class="sec-num">39.50</span> Interactive A/B testing dashboard</h2>
+<h3>A/B experiment analyzer</h3>
+<h2 id="s0-77"><span class="sec-num">0.77</span> to 3.23 pp</h2>
+<p>Statistically significant</p>
+<p>At α = 0.05</p>
+<p>Evidence supports a higher conversion rate for treatment B.</p>
+<p>Two-sided normal approximation with independent groups and fixed sample sizes. Small event counts may require exact methods. Statistical significance alone is not a deployment recommendation.</p>
+<h2 id="s39-51"><span class="sec-num">39.51</span> Common A/B testing mistakes</h2>
+<div class="tbl"><table><thead><tr><th>Mistake</th><th>Correct approach</th></tr></thead><tbody><tr><td>Stop the experiment as soon as p-value drops below 0.05</td><td>Use a predefined stopping rule or valid sequential testing</td></tr><tr><td>Compare unmatched user groups</td><td>Randomly assign eligible users</td></tr><tr><td>Change several variables unintentionally</td><td>Clearly define the treatment</td></tr><tr><td>Ignore sample size</td><td>Perform power analysis</td></tr><tr><td>Measure dozens of metrics and select only significant ones</td><td>Predefine primary metrics and control multiplicity</td></tr><tr><td>Compare different seasonal periods</td><td>Run comparable groups concurrently</td></tr><tr><td>Ignore repeated users</td><td>Define the correct randomization unit</td></tr><tr><td>Focus exclusively on conversions</td><td>Monitor guardrail metrics such as errors and cancellations</td></tr></tbody></table></div>
+<div class="ch-part" id="c39-pp"><span class="ch-part-label">Part P</span> Effect Size, Bootstrap and Multiple Comparisons</div>
+<h2 id="s39-52"><span class="sec-num">39.52</span> What is effect size?</h2>
+<p>Effect size measures the magnitude of a difference or relationship.</p>
+<div class="tbl"><table><thead><tr><th>Effect-size measure</th><th>Application</th></tr></thead><tbody><tr><td>Absolute mean difference</td><td>Latency improvement in milliseconds</td></tr><tr><td>Relative percentage improvement</td><td>Revenue or conversion growth</td></tr><tr><td>Cohen's d</td><td>Standardized difference between means</td></tr><tr><td>Odds ratio</td><td>Binary outcome comparisons</td></tr><tr><td>Risk ratio</td><td>Relative probability of an event</td></tr><tr><td>Cramér's V</td><td>Categorical association</td></tr></tbody></table></div>
+<p>For independent groups, Cohen's d can be defined as:</p>
+<tex-block>d=\frac{\bar{x}_1-\bar{x}_2}{s_{pooled}}</tex-block>
+<p>Always consider the actual business units as well. A standardized effect size may be less understandable to management than the number of seconds or rupees saved.</p>
+<h2 id="s39-53"><span class="sec-num">39.53</span> What is bootstrapping?</h2>
+<p>Bootstrapping estimates sampling uncertainty by repeatedly sampling from observed data with replacement.</p>
+<pre class="code" data-lang="text"><code>Original sample
+      ↓
+Resample with replacement
+      ↓
+Calculate metric
+      ↓
+Repeat thousands of times
+      ↓
+Estimate sampling distribution
+      ↓
+Calculate confidence interval</code></pre>
+<p>Python example:</p>
+<pre class="code" data-lang="python"><code>import numpy as np
+rng = np.random.default_rng(42)
+latencies = np.array([
+    4.1, 5.2, 4.8, 6.1, 5.0,
+    4.7, 7.1, 5.3, 4.9, 5.8])
+samples = rng.choice(
+    latencies,
+    size=(10000, len(latencies)),
+    replace=True)
+bootstrap_means = samples.mean(axis=1)
+lower, upper = np.percentile(
+    bootstrap_means,
+    [2.5, 97.5])
+print(lower, upper)</code></pre>
+<p>This implements a basic percentile bootstrap interval.</p>
+<p>Bootstrapping is useful for metrics whose uncertainty may be difficult to derive analytically, but it does not correct an unrepresentative sample. Time-series or clustered observations require appropriate resampling methods.</p>
+<h2 id="s39-54"><span class="sec-num">39.54</span> Multiple hypothesis testing</h2>
+<p>Suppose your AI analytics agent independently tests 100 relationships at a 5% significance level, and all null hypotheses are actually true.</p>
+<p>The expected number of false positives is:</p>
+<tex-block>100\times0.05=5</tex-block>
+<p>Under independence, the probability of at least one false positive is approximately:</p>
+<tex-block>1-0.95^{100}=99.41\%</tex-block>
+<p>Common correction methods:</p>
+<div class="tbl"><table><thead><tr><th>Method</th><th>Purpose</th></tr></thead><tbody><tr><td>Bonferroni</td><td>Control family-wise error rate conservatively</td></tr><tr><td>Holm</td><td>Sequential family-wise error correction</td></tr><tr><td>Benjamini–Hochberg</td><td>Control false discovery rate under suitable conditions</td></tr></tbody></table></div>
+<p>For an autonomous EDA agent, this is particularly important. An agent should not perform hundreds of statistical tests and report every result with p-value below 0.05 as a confirmed business discovery.</p>
+<div class="ch-part" id="c39-pq"><span class="ch-part-label">Part Q</span> Practical Project — Statistical Evaluation of an AI Model Upgrade</div>
+<h2 id="s39-55"><span class="sec-num">39.55</span> Business problem</h2>
+<p>Suppose you are evaluating a new model for your judicial metadata extraction pipeline.</p>
+<p>You evaluate both models on the same 1,000 documents.</p>
+<div class="tbl"><table><thead><tr><th>Outcome</th><th>Documents</th></tr></thead><tbody><tr><td>Both models correct</td><td>870</td></tr><tr><td>Only existing model correct</td><td>30</td></tr><tr><td>Only new model correct</td><td>70</td></tr><tr><td>Both models incorrect</td><td>30</td></tr><tr><td><strong>Total</strong></td><td><strong>1,000</strong></td></tr></tbody></table></div>
+<p>Existing model</p>
+<p>900 correct documents</p>
+<p>New model</p>
+<p>940 correct documents</p>
+<p>The new model improves observed accuracy by four percentage points.</p>
+<p>Because the same documents were evaluated by both models, the observations are paired.</p>
+<h2 id="s39-56"><span class="sec-num">39.56</span> McNemar's test</h2>
+<p>McNemar's test evaluates differences between paired binary outcomes.</p>
+<p>It focuses on the discordant pairs:</p>
+<ul><li>Documents only the existing model extracted correctly: 30.</li><li>Documents only the new model extracted correctly: 70.</li></ul>
+<p>Python:</p>
+<pre class="code" data-lang="python"><code>from statsmodels.stats.contingency_tables import (
+    mcnemar)
+table = [
+    [870, 30],
+    [70, 30]]
+result = mcnemar(
+    table,
+    exact=True)
+print("Statistic:", result.statistic)
+print("P-value:", result.pvalue)</code></pre>
+<p>The expected p-value is approximately 0.0000785.</p>
+<p>This provides strong evidence of a difference in paired extraction accuracy under the test assumptions.</p>
+<h2 id="s39-57"><span class="sec-num">39.57</span> Evaluate business impact</h2>
+<p>Assume the following additional hypothetical benchmark results.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th class="num">Existing model</th><th class="num">New model</th></tr></thead><tbody><tr><td>Extraction accuracy</td><td class="num">90%</td><td class="num">94%</td></tr><tr><td>Average latency</td><td class="num">8s</td><td class="num">6s</td></tr><tr><td>Cost per attempted document</td><td class="num">₹0.80</td><td class="num">₹0.60</td></tr><tr><td>Total cost for 1,000 documents</td><td class="num">₹800</td><td class="num">₹600</td></tr><tr><td>Cost per successful document</td><td class="num">₹0.89</td><td class="num">₹0.64</td></tr></tbody></table></div>
+<h3>Model evaluation summary</h3>
+<p>Accuracy improvement</p>
+<p>Average latency reduction</p>
+<p>Inference cost reduction</p>
+<p>Cost per success reduction</p>
+<p>Correct extractions</p>
+<p>Incorrect extractions</p>
+<p>02505007501KExistingNew</p>
+<p>All benchmark figures are synthetic. The statistical test evaluates accuracy, not the significance of latency or cost differences.</p>
+<p>A production release decision should additionally examine accuracy by document type, court, language and document length; critical-field errors; citation quality; latency distributions; privacy requirements; and integration reliability.</p>
+<h2 id="s39-58"><span class="sec-num">39.58</span> Build an AI statistical analysis agent</h2>
+<p>For your proposed AI Business Analyst project, you could expose statistical capabilities as controlled tools.</p>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Responsibility</th></tr></thead><tbody><tr><td><code>describe_sample</code></td><td>Calculate descriptive statistics</td></tr><tr><td><code>compare_means</code></td><td>Execute an appropriate mean-comparison test</td></tr><tr><td><code>compare_proportions</code></td><td>Compare conversion or success rates</td></tr><tr><td><code>test_categorical_association</code></td><td>Analyze categorical relationships</td></tr><tr><td><code>calculate_confidence_interval</code></td><td>Estimate statistical uncertainty</td></tr><tr><td><code>calculate_effect_size</code></td><td>Measure magnitude of differences</td></tr><tr><td><code>estimate_sample_size</code></td><td>Plan experiments</td></tr><tr><td><code>evaluate_model_upgrade</code></td><td>Compare AI model performance</td></tr><tr><td><code>generate_statistical_report</code></td><td>Summarize verified findings</td></tr></tbody></table></div>
+<p>A structured tool result could look like this:</p>
+<pre class="code" data-lang="json"><code>{
+  "test": "McNemar",
+  "sample_size": 1000,
+  "baseline_accuracy": 0.90,
+  "candidate_accuracy": 0.94,
+  "absolute_improvement": 0.04,
+  "p_value": 0.0000785,
+  "significance_level": 0.05,
+  "statistically_significant": true,
+  "limitations": [
+    "Evaluation is limited to the selected dataset",
+    "Performance across individual document categories requires validation"
+  ]
+}</code></pre>
+<p>The LLM can interpret the result, but the statistical calculations should be performed using trusted Python libraries.</p>
+<div class="ch-part" id="c39-pr"><span class="ch-part-label">Part R</span> Important Interview Questions and Answers</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q39-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is statistics?</span></summary><div class="ans"><p>The science of collecting, analyzing and interpreting data while accounting for uncertainty.</p></div></details>
+<details class="qa" id="q39-2" data-level="Intermediate"><summary><span class="q-num">Q2</span><span class="q-text">Descriptive vs inferential statistics?</span></summary><div class="ans"><p>Descriptive summarizes observations; inferential estimates or tests population characteristics.</p></div></details>
+<details class="qa" id="q39-3" data-level="Intermediate"><summary><span class="q-num">Q3</span><span class="q-text">Population vs sample?</span></summary><div class="ans"><p>The complete group of interest versus a subset.</p></div></details>
+<details class="qa" id="q39-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is sampling bias?</span></summary><div class="ans"><p>Systematic misrepresentation of the population by the sample.</p></div></details>
+<details class="qa" id="q39-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is conditional probability?</span></summary><div class="ans"><p>Probability of an event given another event.</p></div></details>
+<details class="qa" id="q39-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is Bayes' theorem?</span></summary><div class="ans"><p>A mathematical rule for updating probabilities using evidence.</p></div></details>
+<details class="qa" id="q39-7" data-level="Beginner"><summary><span class="q-num">Q7</span><span class="q-text">What is a Bernoulli distribution?</span></summary><div class="ans"><p>A distribution representing one binary outcome.</p></div></details>
+<details class="qa" id="q39-8" data-level="Beginner"><summary><span class="q-num">Q8</span><span class="q-text">What is a binomial distribution?</span></summary><div class="ans"><p>Distribution of success counts in fixed independent Bernoulli trials.</p></div></details>
+<details class="qa" id="q39-9" data-level="Beginner"><summary><span class="q-num">Q9</span><span class="q-text">What is a Poisson distribution?</span></summary><div class="ans"><p>A probability distribution commonly modeling event counts over intervals.</p></div></details>
+<details class="qa" id="q39-10" data-level="Beginner"><summary><span class="q-num">Q10</span><span class="q-text">What is a normal distribution?</span></summary><div class="ans"><p>A symmetric continuous distribution characterized by mean and variance.</p></div></details>
+<details class="qa" id="q39-11" data-level="Beginner"><summary><span class="q-num">Q11</span><span class="q-text">What is the Central Limit Theorem?</span></summary><div class="ans"><p>Under suitable conditions, standardized sample means approach a normal distribution as sample size increases.</p></div></details>
+<details class="qa" id="q39-12" data-level="Intermediate"><summary><span class="q-num">Q12</span><span class="q-text">Standard deviation vs standard error?</span></summary><div class="ans"><p>Observation variability versus uncertainty in an estimator.</p></div></details>
+<details class="qa" id="q39-13" data-level="Beginner"><summary><span class="q-num">Q13</span><span class="q-text">What is a confidence interval?</span></summary><div class="ans"><p>A range produced by a procedure with a specified long-run coverage probability.</p></div></details>
+<details class="qa" id="q39-14" data-level="Beginner"><summary><span class="q-num">Q14</span><span class="q-text">What is hypothesis testing?</span></summary><div class="ans"><p>Evaluating evidence against a statistical hypothesis.</p></div></details>
+<details class="qa" id="q39-15" data-level="Beginner"><summary><span class="q-num">Q15</span><span class="q-text">What is a p-value?</span></summary><div class="ans"><p>Probability under the null of a test statistic at least as extreme as observed.</p></div></details>
+<details class="qa" id="q39-16" data-level="Beginner"><summary><span class="q-num">Q16</span><span class="q-text">What is α?</span></summary><div class="ans"><p>The significance level controlling Type I error under the test assumptions.</p></div></details>
+<details class="qa" id="q39-17" data-level="Beginner"><summary><span class="q-num">Q17</span><span class="q-text">What is a Type I error?</span></summary><div class="ans"><p>Rejecting a true null hypothesis.</p></div></details>
+<details class="qa" id="q39-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">What is a Type II error?</span></summary><div class="ans"><p>Failing to reject a false null hypothesis.</p></div></details>
+<details class="qa" id="q39-19" data-level="Beginner"><summary><span class="q-num">Q19</span><span class="q-text">What is statistical power?</span></summary><div class="ans"><p>Probability of rejecting the null under a specified alternative.</p></div></details>
+<details class="qa" id="q39-20" data-level="Beginner"><summary><span class="q-num">Q20</span><span class="q-text">What is a t-test?</span></summary><div class="ans"><p>A statistical test commonly used to compare means.</p></div></details>
+<details class="qa" id="q39-21" data-level="Beginner"><summary><span class="q-num">Q21</span><span class="q-text">What is Welch's t-test?</span></summary><div class="ans"><p>Independent mean comparison without assuming equal variances.</p></div></details>
+<details class="qa" id="q39-22" data-level="Beginner"><summary><span class="q-num">Q22</span><span class="q-text">What is a paired t-test?</span></summary><div class="ans"><p>A test comparing the mean differences between matched observations.</p></div></details>
+<details class="qa" id="q39-23" data-level="Beginner"><summary><span class="q-num">Q23</span><span class="q-text">What is a chi-square test?</span></summary><div class="ans"><p>A test commonly used to evaluate categorical associations or goodness of fit.</p></div></details>
+<details class="qa" id="q39-24" data-level="Beginner"><summary><span class="q-num">Q24</span><span class="q-text">What is ANOVA?</span></summary><div class="ans"><p>A method for testing equality of multiple means.</p></div></details>
+<details class="qa" id="q39-25" data-level="Beginner"><summary><span class="q-num">Q25</span><span class="q-text">What is regression?</span></summary><div class="ans"><p>Modeling an outcome using explanatory variables.</p></div></details>
+<details class="qa" id="q39-26" data-level="Beginner"><summary><span class="q-num">Q26</span><span class="q-text">What is linear regression?</span></summary><div class="ans"><p>Modeling a numerical outcome as a linear function of predictors.</p></div></details>
+<details class="qa" id="q39-27" data-level="Beginner"><summary><span class="q-num">Q27</span><span class="q-text">What is logistic regression?</span></summary><div class="ans"><p>A model commonly used to estimate binary outcome probabilities.</p></div></details>
+<details class="qa" id="q39-28" data-level="Beginner"><summary><span class="q-num">Q28</span><span class="q-text">What is effect size?</span></summary><div class="ans"><p>A measure of the magnitude of an observed difference or relationship.</p></div></details>
+<details class="qa" id="q39-29" data-level="Beginner"><summary><span class="q-num">Q29</span><span class="q-text">What is A/B testing?</span></summary><div class="ans"><p>A controlled comparison of two alternative versions.</p></div></details>
+<details class="qa" id="q39-30" data-level="Beginner"><summary><span class="q-num">Q30</span><span class="q-text">What is bootstrapping?</span></summary><div class="ans"><p>Repeated resampling with replacement to estimate sampling uncertainty.</p></div></details>
+<details class="qa" id="q39-31" data-level="Beginner"><summary><span class="q-num">Q31</span><span class="q-text">What is McNemar's test?</span></summary><div class="ans"><p>A test comparing paired binary outcomes.</p></div></details>
+<details class="qa" id="q39-32" data-level="Intermediate"><summary><span class="q-num">Q32</span><span class="q-text">Does statistical significance imply business significance?</span></summary><div class="ans"><p>No. The effect must also be practically meaningful.</p></div></details>
+<div class="ch-part" id="c39-ps"><span class="ch-part-label">Part S</span> Scenario-Based Interview Questions</div>
+<div class="qa-toolbar"></div>
+<details class="qa" id="q39-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">How would you evaluate two LLMs?</span></summary><div class="ans"><p>I would create a representative evaluation dataset and run both models on the same inputs. I would compare extraction accuracy, groundedness, latency, cost and failure rates.</p><p>For paired binary extraction results, I could use McNemar's test. For paired numerical latency measurements, I could use a paired t-test or another suitable method.</p><p>I would also calculate confidence intervals and effect sizes, segment the results and verify that improvements satisfy business and quality requirements.</p></div></details>
+<details class="qa" id="q39-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your model has 95% accuracy on 20 documents. Is that reliable?</span></summary><div class="ans"><p>A small sample generally produces considerable estimation uncertainty.</p><p>I would calculate an appropriate confidence interval, increase the evaluation size and ensure the sample represents production document types, sources and complexity levels.</p><p>The observed 95% accuracy alone is insufficient to establish production performance.</p></div></details>
+<details class="qa" id="q39-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">Management asks whether a new dashboard improved employee productivity</span></summary><div class="ans"><p>I would establish a baseline, define quality-adjusted productivity metrics and compare equivalent workloads.</p><p>Where feasible, I would use randomized assignment or an appropriate experimental design. I would measure both statistical uncertainty and practical improvement while accounting for other changes that could affect productivity.</p></div></details>
+<details class="qa" id="q39-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Your A/B test produces a p-value of 0.08</span></summary><div class="ans"><p>At a predefined significance level of 0.05, I would fail to reject the null hypothesis.</p><p>I would not conclude that both versions are identical. I would inspect the confidence interval, effect size, sample size and statistical power before deciding whether further experimentation is justified.</p></div></details>
+<details class="qa" id="q39-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">Which statistical test would you use to compare three LLMs?</span></summary><div class="ans"><p>For numerical latency measurements from independent groups, I would consider ANOVA or Welch ANOVA depending on the assumptions.</p><p>If the same documents are evaluated across all three models, I would consider repeated-measures methods.</p><p>For matched binary accuracy results, Cochran's Q could be an appropriate starting test.</p></div></details>
+<details class="qa" id="q39-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Your extraction accuracy increased, but the results were based only on digital PDFs</span></summary><div class="ans"><p>I would identify sampling bias as a potential issue.</p><p>I would include scanned PDFs, HTML documents and other relevant production categories through an appropriate sampling design. I would report category-level results and calculate an overall estimate using representative weights.</p></div></details>
+<details class="qa" id="q39-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">Can an LLM perform statistical analysis independently?</span></summary><div class="ans"><p>An LLM can help formulate hypotheses, select analytical tools and interpret results.</p><p>However, calculations should be executed through validated statistical libraries. The application should verify assumptions, control multiple comparisons and prevent unsupported causal conclusions.</p></div></details>
+<div class="ch-part" id="c39-pt"><span class="ch-part-label">Part T</span> Relating Statistics to Your Professional Experience</div>
+<div class="tbl"><table><thead><tr><th>Your project</th><th>Statistical application</th></tr></thead><tbody><tr><td>Nemotron judicial extraction</td><td>Extraction accuracy and confidence intervals</td></tr><tr><td>Claude model comparisons</td><td>Paired model evaluation</td></tr><tr><td>OCR benchmarks</td><td>Error rates and comparative tests</td></tr><tr><td>Digital vs scanned PDFs</td><td>Categorical association analysis</td></tr><tr><td>Judicial data sampling</td><td>Stratified sampling</td></tr><tr><td>Interact tabular vs narrative</td><td>Comparative quality and latency analysis</td></tr><tr><td>LLM usage dashboard</td><td>Distribution and percentile analysis</td></tr><tr><td>Document chunking</td><td>Experimental optimization</td></tr><tr><td>JSON repair</td><td>Recovery-rate estimation</td></tr><tr><td>Marketing website</td><td>CTA conversion A/B testing</td></tr><tr><td>Billing and subscriptions</td><td>Churn and retention analysis</td></tr><tr><td>OfflineLM</td><td>Controlled inference benchmarks</td></tr><tr><td>AI Business Analyst</td><td>Automated statistical investigation</td></tr></tbody></table></div>
+<h3>Interview-ready explanation</h3>
+<blockquote class="sample"><p>I understand how to use statistical techniques to evaluate business performance and AI systems beyond simple averages.</p><p>For AI model evaluation, I would use representative sampling, confidence intervals, appropriate hypothesis tests and effect-size measurements.</p><p>I can implement statistical analysis using Python, NumPy, Pandas, SciPy, Statsmodels and Scikit-learn.</p><p>I also understand how to evaluate prompt changes, extraction accuracy and latency optimizations through controlled experiments.</p><p>When integrating AI into business analytics, I would keep statistical calculations deterministic and use LLMs for interpretation while preserving assumptions and limitations.</p></blockquote>
+<h2 id="s39-rev"><span class="sec-num">★</span> Revision Cheat Sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Requirement</th><th>Statistical technique</th></tr></thead><tbody><tr><td>Understand central values</td><td>Mean and median</td></tr><tr><td>Measure variability</td><td>Standard deviation</td></tr><tr><td>Measure estimation uncertainty</td><td>Standard error</td></tr><tr><td>Estimate an unknown parameter</td><td>Confidence interval</td></tr><tr><td>Evaluate a statistical claim</td><td>Hypothesis testing</td></tr><tr><td>Compare independent group means</td><td>Welch's t-test</td></tr><tr><td>Compare matched means</td><td>Paired t-test</td></tr><tr><td>Compare multiple means</td><td>ANOVA</td></tr><tr><td>Test categorical association</td><td>Chi-square</td></tr><tr><td>Compare matched binary results</td><td>McNemar's test</td></tr><tr><td>Model numerical outcomes</td><td>Linear regression</td></tr><tr><td>Model binary outcomes</td><td>Logistic regression</td></tr><tr><td>Compare product variants</td><td>A/B testing</td></tr><tr><td>Measure magnitude of improvement</td><td>Effect size</td></tr><tr><td>Estimate uncertainty through resampling</td><td>Bootstrap</td></tr><tr><td>Control false discoveries</td><td>Multiple-testing correction</td></tr><tr><td>Update probabilities using evidence</td><td>Bayes' theorem</td></tr></tbody></table></div>
+<p>Useful reference: <a href="https://docs.scipy.org/doc/scipy/reference/stats.html">SciPy statistical functions documentation</a>.</p>
+<p>The examples, experiment results and benchmarks in this lesson use synthetic data. The Python snippets have not been independently executed here. Statistical test selection and interpretation should always account for the actual experiment design and data assumptions.</p>

@@ -1,0 +1,159 @@
+<div class="ch-part" id="c9-po"><span class="ch-part-label">Part O</span> Interview questions and answers</div>
+
+<h2 id="s9-55"><span class="sec-num">9.55</span> Interview questions and answers</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q9-1" data-level="Beginner"><summary><span class="q-num">Q1</span><span class="q-text">What is agent memory?</span></summary><div class="ans"><p>Agent memory allows an AI application to retain and retrieve relevant information across interactions, sessions or tasks without necessarily modifying model weights.</p></div></details>
+
+<details class="qa" id="q9-2" data-level="Beginner"><summary><span class="q-num">Q2</span><span class="q-text">What is the difference between short-term and long-term memory?</span></summary><div class="ans"><p>Short-term memory maintains information needed for the current conversation or execution. Long-term memory retains relevant facts, preferences and experiences across multiple sessions.</p></div></details>
+
+<details class="qa" id="q9-3" data-level="Beginner"><summary><span class="q-num">Q3</span><span class="q-text">Are LLMs stateful?</span></summary><div class="ans"><p>Independent inference requests are generally stateless with respect to previous requests unless conversation context or provider-managed state is supplied.</p></div></details>
+
+<details class="qa" id="q9-4" data-level="Beginner"><summary><span class="q-num">Q4</span><span class="q-text">What is episodic memory?</span></summary><div class="ans"><p>Episodic memory stores information about previous events, completed tasks, experiences and outcomes.</p></div></details>
+
+<details class="qa" id="q9-5" data-level="Beginner"><summary><span class="q-num">Q5</span><span class="q-text">What is semantic memory?</span></summary><div class="ans"><p>Semantic memory stores facts, definitions, preferences and conceptual information that can be retrieved for future tasks.</p></div></details>
+
+<details class="qa" id="q9-6" data-level="Beginner"><summary><span class="q-num">Q6</span><span class="q-text">What is procedural memory?</span></summary><div class="ans"><p>Procedural memory stores instructions and procedures describing how tasks should be performed.</p></div></details>
+
+<details class="qa" id="q9-7" data-level="Intermediate"><summary><span class="q-num">Q7</span><span class="q-text">What is the difference between memory and state?</span></summary><div class="ans"><p>Memory retains reusable information. State tracks the current execution progress, intermediate results and completion status of a task.</p></div></details>
+
+<details class="qa" id="q9-8" data-level="Advanced"><summary><span class="q-num">Q8</span><span class="q-text">How do you manage conversations exceeding the context window?</span></summary><div class="ans"><p>I would use token-aware context budgeting, conversation summarization, recent-message retention, relevant historical memory retrieval and external storage for large documents or tool results.</p></div></details>
+
+<details class="qa" id="q9-9" data-level="Intermediate"><summary><span class="q-num">Q9</span><span class="q-text">What is vector-based memory?</span></summary><div class="ans"><p>Vector-based memory represents stored information as embeddings and retrieves relevant memories using semantic similarity.</p></div></details>
+
+<details class="qa" id="q9-10" data-level="Intermediate"><summary><span class="q-num">Q10</span><span class="q-text">What is the difference between vector memory and RAG?</span></summary><div class="ans"><p>Vector memory retrieves historical interactions, preferences or experiences. RAG retrieves external knowledge such as company documents and policies. Both may use the same underlying retrieval technologies.</p></div></details>
+
+<details class="qa" id="q9-11" data-level="Intermediate"><summary><span class="q-num">Q11</span><span class="q-text">Why use Redis for agent memory?</span></summary><div class="ans"><p>Redis provides fast access to session information, temporary working memory, cached retrieval results and live execution state. Its TTL capabilities are useful for temporary information.</p></div></details>
+
+<details class="qa" id="q9-12" data-level="Intermediate"><summary><span class="q-num">Q12</span><span class="q-text">Why use PostgreSQL for long-term memory?</span></summary><div class="ans"><p>PostgreSQL provides durable storage, transactions, structured queries, relationships and access-control mechanisms. It can also support vector-based retrieval using pgvector.</p></div></details>
+
+<details class="qa" id="q9-13" data-level="Advanced"><summary><span class="q-num">Q13</span><span class="q-text">How do you prevent memory duplication?</span></summary><div class="ans"><p>I would use normalized memory keys, exact matching, semantic similarity, source tracking and controlled consolidation. Database uniqueness constraints can help enforce canonical structured memories.</p></div></details>
+
+<details class="qa" id="q9-14" data-level="Advanced"><summary><span class="q-num">Q14</span><span class="q-text">How do you handle conflicting memories?</span></summary><div class="ans"><p>I would compare their scopes, source authority, effective dates and explicit user corrections. I would update superseded memories or retain separate context-specific memories where appropriate.</p></div></details>
+
+<details class="qa" id="q9-15" data-level="Intermediate"><summary><span class="q-num">Q15</span><span class="q-text">What is context engineering?</span></summary><div class="ans"><p>Context engineering is the process of selecting, organizing, retrieving and managing all information supplied to an LLM during inference.</p></div></details>
+
+<details class="qa" id="q9-16" data-level="Intermediate"><summary><span class="q-num">Q16</span><span class="q-text">What is context rot?</span></summary><div class="ans"><p>Context rot describes degradation in model effectiveness when the input context becomes excessively long, noisy, repetitive or contradictory.</p></div></details>
+
+<details class="qa" id="q9-17" data-level="Intermediate"><summary><span class="q-num">Q17</span><span class="q-text">What is context compaction?</span></summary><div class="ans"><p>Context compaction reduces a long conversation or execution history into a smaller representation while retaining important findings, task state, constraints and source references.</p></div></details>
+
+<details class="qa" id="q9-18" data-level="Beginner"><summary><span class="q-num">Q18</span><span class="q-text">Does long-term memory modify LLM weights?</span></summary><div class="ans"><p>No. External memory generally stores information separately and supplies relevant records during inference. Fine-tuning is a different process that modifies model weights.</p></div></details>
+
+<details class="qa" id="q9-19" data-level="Advanced"><summary><span class="q-num">Q19</span><span class="q-text">What is the difference between KV cache and agent memory?</span></summary><div class="ans">
+<div class="tbl"><table><thead><tr><th>KV cache</th><th>Agent memory</th></tr></thead><tbody>
+<tr><td>Internal inference optimization</td><td>External application information</td></tr>
+<tr><td>Stores attention key-value representations</td><td>Stores preferences, facts and experiences</td></tr>
+<tr><td>Reduces repeated computation</td><td>Improves continuity and personalization</td></tr>
+<tr><td>Consumes RAM or VRAM</td><td>Usually stored in a database</td></tr>
+<tr><td>Model-specific runtime representation</td><td>Application-managed information</td></tr>
+</tbody></table></div></div></details>
+
+<details class="qa" id="q9-20" data-level="Advanced"><summary><span class="q-num">Q20</span><span class="q-text">What is the difference between prompt caching and memory?</span></summary><div class="ans"><p>Prompt caching reuses computation associated with repeated prompt prefixes. Agent memory stores and retrieves relevant information across tasks or sessions.</p></div></details>
+
+<details class="qa" id="q9-21" data-level="System design"><summary><span class="q-num">Q21</span><span class="q-text">How would you build memory for a local LLM application?</span></summary><div class="ans"><p>I would use SQLite for conversation history and preferences, a local embedding model for semantic memory, local vector retrieval for relevant historical information and conversation summarization to manage context limits.</p><p>I would also implement memory controls, privacy settings and hardware-aware context budgeting.</p></div></details>
+
+<details class="qa" id="q9-22" data-level="Advanced"><summary><span class="q-num">Q22</span><span class="q-text">How would you prevent memory poisoning?</span></summary><div class="ans"><p>I would validate memory writes, preserve source provenance, distinguish trusted instructions from untrusted content, restrict sensitive memory updates and verify authoritative facts before using them.</p></div></details>
+
+<details class="qa" id="q9-23" data-level="Advanced"><summary><span class="q-num">Q23</span><span class="q-text">How do you prevent an agent from retrieving another user's memory?</span></summary><div class="ans"><p>I would enforce user and organization identifiers derived from authenticated backend state, apply permission-aware retrieval filters and validate results before supplying them to the model.</p></div></details>
+
+<details class="qa" id="q9-24" data-level="Intermediate"><summary><span class="q-num">Q24</span><span class="q-text">What is memory consolidation?</span></summary><div class="ans"><p>Memory consolidation merges related or duplicate memories into a more compact and consistent representation while preserving important details and provenance.</p></div></details>
+
+<details class="qa" id="q9-25" data-level="Intermediate"><summary><span class="q-num">Q25</span><span class="q-text">Should an AI assistant store every conversation permanently?</span></summary><div class="ans"><p>No. Memory retention should depend on relevance, user consent, business requirements, security, privacy and applicable retention policies. Temporary instructions should not automatically become permanent memories.</p></div></details>
+
+<details class="qa" id="q9-26" data-level="Intermediate"><summary><span class="q-num">Q26</span><span class="q-text">What is temporal memory?</span></summary><div class="ans"><p>Temporal memory tracks when facts or relationships were valid, allowing the system to distinguish historical information from current information.</p></div></details>
+
+<details class="qa" id="q9-27" data-level="Beginner"><summary><span class="q-num">Q27</span><span class="q-text">What is Mem0?</span></summary><div class="ans"><p>Mem0 is a memory-oriented layer for AI applications that supports managing persistent and relevant information across interactions.</p></div></details>
+
+<details class="qa" id="q9-28" data-level="Intermediate"><summary><span class="q-num">Q28</span><span class="q-text">What is the difference between checkpointing and long-term memory?</span></summary><div class="ans"><p>Checkpointing saves execution state to resume a particular task. Long-term memory retains reusable information that may be relevant to future tasks.</p></div></details>
+
+<details class="qa" id="q9-29" data-level="Advanced"><summary><span class="q-num">Q29</span><span class="q-text">How would you evaluate a memory system?</span></summary><div class="ans"><p>I would evaluate memory extraction accuracy, retrieval precision and recall, freshness, contradiction handling, privacy compliance, token consumption and improvement in end-to-end task success.</p></div></details>
+
+<details class="qa" id="q9-30" data-level="Production"><summary><span class="q-num">Q30</span><span class="q-text">How would you reduce the cost of a memory-enabled agent?</span></summary><div class="ans"><p>I would retrieve only relevant memories, limit memory token budgets, summarize older conversations, deduplicate records, cache appropriate results and avoid sending complete historical context to every model call.</p></div></details>
+
+<div class="ch-part" id="c9-pp"><span class="ch-part-label">Part P</span> Scenario-based interview questions</div>
+
+<h2 id="s9-56"><span class="sec-num">9.56</span> Scenario-based interview questions</h2>
+<div class="qa-toolbar"></div>
+
+<details class="qa" id="q9-s1" data-level="Scenario-based"><summary><span class="q-num">S1</span><span class="q-text">Your chatbot forgets information from earlier messages</span></summary><div class="ans"><p><strong>Solution:</strong> Implement persistent conversation history, session identifiers, recent-message retention and relevant history retrieval. For long conversations, introduce summarization and token-aware context management.</p></div></details>
+
+<details class="qa" id="q9-s2" data-level="Scenario-based"><summary><span class="q-num">S2</span><span class="q-text">Your agent remembers outdated company policies</span></summary><div class="ans"><p><strong>Solution:</strong> Introduce effective dates, policy versioning, source authority and active-status filters. Retrieve the current authoritative policy rather than relying on an old conversation memory.</p></div></details>
+
+<details class="qa" id="q9-s3" data-level="Scenario-based"><summary><span class="q-num">S3</span><span class="q-text">A conversation contains 200,000 tokens but the model supports 32,000</span></summary><div class="ans"><p><strong>Solution:</strong> Preserve the complete conversation externally, summarize older history, retrieve relevant previous interactions, keep recent messages and reserve space for generation.</p></div></details>
+
+<details class="qa" id="q9-s4" data-level="Scenario-based"><summary><span class="q-num">S4</span><span class="q-text">Your local LLM crashes during long conversations</span></summary><div class="ans"><p><strong>Solution:</strong> Monitor available RAM and VRAM, inspect KV cache memory requirements, dynamically reduce context length, summarize older messages and select compatible model configurations.</p></div></details>
+
+<details class="qa" id="q9-s5" data-level="Scenario-based"><summary><span class="q-num">S5</span><span class="q-text">An agent remembers incorrect information about a customer</span></summary><div class="ans"><p><strong>Solution:</strong> Allow memory correction, preserve source provenance, deactivate the incorrect record, invalidate related cached results and verify important customer information against authoritative systems.</p></div></details>
+
+<details class="qa" id="q9-s6" data-level="Scenario-based"><summary><span class="q-num">S6</span><span class="q-text">Multiple agents need to share information</span></summary><div class="ans"><p><strong>Solution:</strong> Maintain a shared validated execution state while isolating individual agent contexts. Use PostgreSQL for durable task information and Redis or a message queue for temporary coordination.</p></div></details>
+
+<details class="qa" id="q9-s7" data-level="Scenario-based"><summary><span class="q-num">S7</span><span class="q-text">A user requests deletion of all their memories</span></summary><div class="ans"><p><strong>Solution:</strong> Implement an authorized deletion workflow that handles source memory records, embeddings, caches, derived summaries and other copies according to the applicable retention policy.</p></div></details>
+
+<details class="qa" id="q9-s8" data-level="Scenario-based"><summary><span class="q-num">S8</span><span class="q-text">Your AI assistant consumes too many tokens on every request</span></summary><div class="ans"><p><strong>Solution:</strong> Measure context consumption by category, eliminate irrelevant memories, compress history, prune tool results, apply dynamic retrieval and avoid supplying unnecessary documents.</p></div></details>
+
+<div class="ch-part" id="c9-pq"><span class="ch-part-label">Part Q</span> Explaining memory management in your interview</div>
+
+<h2 id="s9-57"><span class="sec-num">9.57</span> How to explain memory management in your interview</h2>
+<p>For a local-LLM project such as OfflineLM, you can explain your intended architecture like this:</p>
+<blockquote class="sample"><p>I designed the memory architecture around two separate requirements: application-level memory and inference-level memory.</p><p>Application-level memory includes persistent conversation history, user preferences, semantic retrieval and conversation summaries. These can be maintained locally using SQLite and a local embedding model.</p><p>Inference-level memory includes model weights, KV cache and runtime buffers. The application estimates memory requirements based on model architecture, quantization and available system resources to determine an appropriate context length.</p><p>By combining token-aware context management, semantic retrieval and conversation summarization, the application can support long-running conversations without unnecessarily increasing memory consumption.</p></blockquote>
+<aside class="callout tip" data-title="Connect to your experience"><p>For your professional experience, you can discuss your existing session management, conversation history and follow-up document analysis implementation. Distinguish features you have already implemented from those you are planning to implement in OfflineLM.</p></aside>
+
+<h2 id="s9-58"><span class="sec-num">9.58</span> Revision cheat sheet</h2>
+<div class="tbl revision-block"><table><thead><tr><th>Term</th><th>One-line explanation</th></tr></thead><tbody>
+<tr><td>Agent Memory</td><td>Retain and retrieve information</td></tr>
+<tr><td>Short-term Memory</td><td>Current conversation information</td></tr>
+<tr><td>Long-term Memory</td><td>Information retained across sessions</td></tr>
+<tr><td>Episodic Memory</td><td>Previous events and experiences</td></tr>
+<tr><td>Semantic Memory</td><td>Facts, preferences and definitions</td></tr>
+<tr><td>Procedural Memory</td><td>Instructions for performing tasks</td></tr>
+<tr><td>Working Memory</td><td>Intermediate execution information</td></tr>
+<tr><td>Agent State</td><td>Current task progress</td></tr>
+<tr><td>Buffer Memory</td><td>Complete conversation history</td></tr>
+<tr><td>Sliding Window</td><td>Most recent messages or turns</td></tr>
+<tr><td>Token Buffer</td><td>History restricted by token count</td></tr>
+<tr><td>Summary Memory</td><td>Compressed historical conversation</td></tr>
+<tr><td>Vector Memory</td><td>Semantic retrieval of stored information</td></tr>
+<tr><td>Memory Extraction</td><td>Identify information worth retaining</td></tr>
+<tr><td>Memory Consolidation</td><td>Merge redundant or related memories</td></tr>
+<tr><td>Time Decay</td><td>Reduce relevance of aging memories</td></tr>
+<tr><td>Temporal Memory</td><td>Track when information was valid</td></tr>
+<tr><td>Context Budget</td><td>Token allocation across input components</td></tr>
+<tr><td>Context Compression</td><td>Reduce context token consumption</td></tr>
+<tr><td>Context Compaction</td><td>Compact long-running execution history</td></tr>
+<tr><td>Context Rot</td><td>Degradation caused by noisy or excessive context</td></tr>
+<tr><td>Context Isolation</td><td>Separate information by task or agent</td></tr>
+<tr><td>Checkpointing</td><td>Persist execution state</td></tr>
+<tr><td>Memory Poisoning</td><td>Introduce misleading persistent information</td></tr>
+<tr><td>Mem0</td><td>Memory-oriented application layer</td></tr>
+<tr><td>Zep</td><td>Context and temporal memory technology</td></tr>
+<tr><td>Letta</td><td>Stateful agent and memory management</td></tr>
+<tr><td>Redis</td><td>Fast session and working memory storage</td></tr>
+<tr><td>PostgreSQL</td><td>Durable structured memory storage</td></tr>
+<tr><td>pgvector</td><td>Vector retrieval within PostgreSQL</td></tr>
+<tr><td>SQLite</td><td>Lightweight local persistent database</td></tr>
+<tr><td>KV Cache</td><td>Stored attention key-value representations</td></tr>
+</tbody></table></div>
+
+<h2 id="s9-59"><span class="sec-num">9.59</span> Interview preparation priorities</h2>
+<div class="tbl"><table><thead><tr><th>Concept</th><th>Priority</th></tr></thead><tbody>
+<tr><td>Short-term vs long-term memory</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Memory vs state vs context</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Conversation history management</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Context-window management</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Token budgeting</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Redis and PostgreSQL memory</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Vector-based memory</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Context compression</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Memory security</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>KV cache vs agent memory</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Local LLM memory management</td><td><span class="prio" data-p="Very High">Very High</span></td></tr>
+<tr><td>Memory consolidation</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Semantic and episodic memory</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Procedural memory</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Mem0</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Checkpointing</td><td><span class="prio" data-p="High">High</span></td></tr>
+<tr><td>Temporal knowledge graphs</td><td><span class="prio" data-p="Medium to High">Medium to High</span></td></tr>
+<tr><td>Zep and Letta</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+<tr><td>Time-decay scoring</td><td><span class="prio" data-p="Medium">Medium</span></td></tr>
+</tbody></table></div>
+<aside class="callout revision"><p><strong>The most important takeaway:</strong> a reliable AI agent should remember the right information, retrieve it at the right time, respect its validity and permissions, and manage its context without unnecessarily consuming tokens or hardware resources.</p></aside>
